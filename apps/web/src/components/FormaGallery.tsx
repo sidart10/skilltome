@@ -22,11 +22,12 @@ export interface CatalogItem {
     tier: 'featured' | 'listed';
     craftScore: number;
     securityVerdict: 'pass' | 'reviewed';
+    harnessCompat?: Record<string, string>;
   };
 }
 
 const CATEGORIES = [
-  { id: 'all', label: 'Featured' },
+  { id: 'all', label: 'All' },
   { id: 'design', label: 'Design' },
   { id: 'work', label: 'Work' },
   { id: 'everyday', label: 'Everyday' },
@@ -34,9 +35,24 @@ const CATEGORIES = [
   { id: 'research', label: 'Research' },
 ] as const;
 
+const TYPE_OPTIONS = [
+  { id: 'all', label: 'All kinds' },
+  { id: 'skill', label: 'Skills' },
+  { id: 'plugin', label: 'Packs' },
+  { id: 'mcp', label: 'Connectors' },
+  { id: 'agent', label: 'Assistants' },
+] as const;
+
+const SORT_OPTIONS = [
+  { id: 'curated', label: 'Sort: Curated' },
+  { id: 'az', label: 'Sort: A–Z' },
+  { id: 'portable', label: 'Sort: Most apps' },
+] as const;
+
 const AI_APPS = ['Claude', 'ChatGPT', 'Cursor', 'Gemini', 'Codex'] as const;
 type AiApp = (typeof AI_APPS)[number];
 
+const PAGE_SIZE = 18;
 const STORAGE_KEY = 'forma-my-kit';
 
 function appToCliTarget(app: AiApp): string {
@@ -78,11 +94,36 @@ function creatorLabel(repo: string): string {
   return labels[owner] ?? owner;
 }
 
+function typeLabel(type: CatalogItem['type']): string {
+  switch (type) {
+    case 'skill':
+      return 'Skill';
+    case 'plugin':
+      return 'Pack';
+    case 'mcp':
+      return 'Connector';
+    case 'agent':
+      return 'Assistant';
+  }
+}
+
+function portabilityScore(item: CatalogItem): number {
+  const compat = item.audit.harnessCompat;
+  if (!compat) return 0;
+  return Object.values(compat).reduce(
+    (sum, v) => sum + (v === 'native' ? 2 : v === 'adapted' ? 1 : 0),
+    0
+  );
+}
+
 export default function FormaGallery({ items }: { items: CatalogItem[] }) {
   const [category, setCategory] = useState<string>('all');
+  const [typeFilter, setTypeFilter] = useState<string>('all');
+  const [sortBy, setSortBy] = useState<string>('curated');
   const [selectedApp, setSelectedApp] = useState<AiApp>('Claude');
   const [query, setQuery] = useState('');
-  const [selectedId, setSelectedId] = useState<string>(items[0]?.id ?? '');
+  const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [kitIds, setKitIds] = useState<string[]>([]);
   const [kitOpen, setKitOpen] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
@@ -129,10 +170,36 @@ export default function FormaGallery({ items }: { items: CatalogItem[] }) {
     } catch {}
   }, [kitIds]);
 
+  // Reset pagination whenever filters/search/sort change
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [category, typeFilter, sortBy, query]);
+
+  // Close modal on Escape
+  useEffect(() => {
+    if (!selectedId) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') setSelectedId(null);
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedId]);
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: 0 };
+    for (const item of items) {
+      if (typeFilter !== 'all' && item.type !== typeFilter) continue;
+      counts.all = (counts.all ?? 0) + 1;
+      counts[item.storefront.category] = (counts[item.storefront.category] ?? 0) + 1;
+    }
+    return counts;
+  }, [items, typeFilter]);
+
   const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return items.filter((item) => {
+    const list = items.filter((item) => {
       if (category !== 'all' && item.storefront.category !== category) return false;
+      if (typeFilter !== 'all' && item.type !== typeFilter) return false;
       if (!q) return true;
       const haystack = [
         item.storefront.displayName,
@@ -140,22 +207,52 @@ export default function FormaGallery({ items }: { items: CatalogItem[] }) {
         item.storefront.plainSummary ?? '',
         ...item.storefront.highlights,
         item.storefront.category,
+        typeLabel(item.type),
+        creatorLabel(item.source.repo),
       ]
         .join(' ')
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [items, category, query]);
+
+    if (sortBy === 'az') {
+      return [...list].sort((a, b) =>
+        a.storefront.displayName.localeCompare(b.storefront.displayName)
+      );
+    }
+    if (sortBy === 'portable') {
+      return [...list].sort(
+        (a, b) =>
+          portabilityScore(b) - portabilityScore(a) ||
+          b.audit.craftScore - a.audit.craftScore
+      );
+    }
+    return list;
+  }, [items, category, typeFilter, sortBy, query]);
+
+  const visibleItems = useMemo(
+    () => filteredItems.slice(0, visibleCount),
+    [filteredItems, visibleCount]
+  );
 
   const activeItem = useMemo(
-    () => items.find((i) => i.id === selectedId) ?? filteredItems[0] ?? items[0],
-    [items, filteredItems, selectedId]
+    () => (selectedId ? items.find((i) => i.id === selectedId) ?? null : null),
+    [items, selectedId]
   );
 
   const kitItems = useMemo(
     () => kitIds.map((id) => items.find((i) => i.id === id)).filter(Boolean) as CatalogItem[],
     [kitIds, items]
   );
+
+  const hasActiveFilters = category !== 'all' || typeFilter !== 'all' || query.trim() !== '';
+
+  function resetFilters() {
+    setCategory('all');
+    setTypeFilter('all');
+    setSortBy('curated');
+    setQuery('');
+  }
 
   function toggleTheme() {
     const next = theme === 'dark' ? 'light' : 'dark';
@@ -191,27 +288,12 @@ export default function FormaGallery({ items }: { items: CatalogItem[] }) {
 
   return (
     <>
-      {/* Minimal Floating Top Bar */}
+      {/* Evergreen Minimal Top Bar — stays clean at any catalog scale */}
       <header className="fm-nav">
         <a href="/" className="fm-brand">
           <span className="fm-brand-orb" aria-hidden="true" />
           <span>forma</span>
         </a>
-
-        <nav className="fm-pill-bar fm-nav-desktop-cats" role="tablist" aria-label="Categories">
-          {CATEGORIES.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              role="tab"
-              className="fm-pill-tab"
-              aria-selected={category === c.id}
-              onClick={() => setCategory(c.id)}
-            >
-              {c.label}
-            </button>
-          ))}
-        </nav>
 
         <div className="fm-nav-right">
           <button
@@ -292,23 +374,7 @@ export default function FormaGallery({ items }: { items: CatalogItem[] }) {
         </div>
       </section>
 
-      {/* Mobile category row */}
-      <div className="fm-mobile-cats" role="tablist" aria-label="Categories">
-        {CATEGORIES.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            role="tab"
-            className="fm-pill-tab"
-            aria-selected={category === c.id}
-            onClick={() => setCategory(c.id)}
-          >
-            {c.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Zero-Login My Kit Tray (expandable when user opens My Kit) */}
+      {/* Zero-Login My Kit Tray */}
       {kitOpen && (
         <section className="fm-sheet fm-kit-tray" aria-label="My Kit collection">
           <div>
@@ -357,17 +423,92 @@ export default function FormaGallery({ items }: { items: CatalogItem[] }) {
         </section>
       )}
 
+      {/* Sticky Scalable Frosted Filter Bar */}
+      <div className="fm-filter-bar" role="region" aria-label="Filter abilities">
+        <div className="fm-cat-scroll" role="tablist" aria-label="Categories">
+          {CATEGORIES.map((c) => {
+            const count = categoryCounts[c.id] ?? 0;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                role="tab"
+                className="fm-pill-tab"
+                aria-selected={category === c.id}
+                onClick={() => setCategory(c.id)}
+              >
+                <span>{c.label}</span>
+                <span className="fm-cat-count">{count}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="fm-filter-controls">
+          <select
+            className="fm-select"
+            aria-label="Filter by kind"
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value)}
+          >
+            {TYPE_OPTIONS.map((opt) => (
+              <option key={opt.id} value={opt.id}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+
+          <select
+            className="fm-select"
+            aria-label="Sort abilities"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+          >
+            {SORT_OPTIONS.map((opt) => (
+              <option key={opt.id} value={opt.id}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Subtle Results Meta */}
+      <div className="fm-results-meta">
+        <span>
+          Showing {visibleItems.length} of {filteredItems.length} verified{' '}
+          {filteredItems.length === 1 ? 'ability' : 'abilities'} for {selectedApp}
+        </span>
+        {hasActiveFilters && (
+          <button type="button" className="fm-link-reset" onClick={resetFilters}>
+            Reset filters
+          </button>
+        )}
+      </div>
+
       {/* Open-Stage Liquid Glass Gallery */}
       <main className="fm-gallery" aria-label="Verified abilities gallery">
-        {filteredItems.length === 0 ? (
+        {visibleItems.length === 0 ? (
           <div className="fm-empty">
-            <p className="fm-item-title">No abilities match &ldquo;{query}&rdquo; yet.</p>
-            <p className="fm-item-tagline" style={{ marginTop: 'var(--fm-space-2)' }}>
-              Try searching for slides, websites, writing, or browsing — or switch back to Featured.
+            <p className="fm-item-title">
+              No abilities match {query ? `“${query}”` : 'these filters'} yet.
             </p>
+            <p className="fm-item-tagline" style={{ marginTop: 'var(--fm-space-2)' }}>
+              Try another keyword or reset your filters to browse all {items.length} curated abilities.
+            </p>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                className="fm-btn-glass"
+                style={{ marginTop: 'var(--fm-space-4)' }}
+                onClick={resetFilters}
+              >
+                Show all abilities
+              </button>
+            )}
           </div>
         ) : (
-          filteredItems.map((item) => {
+          visibleItems.map((item) => {
             const added = kitIds.includes(item.id);
             const open = activeItem?.id === item.id;
             return (
@@ -415,7 +556,6 @@ export default function FormaGallery({ items }: { items: CatalogItem[] }) {
                     onClick={(e) => {
                       e.stopPropagation();
                       toggleInKit(item.id);
-                      setSelectedId(item.id);
                     }}
                   >
                     {added ? 'Added' : 'Get'}
@@ -427,83 +567,127 @@ export default function FormaGallery({ items }: { items: CatalogItem[] }) {
         )}
       </main>
 
-      {/* Serene Frosted Detail Sheet */}
-      {activeItem && (
-        <section className="fm-sheet fm-detail-sheet" aria-label="Selected ability details">
-          <div
-            className="fm-sheet-stage"
-            style={{ '--fm-stage-glow': stageGlowVar(activeItem.storefront.artifactSeed) } as React.CSSProperties}
+      {/* Paginated Load-More Bar */}
+      {visibleCount < filteredItems.length && (
+        <div className="fm-load-more">
+          <button
+            type="button"
+            className="fm-btn-glass"
+            onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
           >
-            <div className="fm-artifact">
-              <ArtifactIcon seed={activeItem.storefront.artifactSeed} idSuffix={`sheet-${activeItem.id}`} />
-            </div>
-          </div>
+            Show more ({filteredItems.length - visibleCount} remaining)
+          </button>
+        </div>
+      )}
 
-          <div className="fm-sheet-content">
-            <div className="fm-sheet-top">
-              <div>
-                <h2 className="fm-sheet-title">{activeItem.storefront.displayName}</h2>
-                <div className="fm-sheet-by">
-                  By {creatorLabel(activeItem.source.repo)} · Free &amp; Open ({activeItem.source.license})
+      {/* Frosted Glass Modal Detail Sheet — opens immediately in place */}
+      {activeItem && (
+        <div
+          className="fm-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="fm-modal-title"
+          onClick={() => setSelectedId(null)}
+        >
+          <section
+            className="fm-modal-sheet"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="fm-btn-icon fm-modal-close"
+              aria-label="Close details"
+              onClick={() => setSelectedId(null)}
+            >
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+                <path d="M4 4l8 8M12 4l-8 8" />
+              </svg>
+            </button>
+
+            <div
+              className="fm-sheet-stage"
+              style={{ '--fm-stage-glow': stageGlowVar(activeItem.storefront.artifactSeed) } as React.CSSProperties}
+            >
+              <div className="fm-artifact">
+                <ArtifactIcon seed={activeItem.storefront.artifactSeed} idSuffix={`sheet-${activeItem.id}`} />
+              </div>
+            </div>
+
+            <div className="fm-sheet-content">
+              <div className="fm-sheet-top">
+                <div>
+                  <h2 id="fm-modal-title" className="fm-sheet-title">
+                    {activeItem.storefront.displayName}
+                  </h2>
+                  <div className="fm-sheet-by">
+                    By {creatorLabel(activeItem.source.repo)} · {typeLabel(activeItem.type)} · Free &amp; Open ({activeItem.source.license})
+                  </div>
                 </div>
-              </div>
-              <span className="fm-trust">
-                <svg
-                  className="fm-trust-icon"
-                  width="14"
-                  height="14"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M8 2L13 4v4c0 3.2-2.2 5.5-5 6.5C5.2 13.5 3 11.2 3 8V4l5-2Z" />
-                  <path d="M5.8 8.2l1.5 1.5 3.1-3.2" />
-                </svg>
-                Safety &amp; quality verified
-              </span>
-            </div>
-
-            <p className="fm-sheet-desc">
-              {activeItem.storefront.plainSummary ?? activeItem.storefront.tagline}
-            </p>
-
-            <div className="fm-chips">
-              {activeItem.storefront.highlights.map((chip) => (
-                <span key={chip} className="fm-chip">
-                  {chip}
+                <span className="fm-trust">
+                  <svg
+                    className="fm-trust-icon"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M8 2L13 4v4c0 3.2-2.2 5.5-5 6.5C5.2 13.5 3 11.2 3 8V4l5-2Z" />
+                    <path d="M5.8 8.2l1.5 1.5 3.1-3.2" />
+                  </svg>
+                  Safety &amp; quality verified
                 </span>
-              ))}
-            </div>
-
-            <div className="fm-sheet-foot">
-              <div className="fm-sheet-actions">
-                <button
-                  type="button"
-                  className="fm-btn-primary"
-                  onClick={() => toggleInKit(activeItem.id)}
-                >
-                  {kitIds.includes(activeItem.id)
-                    ? `Added to ${selectedApp}`
-                    : `Add to ${selectedApp}`}
-                </button>
-                <a href={`/ability/${activeItem.id}`} className="fm-link-subtle">
-                  Open full page →
-                </a>
               </div>
-              <span className="fm-trust">Works instantly · Remove anytime</span>
-            </div>
 
-            {/* Quiet collapsed developer option — invisible to everyday browsing */}
-            <details className="fm-dev-disclosure">
-              <summary>Install via CLI</summary>
-              <div className="fm-code-block">{activeCliCmd}</div>
-            </details>
-          </div>
-        </section>
+              <p className="fm-sheet-desc">
+                {activeItem.storefront.plainSummary ?? activeItem.storefront.tagline}
+              </p>
+
+              <div className="fm-chips">
+                {activeItem.storefront.highlights.map((chip) => (
+                  <span key={chip} className="fm-chip">
+                    {chip}
+                  </span>
+                ))}
+              </div>
+
+              <div className="fm-sheet-foot">
+                <div className="fm-sheet-actions">
+                  <button
+                    type="button"
+                    className="fm-btn-primary"
+                    onClick={() => toggleInKit(activeItem.id)}
+                  >
+                    {kitIds.includes(activeItem.id)
+                      ? `Added to ${selectedApp}`
+                      : `Add to ${selectedApp}`}
+                  </button>
+                  <a
+                    href={`/bundles/${activeItem.id}.skill`}
+                    download
+                    className="fm-btn-glass"
+                  >
+                    Download .skill
+                  </a>
+                  <a href={`/ability/${activeItem.id}`} className="fm-link-subtle">
+                    Full page →
+                  </a>
+                </div>
+                <span className="fm-trust">Works instantly · Remove anytime</span>
+              </div>
+
+              {/* Quiet collapsed developer option — invisible to everyday browsing */}
+              <details className="fm-dev-disclosure">
+                <summary>Install via CLI</summary>
+                <div className="fm-code-block">{activeCliCmd}</div>
+              </details>
+            </div>
+          </section>
+        </div>
       )}
     </>
   );
