@@ -17,6 +17,7 @@ const typeLabels: Record<string, string> = {
   plugin: 'Plugin',
   mcp: 'MCP Server',
   agent: 'Agent',
+  team: 'Agent Team (Experimental)',
 };
 const harnessLabels: Record<string, string> = {
   'claude-code': 'Claude Code',
@@ -25,6 +26,7 @@ const harnessLabels: Record<string, string> = {
   opencode: 'OpenCode',
   'gemini-cli': 'Gemini CLI',
   'copilot-cli': 'Copilot CLI',
+  grokbot: 'Grokbot',
 };
 const compatList = Object.entries(item.audit.harnessCompat ?? {})
   .filter(([, state]) => state === 'native' || state === 'adapted')

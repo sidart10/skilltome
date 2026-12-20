@@ -3,7 +3,7 @@ import { ArtifactIcon, stageGlowVar, type ArtifactSeed } from './ArtifactIcon';
 
 export interface CatalogItem {
   id: string;
-  type: 'skill' | 'plugin' | 'mcp' | 'agent';
+  type: 'skill' | 'plugin' | 'mcp' | 'agent' | 'team';
   source: {
     repo: string;
     path: string;
@@ -12,7 +12,9 @@ export interface CatalogItem {
   };
   storefront: {
     displayName: string;
-    category: 'design' | 'work' | 'everyday' | 'writing' | 'research';
+    category: string;
+    tags?: string[];
+    experimental?: boolean;
     tagline: string;
     plainSummary?: string;
     highlights: string[];
@@ -26,14 +28,26 @@ export interface CatalogItem {
   };
 }
 
-const CATEGORIES = [
-  { id: 'all', label: 'All' },
-  { id: 'design', label: 'Design' },
-  { id: 'work', label: 'Work' },
-  { id: 'everyday', label: 'Everyday' },
-  { id: 'writing', label: 'Writing' },
-  { id: 'research', label: 'Research' },
-] as const;
+const CATEGORY_LABELS: Record<string, string> = {
+  all: 'All',
+  design: 'Design',
+  work: 'Work',
+  everyday: 'Everyday',
+  writing: 'Writing',
+  research: 'Research',
+  video: 'Video',
+  editing: 'Editing',
+  '3d-printing': '3D Printing',
+  'agent-teams': 'Agent Teams',
+};
+
+function formatCategoryLabel(slug: string): string {
+  if (CATEGORY_LABELS[slug]) return CATEGORY_LABELS[slug];
+  return slug
+    .split('-')
+    .map((w) => (w.length ? w[0].toUpperCase() + w.slice(1) : ''))
+    .join(' ');
+}
 
 const TYPE_OPTIONS = [
   { id: 'all', label: 'All types' },
@@ -41,15 +55,16 @@ const TYPE_OPTIONS = [
   { id: 'plugin', label: 'Plugins' },
   { id: 'mcp', label: 'MCP Servers' },
   { id: 'agent', label: 'Agents' },
+  { id: 'team', label: 'Agent Teams (Exp.)' },
 ] as const;
 
 const SORT_OPTIONS = [
   { id: 'curated', label: 'Sort: Curated' },
   { id: 'az', label: 'Sort: A–Z' },
-  { id: 'portable', label: 'Sort: Most apps' },
+  { id: 'portable', label: 'Sort: Most platforms' },
 ] as const;
 
-const AI_APPS = ['Claude', 'ChatGPT', 'Cursor', 'Gemini', 'Codex'] as const;
+const AI_APPS = ['Claude', 'ChatGPT', 'Cursor', 'Gemini', 'Codex', 'Grokbot'] as const;
 type AiApp = (typeof AI_APPS)[number];
 
 const PAGE_SIZE = 18;
@@ -65,6 +80,8 @@ function appToCliTarget(app: AiApp): string {
       return 'gemini';
     case 'Codex':
       return 'codex';
+    case 'Grokbot':
+      return 'grokbot';
     default:
       return 'auto';
   }
@@ -104,6 +121,8 @@ function typeLabel(type: CatalogItem['type']): string {
       return 'MCP Server';
     case 'agent':
       return 'Agent';
+    case 'team':
+      return 'Agent Team (Experimental)';
   }
 }
 
@@ -114,6 +133,7 @@ const HARNESS_LABELS: Record<string, string> = {
   opencode: 'OpenCode',
   'gemini-cli': 'Gemini CLI',
   'copilot-cli': 'Copilot CLI',
+  grokbot: 'Grokbot',
 };
 
 function supportedHarnessList(compat?: Record<string, string>): string {
@@ -202,6 +222,19 @@ export default function FormaGallery({ items }: { items: CatalogItem[] }) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [selectedId]);
 
+  // Derive categories dynamically from catalog items so any new category (video, 3d-printing, agent-teams, etc.) works with zero code changes
+  const dynamicCategories = useMemo(() => {
+    const totals = new Map<string, number>();
+    for (const item of items) {
+      const cat = item.storefront.category;
+      totals.set(cat, (totals.get(cat) ?? 0) + 1);
+    }
+    const sorted = Array.from(totals.entries())
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .map(([id]) => ({ id, label: formatCategoryLabel(id) }));
+    return [{ id: 'all', label: 'All' }, ...sorted];
+  }, [items]);
+
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = { all: 0 };
     for (const item of items) {
@@ -224,6 +257,7 @@ export default function FormaGallery({ items }: { items: CatalogItem[] }) {
         item.storefront.plainSummary ?? '',
         ...item.storefront.highlights,
         item.storefront.category,
+        ...(item.storefront.tags ?? []),
         typeLabel(item.type),
         creatorLabel(item.source.repo),
       ]
@@ -440,10 +474,10 @@ export default function FormaGallery({ items }: { items: CatalogItem[] }) {
         </section>
       )}
 
-      {/* Sticky Scalable Frosted Filter Bar */}
+      {/* Sticky Scalable Frosted Filter Bar — categories derived dynamically from catalog */}
       <div className="fm-filter-bar" role="region" aria-label="Filter abilities">
         <div className="fm-cat-scroll" role="tablist" aria-label="Categories">
-          {CATEGORIES.map((c) => {
+          {dynamicCategories.slice(0, 7).map((c) => {
             const count = categoryCounts[c.id] ?? 0;
             return (
               <button
@@ -462,6 +496,21 @@ export default function FormaGallery({ items }: { items: CatalogItem[] }) {
         </div>
 
         <div className="fm-filter-controls">
+          {dynamicCategories.length > 7 && (
+            <select
+              className="fm-select"
+              aria-label="All categories"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+            >
+              {dynamicCategories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label} ({categoryCounts[c.id] ?? 0})
+                </option>
+              ))}
+            </select>
+          )}
+
           <select
             className="fm-select"
             aria-label="Filter by type"

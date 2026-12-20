@@ -145,6 +145,20 @@ describe('@forma/schema validateManifest', () => {
     m2.storefront.tagline = 'Too short';
     assert.equal(validateManifest(m2).valid, false);
   });
+
+  it('supports extensible categories, tags, experimental agent teams, and extra platforms like grokbot', () => {
+    const m = makeValidManifest({
+      id: 'maker-print-team',
+      type: 'team',
+    });
+    m.storefront.category = '3d-printing';
+    m.storefront.tags = ['cad', 'slicing', 'video-editing'];
+    m.storefront.experimental = true;
+    m.audit.harnessCompat.grokbot = 'native';
+
+    const res = validateManifest(m);
+    assert.equal(res.valid, true, res.errors.join('; '));
+  });
 });
 
 describe('@forma/schema validateCatalogIndex', () => {

@@ -1,6 +1,6 @@
 import { ALLOWED_SPDX_LICENSES, isAllowedLicense, isBlockedProprietarySource } from './licenses.js';
 
-export const COMPONENT_TYPES = Object.freeze(['skill', 'plugin', 'mcp', 'agent']);
+export const COMPONENT_TYPES = Object.freeze(['skill', 'plugin', 'mcp', 'agent', 'team']);
 
 export const STOREFRONT_CATEGORIES = Object.freeze([
   'design',
@@ -8,6 +8,10 @@ export const STOREFRONT_CATEGORIES = Object.freeze([
   'everyday',
   'writing',
   'research',
+  'video',
+  'editing',
+  '3d-printing',
+  'agent-teams',
 ]);
 
 export const ARTIFACT_SEEDS = Object.freeze([
@@ -37,6 +41,7 @@ export const MIN_LISTED_CRAFT_SCORE = 70;
 export const MIN_FEATURED_CRAFT_SCORE = 85;
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$/;
+const CATEGORY_SLUG_RE = /^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/;
 const GITHUB_REPO_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/;
 const SHA40_RE = /^[0-9a-f]{40}$/;
 const SHA256_RE = /^[0-9a-f]{64}$/;
@@ -119,8 +124,20 @@ export function validateManifest(manifest) {
     if (typeof sf.displayName !== 'string' || sf.displayName.trim().length < 2 || sf.displayName.trim().length > 48) {
       errors.push('storefront.displayName must be 2-48 characters');
     }
-    if (!STOREFRONT_CATEGORIES.includes(sf.category)) {
-      errors.push(`storefront.category must be one of: ${STOREFRONT_CATEGORIES.join(', ')}`);
+    if (typeof sf.category !== 'string' || !CATEGORY_SLUG_RE.test(sf.category)) {
+      errors.push('storefront.category must be a lowercase kebab-case slug (3-32 chars, e.g. "design", "video", "3d-printing")');
+    }
+    if (sf.tags !== undefined) {
+      if (
+        !Array.isArray(sf.tags) ||
+        sf.tags.length > 8 ||
+        !sf.tags.every((t) => typeof t === 'string' && CATEGORY_SLUG_RE.test(t))
+      ) {
+        errors.push('storefront.tags, when provided, must be up to 8 lowercase kebab-case slugs');
+      }
+    }
+    if (sf.experimental !== undefined && typeof sf.experimental !== 'boolean') {
+      errors.push('storefront.experimental, when provided, must be a boolean');
     }
     if (typeof sf.tagline !== 'string' || sf.tagline.trim().length < 10 || sf.tagline.trim().length > 120) {
       errors.push('storefront.tagline must be a concise plain-English sentence (10-120 chars)');
@@ -188,6 +205,13 @@ function validateAuditBlock(audit, errors) {
     for (const h of HARNESS_IDS) {
       if (!HARNESS_COMPAT_STATES.includes(compat[h])) {
         errors.push(`audit.harnessCompat["${h}"] must be one of: ${HARNESS_COMPAT_STATES.join(', ')}`);
+      }
+    }
+    for (const [k, v] of Object.entries(compat)) {
+      if (!CATEGORY_SLUG_RE.test(k)) {
+        errors.push(`audit.harnessCompat key "${k}" must be a valid lowercase kebab-case platform slug`);
+      } else if (!HARNESS_COMPAT_STATES.includes(v)) {
+        errors.push(`audit.harnessCompat["${k}"] must be one of: ${HARNESS_COMPAT_STATES.join(', ')}`);
       }
     }
   }
