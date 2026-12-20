@@ -1,0 +1,20 @@
+{
+  "name": "@forma/crawler",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./crawler": "./src/crawler.js"
+  },
+  "scripts": {
+    "discover": "node ./src/cli.js --dry-run",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@forma/catalog": "0.1.0",
+    "@forma/inspector": "0.1.0",
+    "@forma/schema": "0.1.0"
+  }
+}

@@ -1,0 +1,339 @@
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { loadRegistryManifests, materializeManifest } from '@forma/catalog';
+import {
+  InspectionCache,
+  defaultDeterministicJudge,
+  inspectComponent,
+} from '@forma/inspector';
+import { isAllowedLicense, isBlockedProprietarySource } from '@forma/schema';
+
+const TYPE_SUBDIRS = {
+  skill: 'skills',
+  plugin: 'plugins',
+  mcp: 'mcps',
+  agent: 'agents',
+  team: 'teams',
+};
+
+const ARTIFACT_SEEDS = [
+  'layered-glass-planes',
+  'frosted-orb-ring',
+  'translucent-hex-prism',
+  'concentric-halo-disc',
+  'sculpted-wave-ribbon',
+  'faceted-crystal-cube',
+];
+
+function getGitHubToken() {
+  if (process.env.GITHUB_TOKEN) return process.env.GITHUB_TOKEN;
+  if (process.env.GH_TOKEN) return process.env.GH_TOKEN;
+  try {
+    return execFileSync('gh', ['auth', 'token'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }).trim();
+  } catch {
+    return '';
+  }
+}
+
+export function createGitHubClient({ fetchImpl = globalThis.fetch, token = getGitHubToken() } = {}) {
+  async function api(endpoint) {
+    const headers = {
+      'User-Agent': 'forma-discovery-crawler/1.0',
+      Accept: 'application/vnd.github+json',
+    };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const res = await fetchImpl(`https://api.github.com/${endpoint}`, { headers });
+    if (!res.ok) {
+      throw new Error(`GitHub API ${endpoint} failed with HTTP ${res.status}`);
+    }
+    return res.json();
+  }
+
+  return {
+    async getHeadCommit(repo) {
+      const info = await api(`repos/${repo}`);
+      const branch = info.default_branch || 'main';
+      const commit = await api(`repos/${repo}/commits/${branch}`);
+      return {
+        sha: commit.sha,
+        branch,
+        license: info.license?.spdx_id ?? null,
+      };
+    },
+    async listSubdirs(repo, dirPath, ref) {
+      const encoded = dirPath
+        .split('/')
+        .map((s) => encodeURIComponent(s))
+        .join('/');
+      const entries = await api(`repos/${repo}/contents/${encoded}?ref=${encodeURIComponent(ref)}`);
+      if (!Array.isArray(entries)) return [];
+      return entries.filter((e) => e.type === 'dir').map((e) => e.path);
+    },
+  };
+}
+
+function toSlug(raw) {
+  return raw
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 60);
+}
+
+function toDisplayName(slug) {
+  return slug
+    .split('-')
+    .filter(Boolean)
+    .map((w) => w[0].toUpperCase() + w.slice(1))
+    .join(' ')
+    .slice(0, 48);
+}
+
+function sourceKey(repo, sourcePath) {
+  return `${String(repo).toLowerCase()}::${String(sourcePath || '')}`;
+}
+
+/**
+ * Runs a single discovery pass across existing registry manifests and watched sources:
+ *  1. Detects upstream HEAD SHA updates on already-pinned manifests.
+ *  2. Discovers new candidate subdirectories in watched repos (deduplicated against existing registry).
+ *  3. Runs every candidate/update through `@forma/inspector` Stage 1 + Stage 2.
+ *  4. Retains ONLY items that pass security and clear the 70+ anti-slop craftsmanship bar.
+ */
+export async function runDiscovery({
+  registryDir,
+  sourcesConfig,
+  github = createGitHubClient(),
+  materialize = materializeManifest,
+  cacheRoot,
+  inspectionCachePath = null,
+  judge = defaultDeterministicJudge,
+  preferExternalCli = true,
+  dryRun = true,
+  maxNewPerRun = 10,
+} = {}) {
+  const existingEntries = loadRegistryManifests(registryDir);
+  const existingIds = new Set(existingEntries.map((e) => e.manifest.id));
+  const existingBySource = new Map(
+    existingEntries.map((e) => [sourceKey(e.manifest.source.repo, e.manifest.source.path), e])
+  );
+
+  const cache = new InspectionCache(inspectionCachePath);
+  const headCache = new Map();
+
+  async function getRepoHead(repo) {
+    const key = repo.toLowerCase();
+    if (!headCache.has(key)) {
+      headCache.set(key, await github.getHeadCommit(repo));
+    }
+    return headCache.get(key);
+  }
+
+  const updates = [];
+  const additions = [];
+  const skipped = [];
+
+  // 1. Check existing pinned manifests for newer upstream commits
+  for (const entry of existingEntries) {
+    const m = entry.manifest;
+    let head;
+    try {
+      head = await getRepoHead(m.source.repo);
+    } catch (err) {
+      skipped.push({ id: m.id, kind: 'update', reason: `Upstream fetch error: ${err.message}` });
+      continue;
+    }
+
+    if (!head?.sha || head.sha === m.source.commit) continue;
+
+    const candidate = {
+      ...m,
+      source: { ...m.source, commit: head.sha },
+    };
+    delete candidate.audit;
+
+    try {
+      const { dirPath } = await materialize(candidate, { cacheRoot });
+      const result = await inspectComponent({
+        dirPath,
+        manifest: candidate,
+        cache,
+        judge,
+        preferExternalCli,
+      });
+
+      if (result.decision === 'publish') {
+        updates.push({
+          id: m.id,
+          filePath: entry.filePath,
+          previousCommit: m.source.commit,
+          nextCommit: head.sha,
+          craftScore: result.compiledManifest.audit.craftScore,
+          manifest: result.compiledManifest,
+        });
+        if (!dryRun) {
+          fs.writeFileSync(
+            entry.filePath,
+            JSON.stringify(result.compiledManifest, null, 2) + '\n',
+            'utf8'
+          );
+        }
+      } else {
+        skipped.push({
+          id: m.id,
+          kind: 'update',
+          reason: `${result.decision}: ${result.reason}`,
+        });
+      }
+    } catch (err) {
+      skipped.push({ id: m.id, kind: 'update', reason: err.message });
+    }
+  }
+
+  // 2. Discover new candidates in watched upstream repositories
+  const sources = sourcesConfig?.sources ?? [];
+  for (const src of sources) {
+    if (additions.length >= maxNewPerRun) break;
+
+    let head;
+    let subdirs;
+    try {
+      head = await getRepoHead(src.repo);
+      subdirs = await github.listSubdirs(src.repo, src.scanDir, head.sha);
+    } catch (err) {
+      skipped.push({ id: src.repo, kind: 'source', reason: err.message });
+      continue;
+    }
+
+    const excluded = new Set(src.excludePaths ?? []);
+    const license = isAllowedLicense(src.defaultLicense)
+      ? src.defaultLicense
+      : isAllowedLicense(head.license)
+        ? head.license
+        : null;
+
+    for (const subPath of subdirs) {
+      if (additions.length >= maxNewPerRun) break;
+      if (excluded.has(subPath)) continue;
+      if (existingBySource.has(sourceKey(src.repo, subPath))) continue;
+      if (isBlockedProprietarySource(src.repo, subPath)) {
+        skipped.push({ id: subPath, kind: 'addition', reason: 'Blocked proprietary source path' });
+        continue;
+      }
+      if (!license) {
+        skipped.push({ id: subPath, kind: 'addition', reason: 'No verified permissive license' });
+        continue;
+      }
+
+      const baseSlug = toSlug(path.posix.basename(subPath));
+      if (!baseSlug || baseSlug.length < 3 || existingIds.has(baseSlug)) continue;
+
+      const candidate = {
+        id: baseSlug,
+        type: src.type || 'skill',
+        source: {
+          repo: src.repo,
+          path: subPath,
+          commit: head.sha,
+          license,
+        },
+        storefront: {
+          displayName: toDisplayName(baseSlug),
+          category: 'work',
+          tagline: `Verified ${src.type || 'skill'} from ${src.repo.split('/')[0]} for everyday workflows.`,
+          plainSummary: `Curated from ${src.repo} and verified through Forma Stage 1 & Stage 2 security and craftsmanship checks.`,
+          highlights: ['Safety verified', 'Pinned source', 'Works across apps'],
+          artifactSeed: ARTIFACT_SEEDS[(existingIds.size + additions.length) % ARTIFACT_SEEDS.length],
+        },
+      };
+
+      try {
+        const { dirPath } = await materialize(candidate, { cacheRoot });
+        const result = await inspectComponent({
+          dirPath,
+          manifest: candidate,
+          cache,
+          judge,
+          preferExternalCli,
+        });
+
+        if (result.decision === 'publish') {
+          const subdir = TYPE_SUBDIRS[candidate.type] || 'skills';
+          const outPath = path.join(registryDir, subdir, `${candidate.id}.json`);
+          existingIds.add(candidate.id);
+          existingBySource.set(sourceKey(src.repo, subPath), { filePath: outPath, manifest: result.compiledManifest });
+
+          additions.push({
+            id: candidate.id,
+            filePath: outPath,
+            repo: src.repo,
+            path: subPath,
+            commit: head.sha,
+            craftScore: result.compiledManifest.audit.craftScore,
+            manifest: result.compiledManifest,
+          });
+
+          if (!dryRun) {
+            fs.mkdirSync(path.dirname(outPath), { recursive: true });
+            fs.writeFileSync(
+              outPath,
+              JSON.stringify(result.compiledManifest, null, 2) + '\n',
+              'utf8'
+            );
+          }
+        } else {
+          skipped.push({
+            id: candidate.id,
+            kind: 'addition',
+            reason: `${result.decision}: ${result.reason}`,
+          });
+        }
+      } catch (err) {
+        skipped.push({ id: baseSlug, kind: 'addition', reason: err.message });
+      }
+    }
+  }
+
+  return {
+    dryRun,
+    updates,
+    additions,
+    skipped,
+    hasChanges: updates.length > 0 || additions.length > 0,
+  };
+}
+
+export function formatDiscoveryPrBody(report) {
+  const lines = [
+    '## Forma Scheduled Discovery Report',
+    '',
+    `- **SHA updates verified:** ${report.updates.length}`,
+    `- **New abilities verified:** ${report.additions.length}`,
+    `- **Skipped / withheld / rejected:** ${report.skipped.length}`,
+    '',
+  ];
+
+  if (report.updates.length > 0) {
+    lines.push('### Verified Upstream SHA Updates', '| Ability | Previous SHA | New SHA | Craft Score |', '|---|---|---|---:|');
+    for (const u of report.updates) {
+      lines.push(`| \`${u.id}\` | \`${u.previousCommit.slice(0, 10)}\` | \`${u.nextCommit.slice(0, 10)}\` | ${u.craftScore}/100 |`);
+    }
+    lines.push('');
+  }
+
+  if (report.additions.length > 0) {
+    lines.push('### New Verified Abilities', '| Ability | Source | Commit | Craft Score |', '|---|---|---|---:|');
+    for (const a of report.additions) {
+      lines.push(`| \`${a.id}\` | \`${a.repo}/${a.path}\` | \`${a.commit.slice(0, 10)}\` | ${a.craftScore}/100 |`);
+    }
+    lines.push('');
+  }
+
+  lines.push('All staged entries passed `@forma/inspector` Stage 1 (security, SPDX license, schema) and Stage 2 (70+ anti-slop quality bar).');
+  return lines.join('\n');
+}

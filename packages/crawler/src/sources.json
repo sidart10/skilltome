@@ -1,0 +1,54 @@
+{
+  "version": "1.0",
+  "sources": [
+    {
+      "repo": "anthropics/skills",
+      "defaultLicense": "Apache-2.0",
+      "type": "skill",
+      "scanDir": "skills",
+      "excludePaths": ["skills/docx", "skills/pdf", "skills/pptx", "skills/xlsx", "skills/doc-coauthoring"]
+    },
+    {
+      "repo": "anthropics/claude-plugins-official",
+      "defaultLicense": "Apache-2.0",
+      "type": "plugin",
+      "scanDir": "plugins",
+      "excludePaths": ["plugins/example-plugin"]
+    },
+    {
+      "repo": "openai/skills",
+      "defaultLicense": "Apache-2.0",
+      "type": "skill",
+      "scanDir": "skills/.curated",
+      "excludePaths": ["skills/.curated/pdf"]
+    },
+    {
+      "repo": "cloudflare/skills",
+      "defaultLicense": "Apache-2.0",
+      "type": "skill",
+      "scanDir": "skills",
+      "excludePaths": []
+    },
+    {
+      "repo": "obra/superpowers",
+      "defaultLicense": "MIT",
+      "type": "skill",
+      "scanDir": "skills",
+      "excludePaths": []
+    },
+    {
+      "repo": "google-labs-code/stitch-skills",
+      "defaultLicense": "Apache-2.0",
+      "type": "plugin",
+      "scanDir": "plugins",
+      "excludePaths": []
+    },
+    {
+      "repo": "modelcontextprotocol/servers",
+      "defaultLicense": "MIT",
+      "type": "mcp",
+      "scanDir": "src",
+      "excludePaths": ["src/everything"]
+    }
+  ]
+}

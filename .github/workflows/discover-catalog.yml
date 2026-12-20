@@ -1,0 +1,70 @@
+name: Forma Scheduled Discovery Crawler
+
+on:
+  schedule:
+    # Weekly Mondays at 06:00 UTC (staged PR only — never auto-merges)
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run in dry-run mode without opening a PR'
+        required: false
+        default: 'true'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run discovery crawler
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            node packages/crawler/src/cli.js --dry-run --pr-body /tmp/forma-discovery-pr.md
+          else
+            node packages/crawler/src/cli.js --apply --pr-body /tmp/forma-discovery-pr.md
+            node packages/catalog/src/cli.js --no-bundles
+          fi
+
+      - name: Open staged discovery PR if changes exist
+        if: ${{ github.event.inputs.dry_run != 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -n "$(git status --porcelain registry/ apps/web/src/data/catalog.json)" ]; then
+            BRANCH="chore/discovery-$(date -u +%Y%m%d)"
+            git config user.name "forma-discovery-bot"
+            git config user.email "forma-discovery-bot@users.noreply.github.com"
+            git checkout -B "$BRANCH"
+            git add registry/ apps/web/src/data/catalog.json
+            git commit -m "chore(catalog): stage verified discovery updates ($(date -u +%Y-%m-%d))"
+            git push --force origin "$BRANCH"
+            gh pr create \
+              --title "chore(catalog): scheduled discovery updates ($(date -u +%Y-%m-%d))" \
+              --body-file /tmp/forma-discovery-pr.md \
+              --head "$BRANCH" \
+              --base main || true
+          else
+            echo "No verified updates or additions found."
+          fi

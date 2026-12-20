@@ -12,7 +12,9 @@
     "test": "npm test --workspaces --if-present",
     "test:schema": "npm test -w @forma/schema",
     "test:design-kit": "npm test -w @forma/design-kit",
-    "build:catalog": "npm run build:catalog -w @forma/catalog"
+    "build:catalog": "npm run build:catalog -w @forma/catalog",
+    "discover": "npm run discover -w @forma/crawler",
+    "smoke-test": "node scripts/smoke-test.mjs"
   },
   "engines": {
     "node": ">=20.0.0"
