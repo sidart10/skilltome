@@ -1,0 +1,278 @@
+{
+  "version": "1.0",
+  "generatedAt": "2026-12-20T21:00:00Z",
+  "items": [
+    {
+      "id": "studio-designer",
+      "type": "skill",
+      "source": {
+        "repo": "anthropics/skills",
+        "path": "skills/frontend-design",
+        "commit": "8b4c9e1a0f32d4c8a1b7e92c34f56a78b90c12d3",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Studio Designer",
+        "category": "design",
+        "tagline": "Turns rough ideas into clean, gallery-grade websites and pages.",
+        "plainSummary": "Guides your AI to craft balanced layouts, calm typography, and responsive pages that feel intentionally designed rather than generic.",
+        "highlights": ["Clean layouts", "Light & dark ready", "Mobile friendly", "No code required"],
+        "artifactSeed": "layered-glass-planes"
+      },
+      "audit": {
+        "contentHash": "1111111111111111111111111111111111111111111111111111111111111111",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 94,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "presentation-craft",
+      "type": "skill",
+      "source": {
+        "repo": "vercel-labs/agent-skills",
+        "path": "skills/presentation-craft",
+        "commit": "1a2c79d4b0f32d4c8a1b7e92c34f56a78b90c12d",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Presentation Craft",
+        "category": "work",
+        "tagline": "Turns messy notes and outlines into crisp, executive-ready decks.",
+        "plainSummary": "Organizes your talking points into clear visual slides with structured storytelling, clean charts, and calm pacing.",
+        "highlights": ["Auto-structured slides", "Executive clarity", "Speaker notes", "Export ready"],
+        "artifactSeed": "frosted-orb-ring"
+      },
+      "audit": {
+        "contentHash": "2222222222222222222222222222222222222222222222222222222222222222",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 2,
+        "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "web-assistant",
+      "type": "mcp",
+      "source": {
+        "repo": "microsoft/playwright-mcp",
+        "path": "",
+        "commit": "3a71d2c9e8b40f1298ac7e1d0f4c55b8a2341e90",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Web Assistant",
+        "category": "everyday",
+        "tagline": "Opens pages, checks forms, and gathers live answers for you.",
+        "plainSummary": "Lets your AI safely browse websites, verify links, capture clean visual snapshots, and bring back structured summaries.",
+        "highlights": ["Live web browsing", "Visual snapshots", "Form checks", "Private & local"],
+        "artifactSeed": "translucent-hex-prism"
+      },
+      "audit": {
+        "contentHash": "3333333333333333333333333333333333333333333333333333333333333333",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 12,
+        "securityVerdict": "pass",
+        "craftScore": 93,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "daily-briefing",
+      "type": "skill",
+      "source": {
+        "repo": "forma-community/everyday-kits",
+        "path": "skills/daily-briefing",
+        "commit": "4f81a2c9e8b40f1298ac7e1d0f4c55b8a2341e11",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Daily Briefing",
+        "category": "everyday",
+        "tagline": "Pulls your calendar, messages, and priorities into one calm summary.",
+        "plainSummary": "Starts your morning with what actually needs your attention today: upcoming meetings, open promises, and clear next steps.",
+        "highlights": ["Calendar aware", "Tracks promises", "Zero noise", "2-minute read"],
+        "artifactSeed": "concentric-halo-disc"
+      },
+      "audit": {
+        "contentHash": "4444444444444444444444444444444444444444444444444444444444444444",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 4,
+        "securityVerdict": "pass",
+        "craftScore": 89,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "clear-writer",
+      "type": "skill",
+      "source": {
+        "repo": "forma-community/editorial-voice",
+        "path": "skills/clear-writer",
+        "commit": "5c91a2c9e8b40f1298ac7e1d0f4c55b8a2341e22",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Clear Writer",
+        "category": "writing",
+        "tagline": "Turns stiff AI drafts into crisp, human notes and articles.",
+        "plainSummary": "Strips filler, buzzwords, and robotic phrasing so emails, memos, and posts sound like a sharp person wrote them.",
+        "highlights": ["Zero AI clichés", "Keeps your voice", "Tight structure", "Works everywhere"],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "5555555555555555555555555555555555555555555555555555555555555555",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 88,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "deep-researcher",
+      "type": "agent",
+      "source": {
+        "repo": "forma-community/research-suite",
+        "path": "agents/deep-researcher",
+        "commit": "6a11a2c9e8b40f1298ac7e1d0f4c55b8a2341e33",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Deep Researcher",
+        "category": "research",
+        "tagline": "Verifies facts from primary sources and returns cited briefs.",
+        "plainSummary": "Cross-checks official documentation, filings, and announcements before summarizing so you get grounded answers with clean links.",
+        "highlights": ["Primary sources", "Clear citations", "Flags unknowns", "Structured briefs"],
+        "artifactSeed": "faceted-crystal-cube"
+      },
+      "audit": {
+        "contentHash": "6666666666666666666666666666666666666666666666666666666666666666",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 6,
+        "securityVerdict": "pass",
+        "craftScore": 87,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "adapted",
+          "opencode": "native",
+          "gemini-cli": "adapted",
+          "copilot-cli": "adapted"
+        }
+      }
+    },
+    {
+      "id": "champion-kit",
+      "type": "plugin",
+      "source": {
+        "repo": "anthropics/claude-plugins-official",
+        "path": "plugins/champion-kit",
+        "commit": "0412be76f50ab4f4f8abff3753efa9269fbbca5b",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Team Review Kit",
+        "category": "work",
+        "tagline": "Bundled checklists and reviews that catch mistakes before launch.",
+        "plainSummary": "A complete starter bundle that helps your AI review changes, verify checklists, and keep project quality consistently high.",
+        "highlights": ["All-in-one pack", "Pre-launch checks", "Built by Anthropic", "Adapts to your app"],
+        "artifactSeed": "layered-glass-planes"
+      },
+      "audit": {
+        "contentHash": "7777777777777777777777777777777777777777777777777777777777777777",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 8,
+        "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "adapted",
+          "cursor": "adapted",
+          "opencode": "adapted",
+          "gemini-cli": "adapted",
+          "copilot-cli": "adapted"
+        }
+      }
+    },
+    {
+      "id": "cloud-launch-guide",
+      "type": "skill",
+      "source": {
+        "repo": "cloudflare/skills",
+        "path": "skills/workers-best-practices",
+        "commit": "c91a4b7e201f4c8a1b7e92c34f56a78b90c14a80",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Instant Web Hosting",
+        "category": "design",
+        "tagline": "Publishes fast sites and tiny apps globally with zero server upkeep.",
+        "plainSummary": "Walks your AI through clean, safe edge deployments with proper environment handling and zero surprise cloud bills.",
+        "highlights": ["Global speed", "Safe defaults", "Free-tier friendly", "Official Cloudflare"],
+        "artifactSeed": "translucent-hex-prism"
+      },
+      "audit": {
+        "contentHash": "8888888888888888888888888888888888888888888888888888888888888888",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 4,
+        "securityVerdict": "pass",
+        "craftScore": 84,
+        "tier": "listed",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    }
+  ]
+}

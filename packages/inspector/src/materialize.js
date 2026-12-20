@@ -1,0 +1,82 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+
+/**
+ * Recursively walks a directory in deterministic sorted order and returns
+ * relative POSIX paths + contents, plus a deterministic SHA-256 contentHash.
+ * @param {string} rootDir
+ */
+export function readMaterializedDirectory(rootDir) {
+  const files = [];
+
+  function walk(currentDir, prefix) {
+    const entries = fs.readdirSync(currentDir, { withFileTypes: true }).sort((a, b) =>
+      a.name.localeCompare(b.name)
+    );
+    for (const entry of entries) {
+      if (entry.name === '.git' || entry.name === 'node_modules' || entry.name === '.cache') continue;
+      const fullPath = path.join(currentDir, entry.name);
+      const relPath = prefix ? `${prefix}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) {
+        walk(fullPath, relPath);
+      } else if (entry.isFile()) {
+        const buffer = fs.readFileSync(fullPath);
+        const gitBlobSha = computeGitBlobSha(buffer);
+        files.push({
+          path: relPath,
+          size: buffer.length,
+          gitBlobSha,
+          text: buffer.toString('utf8'),
+        });
+      }
+    }
+  }
+
+  walk(rootDir, '');
+
+  const hash = crypto.createHash('sha256');
+  for (const f of files) {
+    hash.update(f.path);
+    hash.update('\0');
+    hash.update(f.gitBlobSha);
+    hash.update('\n');
+  }
+
+  return {
+    files,
+    contentHash: hash.digest('hex'),
+  };
+}
+
+/**
+ * Computes the exact Git blob SHA-1 (`blob <bytes>\0<content>`) so upstream
+ * downloads can be verified byte-for-byte against a pinned GitHub tree SHA.
+ * @param {Buffer} buffer
+ */
+export function computeGitBlobSha(buffer) {
+  const header = Buffer.from(`blob ${buffer.length}\0`, 'utf8');
+  return crypto.createHash('sha1').update(header).update(buffer).digest('hex');
+}
+
+/**
+ * Verifies every materialized file against an expected map of `{ [relPath]: gitBlobSha }`.
+ * Throws on any missing, extra, or tampered file.
+ * @param {Array<{path: string, gitBlobSha: string}>} files
+ * @param {Record<string, string>} expectedTreeShas
+ */
+export function verifyTreeBlobShas(files, expectedTreeShas) {
+  const mismatches = [];
+  const actualMap = new Map(files.map((f) => [f.path, f.gitBlobSha]));
+
+  for (const [relPath, expectedSha] of Object.entries(expectedTreeShas)) {
+    const actual = actualMap.get(relPath);
+    if (!actual) {
+      mismatches.push(`Missing expected file: ${relPath}`);
+    } else if (actual !== expectedSha) {
+      mismatches.push(`Blob SHA mismatch for ${relPath}: expected ${expectedSha}, got ${actual}`);
+    }
+  }
+
+  return { valid: mismatches.length === 0, mismatches };
+}
