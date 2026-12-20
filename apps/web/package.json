@@ -1,0 +1,7 @@
+{
+  "name": "@forma/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Forma everyday liquid-glass storefront on Astro 5 + React 19 + Cloudflare Pages (Ticket 02)"
+}

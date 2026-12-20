@@ -1,0 +1,310 @@
+/* ==========================================================================
+ * Forma Design Kit — kit.css
+ * Composed strictly from tokens.css custom properties (zero raw color literals).
+ * ========================================================================== */
+
+:where(.fm-root, .fm-root *) {
+  box-sizing: border-box;
+}
+
+.fm-root {
+  font-family: var(--fm-font-sans);
+  font-size: var(--fm-text-base);
+  line-height: var(--fm-leading-normal);
+  color: var(--fm-ink);
+  background: var(--fm-ambient-1), var(--fm-ambient-2), var(--fm-ambient-3), var(--fm-canvas);
+  overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
+}
+
+.fm-root :focus-visible {
+  outline: 2px solid var(--fm-focus-ring);
+  outline-offset: 3px;
+}
+
+/* Floating Glass Pill Navigation */
+.fm-pill-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: var(--fm-space-1);
+  border-radius: var(--fm-radius-pill);
+  background: var(--fm-glass);
+  backdrop-filter: var(--fm-blur-sm);
+  -webkit-backdrop-filter: var(--fm-blur-sm);
+  border: 1px solid var(--fm-glass-edge);
+  box-shadow: var(--fm-shadow-pill);
+}
+
+.fm-pill-tab {
+  border: none;
+  background: transparent;
+  color: var(--fm-ink-secondary);
+  font-family: var(--fm-font-sans);
+  font-size: var(--fm-text-sm);
+  font-weight: var(--fm-weight-regular);
+  padding: 6px 14px;
+  border-radius: var(--fm-radius-pill);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--fm-dur-base) var(--fm-ease-out),
+    color var(--fm-dur-base) var(--fm-ease-out),
+    transform var(--fm-dur-fast) var(--fm-ease-out);
+}
+
+.fm-pill-tab:hover {
+  color: var(--fm-ink);
+}
+
+.fm-pill-tab:active {
+  transform: scale(0.96);
+}
+
+.fm-pill-tab[aria-selected="true"],
+.fm-pill-tab[aria-pressed="true"] {
+  background: var(--fm-glass-strong);
+  color: var(--fm-ink);
+  font-weight: var(--fm-weight-medium);
+  box-shadow: var(--fm-shadow-pill);
+}
+
+/* Buttons & Actions */
+.fm-btn-glass {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--fm-space-2);
+  height: var(--fm-control-sm);
+  padding: 0 var(--fm-space-4);
+  border-radius: var(--fm-radius-pill);
+  border: 1px solid var(--fm-glass-edge);
+  background: var(--fm-glass-strong);
+  backdrop-filter: var(--fm-blur-sm);
+  -webkit-backdrop-filter: var(--fm-blur-sm);
+  color: var(--fm-ink);
+  font-family: var(--fm-font-sans);
+  font-size: var(--fm-text-xs);
+  font-weight: var(--fm-weight-medium);
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow: var(--fm-shadow-pill);
+  transition: transform var(--fm-dur-fast) var(--fm-ease-out),
+    background var(--fm-dur-base) var(--fm-ease-out),
+    color var(--fm-dur-base) var(--fm-ease-out);
+}
+
+.fm-btn-glass:hover {
+  background: var(--fm-action-bg);
+  color: var(--fm-action-ink);
+  border-color: transparent;
+}
+
+.fm-btn-glass:active {
+  transform: scale(0.96);
+}
+
+.fm-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--fm-space-2);
+  height: var(--fm-control-md);
+  padding: 0 var(--fm-space-5);
+  border-radius: var(--fm-radius-pill);
+  border: 1px solid transparent;
+  background: var(--fm-action-bg);
+  color: var(--fm-action-ink);
+  font-family: var(--fm-font-sans);
+  font-size: var(--fm-text-sm);
+  font-weight: var(--fm-weight-medium);
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow: var(--fm-shadow-action);
+  transition: transform var(--fm-dur-fast) var(--fm-ease-out),
+    background var(--fm-dur-base) var(--fm-ease-out);
+}
+
+.fm-btn-primary:hover {
+  background: var(--fm-action-bg-hover);
+}
+
+.fm-btn-primary:active {
+  transform: scale(0.96);
+}
+
+.fm-btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--fm-control-md);
+  height: var(--fm-control-md);
+  padding: 0;
+  border-radius: var(--fm-radius-pill);
+  border: 1px solid var(--fm-glass-edge);
+  background: var(--fm-glass);
+  backdrop-filter: var(--fm-blur-sm);
+  -webkit-backdrop-filter: var(--fm-blur-sm);
+  color: var(--fm-ink-secondary);
+  cursor: pointer;
+  box-shadow: var(--fm-shadow-pill);
+  transition: transform var(--fm-dur-fast) var(--fm-ease-out),
+    background var(--fm-dur-base) var(--fm-ease-out),
+    color var(--fm-dur-base) var(--fm-ease-out);
+}
+
+.fm-btn-icon:hover {
+  background: var(--fm-glass-hover);
+  color: var(--fm-ink);
+}
+
+.fm-btn-icon:active {
+  transform: scale(0.95);
+}
+
+/* Search Pill */
+.fm-search {
+  width: 100%;
+  height: var(--fm-control-lg);
+  padding: 0 var(--fm-space-5) 0 42px;
+  border-radius: var(--fm-radius-pill);
+  border: 1px solid var(--fm-glass-edge);
+  background: var(--fm-glass-strong);
+  backdrop-filter: var(--fm-blur-md);
+  -webkit-backdrop-filter: var(--fm-blur-md);
+  color: var(--fm-ink);
+  font-family: var(--fm-font-sans);
+  font-size: var(--fm-text-base);
+  box-shadow: var(--fm-shadow-pill);
+  transition: box-shadow var(--fm-dur-base) var(--fm-ease-out),
+    background var(--fm-dur-base) var(--fm-ease-out);
+}
+
+.fm-search::placeholder {
+  color: var(--fm-ink-muted);
+}
+
+.fm-search:focus {
+  outline: none;
+  background: var(--fm-glass-hover);
+  box-shadow: var(--fm-shadow-plinth-hover);
+}
+
+/* Sculptural Liquid-Glass Plinth */
+.fm-plinth {
+  border-radius: var(--fm-radius-plinth);
+  background: var(--fm-glass);
+  backdrop-filter: var(--fm-blur-md);
+  -webkit-backdrop-filter: var(--fm-blur-md);
+  border: 1px solid var(--fm-glass-edge);
+  box-shadow: var(--fm-shadow-plinth);
+  padding: var(--fm-space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-3);
+  transition: transform var(--fm-dur-base) var(--fm-ease-out),
+    box-shadow var(--fm-dur-base) var(--fm-ease-out),
+    background var(--fm-dur-base) var(--fm-ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fm-plinth:hover {
+    transform: translateY(-2px);
+    background: var(--fm-glass-hover);
+    box-shadow: var(--fm-shadow-plinth-hover);
+  }
+}
+
+.fm-stage {
+  height: 132px;
+  border-radius: var(--fm-radius-stage);
+  background: radial-gradient(130px 92px at 50% 48%, var(--fm-stage-glow, var(--fm-stage-glow-default)), transparent 74%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.fm-artifact {
+  width: var(--fm-icon-artifact);
+  height: var(--fm-icon-artifact);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(var(--fm-shadow-artifact));
+  transition: transform var(--fm-dur-slow) var(--fm-ease-out);
+}
+
+/* Frosted Detail Sheet */
+.fm-sheet {
+  border-radius: var(--fm-radius-shell);
+  background: var(--fm-glass-strong);
+  backdrop-filter: var(--fm-blur-lg);
+  -webkit-backdrop-filter: var(--fm-blur-lg);
+  border: 1px solid var(--fm-glass-edge);
+  box-shadow: var(--fm-shadow-plinth-hover);
+  padding: var(--fm-space-6);
+}
+
+/* Quiet Read-Only Chips & Trust Indicators */
+.fm-chip {
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--fm-text-xs);
+  color: var(--fm-ink-secondary);
+  padding: 5px 11px;
+  border-radius: var(--fm-radius-pill);
+  background: var(--fm-glass);
+  border: 1px solid var(--fm-glass-edge);
+  white-space: nowrap;
+}
+
+.fm-trust {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--fm-text-xs);
+  color: var(--fm-ink-muted);
+  white-space: nowrap;
+}
+
+.fm-trust-icon {
+  color: var(--fm-safe);
+}
+
+/* Native Modal Dialog Resets (preflight-safe) */
+.fm-dialog {
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--fm-glass-edge);
+  border-radius: var(--fm-radius-shell);
+  background: var(--fm-glass-strong);
+  color: var(--fm-ink);
+  text-align: left;
+  white-space: normal;
+  font-size: var(--fm-text-base);
+  font-weight: var(--fm-weight-regular);
+  line-height: var(--fm-leading-normal);
+  box-shadow: var(--fm-shadow-plinth-hover);
+}
+
+/* Collapsed Developer Code Block */
+.fm-code-block {
+  font-family: var(--fm-font-mono);
+  font-size: var(--fm-text-xs);
+  background: var(--fm-surface-code);
+  color: var(--fm-ink);
+  border: 1px solid var(--fm-glass-edge);
+  border-radius: var(--fm-radius-control);
+  padding: var(--fm-space-3);
+  overflow-x: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fm-root,
+  .fm-root * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

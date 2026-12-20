@@ -1,0 +1,8 @@
+{
+  "name": "forma",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Multi-agent CLI package manager for Forma abilities (Ticket 05)",
+  "main": "src/index.js"
+}

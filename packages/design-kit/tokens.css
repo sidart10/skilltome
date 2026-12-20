@@ -1,0 +1,224 @@
+/* ==========================================================================
+ * Forma Design Kit — tokens.css
+ * Single source of truth for all raw visual values (100% OKLCH colors).
+ * Never write raw color literals outside this file.
+ * ========================================================================== */
+
+:root {
+  /* Typography */
+  --fm-font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+  --fm-font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --fm-text-xs: 0.71875rem;      /* 11.5px */
+  --fm-text-sm: 0.8125rem;       /* 13px */
+  --fm-text-base: 0.875rem;      /* 14px */
+  --fm-text-md: 0.9375rem;       /* 15px */
+  --fm-text-lg: 1.1875rem;       /* 19px */
+  --fm-text-display: 2.125rem;   /* 34px */
+
+  --fm-leading-tight: 1.08;
+  --fm-leading-snug: 1.3;
+  --fm-leading-normal: 1.5;
+
+  --fm-weight-regular: 400;
+  --fm-weight-medium: 500;
+  --fm-weight-semibold: 600;
+
+  /* Spacing scale */
+  --fm-space-1: 4px;
+  --fm-space-2: 8px;
+  --fm-space-3: 12px;
+  --fm-space-4: 16px;
+  --fm-space-5: 20px;
+  --fm-space-6: 24px;
+  --fm-space-8: 32px;
+
+  /* Radii */
+  --fm-radius-control: 8px;
+  --fm-radius-stage: 16px;
+  --fm-radius-plinth: 22px;
+  --fm-radius-shell: 24px;
+  --fm-radius-pill: 999px;
+
+  /* Control heights */
+  --fm-control-sm: 30px;
+  --fm-control-md: 36px;
+  --fm-control-lg: 44px;
+
+  /* Icon sizes & stroke */
+  --fm-icon-sm: 14px;
+  --fm-icon-md: 16px;
+  --fm-icon-artifact: 78px;
+  --fm-icon-stroke: 1.6;
+
+  /* Motion */
+  --fm-dur-fast: 130ms;
+  --fm-dur-base: 200ms;
+  --fm-dur-slow: 320ms;
+  --fm-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Semantic z-index scale */
+  --fm-z-base: 1;
+  --fm-z-sticky: 10;
+  --fm-z-dropdown: 20;
+  --fm-z-backdrop: 30;
+  --fm-z-modal: 40;
+  --fm-z-toast: 50;
+  --fm-z-tooltip: 60;
+
+  /* Glass blur */
+  --fm-blur-sm: blur(20px) saturate(160%);
+  --fm-blur-md: blur(28px) saturate(170%);
+  --fm-blur-lg: blur(36px) saturate(180%);
+
+  /* ------------------------------------------------------------------------
+   * Light Studio Alabaster Palette (Default)
+   * ------------------------------------------------------------------------ */
+  --fm-canvas: oklch(0.955 0.004 250);
+  --fm-ambient-1: radial-gradient(520px 380px at 18% 8%, oklch(0.99 0.012 225 / 0.95), transparent 70%);
+  --fm-ambient-2: radial-gradient(480px 360px at 84% 16%, oklch(0.93 0.018 275 / 0.55), transparent 72%);
+  --fm-ambient-3: radial-gradient(560px 420px at 50% 88%, oklch(0.92 0.012 200 / 0.45), transparent 74%);
+
+  --fm-glass: oklch(1 0 0 / 0.58);
+  --fm-glass-strong: oklch(1 0 0 / 0.80);
+  --fm-glass-hover: oklch(1 0 0 / 0.86);
+  --fm-glass-rim: oklch(1 0 0 / 0.90);
+  --fm-glass-edge: oklch(0.18 0.01 255 / 0.08);
+  --fm-surface-code: oklch(0.935 0.004 250);
+
+  --fm-ink: oklch(0.14 0.005 260);
+  --fm-ink-secondary: oklch(0.38 0.006 260);
+  --fm-ink-muted: oklch(0.46 0.006 260);
+
+  --fm-action-bg: oklch(0.14 0.005 260);
+  --fm-action-bg-hover: oklch(0.24 0.005 260);
+  --fm-action-ink: oklch(0.99 0 0);
+
+  --fm-safe: oklch(0.42 0.12 155);
+  --fm-warn: oklch(0.47 0.14 68);
+  --fm-danger: oklch(0.48 0.18 22);
+
+  --fm-focus-ring: oklch(0.14 0.005 260);
+
+  --fm-stage-glow-default: oklch(0.86 0.05 240 / 0.42);
+  --fm-stage-glow-warm: oklch(0.88 0.06 55 / 0.48);
+  --fm-stage-glow-mint: oklch(0.87 0.06 165 / 0.45);
+  --fm-stage-glow-mist: oklch(0.87 0.05 295 / 0.44);
+
+  --fm-shadow-pill:
+    0 2px 10px oklch(0 0 0 / 0.045),
+    inset 0 1px 0.5px var(--fm-glass-rim);
+  --fm-shadow-plinth:
+    0 1px 1px oklch(0 0 0 / 0.03),
+    0 12px 32px oklch(0.2 0.02 255 / 0.065),
+    inset 0 1px 0.5px var(--fm-glass-rim);
+  --fm-shadow-plinth-hover:
+    0 2px 4px oklch(0 0 0 / 0.04),
+    0 20px 48px oklch(0.2 0.02 255 / 0.11),
+    inset 0 1px 1px var(--fm-glass-rim);
+  --fm-shadow-action: 0 6px 20px oklch(0 0 0 / 0.15);
+  --fm-shadow-artifact: 0 16px 24px oklch(0.18 0.02 255 / 0.16);
+}
+
+/* --------------------------------------------------------------------------
+ * Frosted Obsidian Dark Palette (Explicit attribute)
+ * -------------------------------------------------------------------------- */
+:root[data-theme="dark"] {
+  --fm-canvas: oklch(0.105 0.006 260);
+  --fm-ambient-1: radial-gradient(520px 380px at 18% 8%, oklch(0.24 0.022 250 / 0.55), transparent 70%);
+  --fm-ambient-2: radial-gradient(480px 360px at 84% 16%, oklch(0.22 0.018 290 / 0.40), transparent 72%);
+  --fm-ambient-3: radial-gradient(560px 420px at 50% 88%, oklch(0.20 0.018 210 / 0.35), transparent 74%);
+
+  --fm-glass: oklch(0.98 0 0 / 0.06);
+  --fm-glass-strong: oklch(0.98 0 0 / 0.10);
+  --fm-glass-hover: oklch(0.98 0 0 / 0.12);
+  --fm-glass-rim: oklch(1 0 0 / 0.18);
+  --fm-glass-edge: oklch(1 0 0 / 0.10);
+  --fm-surface-code: oklch(0.08 0.005 260);
+
+  --fm-ink: oklch(0.96 0.003 260);
+  --fm-ink-secondary: oklch(0.76 0.006 260);
+  --fm-ink-muted: oklch(0.67 0.006 260);
+
+  --fm-action-bg: oklch(0.96 0.003 260);
+  --fm-action-bg-hover: oklch(0.88 0.003 260);
+  --fm-action-ink: oklch(0.12 0.005 260);
+
+  --fm-safe: oklch(0.76 0.13 155);
+  --fm-warn: oklch(0.80 0.14 78);
+  --fm-danger: oklch(0.72 0.17 22);
+
+  --fm-focus-ring: oklch(0.96 0.003 260);
+
+  --fm-stage-glow-default: oklch(0.68 0.09 245 / 0.18);
+  --fm-stage-glow-warm: oklch(0.72 0.09 55 / 0.18);
+  --fm-stage-glow-mint: oklch(0.72 0.09 165 / 0.18);
+  --fm-stage-glow-mist: oklch(0.70 0.08 295 / 0.18);
+
+  --fm-shadow-pill:
+    0 6px 18px oklch(0 0 0 / 0.28),
+    inset 0 1px 0.5px var(--fm-glass-rim);
+  --fm-shadow-plinth:
+    0 1px 1px oklch(0 0 0 / 0.35),
+    0 16px 40px oklch(0 0 0 / 0.38),
+    inset 0 1px 0.5px var(--fm-glass-rim);
+  --fm-shadow-plinth-hover:
+    0 4px 10px oklch(0 0 0 / 0.42),
+    0 24px 54px oklch(0 0 0 / 0.52),
+    inset 0 1px 1px var(--fm-glass-rim);
+  --fm-shadow-action: 0 8px 24px oklch(0 0 0 / 0.45);
+  --fm-shadow-artifact: 0 16px 26px oklch(0 0 0 / 0.45);
+}
+
+/* --------------------------------------------------------------------------
+ * Frosted Obsidian Dark Palette (System fallback when no cookie/attribute set)
+ * Must stay 1:1 identical with :root[data-theme="dark"] — pinned by unit test.
+ * -------------------------------------------------------------------------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --fm-canvas: oklch(0.105 0.006 260);
+    --fm-ambient-1: radial-gradient(520px 380px at 18% 8%, oklch(0.24 0.022 250 / 0.55), transparent 70%);
+    --fm-ambient-2: radial-gradient(480px 360px at 84% 16%, oklch(0.22 0.018 290 / 0.40), transparent 72%);
+    --fm-ambient-3: radial-gradient(560px 420px at 50% 88%, oklch(0.20 0.018 210 / 0.35), transparent 74%);
+
+    --fm-glass: oklch(0.98 0 0 / 0.06);
+    --fm-glass-strong: oklch(0.98 0 0 / 0.10);
+    --fm-glass-hover: oklch(0.98 0 0 / 0.12);
+    --fm-glass-rim: oklch(1 0 0 / 0.18);
+    --fm-glass-edge: oklch(1 0 0 / 0.10);
+    --fm-surface-code: oklch(0.08 0.005 260);
+
+    --fm-ink: oklch(0.96 0.003 260);
+    --fm-ink-secondary: oklch(0.76 0.006 260);
+    --fm-ink-muted: oklch(0.67 0.006 260);
+
+    --fm-action-bg: oklch(0.96 0.003 260);
+    --fm-action-bg-hover: oklch(0.88 0.003 260);
+    --fm-action-ink: oklch(0.12 0.005 260);
+
+    --fm-safe: oklch(0.76 0.13 155);
+    --fm-warn: oklch(0.80 0.14 78);
+    --fm-danger: oklch(0.72 0.17 22);
+
+    --fm-focus-ring: oklch(0.96 0.003 260);
+
+    --fm-stage-glow-default: oklch(0.68 0.09 245 / 0.18);
+    --fm-stage-glow-warm: oklch(0.72 0.09 55 / 0.18);
+    --fm-stage-glow-mint: oklch(0.72 0.09 165 / 0.18);
+    --fm-stage-glow-mist: oklch(0.70 0.08 295 / 0.18);
+
+    --fm-shadow-pill:
+      0 6px 18px oklch(0 0 0 / 0.28),
+      inset 0 1px 0.5px var(--fm-glass-rim);
+    --fm-shadow-plinth:
+      0 1px 1px oklch(0 0 0 / 0.35),
+      0 16px 40px oklch(0 0 0 / 0.38),
+      inset 0 1px 0.5px var(--fm-glass-rim);
+    --fm-shadow-plinth-hover:
+      0 4px 10px oklch(0 0 0 / 0.42),
+      0 24px 54px oklch(0 0 0 / 0.52),
+      inset 0 1px 1px var(--fm-glass-rim);
+    --fm-shadow-action: 0 8px 24px oklch(0 0 0 / 0.45);
+    --fm-shadow-artifact: 0 16px 26px oklch(0 0 0 / 0.45);
+  }
+}

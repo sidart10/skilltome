@@ -1,0 +1,8 @@
+{
+  "name": "@forma/inspector",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Stage 1 & Stage 2 security, compatibility, and anti-slop inspection pipeline (Ticket 03)",
+  "main": "src/index.js"
+}

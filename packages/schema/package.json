@@ -1,0 +1,14 @@
+{
+  "name": "@forma/schema",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Canonical pointer-manifest schema, permissive license rules, and validator for Forma",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}

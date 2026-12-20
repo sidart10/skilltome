@@ -1,0 +1,8 @@
+{
+  "name": "@forma/mcp-worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Stateless Cloudflare Worker MCP server for Forma catalog discovery (Ticket 06)",
+  "main": "src/index.js"
+}
