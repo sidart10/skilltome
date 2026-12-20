@@ -2,7 +2,7 @@ import catalogData from '../data/catalog.json';
 
 export function GET() {
   const lines = [
-    '# Forma — Verified AI Abilities Catalog',
+    '# Kisuke — Verified AI Abilities Catalog',
     '',
     '> Curated, safety-checked skills, plugins, MCP servers, and subagents for Claude, ChatGPT, Cursor, Gemini, and Codex.',
     '',

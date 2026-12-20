@@ -1,4 +1,4 @@
-name: Forma PR Inspection Gate
+name: Kisuke PR Inspection Gate
 
 on:
   pull_request:

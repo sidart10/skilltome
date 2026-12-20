@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { computeGitBlobSha } from '@forma/inspector';
+import { computeGitBlobSha } from '@kisuke/inspector';
 import { HARNESSES, detectInstalledHarnesses, resolveScopeRoot, resolveTargetHarnesses } from './harnesses.js';
 import { assertSafeAbilityId, verifyBundlePreflight } from './security.js';
 import { getLockfilePath, readLockfile, writeLockfile } from './lockfile.js';
@@ -239,7 +239,7 @@ export async function addAbilities({
   for (const id of ids) {
     const item = findCatalogItem(loadedCatalog, id);
     if (!item) {
-      throw new Error(`Ability "${id}" not found in Forma catalog.`);
+      throw new Error(`Ability "${id}" not found in Kisuke catalog.`);
     }
     const res = await installSingleAbility({
       item,
@@ -269,7 +269,7 @@ export async function addAbilities({
 }
 
 /**
- * Reproduces exact locked abilities from `forma.lock.json`, verifying every blob SHA
+ * Reproduces exact locked abilities from `kisuke.lock.json`, verifying every blob SHA
  * against the lockfile before writing anything to disk.
  */
 export async function syncAbilities({
@@ -282,7 +282,7 @@ export async function syncAbilities({
   const scopeRoot = resolveScopeRoot({ scope, cwd, homeDir });
   const lockPath = getLockfilePath(scopeRoot);
   if (!fs.existsSync(lockPath)) {
-    throw new Error(`No ${path.basename(lockPath)} found in ${scopeRoot}. Run "forma add <id>" first.`);
+    throw new Error(`No ${path.basename(lockPath)} found in ${scopeRoot}. Run "kisuke add <id>" first.`);
   }
 
   const lock = readLockfile(scopeRoot);
@@ -322,7 +322,7 @@ export async function syncAbilities({
 }
 
 /**
- * Re-verifies pinned SHAs against the catalog and updates installed files + `forma.lock.json`.
+ * Re-verifies pinned SHAs against the catalog and updates installed files + `kisuke.lock.json`.
  */
 export async function updateAbilities({
   id = null,
@@ -357,7 +357,7 @@ export async function updateAbilities({
     }
     const item = findCatalogItem(loadedCatalog, targetId);
     if (!item) {
-      throw new Error(`Ability "${targetId}" is no longer present in the Forma catalog.`);
+      throw new Error(`Ability "${targetId}" is no longer present in the Kisuke catalog.`);
     }
 
     const res = await installSingleAbility({
@@ -410,7 +410,7 @@ export async function removeAbility({
   const lock = readLockfile(scopeRoot);
   const entry = lock.abilities[id];
   if (!entry) {
-    throw new Error(`Ability "${id}" is not installed in forma.lock.json.`);
+    throw new Error(`Ability "${id}" is not installed in kisuke.lock.json.`);
   }
 
   const removedPaths = [];
@@ -495,7 +495,7 @@ export async function runDoctor({
 
   let lock = null;
   if (!fs.existsSync(lockPath)) {
-    warnings.push('No forma.lock.json found in this workspace yet.');
+    warnings.push('No kisuke.lock.json found in this workspace yet.');
   } else {
     try {
       lock = readLockfile(scopeRoot);

@@ -10,7 +10,7 @@ import {
   isBlockedProprietarySource,
   validateCatalogIndex,
   validateManifest,
-} from '@forma/schema';
+} from '@kisuke/schema';
 import { buildEverydayBundles, loadRegistryManifests } from '../src/compile.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -18,7 +18,7 @@ const appRoot = path.resolve(__dirname, '../../..');
 const registryDir = path.join(appRoot, 'registry');
 const catalogPath = path.join(appRoot, 'apps/web/src/data/catalog.json');
 
-describe('@forma/catalog curated seed & compiler', () => {
+describe('@kisuke/catalog curated seed & compiler', () => {
   it('stores 50-100 valid SHA-pinned pointer manifests in registry/ with zero proprietary licenses', () => {
     const entries = loadRegistryManifests(registryDir);
     assert.ok(
@@ -66,7 +66,7 @@ describe('@forma/catalog curated seed & compiler', () => {
   });
 
   it('builds downloadable .skill and .zip everyday bundles preserving LICENSE and README-INSTALL.txt', () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'forma-bundle-test-'));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kisuke-bundle-test-'));
     try {
       const matDir = path.join(tmp, 'src');
       const outDir = path.join(tmp, 'bundles');
@@ -101,7 +101,7 @@ describe('@forma/catalog curated seed & compiler', () => {
       assert.match(listing, /sample-ability\/SKILL\.md/);
       assert.match(listing, /sample-ability\/LICENSE/);
       assert.match(listing, /sample-ability\/README-INSTALL\.txt/);
-      assert.match(listing, /sample-ability\/forma-manifest\.json/);
+      assert.match(listing, /sample-ability\/kisuke-manifest\.json/);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

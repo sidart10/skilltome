@@ -1,5 +1,5 @@
 {
-  "name": "@forma/inspector",
+  "name": "@kisuke/inspector",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
     ".": "./src/index.js"
   },
   "dependencies": {
-    "@forma/schema": "0.1.0"
+    "@kisuke/schema": "0.1.0"
   },
   "scripts": {
     "test": "node --test test/*.test.js"

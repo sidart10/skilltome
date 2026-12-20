@@ -63,7 +63,7 @@ export function isSafeRelativePath(p) {
 }
 
 /**
- * Validates a single Forma pointer manifest.
+ * Validates a single Kisuke pointer manifest.
  * Returns `{ valid: boolean, errors: string[] }`.
  * @param {unknown} manifest
  */

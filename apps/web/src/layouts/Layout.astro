@@ -1,6 +1,6 @@
 ---
-import '@forma/design-kit/tokens.css';
-import '@forma/design-kit/kit.css';
+import '@kisuke/design-kit/tokens.css';
+import '@kisuke/design-kit/kit.css';
 import '../styles/app.css';
 
 interface Props {
@@ -9,7 +9,7 @@ interface Props {
 }
 
 const {
-  title = 'forma — Give your AI new abilities',
+  title = 'kisuke — Give your AI new abilities',
   description = 'Curated, safety-checked add-ons built for everyday AI work across Claude, ChatGPT, Cursor, Gemini, and Codex.',
 } = Astro.props;
 ---
@@ -30,7 +30,7 @@ const {
     <script is:inline>
       (() => {
         try {
-          const saved = localStorage.getItem('forma-theme');
+          const saved = localStorage.getItem('kisuke-theme');
           if (saved === 'light' || saved === 'dark') {
             document.documentElement.setAttribute('data-theme', saved);
           }

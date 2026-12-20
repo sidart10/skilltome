@@ -1,4 +1,4 @@
--- Forma anonymous telemetry schema (Cloudflare D1 / SQLite)
+-- Kisuke anonymous telemetry schema (Cloudflare D1 / SQLite)
 -- Zero PII: no IP address, no user-agent, no email, no user or session identifier.
 
 CREATE TABLE IF NOT EXISTS telemetry_events (

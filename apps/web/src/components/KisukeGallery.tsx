@@ -66,7 +66,7 @@ const SORT_OPTIONS = [
 ] as const;
 
 const PAGE_SIZE = 18;
-const STORAGE_KEY = 'forma-my-kit';
+const STORAGE_KEY = 'kisuke-my-kit';
 
 function creatorLabel(repo: string): string {
   const owner = repo.split('/')[0] || 'Community';
@@ -87,7 +87,7 @@ function creatorLabel(repo: string): string {
     makenotion: 'Notion',
     obra: 'Obra',
     'heygen-com': 'HeyGen',
-    'forma-community': 'Forma Curated',
+    'kisuke-community': 'Kisuke Curated',
   };
   return labels[owner] ?? owner;
 }
@@ -134,7 +134,7 @@ function portabilityScore(item: CatalogItem): number {
   );
 }
 
-export default function FormaGallery({ items }: { items: CatalogItem[] }) {
+export default function KisukeGallery({ items }: { items: CatalogItem[] }) {
   const [category, setCategory] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<string>('curated');
@@ -295,7 +295,7 @@ export default function FormaGallery({ items }: { items: CatalogItem[] }) {
     setTheme(next);
     document.documentElement.setAttribute('data-theme', next);
     try {
-      localStorage.setItem('forma-theme', next);
+      localStorage.setItem('kisuke-theme', next);
     } catch {}
   }
 
@@ -323,7 +323,7 @@ export default function FormaGallery({ items }: { items: CatalogItem[] }) {
       <header className="fm-nav">
         <a href="/" className="fm-brand">
           <span className="fm-brand-orb" aria-hidden="true" />
-          <span>forma</span>
+          <span>kisuke</span>
         </a>
 
         <div className="fm-nav-right">

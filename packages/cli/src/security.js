@@ -1,6 +1,6 @@
 import path from 'node:path';
-import { isSafeRelativePath } from '@forma/schema';
-import { computeGitBlobSha } from '@forma/inspector';
+import { isSafeRelativePath } from '@kisuke/schema';
+import { computeGitBlobSha } from '@kisuke/inspector';
 
 export class SecurityError extends Error {
   /**

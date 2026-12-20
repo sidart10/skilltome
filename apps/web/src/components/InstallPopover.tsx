@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import type { CatalogItem } from './FormaGallery';
+import type { CatalogItem } from './KisukeGallery';
 
 export const AI_APPS = ['Claude', 'ChatGPT', 'Cursor', 'Gemini', 'Codex', 'Grokbot'] as const;
 export type AiApp = (typeof AI_APPS)[number];
 
-const FORMA_MCP_URL = 'https://mcp.forma.sh/mcp';
+const KISUKE_MCP_URL = 'https://mcp.kisuke.sh/mcp';
 
 export function appToCliTarget(app: AiApp): string {
   switch (app) {
@@ -49,7 +49,7 @@ function buildCopyableInstructions(items: CatalogItem[], app: AiApp): string {
   );
 
   return [
-    `# My Forma Kit (${items.length} abilities for ${targetSurface})`,
+    `# My Kisuke Kit (${items.length} abilities for ${targetSurface})`,
     '',
     'Apply the following verified abilities when helping me:',
     '',
@@ -59,8 +59,8 @@ function buildCopyableInstructions(items: CatalogItem[], app: AiApp): string {
 
 function buildMcpSnippet(items: CatalogItem[], app: AiApp): string {
   const serverEntries: Record<string, Record<string, unknown>> = {
-    forma: {
-      url: FORMA_MCP_URL,
+    kisuke: {
+      url: KISUKE_MCP_URL,
     },
   };
 
@@ -68,7 +68,7 @@ function buildMcpSnippet(items: CatalogItem[], app: AiApp): string {
     if (item.type === 'mcp') {
       serverEntries[item.id] = {
         command: 'npx',
-        args: ['-y', `@forma-mcp/${item.id}`],
+        args: ['-y', `@kisuke-mcp/${item.id}`],
       };
     }
   }
@@ -117,7 +117,7 @@ export function InstallPopover({
   const cliCommand = useMemo(() => {
     const ids = items.map((i) => i.id).join(' ');
     const target = appToCliTarget(selectedApp);
-    return `npx forma add ${ids}${target === 'auto' ? '' : ` --agent ${target}`}`;
+    return `npx kisuke add ${ids}${target === 'auto' ? '' : ` --agent ${target}`}`;
   }, [items, selectedApp]);
 
   const instructionsBlock = useMemo(
@@ -197,7 +197,7 @@ export function InstallPopover({
         </div>
       )}
 
-      {/* Claude: 1-click .skill / .zip download + 2-step drop-in guide + Connect via Forma MCP */}
+      {/* Claude: 1-click .skill / .zip download + 2-step drop-in guide + Connect via Kisuke MCP */}
       {selectedApp === 'Claude' && (
         <div className="fm-install-body">
           {isSingle && primaryItem ? (
@@ -222,7 +222,7 @@ export function InstallPopover({
                 aria-expanded={showClaudeMcp}
                 onClick={() => setShowClaudeMcp((v) => !v)}
               >
-                {showClaudeMcp ? 'Hide Forma MCP' : 'Connect via Forma MCP'}
+                {showClaudeMcp ? 'Hide Kisuke MCP' : 'Connect via Kisuke MCP'}
               </button>
             </div>
           ) : (
@@ -249,7 +249,7 @@ export function InstallPopover({
                   aria-expanded={showClaudeMcp}
                   onClick={() => setShowClaudeMcp((v) => !v)}
                 >
-                  {showClaudeMcp ? 'Hide Forma MCP' : 'Connect via Forma MCP'}
+                  {showClaudeMcp ? 'Hide Kisuke MCP' : 'Connect via Kisuke MCP'}
                 </button>
               </div>
             </>
@@ -274,17 +274,17 @@ export function InstallPopover({
             <div className="fm-install-subcard">
               <div className="fm-install-subcard-row">
                 <span className="fm-sheet-by">
-                  Connect once in <strong>Claude → Connectors</strong> to use verified Forma abilities live:
+                  Connect once in <strong>Claude → Connectors</strong> to use verified Kisuke abilities live:
                 </span>
                 <button
                   type="button"
                   className="fm-btn-glass"
-                  onClick={() => copyText(FORMA_MCP_URL, 'claude-mcp')}
+                  onClick={() => copyText(KISUKE_MCP_URL, 'claude-mcp')}
                 >
                   {copiedKey === 'claude-mcp' ? 'Copied' : 'Copy URL'}
                 </button>
               </div>
-              <div className="fm-code-block">{FORMA_MCP_URL}</div>
+              <div className="fm-code-block">{KISUKE_MCP_URL}</div>
             </div>
           )}
         </div>

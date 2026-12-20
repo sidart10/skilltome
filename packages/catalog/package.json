@@ -1,5 +1,5 @@
 {
-  "name": "@forma/catalog",
+  "name": "@kisuke/catalog",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -14,7 +14,7 @@
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
-    "@forma/inspector": "0.1.0",
-    "@forma/schema": "0.1.0"
+    "@kisuke/inspector": "0.1.0",
+    "@kisuke/schema": "0.1.0"
   }
 }

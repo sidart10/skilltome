@@ -1,5 +1,5 @@
 /* ==========================================================================
- * Forma Storefront Layout — 100% composed from @forma/design-kit tokens
+ * Kisuke Storefront Layout — 100% composed from @kisuke/design-kit tokens
  * Zero raw color literals allowed here (verified by storefront.test.js).
  * ========================================================================== */
 
@@ -422,7 +422,7 @@ body {
   margin-bottom: var(--fm-space-2);
 }
 
-/* Everyday Install Popover — 100% composed from @forma/design-kit tokens */
+/* Everyday Install Popover — 100% composed from @kisuke/design-kit tokens */
 .fm-install-panel {
   margin-top: var(--fm-space-3);
   padding: var(--fm-space-4);

@@ -1,14 +1,14 @@
 {
-  "name": "@forma/mcp-worker",
+  "name": "@kisuke/mcp-worker",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Stateless Cloudflare Worker MCP server and anonymous D1 telemetry API for Forma",
+  "description": "Stateless Cloudflare Worker MCP server and anonymous D1 telemetry API for Kisuke",
   "main": "src/worker.js",
   "scripts": {
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
-    "@forma/schema": "0.1.0"
+    "@kisuke/schema": "0.1.0"
   }
 }

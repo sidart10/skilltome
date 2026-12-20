@@ -1,19 +1,19 @@
 {
-  "name": "forma-monorepo",
+  "name": "kisuke-monorepo",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Forma — Everyday-first, liquid-glass multi-agent marketplace and CLI",
+  "description": "Kisuke — Everyday-first, liquid-glass multi-agent marketplace and CLI",
   "workspaces": [
     "packages/*",
     "apps/*"
   ],
   "scripts": {
     "test": "npm test --workspaces --if-present",
-    "test:schema": "npm test -w @forma/schema",
-    "test:design-kit": "npm test -w @forma/design-kit",
-    "build:catalog": "npm run build:catalog -w @forma/catalog",
-    "discover": "npm run discover -w @forma/crawler",
+    "test:schema": "npm test -w @kisuke/schema",
+    "test:design-kit": "npm test -w @kisuke/design-kit",
+    "build:catalog": "npm run build:catalog -w @kisuke/catalog",
+    "discover": "npm run discover -w @kisuke/crawler",
     "smoke-test": "node scripts/smoke-test.mjs"
   },
   "engines": {

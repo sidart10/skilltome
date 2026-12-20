@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateManifest } from '@forma/schema';
+import { validateManifest } from '@kisuke/schema';
 import {
   PLACEHOLDER_PENDING_COMMIT,
   buildSubmissionPayload,
@@ -13,7 +13,7 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const webRoot = path.join(__dirname, '..');
 
-describe('@forma/web submission helper — URL parsing & validation', () => {
+describe('@kisuke/web submission helper — URL parsing & validation', () => {
   it('parses standard GitHub URLs, .git URLs, /tree/ subpaths, and owner/repo shorthand', () => {
     const a = parseGitHubRepoUrl('https://github.com/openai/skills');
     assert.equal(a.valid, true);
@@ -105,12 +105,12 @@ describe('@forma/web submission helper — URL parsing & validation', () => {
     assert.equal(res.needsCommitPinning, true);
     assert.equal(res.manifestPreview.source.commit, PLACEHOLDER_PENDING_COMMIT);
 
-    // Must strictly conform to @forma/schema
+    // Must strictly conform to @kisuke/schema
     const schemaRes = validateManifest(res.manifestPreview);
     assert.equal(schemaRes.valid, true, schemaRes.errors.join('; '));
 
     // Pre-filled GitHub Issue URL checks
-    assert.ok(res.githubIssueUrl.startsWith('https://github.com/the-sid-dani/forma/issues/new?'));
+    assert.ok(res.githubIssueUrl.startsWith('https://github.com/the-sid-dani/kisuke/issues/new?'));
     const parsedUrl = new URL(res.githubIssueUrl);
     assert.ok(parsedUrl.searchParams.get('title').includes('Meeting Polisher'));
     assert.ok(parsedUrl.searchParams.get('labels').includes('stage-1-gate'));

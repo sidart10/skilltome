@@ -1,9 +1,9 @@
 {
-  "name": "@forma/schema",
+  "name": "@kisuke/schema",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Canonical pointer-manifest schema, permissive license rules, and validator for Forma",
+  "description": "Canonical pointer-manifest schema, permissive license rules, and validator for Kisuke",
   "main": "src/index.js",
   "exports": {
     ".": "./src/index.js"

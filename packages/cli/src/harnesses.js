@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /**
- * Supported multi-agent harness adapters for the Forma CLI.
+ * Supported multi-agent harness adapters for the Kisuke CLI.
  * Each harness defines its native detection directory, skills bridge directory,
  * MCP JSON configuration path + root key, and native plugin/agent support.
  */

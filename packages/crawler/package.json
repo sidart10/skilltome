@@ -1,5 +1,5 @@
 {
-  "name": "@forma/crawler",
+  "name": "@kisuke/crawler",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -13,8 +13,8 @@
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
-    "@forma/catalog": "0.1.0",
-    "@forma/inspector": "0.1.0",
-    "@forma/schema": "0.1.0"
+    "@kisuke/catalog": "0.1.0",
+    "@kisuke/inspector": "0.1.0",
+    "@kisuke/schema": "0.1.0"
   }
 }

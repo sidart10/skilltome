@@ -1,4 +1,4 @@
-import { MIN_LISTED_CRAFT_SCORE } from '@forma/schema';
+import { MIN_LISTED_CRAFT_SCORE } from '@kisuke/schema';
 import { readMaterializedDirectory } from './materialize.js';
 import { runStage1 } from './stage1.js';
 import {
@@ -20,10 +20,10 @@ export { computeGitBlobSha, verifyTreeBlobShas } from './materialize.js';
 export { checkLicenseCompliance, runHarnessCheck, runSkillSpectorStatic, runStage1 } from './stage1.js';
 export { runStage2 } from './stage2.js';
 
-export const PR_COMMENT_MARKER = '<!-- forma-inspect-report:v1 -->';
+export const PR_COMMENT_MARKER = '<!-- kisuke-inspect-report:v1 -->';
 
 /**
- * Runs the complete 2-stage Forma inspection pipeline on a materialized component directory.
+ * Runs the complete 2-stage Kisuke inspection pipeline on a materialized component directory.
  *
  * Returns a deterministic decision:
  *  - `decision: "publish"` -> cleared Stage 1 + Stage 2 security and >= 70 craft bar
@@ -127,7 +127,7 @@ export async function inspectComponent({
 export function formatPrReviewComment(results) {
   const lines = [
     PR_COMMENT_MARKER,
-    '## Forma Inspection Report',
+    '## Kisuke Inspection Report',
     '',
     '| Ability | Decision | Security | Craft Score | Cache | Notes |',
     '|---|---|---|---:|---|---|',

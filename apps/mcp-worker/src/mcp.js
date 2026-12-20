@@ -1,8 +1,8 @@
-import { COMPONENT_TYPES, HARNESS_IDS } from '@forma/schema';
+import { COMPONENT_TYPES, HARNESS_IDS } from '@kisuke/schema';
 
 export const MCP_PROTOCOL_VERSION = '2025-03-26';
 export const MCP_SERVER_INFO = Object.freeze({
-  name: 'forma-catalog-mcp',
+  name: 'kisuke-catalog-mcp',
   version: '0.1.0',
 });
 
@@ -13,13 +13,13 @@ const EVERYDAY_PLATFORMS = Object.freeze([
   'gemini-web',
 ]);
 
-const DEFAULT_BASE_URL = 'https://forma.tools';
+const DEFAULT_BASE_URL = 'https://kisuke.tools';
 
 export const MCP_TOOLS = Object.freeze([
   {
     name: 'search_abilities',
     description:
-      'Search verified Forma abilities by keyword, category, component type, or target AI platform.',
+      'Search verified Kisuke abilities by keyword, category, component type, or target AI platform.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -55,7 +55,7 @@ export const MCP_TOOLS = Object.freeze([
   {
     name: 'inspect_ability',
     description:
-      'Inspect full verified metadata, plain-English summary, highlights, compatibility, license, pinned upstream source, and download URLs for a Forma ability.',
+      'Inspect full verified metadata, plain-English summary, highlights, compatibility, license, pinned upstream source, and download URLs for a Kisuke ability.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -71,7 +71,7 @@ export const MCP_TOOLS = Object.freeze([
   {
     name: 'list_categories',
     description:
-      'List all live categories and ability counts currently published in the Forma catalog.',
+      'List all live categories and ability counts currently published in the Kisuke catalog.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -87,7 +87,7 @@ export const MCP_TOOLS = Object.freeze([
   {
     name: 'get_install_guide',
     description:
-      'Get tailored everyday (.skill), remote MCP, and CLI install instructions for a Forma ability on a chosen AI platform.',
+      'Get tailored everyday (.skill), remote MCP, and CLI install instructions for a Kisuke ability on a chosen AI platform.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -247,7 +247,7 @@ function executeInspectAbility(args, catalog, baseUrl) {
     return {
       isError: true,
       payload: {
-        error: `Ability "${id.trim()}" was not found in the Forma catalog.`,
+        error: `Ability "${id.trim()}" was not found in the Kisuke catalog.`,
       },
     };
   }
@@ -332,7 +332,7 @@ function executeGetInstallGuide(args, catalog, baseUrl) {
     return {
       isError: true,
       payload: {
-        error: `Ability "${id.trim()}" was not found in the Forma catalog.`,
+        error: `Ability "${id.trim()}" was not found in the Kisuke catalog.`,
       },
     };
   }
@@ -370,20 +370,20 @@ function executeGetInstallGuide(args, catalog, baseUrl) {
         ],
       },
       mcp: {
-        summary: 'Connect the hosted Forma MCP endpoint so your assistant can inspect and recommend abilities in chat.',
+        summary: 'Connect the hosted Kisuke MCP endpoint so your assistant can inspect and recommend abilities in chat.',
         endpoint: `${base}/mcp`,
         configSnippet: {
           mcpServers: {
-            forma: {
+            kisuke: {
               url: `${base}/mcp`,
             },
           },
         },
       },
       cli: {
-        summary: `Install directly into ${cliTarget} using the Forma CLI.`,
-        command: `npx forma add ${item.id} --target ${cliTarget}`,
-        verifyCommand: `npx forma list --target ${cliTarget}`,
+        summary: `Install directly into ${cliTarget} using the Kisuke CLI.`,
+        command: `npx kisuke add ${item.id} --target ${cliTarget}`,
+        verifyCommand: `npx kisuke list --target ${cliTarget}`,
       },
     },
   };

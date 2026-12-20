@@ -1,9 +1,9 @@
 {
-  "name": "@forma/design-kit",
+  "name": "@kisuke/design-kit",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Canonical 3-file OKLCH Liquid Glass design kit for Forma",
+  "description": "Canonical 3-file OKLCH Liquid Glass design kit for Kisuke",
   "exports": {
     "./tokens.css": "./tokens.css",
     "./kit.css": "./kit.css"

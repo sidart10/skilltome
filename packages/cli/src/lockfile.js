@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const LOCKFILE_NAME = 'forma.lock.json';
+export const LOCKFILE_NAME = 'kisuke.lock.json';
 export const LOCKFILE_VERSION = '1.0';
 
 /**
- * Returns the absolute path to `forma.lock.json` for the given scope root.
+ * Returns the absolute path to `kisuke.lock.json` for the given scope root.
  * @param {string} scopeRoot
  */
 export function getLockfilePath(scopeRoot) {
@@ -13,7 +13,7 @@ export function getLockfilePath(scopeRoot) {
 }
 
 /**
- * Reads `forma.lock.json` if it exists, or returns an empty normalized lockfile object.
+ * Reads `kisuke.lock.json` if it exists, or returns an empty normalized lockfile object.
  * @param {string} scopeRoot
  */
 export function readLockfile(scopeRoot) {
@@ -87,7 +87,7 @@ export function normalizeLockfile(lock) {
 }
 
 /**
- * Writes `forma.lock.json` deterministically to disk.
+ * Writes `kisuke.lock.json` deterministically to disk.
  * @param {string} scopeRoot
  * @param {{ version?: string, abilities: Record<string, any> }} lock
  */

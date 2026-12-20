@@ -1,6 +1,6 @@
-# Forma Design Kit — Liquid Glass Gallery
+# Kisuke Design Kit — Liquid Glass Gallery
 
-Canonical design document for **Forma**. All screens in `apps/web` compose strictly from `tokens.css` and `kit.css`; screens never invent raw visual values.
+Canonical design document for **Kisuke**. All screens in `apps/web` compose strictly from `tokens.css` and `kit.css`; screens never invent raw visual values.
 
 ## Direction
 

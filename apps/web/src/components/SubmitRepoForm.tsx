@@ -3,7 +3,7 @@ import {
   ALLOWED_SPDX_LICENSES,
   COMPONENT_TYPES,
   STOREFRONT_CATEGORIES,
-} from '@forma/schema';
+} from '@kisuke/schema';
 import { buildSubmissionPayload } from '../lib/submission.js';
 
 const TYPE_LABELS: Record<string, string> = {
@@ -187,7 +187,7 @@ export default function SubmitRepoForm() {
       <header className="fm-nav">
         <a href="/" className="fm-brand">
           <span className="fm-brand-orb" aria-hidden="true"></span>
-          <span>forma</span>
+          <span>kisuke</span>
         </a>
         <a href="/" className="fm-btn-glass">
           ← Back to gallery
@@ -197,7 +197,7 @@ export default function SubmitRepoForm() {
       <section className="fm-hero">
         <h1 className="fm-h1">Submit a repo</h1>
         <p className="fm-sub">
-          Point Forma at a public GitHub repository with a permissive license. Your code stays in
+          Point Kisuke at a public GitHub repository with a permissive license. Your code stays in
           your repo while our automated safety and quality gates verify the listing.
         </p>
       </section>
@@ -214,11 +214,11 @@ export default function SubmitRepoForm() {
             }}
           >
             <div className="fm-field">
-              <label className="fm-label" htmlFor="forma-repo-url">
+              <label className="fm-label" htmlFor="kisuke-repo-url">
                 GitHub repository URL
               </label>
               <input
-                id="forma-repo-url"
+                id="kisuke-repo-url"
                 className="fm-input"
                 type="text"
                 placeholder="https://github.com/owner/repo or owner/repo"
@@ -230,11 +230,11 @@ export default function SubmitRepoForm() {
 
             <div className="fm-field-row">
               <div className="fm-field">
-                <label className="fm-label" htmlFor="forma-path">
+                <label className="fm-label" htmlFor="kisuke-path">
                   Subfolder path (optional)
                 </label>
                 <input
-                  id="forma-path"
+                  id="kisuke-path"
                   className="fm-input"
                   type="text"
                   placeholder="skills/my-ability"
@@ -244,11 +244,11 @@ export default function SubmitRepoForm() {
               </div>
 
               <div className="fm-field">
-                <label className="fm-label" htmlFor="forma-commit">
+                <label className="fm-label" htmlFor="kisuke-commit">
                   Commit SHA (optional)
                 </label>
                 <input
-                  id="forma-commit"
+                  id="kisuke-commit"
                   className="fm-input"
                   type="text"
                   placeholder="40-char SHA (pinned by CI if blank)"
@@ -260,11 +260,11 @@ export default function SubmitRepoForm() {
 
             <div className="fm-field-row">
               <div className="fm-field">
-                <label className="fm-label" htmlFor="forma-type">
+                <label className="fm-label" htmlFor="kisuke-type">
                   Component type
                 </label>
                 <select
-                  id="forma-type"
+                  id="kisuke-type"
                   className="fm-select"
                   value={type}
                   onChange={(e) => setType(e.target.value)}
@@ -278,11 +278,11 @@ export default function SubmitRepoForm() {
               </div>
 
               <div className="fm-field">
-                <label className="fm-label" htmlFor="forma-category">
+                <label className="fm-label" htmlFor="kisuke-category">
                   Category
                 </label>
                 <select
-                  id="forma-category"
+                  id="kisuke-category"
                   className="fm-select"
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
@@ -298,11 +298,11 @@ export default function SubmitRepoForm() {
 
             <div className="fm-field-row">
               <div className="fm-field">
-                <label className="fm-label" htmlFor="forma-license">
+                <label className="fm-label" htmlFor="kisuke-license">
                   Permissive SPDX license
                 </label>
                 <select
-                  id="forma-license"
+                  id="kisuke-license"
                   className="fm-select"
                   value={license}
                   onChange={(e) => setLicense(e.target.value)}
@@ -316,11 +316,11 @@ export default function SubmitRepoForm() {
               </div>
 
               <div className="fm-field">
-                <label className="fm-label" htmlFor="forma-display-name">
+                <label className="fm-label" htmlFor="kisuke-display-name">
                   Everyday name
                 </label>
                 <input
-                  id="forma-display-name"
+                  id="kisuke-display-name"
                   className="fm-input"
                   type="text"
                   placeholder="Meeting Notes Polisher"
@@ -332,11 +332,11 @@ export default function SubmitRepoForm() {
             </div>
 
             <div className="fm-field">
-              <label className="fm-label" htmlFor="forma-tagline">
+              <label className="fm-label" htmlFor="kisuke-tagline">
                 One-sentence everyday tagline
               </label>
               <input
-                id="forma-tagline"
+                id="kisuke-tagline"
                 className="fm-input"
                 type="text"
                 placeholder="Turns rough call notes into clear action items and owners."
@@ -347,11 +347,11 @@ export default function SubmitRepoForm() {
             </div>
 
             <div className="fm-field">
-              <label className="fm-label" htmlFor="forma-highlights">
+              <label className="fm-label" htmlFor="kisuke-highlights">
                 Highlights (2–4 short phrases, comma-separated)
               </label>
               <input
-                id="forma-highlights"
+                id="kisuke-highlights"
                 className="fm-input"
                 type="text"
                 placeholder="Fast setup, Clear summaries, Team ready"

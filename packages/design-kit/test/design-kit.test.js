@@ -95,7 +95,7 @@ function contrastRatio(fg, bg) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-describe('@forma/design-kit tokens & discipline', () => {
+describe('@kisuke/design-kit tokens & discipline', () => {
   const lightTokens = parseTokens(extractBlock(tokensCss, /:root\s*\{/));
   const darkAttrTokens = parseTokens(extractBlock(tokensCss, /:root\[data-theme="dark"\]\s*\{/));
   const darkMediaOuter = extractBlock(tokensCss, /@media\s*\(prefers-color-scheme:\s*dark\)\s*\{/);

@@ -4,7 +4,7 @@ import {
   isAllowedLicense,
   isBlockedProprietarySource,
   validateManifest,
-} from '@forma/schema';
+} from '@kisuke/schema';
 
 const HIGH_RISK_PATTERNS = [
   {
