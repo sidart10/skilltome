@@ -36,11 +36,11 @@ const CATEGORIES = [
 ] as const;
 
 const TYPE_OPTIONS = [
-  { id: 'all', label: 'All kinds' },
+  { id: 'all', label: 'All types' },
   { id: 'skill', label: 'Skills' },
-  { id: 'plugin', label: 'Packs' },
-  { id: 'mcp', label: 'Connectors' },
-  { id: 'agent', label: 'Assistants' },
+  { id: 'plugin', label: 'Plugins' },
+  { id: 'mcp', label: 'MCP Servers' },
+  { id: 'agent', label: 'Agents' },
 ] as const;
 
 const SORT_OPTIONS = [
@@ -99,12 +99,29 @@ function typeLabel(type: CatalogItem['type']): string {
     case 'skill':
       return 'Skill';
     case 'plugin':
-      return 'Pack';
+      return 'Plugin';
     case 'mcp':
-      return 'Connector';
+      return 'MCP Server';
     case 'agent':
-      return 'Assistant';
+      return 'Agent';
   }
+}
+
+const HARNESS_LABELS: Record<string, string> = {
+  'claude-code': 'Claude Code',
+  codex: 'Codex',
+  cursor: 'Cursor',
+  opencode: 'OpenCode',
+  'gemini-cli': 'Gemini CLI',
+  'copilot-cli': 'Copilot CLI',
+};
+
+function supportedHarnessList(compat?: Record<string, string>): string {
+  if (!compat) return 'Claude, ChatGPT, Cursor, Gemini & Codex';
+  const supported = Object.entries(compat)
+    .filter(([, state]) => state === 'native' || state === 'adapted')
+    .map(([id, state]) => `${HARNESS_LABELS[id] ?? id}${state === 'adapted' ? ' (adapted)' : ''}`);
+  return supported.length > 0 ? supported.join(', ') : 'Claude Code';
 }
 
 function portabilityScore(item: CatalogItem): number {
@@ -447,7 +464,7 @@ export default function FormaGallery({ items }: { items: CatalogItem[] }) {
         <div className="fm-filter-controls">
           <select
             className="fm-select"
-            aria-label="Filter by kind"
+            aria-label="Filter by type"
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
           >
@@ -655,6 +672,10 @@ export default function FormaGallery({ items }: { items: CatalogItem[] }) {
                 ))}
               </div>
 
+              <div className="fm-sheet-by">
+                Works with: {supportedHarnessList(activeItem.audit.harnessCompat)}
+              </div>
+
               <div className="fm-sheet-foot">
                 <div className="fm-sheet-actions">
                   <button
@@ -676,8 +697,16 @@ export default function FormaGallery({ items }: { items: CatalogItem[] }) {
                   <a href={`/ability/${activeItem.id}`} className="fm-link-subtle">
                     Full page →
                   </a>
+                  <a
+                    href={`https://github.com/${activeItem.source.repo}/tree/${activeItem.source.commit}${activeItem.source.path ? `/${activeItem.source.path}` : ''}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="fm-link-subtle"
+                  >
+                    Source ↗
+                  </a>
                 </div>
-                <span className="fm-trust">Works instantly · Remove anytime</span>
+                <span className="fm-trust">Pinned &amp; verified · Remove anytime</span>
               </div>
 
               {/* Quiet collapsed developer option — invisible to everyday browsing */}

@@ -12,6 +12,25 @@ export function getStaticPaths() {
 
 const { item } = Astro.props;
 const seed = item.storefront.artifactSeed as ArtifactSeed;
+const typeLabels: Record<string, string> = {
+  skill: 'Skill',
+  plugin: 'Plugin',
+  mcp: 'MCP Server',
+  agent: 'Agent',
+};
+const harnessLabels: Record<string, string> = {
+  'claude-code': 'Claude Code',
+  codex: 'Codex',
+  cursor: 'Cursor',
+  opencode: 'OpenCode',
+  'gemini-cli': 'Gemini CLI',
+  'copilot-cli': 'Copilot CLI',
+};
+const compatList = Object.entries(item.audit.harnessCompat ?? {})
+  .filter(([, state]) => state === 'native' || state === 'adapted')
+  .map(([id, state]) => `${harnessLabels[id] ?? id}${state === 'adapted' ? ' (adapted)' : ''}`)
+  .join(', ');
+const sourceUrl = `https://github.com/${item.source.repo}/tree/${item.source.commit}${item.source.path ? `/${item.source.path}` : ''}`;
 ---
 
 <Layout
@@ -38,7 +57,7 @@ const seed = item.storefront.artifactSeed as ArtifactSeed;
         <div>
           <h1 class="fm-sheet-title">{item.storefront.displayName}</h1>
           <div class="fm-sheet-by">
-            {item.source.repo} · Free &amp; Open ({item.source.license})
+            {item.source.repo} · {typeLabels[item.type] ?? item.type} · Free &amp; Open ({item.source.license})
           </div>
         </div>
         <span class="fm-trust">Safety &amp; quality verified</span>
@@ -52,10 +71,15 @@ const seed = item.storefront.artifactSeed as ArtifactSeed;
         ))}
       </div>
 
+      <div class="fm-sheet-by">Works with: {compatList}</div>
+
       <div class="fm-sheet-foot">
-        <a href={`/bundles/${item.id}.skill`} download class="fm-btn-primary">Download .skill</a>
-        <a href={`/#kit=${item.id}`} class="fm-btn-glass">Add to My Kit</a>
-        <span class="fm-trust">Works across Claude, ChatGPT, Cursor, Gemini &amp; Codex</span>
+        <div class="fm-sheet-actions">
+          <a href={`/bundles/${item.id}.skill`} download class="fm-btn-primary">Download .skill</a>
+          <a href={`/#kit=${item.id}`} class="fm-btn-glass">Add to My Kit</a>
+          <a href={sourceUrl} target="_blank" rel="noreferrer" class="fm-link-subtle">Source ↗</a>
+        </div>
+        <span class="fm-trust">Pinned &amp; verified · {item.source.license}</span>
       </div>
 
       <details class="fm-dev-disclosure">
