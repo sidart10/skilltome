@@ -1,0 +1,39 @@
+{
+  "id": "edge-frameworks",
+  "type": "skill",
+  "source": {
+    "repo": "cloudflare/skills",
+    "path": "skills/frameworks-on-cloudflare",
+    "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Fast Web Hosting Guide",
+    "category": "work",
+    "tagline": "Deploys modern web apps smoothly to global edge hosting.",
+    "plainSummary": "Simplifies configuring and launching Astro, React, and full-stack sites with zero-maintenance global delivery.",
+    "highlights": [
+      "Simple deploys",
+      "Global delivery",
+      "Modern frameworks",
+      "Zero-ops setup"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "a74accd13d255688a4706775ab395a77ad78a982adc5d13baa5a9b6cb4e7eb3c",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 93,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

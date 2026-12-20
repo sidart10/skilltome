@@ -1,0 +1,20 @@
+{
+  "name": "@forma/catalog",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./fetch-upstream": "./src/fetch-upstream.js",
+    "./compile": "./src/compile.js"
+  },
+  "scripts": {
+    "build:catalog": "node ./src/cli.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@forma/inspector": "0.1.0",
+    "@forma/schema": "0.1.0"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "id": "clean-commit-helper",
+  "type": "plugin",
+  "source": {
+    "repo": "anthropics/claude-plugins-official",
+    "path": "plugins/commit-commands",
+    "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Clean Commit Helper",
+    "category": "work",
+    "tagline": "Packages your work into clear, well-described snapshots automatically.",
+    "plainSummary": "Organizes staged changes, writes concise history notes, and prepares tidy pull requests so teammates immediately understand what changed.",
+    "highlights": [
+      "Clear history notes",
+      "Tidy change groups",
+      "PR ready",
+      "Saves time"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "50d4590233f9311c80d8a4c132c480b6b136ef3c522eea7c22b64063dfc3c0ce",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 74,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "unsupported",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported"
+    }
+  }
+}

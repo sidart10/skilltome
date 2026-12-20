@@ -1,0 +1,39 @@
+{
+  "id": "interactive-playground",
+  "type": "plugin",
+  "source": {
+    "repo": "anthropics/claude-plugins-official",
+    "path": "plugins/playground",
+    "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Interactive Playground",
+    "category": "design",
+    "tagline": "Turns ideas into live visual sandboxes with sliders and instant previews.",
+    "plainSummary": "Creates single-file interactive explorers so you can tweak layouts, concepts, or parameters visually and copy the result.",
+    "highlights": [
+      "Live controls",
+      "Instant preview",
+      "Single-file output",
+      "Visual exploration"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "5acf0f6ec40c411d6a7fdb191151482f364d22ddface899fff89eafc4ffa544e",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 89,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "adapted",
+      "cursor": "adapted",
+      "opencode": "adapted",
+      "gemini-cli": "adapted",
+      "copilot-cli": "adapted"
+    }
+  }
+}

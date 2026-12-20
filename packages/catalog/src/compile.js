@@ -1,0 +1,195 @@
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {
+  InspectionCache,
+  defaultDeterministicJudge,
+  inspectComponent,
+} from '@forma/inspector';
+import { validateCatalogIndex } from '@forma/schema';
+import { materializeManifest } from './fetch-upstream.js';
+
+const REGISTRY_SUBDIRS = ['skills', 'plugins', 'mcps', 'agents'];
+
+/**
+ * Loads all pointer manifests from `registry/{skills,plugins,mcps,agents}/*.json`
+ * in deterministic sorted order.
+ */
+export function loadRegistryManifests(registryDir) {
+  const entries = [];
+  for (const subdir of REGISTRY_SUBDIRS) {
+    const dir = path.join(registryDir, subdir);
+    if (!fs.existsSync(dir)) continue;
+    const files = fs
+      .readdirSync(dir)
+      .filter((f) => f.endsWith('.json'))
+      .sort((a, b) => a.localeCompare(b));
+    for (const file of files) {
+      const filePath = path.join(dir, file);
+      const manifest = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+      entries.push({ filePath, manifest });
+    }
+  }
+  return entries;
+}
+
+/**
+ * Generates a calm, plain-English 2-step drop-in install guide included inside
+ * every downloadable `.skill` / `.zip` everyday bundle.
+ */
+export function buildInstallReadme(item) {
+  const lines = [
+    `${item.storefront.displayName} — Forma Verified Ability`,
+    '='.repeat(item.storefront.displayName.length + 25),
+    '',
+    item.storefront.tagline,
+    '',
+    item.storefront.plainSummary || '',
+    '',
+    'How to use in Claude Desktop, Cowork, or Claude.ai:',
+    '  1. Open Settings -> Capabilities (or your Skills folder).',
+    '  2. Drop this file in or unzip it into your skills folder, then ask Claude to use it.',
+    '',
+    'How to use in ChatGPT or Gemini:',
+    '  Open SKILL.md (or README.md) and paste its guidance into a Custom GPT or Gem.',
+    '',
+    'Provenance & License:',
+    `  Source:  https://github.com/${item.source.repo}${item.source.path ? `/tree/${item.source.commit}/${item.source.path}` : `/tree/${item.source.commit}`}`,
+    `  Commit:  ${item.source.commit}`,
+    `  License: ${item.source.license}`,
+    '',
+  ];
+  return lines.join('\n');
+}
+
+/**
+ * Builds deterministic everyday `.zip` and `.skill` bundles for a verified ability,
+ * preserving all materialized upstream files (including LICENSE/NOTICE) plus a
+ * plain-English README-INSTALL.txt.
+ */
+export function buildEverydayBundles(item, materializedDir, bundlesDir) {
+  fs.mkdirSync(bundlesDir, { recursive: true });
+  const stagingRoot = fs.mkdtempSync(path.join(os.tmpdir(), `forma-bundle-${item.id}-`));
+  const pkgDir = path.join(stagingRoot, item.id);
+  fs.mkdirSync(pkgDir, { recursive: true });
+
+  try {
+    // Copy materialized files except internal marker
+    for (const entry of fs.readdirSync(materializedDir, { withFileTypes: true })) {
+      if (entry.name === '.forma-materialized.json' || entry.name === '.git') continue;
+      fs.cpSync(path.join(materializedDir, entry.name), path.join(pkgDir, entry.name), {
+        recursive: true,
+      });
+    }
+
+    fs.writeFileSync(path.join(pkgDir, 'README-INSTALL.txt'), buildInstallReadme(item), 'utf8');
+    fs.writeFileSync(
+      path.join(pkgDir, 'forma-manifest.json'),
+      JSON.stringify(item, null, 2) + '\n',
+      'utf8'
+    );
+
+    const zipPath = path.join(bundlesDir, `${item.id}.zip`);
+    const skillPath = path.join(bundlesDir, `${item.id}.skill`);
+    fs.rmSync(zipPath, { force: true });
+    fs.rmSync(skillPath, { force: true });
+
+    execFileSync('zip', ['-r', '-q', '-X', zipPath, item.id], { cwd: stagingRoot });
+    fs.copyFileSync(zipPath, skillPath);
+
+    return { zipPath, skillPath };
+  } finally {
+    fs.rmSync(stagingRoot, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Compiles all registry pointer manifests through `@forma/inspector`, validates
+ * the resulting Catalog API v1 payload, and optionally builds everyday bundles.
+ */
+export async function compileCatalog({
+  registryDir,
+  catalogOutPath,
+  bundlesDir = null,
+  cacheRoot,
+  inspectionCachePath,
+  offline = false,
+  writeAudits = false,
+  judge = defaultDeterministicJudge,
+  preferExternalCli = true,
+  generatedAt = new Date().toISOString(),
+}) {
+  const entries = loadRegistryManifests(registryDir);
+  const cache = new InspectionCache(inspectionCachePath);
+
+  const published = [];
+  const withheld = [];
+  const rejected = [];
+
+  for (const { filePath, manifest } of entries) {
+    try {
+      const { dirPath } = await materializeManifest(manifest, { cacheRoot, offline });
+      const result = await inspectComponent({
+        dirPath,
+        manifest,
+        cache,
+        judge,
+        preferExternalCli,
+      });
+
+      if (result.decision === 'publish') {
+        const compiled = result.compiledManifest;
+        published.push(compiled);
+
+        if (writeAudits) {
+          fs.writeFileSync(filePath, JSON.stringify(compiled, null, 2) + '\n', 'utf8');
+        }
+        if (bundlesDir) {
+          buildEverydayBundles(compiled, dirPath, bundlesDir);
+        }
+      } else if (result.decision === 'withhold') {
+        withheld.push({ id: manifest.id, reason: result.reason, feedback: result.feedback });
+      } else {
+        rejected.push({ id: manifest.id, reason: result.reason, blockers: result.blockers });
+      }
+    } catch (err) {
+      rejected.push({ id: manifest.id, reason: err.message, blockers: [err.message] });
+    }
+  }
+
+  // Deterministic sort: featured first, then craftScore desc, then displayName asc
+  published.sort((a, b) => {
+    if (a.audit.tier !== b.audit.tier) return a.audit.tier === 'featured' ? -1 : 1;
+    if (b.audit.craftScore !== a.audit.craftScore) return b.audit.craftScore - a.audit.craftScore;
+    return a.storefront.displayName.localeCompare(b.storefront.displayName);
+  });
+
+  const catalog = {
+    version: '1.0',
+    generatedAt,
+    items: published,
+  };
+
+  const validation = validateCatalogIndex(catalog);
+  if (!validation.valid) {
+    throw new Error(`Compiled catalog failed schema validation:\n- ${validation.errors.join('\n- ')}`);
+  }
+
+  if (catalogOutPath) {
+    fs.mkdirSync(path.dirname(catalogOutPath), { recursive: true });
+    fs.writeFileSync(catalogOutPath, JSON.stringify(catalog, null, 2) + '\n', 'utf8');
+  }
+
+  return {
+    catalog,
+    counts: {
+      total: entries.length,
+      published: published.length,
+      withheld: withheld.length,
+      rejected: rejected.length,
+    },
+    withheld,
+    rejected,
+  };
+}

@@ -1,0 +1,39 @@
+{
+  "id": "stitch-studio",
+  "type": "plugin",
+  "source": {
+    "repo": "google-labs-code/stitch-skills",
+    "path": "plugins/stitch-design",
+    "commit": "10b1e077b1f59054af29a3bce87988741f4784e3",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Stitch Design Studio",
+    "category": "design",
+    "tagline": "Shapes cohesive app screens and visual concepts with Stitch.",
+    "plainSummary": "Helps you explore visual layouts, refine typography, and keep screens aligned across multi-page design explorations.",
+    "highlights": [
+      "Visual concepts",
+      "Cohesive screens",
+      "Fast exploration",
+      "Clean layouts"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "7fc85197b986d07e56d6442580d6da0e120807390b617fc049c0e432739b5d02",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 36,
+    "securityVerdict": "reviewed",
+    "craftScore": 89,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "adapted",
+      "cursor": "adapted",
+      "opencode": "adapted",
+      "gemini-cli": "adapted",
+      "copilot-cli": "adapted"
+    }
+  }
+}

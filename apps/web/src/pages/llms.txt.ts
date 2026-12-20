@@ -6,13 +6,15 @@ export function GET() {
     '',
     '> Curated, safety-checked skills, plugins, MCP servers, and subagents for Claude, ChatGPT, Cursor, Gemini, and Codex.',
     '',
-    '## Catalog API',
+    '## Catalog API & Agent Feeds',
     '- JSON Index: /api/v1/catalog.json',
+    '- Per-Ability JSON: /api/v1/abilities/{id}.json',
+    '- Full Catalog Feed: /llms-full.txt',
     '',
-    '## Verified Abilities',
+    `## Verified Abilities (${catalogData.items.length})`,
     ...catalogData.items.map(
       (item) =>
-        `- [${item.storefront.displayName}](/ability/${item.id}): ${item.storefront.tagline} (${item.source.license})`
+        `- [${item.storefront.displayName}](/ability/${item.id}) (${item.type}, ${item.storefront.category}): ${item.storefront.tagline} [${item.source.license}]`
     ),
     '',
   ];

@@ -1,0 +1,39 @@
+{
+  "id": "workspace-memory-guide",
+  "type": "plugin",
+  "source": {
+    "repo": "anthropics/claude-plugins-official",
+    "path": "plugins/claude-md-management",
+    "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Workspace Memory Guide",
+    "category": "everyday",
+    "tagline": "Keeps your project instructions sharp, current, and easy for AI to follow.",
+    "plainSummary": "Audits and refreshes your workspace guide so your AI remembers your preferences, conventions, and key decisions accurately.",
+    "highlights": [
+      "Keeps context fresh",
+      "Removes stale rules",
+      "Better AI recall",
+      "Fast upkeep"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "5ddd0dfebd35bf3413d73cc8e256b236dd02851005aecbb6a2b8e40dfbcb1dd2",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 89,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "adapted",
+      "cursor": "adapted",
+      "opencode": "adapted",
+      "gemini-cli": "adapted",
+      "copilot-cli": "adapted"
+    }
+  }
+}

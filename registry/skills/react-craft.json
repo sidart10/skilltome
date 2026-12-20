@@ -1,0 +1,39 @@
+{
+  "id": "react-craft",
+  "type": "skill",
+  "source": {
+    "repo": "vercel-labs/agent-skills",
+    "path": "skills/react-best-practices",
+    "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Interface Performance Craft",
+    "category": "design",
+    "tagline": "Keeps interactive web interfaces crisp, snappy, and flicker-free.",
+    "plainSummary": "Applies battle-tested rendering and data-loading patterns so pages respond immediately without sluggish transitions.",
+    "highlights": [
+      "Snappy clicks",
+      "No layout flicker",
+      "Lean bundles",
+      "Proven patterns"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "32caec1d4b612434c22e8e119ba02e5e44959fe834416df912a076388214f09b",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

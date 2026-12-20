@@ -1,0 +1,39 @@
+{
+  "id": "spec-to-plan",
+  "type": "skill",
+  "source": {
+    "repo": "openai/skills",
+    "path": "skills/.curated/notion-spec-to-implementation",
+    "commit": "49f948faa9258a0c61caceaf225e179651397431",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Spec to Action Plan",
+    "category": "work",
+    "tagline": "Breaks big product specs into clear, sequenced milestones and tasks.",
+    "plainSummary": "Reads a product specification and turns it into realistic phases, clear deliverables, and trackable next steps.",
+    "highlights": [
+      "Clear milestones",
+      "Actionable tasks",
+      "Tracks progress",
+      "Reduces ambiguity"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "766a10aacf651bc95eef4d9c025ffa6712d6443cdf966e7180f57bc6f900156b",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

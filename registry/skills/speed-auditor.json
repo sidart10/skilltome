@@ -1,0 +1,39 @@
+{
+  "id": "speed-auditor",
+  "type": "skill",
+  "source": {
+    "repo": "cloudflare/skills",
+    "path": "skills/web-perf",
+    "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Website Speed Auditor",
+    "category": "design",
+    "tagline": "Finds what slows your website down and shows how to make it feel instant.",
+    "plainSummary": "Evaluates page load timing, layout stability, and responsiveness to recommend high-impact speed improvements.",
+    "highlights": [
+      "Faster load times",
+      "Smooth scrolling",
+      "Core web vitals",
+      "Clear fixes"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "18faadea27cbe8c48ade1ab22783e3aaa452a543dd8d301f7ee2ccca5ce44af5",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

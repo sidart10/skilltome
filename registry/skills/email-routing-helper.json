@@ -1,0 +1,39 @@
+{
+  "id": "email-routing-helper",
+  "type": "skill",
+  "source": {
+    "repo": "cloudflare/skills",
+    "path": "skills/cloudflare-email-service",
+    "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Email Delivery Helper",
+    "category": "everyday",
+    "tagline": "Sets up reliable transactional emails and clean inbox routing.",
+    "plainSummary": "Guides domain verification, clean sending rules, and dependable delivery so important notifications actually arrive.",
+    "highlights": [
+      "Reliable delivery",
+      "Clean routing",
+      "Domain setup",
+      "Anti-spam safe"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "7665e4fbe1fd1ee90613dcd1e13e7ef48fe5b58273a9c1707bf6f5c4c0146696",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

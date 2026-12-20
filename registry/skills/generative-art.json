@@ -1,0 +1,39 @@
+{
+  "id": "generative-art",
+  "type": "skill",
+  "source": {
+    "repo": "anthropics/skills",
+    "path": "skills/algorithmic-art",
+    "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Generative Art Studio",
+    "category": "design",
+    "tagline": "Creates original geometric artwork and interactive visual patterns.",
+    "plainSummary": "Helps your AI compose repeatable generative visuals, fluid motion sketches, and gallery-ready digital compositions from simple prompts.",
+    "highlights": [
+      "Original visuals",
+      "Repeatable seeds",
+      "Interactive canvas",
+      "Export friendly"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "e5f31aefe4c4fc7a56232d2b1d78c9e56beacfc5b6f708e2169e9967414b6902",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 93,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

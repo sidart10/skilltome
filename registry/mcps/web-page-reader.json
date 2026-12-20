@@ -1,0 +1,39 @@
+{
+  "id": "web-page-reader",
+  "type": "mcp",
+  "source": {
+    "repo": "modelcontextprotocol/servers",
+    "path": "src/fetch",
+    "commit": "27190e142ff46b7795382ebdb54bff916d751726",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Web Page Reader",
+    "category": "research",
+    "tagline": "Reads any public web page cleanly without ads or clutter.",
+    "plainSummary": "Fetches articles, guides, and documentation as clean readable text so your AI can summarize and compare sources accurately.",
+    "highlights": [
+      "Clean article text",
+      "No ad clutter",
+      "Fast summaries",
+      "Works everywhere"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "3b8f3c27eb4ed1f21b72ea53e1083b08ae41907407153fbc573c2c5890867078",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 36,
+    "securityVerdict": "reviewed",
+    "craftScore": 85,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

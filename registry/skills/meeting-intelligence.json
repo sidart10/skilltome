@@ -1,0 +1,39 @@
+{
+  "id": "meeting-intelligence",
+  "type": "skill",
+  "source": {
+    "repo": "openai/skills",
+    "path": "skills/.curated/notion-meeting-intelligence",
+    "commit": "49f948faa9258a0c61caceaf225e179651397431",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Meeting Prep & Notes",
+    "category": "work",
+    "tagline": "Prepares crisp meeting briefs and captures clear action items afterward.",
+    "plainSummary": "Pulls relevant background context before a call and organizes takeaways, owners, and follow-ups cleanly once you wrap.",
+    "highlights": [
+      "Pre-call briefs",
+      "Clear action items",
+      "Owner tracking",
+      "Calm summaries"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "94298bb33d6d2c4514727e2a27ada41b08ec551c82309d127b0894cabb896985",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

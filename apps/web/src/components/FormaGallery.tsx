@@ -56,12 +56,26 @@ function appToCliTarget(app: AiApp): string {
 
 function creatorLabel(repo: string): string {
   const owner = repo.split('/')[0] || 'Community';
-  if (owner === 'anthropics') return 'Anthropic';
-  if (owner === 'microsoft') return 'Microsoft';
-  if (owner === 'cloudflare') return 'Cloudflare';
-  if (owner === 'vercel-labs') return 'Vercel Labs';
-  if (owner === 'forma-community') return 'Forma Curated';
-  return owner;
+  const labels: Record<string, string> = {
+    anthropics: 'Anthropic',
+    openai: 'OpenAI',
+    microsoft: 'Microsoft',
+    cloudflare: 'Cloudflare',
+    'vercel-labs': 'Vercel Labs',
+    modelcontextprotocol: 'MCP Official',
+    'google-labs-code': 'Google Labs',
+    google: 'Google',
+    github: 'GitHub',
+    'supabase-community': 'Supabase',
+    neondatabase: 'Neon',
+    upstash: 'Upstash',
+    firecrawl: 'Firecrawl',
+    makenotion: 'Notion',
+    obra: 'Obra',
+    'heygen-com': 'HeyGen',
+    'forma-community': 'Forma Curated',
+  };
+  return labels[owner] ?? owner;
 }
 
 export default function FormaGallery({ items }: { items: CatalogItem[] }) {

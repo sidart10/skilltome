@@ -1,0 +1,39 @@
+{
+  "id": "github-workspace",
+  "type": "mcp",
+  "source": {
+    "repo": "github/github-mcp-server",
+    "path": "",
+    "commit": "df181e566bda578db905b26aeac2d43dd87a5061",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "GitHub Workspace",
+    "category": "work",
+    "tagline": "Connects issues, pull requests, and repositories directly to your AI.",
+    "plainSummary": "Lets your assistant search repositories, summarize open discussions, and help triage project tasks from one place.",
+    "highlights": [
+      "Issues & reviews",
+      "Repo search",
+      "Official connector",
+      "Team workflows"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "eebeac6063d82f1e4ef67d80f0e46e29c75bb512e37aed49d2731cbe985b1175",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 85,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

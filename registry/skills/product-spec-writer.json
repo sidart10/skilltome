@@ -1,0 +1,39 @@
+{
+  "id": "product-spec-writer",
+  "type": "skill",
+  "source": {
+    "repo": "el-frontend/software-engineering-skills",
+    "path": "skills/ai-driven-prd",
+    "commit": "772fdb29ac782bc69e5593307967b045e8d4e199",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Product Spec Writer",
+    "category": "writing",
+    "tagline": "Shapes product ideas into clear, alignment-ready specifications.",
+    "plainSummary": "Guides you through problem framing, user stories, scope boundaries, and success criteria without bloated templates.",
+    "highlights": [
+      "Clear user stories",
+      "Scope boundaries",
+      "Alignment ready",
+      "Zero fluff"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "1da4a44e6e225ab14357cc62ee47c17f74a62d1df9a2c95e86820dbe31251200",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "id": "calm-code-review",
+  "type": "plugin",
+  "source": {
+    "repo": "anthropics/claude-plugins-official",
+    "path": "plugins/code-review",
+    "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Calm Code Review",
+    "category": "work",
+    "tagline": "Reviews changes thoughtfully and surfaces real bugs without nitpicking.",
+    "plainSummary": "Checks pull requests for logic flaws, edge cases, and subtle regressions while keeping feedback focused, constructive, and easy to act on.",
+    "highlights": [
+      "Catches real bugs",
+      "Zero nitpicking",
+      "Clear priorities",
+      "Fast reviews"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "fece146f9f782348e1ba1c1a9248adad05c7da8a47de5a080fbc41ca9f6a9eb2",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 71,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "unsupported",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported"
+    }
+  }
+}

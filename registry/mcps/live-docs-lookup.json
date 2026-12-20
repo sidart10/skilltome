@@ -1,0 +1,39 @@
+{
+  "id": "live-docs-lookup",
+  "type": "mcp",
+  "source": {
+    "repo": "upstash/context7",
+    "path": "",
+    "commit": "c06841ef69327d3007203e249266ce7597d96f79",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Up-to-Date Docs Lookup",
+    "category": "research",
+    "tagline": "Fetches current official documentation instead of relying on stale memory.",
+    "plainSummary": "Pulls version-accurate reference docs and working examples straight into your chat so answers stay fresh and reliable.",
+    "highlights": [
+      "Always current",
+      "Official examples",
+      "Fewer mistakes",
+      "Fast lookup"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "47ceecedf4b0d3131a68e2cdd39e5330977fcb884ea9fed5677e93b263a56776",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 86,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

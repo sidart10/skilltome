@@ -1,0 +1,39 @@
+{
+  "id": "figma-to-interface",
+  "type": "skill",
+  "source": {
+    "repo": "openai/skills",
+    "path": "skills/.curated/figma-implement-design",
+    "commit": "49f948faa9258a0c61caceaf225e179651397431",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Figma to Interface",
+    "category": "design",
+    "tagline": "Turns Figma mockups into faithful, responsive working screens.",
+    "plainSummary": "Reads layout details, spacing, and visual hierarchy from your design frames and translates them into clean, accurate interfaces.",
+    "highlights": [
+      "Faithful layouts",
+      "Responsive screens",
+      "Clean styling",
+      "Fast handoff"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "62dee320802346acc8613975c11c103079b789d054bc0dd97e9117ed2cc3c338",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

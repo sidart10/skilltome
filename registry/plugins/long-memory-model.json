@@ -1,0 +1,39 @@
+{
+  "id": "long-memory-model",
+  "type": "plugin",
+  "source": {
+    "repo": "google/elephant-goldfish-model",
+    "path": "distributions/claude",
+    "commit": "b3a35956759bf7f024af2ff061b2e0b44b438e4c",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Long-Term Context Helper",
+    "category": "research",
+    "tagline": "Helps your AI remember durable facts while letting noise fade away.",
+    "plainSummary": "Separates lasting project truths from short-lived session chatter so your assistant stays sharp over weeks of work.",
+    "highlights": [
+      "Durable memory",
+      "Less context noise",
+      "Sharper recall",
+      "Multi-session"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "1c43f33204cb59ab6d66914753b0820ccb4cffa8520be90fe268163fa6e00872",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 84,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "adapted",
+      "cursor": "adapted",
+      "opencode": "adapted",
+      "gemini-cli": "adapted",
+      "copilot-cli": "adapted"
+    }
+  }
+}

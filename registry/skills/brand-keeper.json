@@ -1,0 +1,39 @@
+{
+  "id": "brand-keeper",
+  "type": "skill",
+  "source": {
+    "repo": "anthropics/skills",
+    "path": "skills/brand-guidelines",
+    "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Brand Keeper",
+    "category": "design",
+    "tagline": "Keeps colors, typography, and visual tone consistent across everything.",
+    "plainSummary": "Applies cohesive brand palettes, clear type hierarchy, and visual guardrails so every page, slide, or asset feels unmistakably yours.",
+    "highlights": [
+      "Consistent colors",
+      "Clean typography",
+      "Visual guardrails",
+      "Ready for teams"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "510a0f00beb0bc5a8bca4b38550787332aaa6ab41278b4f62d4c9963f17fc33d",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 86,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

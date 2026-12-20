@@ -1,0 +1,39 @@
+{
+  "id": "edge-workers-guide",
+  "type": "skill",
+  "source": {
+    "repo": "cloudflare/skills",
+    "path": "skills/workers-best-practices",
+    "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Edge Service Guide",
+    "category": "work",
+    "tagline": "Builds fast, globally distributed web services with clean defaults.",
+    "plainSummary": "Guides reliable serverless architecture, safe configuration, and low-latency patterns for modern edge applications.",
+    "highlights": [
+      "Global speed",
+      "Safe defaults",
+      "Low-cost hosting",
+      "Production ready"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "c6a8ed5c73d867b625661238ebb82deeab7639d7e5e22eee45522f3db26f16a9",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 89,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

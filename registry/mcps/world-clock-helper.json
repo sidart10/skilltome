@@ -1,0 +1,39 @@
+{
+  "id": "world-clock-helper",
+  "type": "mcp",
+  "source": {
+    "repo": "modelcontextprotocol/servers",
+    "path": "src/time",
+    "commit": "27190e142ff46b7795382ebdb54bff916d751726",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "World Time & Zones",
+    "category": "everyday",
+    "tagline": "Converts meeting times cleanly across global time zones.",
+    "plainSummary": "Provides accurate current times and daylight-saving-aware conversions so scheduling across regions stays effortless.",
+    "highlights": [
+      "Global time zones",
+      "DST aware",
+      "Scheduling helper",
+      "Instant answers"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "435b99bcb02546f5b90a4c2ab070e13ff7764e81582b5c3ea88b7ec592b4bce6",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 18,
+    "securityVerdict": "reviewed",
+    "craftScore": 86,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

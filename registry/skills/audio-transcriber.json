@@ -1,0 +1,39 @@
+{
+  "id": "audio-transcriber",
+  "type": "skill",
+  "source": {
+    "repo": "openai/skills",
+    "path": "skills/.curated/transcribe",
+    "commit": "49f948faa9258a0c61caceaf225e179651397431",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Audio Transcriber",
+    "category": "writing",
+    "tagline": "Turns recordings and voice memos into clean, readable transcripts.",
+    "plainSummary": "Converts interviews, meetings, and voice notes into accurate text with clear speaker flow and easy editing.",
+    "highlights": [
+      "Accurate text",
+      "Voice memo ready",
+      "Clean formatting",
+      "Fast turnaround"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "253da1251c9e5853b91c2d511e8d7828cf7d93d4801e7e368b2219c13f7c8078",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

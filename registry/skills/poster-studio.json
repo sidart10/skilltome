@@ -1,0 +1,39 @@
+{
+  "id": "poster-studio",
+  "type": "skill",
+  "source": {
+    "repo": "anthropics/skills",
+    "path": "skills/canvas-design",
+    "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Poster & Print Studio",
+    "category": "design",
+    "tagline": "Composes crisp editorial posters, visual cards, and print layouts.",
+    "plainSummary": "Directs your AI to build balanced editorial compositions with generous whitespace, clear focal points, and high-resolution visual craft.",
+    "highlights": [
+      "Editorial balance",
+      "Crisp typography",
+      "Visual hierarchy",
+      "Print ready"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "ea6d52f341a2f9ffc637019b8562b3bafa63e18aa2d89ad1951bba38252c62c0",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

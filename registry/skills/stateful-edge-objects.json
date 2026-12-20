@@ -1,0 +1,39 @@
+{
+  "id": "stateful-edge-objects",
+  "type": "skill",
+  "source": {
+    "repo": "cloudflare/skills",
+    "path": "skills/durable-objects",
+    "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Live Sync Coordinator",
+    "category": "work",
+    "tagline": "Powers real-time multiplayer state, counters, and live rooms.",
+    "plainSummary": "Helps structure consistent, low-latency shared state for collaborative tools, live sessions, and coordination workflows.",
+    "highlights": [
+      "Real-time sync",
+      "Consistent state",
+      "Collaborative ready",
+      "Low latency"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "5be729f341165603ec8c4f4aa8d5e6f104c3aaf91e523bec8c97fe284fb05520",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

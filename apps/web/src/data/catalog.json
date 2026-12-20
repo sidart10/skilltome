@@ -1,30 +1,35 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-12-20T21:00:00Z",
+  "generatedAt": "2026-12-20T21:42:17.088Z",
   "items": [
     {
-      "id": "studio-designer",
+      "id": "audio-transcriber",
       "type": "skill",
       "source": {
-        "repo": "anthropics/skills",
-        "path": "skills/frontend-design",
-        "commit": "8b4c9e1a0f32d4c8a1b7e92c34f56a78b90c12d3",
+        "repo": "openai/skills",
+        "path": "skills/.curated/transcribe",
+        "commit": "49f948faa9258a0c61caceaf225e179651397431",
         "license": "Apache-2.0"
       },
       "storefront": {
-        "displayName": "Studio Designer",
-        "category": "design",
-        "tagline": "Turns rough ideas into clean, gallery-grade websites and pages.",
-        "plainSummary": "Guides your AI to craft balanced layouts, calm typography, and responsive pages that feel intentionally designed rather than generic.",
-        "highlights": ["Clean layouts", "Light & dark ready", "Mobile friendly", "No code required"],
-        "artifactSeed": "layered-glass-planes"
+        "displayName": "Audio Transcriber",
+        "category": "writing",
+        "tagline": "Turns recordings and voice memos into clean, readable transcripts.",
+        "plainSummary": "Converts interviews, meetings, and voice notes into accurate text with clear speaker flow and easy editing.",
+        "highlights": [
+          "Accurate text",
+          "Voice memo ready",
+          "Clean formatting",
+          "Fast turnaround"
+        ],
+        "artifactSeed": "frosted-orb-ring"
       },
       "audit": {
-        "contentHash": "1111111111111111111111111111111111111111111111111111111111111111",
+        "contentHash": "253da1251c9e5853b91c2d511e8d7828cf7d93d4801e7e368b2219c13f7c8078",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
-        "craftScore": 94,
+        "craftScore": 95,
         "tier": "featured",
         "harnessCompat": {
           "claude-code": "native",
@@ -37,28 +42,2022 @@
       }
     },
     {
-      "id": "presentation-craft",
+      "id": "browser-pilot",
       "type": "skill",
       "source": {
-        "repo": "vercel-labs/agent-skills",
-        "path": "skills/presentation-craft",
-        "commit": "1a2c79d4b0f32d4c8a1b7e92c34f56a78b90c12d",
-        "license": "MIT"
+        "repo": "openai/skills",
+        "path": "skills/.curated/playwright",
+        "commit": "49f948faa9258a0c61caceaf225e179651397431",
+        "license": "Apache-2.0"
       },
       "storefront": {
-        "displayName": "Presentation Craft",
+        "displayName": "Browser Pilot",
+        "category": "everyday",
+        "tagline": "Automates multi-step web tasks, checks pages, and verifies forms.",
+        "plainSummary": "Drives a real browser cleanly to navigate sites, inspect visual states, and confirm everyday web workflows work smoothly.",
+        "highlights": [
+          "Multi-step browsing",
+          "Form checks",
+          "Visual snapshots",
+          "Reliable runs"
+        ],
+        "artifactSeed": "concentric-halo-disc"
+      },
+      "audit": {
+        "contentHash": "a4659f472ec523fbc9d294a8f1210ad8c13b7ad907001d91543726d4b33126e7",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "email-routing-helper",
+      "type": "skill",
+      "source": {
+        "repo": "cloudflare/skills",
+        "path": "skills/cloudflare-email-service",
+        "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Email Delivery Helper",
+        "category": "everyday",
+        "tagline": "Sets up reliable transactional emails and clean inbox routing.",
+        "plainSummary": "Guides domain verification, clean sending rules, and dependable delivery so important notifications actually arrive.",
+        "highlights": [
+          "Reliable delivery",
+          "Clean routing",
+          "Domain setup",
+          "Anti-spam safe"
+        ],
+        "artifactSeed": "layered-glass-planes"
+      },
+      "audit": {
+        "contentHash": "7665e4fbe1fd1ee90613dcd1e13e7ef48fe5b58273a9c1707bf6f5c4c0146696",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "interactive-page-maker",
+      "type": "skill",
+      "source": {
+        "repo": "anthropics/skills",
+        "path": "skills/web-artifacts-builder",
+        "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Interactive Page Maker",
+        "category": "design",
+        "tagline": "Builds polished interactive demos, calculators, and mini-apps in one pass.",
+        "plainSummary": "Guides your AI to assemble self-contained interactive web pages with smooth controls, clean state handling, and modern polish.",
+        "highlights": [
+          "Self-contained demos",
+          "Interactive controls",
+          "Clean polish",
+          "Fast iteration"
+        ],
+        "artifactSeed": "concentric-halo-disc"
+      },
+      "audit": {
+        "contentHash": "4d19446390ba6711679f89960b7ecb06ddb903794128ac074b2477b77fc9999f",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "notion-knowledge-capture",
+      "type": "skill",
+      "source": {
+        "repo": "openai/skills",
+        "path": "skills/.curated/notion-knowledge-capture",
+        "commit": "49f948faa9258a0c61caceaf225e179651397431",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Knowledge Capture",
+        "category": "everyday",
+        "tagline": "Turns messy conversations into organized, searchable Notion pages.",
+        "plainSummary": "Structures notes, decisions, and references from chats into clean Notion pages with clear headings and links.",
+        "highlights": [
+          "Structured notes",
+          "Searchable pages",
+          "Zero copy-paste",
+          "Clean formatting"
+        ],
+        "artifactSeed": "faceted-crystal-cube"
+      },
+      "audit": {
+        "contentHash": "cd612cc8ee64bf71076ea1329f048f9c7c32ef5793f381f2ef2fa06724ad5355",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "stateful-edge-objects",
+      "type": "skill",
+      "source": {
+        "repo": "cloudflare/skills",
+        "path": "skills/durable-objects",
+        "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Live Sync Coordinator",
         "category": "work",
-        "tagline": "Turns messy notes and outlines into crisp, executive-ready decks.",
-        "plainSummary": "Organizes your talking points into clear visual slides with structured storytelling, clean charts, and calm pacing.",
-        "highlights": ["Auto-structured slides", "Executive clarity", "Speaker notes", "Export ready"],
+        "tagline": "Powers real-time multiplayer state, counters, and live rooms.",
+        "plainSummary": "Helps structure consistent, low-latency shared state for collaborative tools, live sessions, and coordination workflows.",
+        "highlights": [
+          "Real-time sync",
+          "Consistent state",
+          "Collaborative ready",
+          "Low latency"
+        ],
         "artifactSeed": "frosted-orb-ring"
       },
       "audit": {
-        "contentHash": "2222222222222222222222222222222222222222222222222222222222222222",
+        "contentHash": "5be729f341165603ec8c4f4aa8d5e6f104c3aaf91e523bec8c97fe284fb05520",
         "rubricVersion": "1.0",
-        "skillspectorRisk": 2,
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "meeting-intelligence",
+      "type": "skill",
+      "source": {
+        "repo": "openai/skills",
+        "path": "skills/.curated/notion-meeting-intelligence",
+        "commit": "49f948faa9258a0c61caceaf225e179651397431",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Meeting Prep & Notes",
+        "category": "work",
+        "tagline": "Prepares crisp meeting briefs and captures clear action items afterward.",
+        "plainSummary": "Pulls relevant background context before a call and organizes takeaways, owners, and follow-ups cleanly once you wrap.",
+        "highlights": [
+          "Pre-call briefs",
+          "Clear action items",
+          "Owner tracking",
+          "Calm summaries"
+        ],
+        "artifactSeed": "layered-glass-planes"
+      },
+      "audit": {
+        "contentHash": "94298bb33d6d2c4514727e2a27ada41b08ec551c82309d127b0894cabb896985",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "product-spec-writer",
+      "type": "skill",
+      "source": {
+        "repo": "el-frontend/software-engineering-skills",
+        "path": "skills/ai-driven-prd",
+        "commit": "772fdb29ac782bc69e5593307967b045e8d4e199",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Product Spec Writer",
+        "category": "writing",
+        "tagline": "Shapes product ideas into clear, alignment-ready specifications.",
+        "plainSummary": "Guides you through problem framing, user stories, scope boundaries, and success criteria without bloated templates.",
+        "highlights": [
+          "Clear user stories",
+          "Scope boundaries",
+          "Alignment ready",
+          "Zero fluff"
+        ],
+        "artifactSeed": "frosted-orb-ring"
+      },
+      "audit": {
+        "contentHash": "1da4a44e6e225ab14357cc62ee47c17f74a62d1df9a2c95e86820dbe31251200",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "research-dossier",
+      "type": "skill",
+      "source": {
+        "repo": "openai/skills",
+        "path": "skills/.curated/notion-research-documentation",
+        "commit": "49f948faa9258a0c61caceaf225e179651397431",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Research Dossier",
+        "category": "research",
+        "tagline": "Synthesizes scattered sources into structured, cited research briefs.",
+        "plainSummary": "Gathers findings across documents into an executive-ready brief with clear takeaways, open questions, and source links.",
+        "highlights": [
+          "Cited findings",
+          "Clear synthesis",
+          "Structured briefs",
+          "Team ready"
+        ],
+        "artifactSeed": "frosted-orb-ring"
+      },
+      "audit": {
+        "contentHash": "2df69cd5f4106218c803151724d75c47b6c9b22dd3ed640e849f680118cad89d",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "spec-to-plan",
+      "type": "skill",
+      "source": {
+        "repo": "openai/skills",
+        "path": "skills/.curated/notion-spec-to-implementation",
+        "commit": "49f948faa9258a0c61caceaf225e179651397431",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Spec to Action Plan",
+        "category": "work",
+        "tagline": "Breaks big product specs into clear, sequenced milestones and tasks.",
+        "plainSummary": "Reads a product specification and turns it into realistic phases, clear deliverables, and trackable next steps.",
+        "highlights": [
+          "Clear milestones",
+          "Actionable tasks",
+          "Tracks progress",
+          "Reduces ambiguity"
+        ],
+        "artifactSeed": "translucent-hex-prism"
+      },
+      "audit": {
+        "contentHash": "766a10aacf651bc95eef4d9c025ffa6712d6443cdf966e7180f57bc6f900156b",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "ai-agents-kit",
+      "type": "skill",
+      "source": {
+        "repo": "cloudflare/skills",
+        "path": "skills/agents-sdk",
+        "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Stateful Agent Kit",
+        "category": "work",
+        "tagline": "Designs always-on AI assistants that remember context and schedule tasks.",
+        "plainSummary": "Helps you build persistent, real-time assistants capable of holding state, running background tasks, and streaming replies.",
+        "highlights": [
+          "Persistent memory",
+          "Real-time updates",
+          "Scheduled tasks",
+          "Clean patterns"
+        ],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "70d6a0c2659c73cf6f0b4a25ab582e6024750824b32e07de8ccb4c99c535effb",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "visual-capture",
+      "type": "skill",
+      "source": {
+        "repo": "openai/skills",
+        "path": "skills/.curated/screenshot",
+        "commit": "49f948faa9258a0c61caceaf225e179651397431",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Visual Capture",
+        "category": "everyday",
+        "tagline": "Captures clean screen and window snapshots for reviews and docs.",
+        "plainSummary": "Helps your AI grab crisp screenshots of windows, pages, or regions so visual bugs and guides are effortless to share.",
+        "highlights": [
+          "Crisp captures",
+          "Window & region",
+          "Doc friendly",
+          "Instant context"
+        ],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "08cc9db51dd00bfebf39b290a8e77989fa12e9db0c682bdd97930de303d1bfc5",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 18,
+        "securityVerdict": "reviewed",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "voice-narrator",
+      "type": "skill",
+      "source": {
+        "repo": "openai/skills",
+        "path": "skills/.curated/speech",
+        "commit": "49f948faa9258a0c61caceaf225e179651397431",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Voice Narrator",
+        "category": "everyday",
+        "tagline": "Turns written scripts and notes into natural-sounding spoken audio.",
+        "plainSummary": "Helps you produce clear voiceovers, spoken summaries, and narration clips with natural pacing and clean audio output.",
+        "highlights": [
+          "Natural pacing",
+          "Clear voiceovers",
+          "Script friendly",
+          "Ready to share"
+        ],
+        "artifactSeed": "layered-glass-planes"
+      },
+      "audit": {
+        "contentHash": "4b985d0a24b0806ebdfcb6b1a180b1f7b1ff7433c819bf182318cc275439fce8",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "site-checkup",
+      "type": "skill",
+      "source": {
+        "repo": "anthropics/skills",
+        "path": "skills/webapp-testing",
+        "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Website Checkup",
+        "category": "work",
+        "tagline": "Clicks through your web app automatically to catch broken screens.",
+        "plainSummary": "Opens your site in a real browser, checks key buttons and forms, captures screenshots, and reports visual or functional issues clearly.",
+        "highlights": [
+          "Real browser checks",
+          "Visual screenshots",
+          "Catches broken flows",
+          "Clear reports"
+        ],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "808b32afcd037907d2b92497c1d7230b3ccecd0defd6808c70ec484b1eb909af",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 18,
+        "securityVerdict": "reviewed",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "speed-auditor",
+      "type": "skill",
+      "source": {
+        "repo": "cloudflare/skills",
+        "path": "skills/web-perf",
+        "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Website Speed Auditor",
+        "category": "design",
+        "tagline": "Finds what slows your website down and shows how to make it feel instant.",
+        "plainSummary": "Evaluates page load timing, layout stability, and responsiveness to recommend high-impact speed improvements.",
+        "highlights": [
+          "Faster load times",
+          "Smooth scrolling",
+          "Core web vitals",
+          "Clear fixes"
+        ],
+        "artifactSeed": "translucent-hex-prism"
+      },
+      "audit": {
+        "contentHash": "18faadea27cbe8c48ade1ab22783e3aaa452a543dd8d301f7ee2ccca5ce44af5",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "edge-frameworks",
+      "type": "skill",
+      "source": {
+        "repo": "cloudflare/skills",
+        "path": "skills/frameworks-on-cloudflare",
+        "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Fast Web Hosting Guide",
+        "category": "work",
+        "tagline": "Deploys modern web apps smoothly to global edge hosting.",
+        "plainSummary": "Simplifies configuring and launching Astro, React, and full-stack sites with zero-maintenance global delivery.",
+        "highlights": [
+          "Simple deploys",
+          "Global delivery",
+          "Modern frameworks",
+          "Zero-ops setup"
+        ],
+        "artifactSeed": "faceted-crystal-cube"
+      },
+      "audit": {
+        "contentHash": "a74accd13d255688a4706775ab395a77ad78a982adc5d13baa5a9b6cb4e7eb3c",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 93,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "figma-system-rules",
+      "type": "skill",
+      "source": {
+        "repo": "openai/skills",
+        "path": "skills/.curated/figma-create-design-system-rules",
+        "commit": "49f948faa9258a0c61caceaf225e179651397431",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Figma System Rules",
+        "category": "design",
+        "tagline": "Translates your Figma design system into clear reusable style rules.",
+        "plainSummary": "Captures your spacing, color, and component conventions from Figma so every new screen stays faithful to your visual language.",
+        "highlights": [
+          "Design tokens",
+          "Component rules",
+          "Consistent UI",
+          "Figma aligned"
+        ],
+        "artifactSeed": "concentric-halo-disc"
+      },
+      "audit": {
+        "contentHash": "da119ed9cf933de0d7b1132177f3523fed0b587ce96ba8a634cc80e53f6cc33c",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 93,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "generative-art",
+      "type": "skill",
+      "source": {
+        "repo": "anthropics/skills",
+        "path": "skills/algorithmic-art",
+        "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Generative Art Studio",
+        "category": "design",
+        "tagline": "Creates original geometric artwork and interactive visual patterns.",
+        "plainSummary": "Helps your AI compose repeatable generative visuals, fluid motion sketches, and gallery-ready digital compositions from simple prompts.",
+        "highlights": [
+          "Original visuals",
+          "Repeatable seeds",
+          "Interactive canvas",
+          "Export friendly"
+        ],
+        "artifactSeed": "frosted-orb-ring"
+      },
+      "audit": {
+        "contentHash": "e5f31aefe4c4fc7a56232d2b1d78c9e56beacfc5b6f708e2169e9967414b6902",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 93,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "idea-workshop",
+      "type": "skill",
+      "source": {
+        "repo": "obra/superpowers",
+        "path": "skills/brainstorming",
+        "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Idea Workshop",
+        "category": "everyday",
+        "tagline": "Turns rough sparks into clear, stress-tested concepts one question at a time.",
+        "plainSummary": "Acts as a calm thinking partner that explores trade-offs, sharpens requirements, and helps you lock a clear plan before building.",
+        "highlights": [
+          "One question at a time",
+          "Clear trade-offs",
+          "Sharpens ideas",
+          "No overwhelm"
+        ],
+        "artifactSeed": "faceted-crystal-cube"
+      },
+      "audit": {
+        "contentHash": "86002b506965bb4a08e910d762398938f376caac3ea53c5a394a49f4b6f44863",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 18,
+        "securityVerdict": "reviewed",
+        "craftScore": 93,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "team-updates",
+      "type": "skill",
+      "source": {
+        "repo": "anthropics/skills",
+        "path": "skills/internal-comms",
+        "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Team Updates Writer",
+        "category": "writing",
+        "tagline": "Drafts crisp status notes, leadership updates, and team announcements.",
+        "plainSummary": "Turns scattered bullet points into clear, well-paced internal updates, weekly digests, and FAQ notes without corporate filler.",
+        "highlights": [
+          "Clear status notes",
+          "Zero fluff",
+          "Executive tone",
+          "Fast drafts"
+        ],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "977f8a0a08e89fa9ee2afed84bc145eb1e4b36fa65454c34bdc27dc9390b69b6",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 93,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "career-application-coach",
+      "type": "skill",
+      "source": {
+        "repo": "mrahmadt/job-application-assistant",
+        "path": "job-application-assistant",
+        "commit": "d137846ac01d2c3279c25a9a77cf2f4648c076b5",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Career Application Coach",
+        "category": "everyday",
+        "tagline": "Tailors resumes and cover notes honestly to roles you care about.",
+        "plainSummary": "Highlights your real achievements clearly against job descriptions while keeping your natural voice intact.",
+        "highlights": [
+          "Tailored resumes",
+          "Honest voice",
+          "Role matching",
+          "Interview prep"
+        ],
+        "artifactSeed": "translucent-hex-prism"
+      },
+      "audit": {
+        "contentHash": "2283476db7d48b3224b2f8498b053473284f7368a0366704de08965ffd748283",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
         "securityVerdict": "pass",
         "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "component-harmony",
+      "type": "skill",
+      "source": {
+        "repo": "vercel-labs/agent-skills",
+        "path": "skills/composition-patterns",
+        "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Component Harmony",
+        "category": "design",
+        "tagline": "Organizes reusable UI building blocks so designs scale cleanly.",
+        "plainSummary": "Replaces tangled one-off variants with flexible, composable interface primitives that stay easy to customize.",
+        "highlights": [
+          "Flexible layouts",
+          "Reusable blocks",
+          "Less duplication",
+          "Scales cleanly"
+        ],
+        "artifactSeed": "concentric-halo-disc"
+      },
+      "audit": {
+        "contentHash": "512632e65dfc7a8033e3923e32fdb29f802c67df33a734a59e40263f9ef0f15c",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "figma-to-interface",
+      "type": "skill",
+      "source": {
+        "repo": "openai/skills",
+        "path": "skills/.curated/figma-implement-design",
+        "commit": "49f948faa9258a0c61caceaf225e179651397431",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Figma to Interface",
+        "category": "design",
+        "tagline": "Turns Figma mockups into faithful, responsive working screens.",
+        "plainSummary": "Reads layout details, spacing, and visual hierarchy from your design frames and translates them into clean, accurate interfaces.",
+        "highlights": [
+          "Faithful layouts",
+          "Responsive screens",
+          "Clean styling",
+          "Fast handoff"
+        ],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "62dee320802346acc8613975c11c103079b789d054bc0dd97e9117ed2cc3c338",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "react-craft",
+      "type": "skill",
+      "source": {
+        "repo": "vercel-labs/agent-skills",
+        "path": "skills/react-best-practices",
+        "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Interface Performance Craft",
+        "category": "design",
+        "tagline": "Keeps interactive web interfaces crisp, snappy, and flicker-free.",
+        "plainSummary": "Applies battle-tested rendering and data-loading patterns so pages respond immediately without sluggish transitions.",
+        "highlights": [
+          "Snappy clicks",
+          "No layout flicker",
+          "Lean bundles",
+          "Proven patterns"
+        ],
+        "artifactSeed": "translucent-hex-prism"
+      },
+      "audit": {
+        "contentHash": "32caec1d4b612434c22e8e119ba02e5e44959fe834416df912a076388214f09b",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "mobile-app-craft",
+      "type": "skill",
+      "source": {
+        "repo": "vercel-labs/agent-skills",
+        "path": "skills/react-native-skills",
+        "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Mobile App Craft",
+        "category": "design",
+        "tagline": "Guides smooth, native-feeling iOS and Android app experiences.",
+        "plainSummary": "Helps your AI design responsive lists, fluid navigation, and tactile mobile interactions that feel right at home on phones.",
+        "highlights": [
+          "Native feel",
+          "Smooth scrolling",
+          "iOS & Android",
+          "Tactile polish"
+        ],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "f06926622a3f0354910cdf7b6469c4cb02b1f1d0000d2e57029787998d8e20de",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "motion-gif-maker",
+      "type": "skill",
+      "source": {
+        "repo": "anthropics/skills",
+        "path": "skills/slack-gif-creator",
+        "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Motion GIF Maker",
+        "category": "everyday",
+        "tagline": "Creates crisp, lightweight animated reactions and micro-visuals.",
+        "plainSummary": "Builds smooth, compact animated GIFs sized cleanly for team chats, celebrations, and quick visual callouts.",
+        "highlights": [
+          "Compact file size",
+          "Smooth motion",
+          "Chat ready",
+          "Custom styles"
+        ],
+        "artifactSeed": "frosted-orb-ring"
+      },
+      "audit": {
+        "contentHash": "8c906241b70c46a6effddaea89f09e5d064ba93f6c136d9648e1d73b7c56f03a",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "video-motion-studio",
+      "type": "skill",
+      "source": {
+        "repo": "heygen-com/hyperframes",
+        "path": "skills/hyperframes",
+        "commit": "f9c2900b47b92396f80a0699621f4600508081cb",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Motion Video Studio",
+        "category": "design",
+        "tagline": "Creates animated launch videos, explainers, and motion graphics.",
+        "plainSummary": "Guides your AI to compose crisp, frame-accurate motion videos, kinetic titles, and product walkthroughs.",
+        "highlights": [
+          "Launch videos",
+          "Kinetic titles",
+          "Frame accurate",
+          "Broadcast polish"
+        ],
+        "artifactSeed": "faceted-crystal-cube"
+      },
+      "audit": {
+        "contentHash": "2f49586dc19b243af5e64f38f4b9785913df4d812d778914ddc94fa88c22fdb0",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "palette-curator",
+      "type": "skill",
+      "source": {
+        "repo": "anthropics/skills",
+        "path": "skills/theme-factory",
+        "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Palette & Theme Curator",
+        "category": "design",
+        "tagline": "Styles decks, pages, and documents with curated color and font pairings.",
+        "plainSummary": "Applies cohesive, high-contrast color and typography themes across visual deliverables with instant light and dark harmony.",
+        "highlights": [
+          "Curated palettes",
+          "Paired fonts",
+          "Accessible contrast",
+          "One-step styling"
+        ],
+        "artifactSeed": "translucent-hex-prism"
+      },
+      "audit": {
+        "contentHash": "d43b581a60ef805dc62f59cf47e1af20a3c791a11ab15054099adc06354100af",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "podcast-notes-saver",
+      "type": "skill",
+      "source": {
+        "repo": "JinghaoZhao/podcast-to-notion-skill",
+        "path": "",
+        "commit": "d8eb9076eb99eddfd27463801e64aee2387dcdb9",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Podcast Notes Saver",
+        "category": "writing",
+        "tagline": "Turns favorite podcast episodes into crisp, lasting Notion summaries.",
+        "plainSummary": "Extracts key ideas, memorable quotes, and actionable takeaways from long audio episodes into tidy notes.",
+        "highlights": [
+          "Key takeaways",
+          "Memorable quotes",
+          "Notion ready",
+          "Saves hours"
+        ],
+        "artifactSeed": "concentric-halo-disc"
+      },
+      "audit": {
+        "contentHash": "ad24623519e8f7e5c9346c763b659f7acdb381bbd2d48d083db48df0f1063fd7",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "poster-studio",
+      "type": "skill",
+      "source": {
+        "repo": "anthropics/skills",
+        "path": "skills/canvas-design",
+        "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Poster & Print Studio",
+        "category": "design",
+        "tagline": "Composes crisp editorial posters, visual cards, and print layouts.",
+        "plainSummary": "Directs your AI to build balanced editorial compositions with generous whitespace, clear focal points, and high-resolution visual craft.",
+        "highlights": [
+          "Editorial balance",
+          "Crisp typography",
+          "Visual hierarchy",
+          "Print ready"
+        ],
+        "artifactSeed": "concentric-halo-disc"
+      },
+      "audit": {
+        "contentHash": "ea6d52f341a2f9ffc637019b8562b3bafa63e18aa2d89ad1951bba38252c62c0",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "structured-planner",
+      "type": "skill",
+      "source": {
+        "repo": "obra/superpowers",
+        "path": "skills/writing-plans",
+        "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Structured Planner",
+        "category": "writing",
+        "tagline": "Writes clear, bite-sized execution plans anyone can follow.",
+        "plainSummary": "Translates an approved idea into concrete steps, clear milestones, and verification checks with zero guesswork.",
+        "highlights": [
+          "Bite-sized steps",
+          "Clear milestones",
+          "Built-in checks",
+          "Easy handoff"
+        ],
+        "artifactSeed": "translucent-hex-prism"
+      },
+      "audit": {
+        "contentHash": "17269454ceec31133a5e95d795e7c20abd6245a35ee11cc8a706864084ef6506",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "studio-designer",
+      "type": "skill",
+      "source": {
+        "repo": "anthropics/skills",
+        "path": "skills/frontend-design",
+        "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Studio Designer",
+        "category": "design",
+        "tagline": "Turns rough ideas into clean, gallery-grade websites and pages.",
+        "plainSummary": "Guides your AI to craft balanced layouts, calm typography, and responsive pages that feel intentionally designed rather than generic.",
+        "highlights": [
+          "Clean layouts",
+          "Light & dark ready",
+          "Mobile friendly",
+          "No code required"
+        ],
+        "artifactSeed": "layered-glass-planes"
+      },
+      "audit": {
+        "contentHash": "a70608b2e8b03b0823cb762bce42bba3bd7ed478006c64bc2433d4ccc39a52a0",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "test-first-builder",
+      "type": "skill",
+      "source": {
+        "repo": "obra/superpowers",
+        "path": "skills/test-driven-development",
+        "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Test-First Builder",
+        "category": "work",
+        "tagline": "Verifies every behavior with small checks before writing the solution.",
+        "plainSummary": "Builds confidence into every change by defining expected outcomes up front and proving they pass cleanly.",
+        "highlights": [
+          "Proven behavior",
+          "Fewer regressions",
+          "Small safe steps",
+          "High confidence"
+        ],
+        "artifactSeed": "frosted-orb-ring"
+      },
+      "audit": {
+        "contentHash": "4b6d1cbaf27e952563a346b7a61847e14ed773cc8c680e0fef87c65ccaa35b19",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "parallel-coordinator",
+      "type": "agent",
+      "source": {
+        "repo": "obra/superpowers",
+        "path": "skills/subagent-driven-development",
+        "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Parallel Coordinator",
+        "category": "work",
+        "tagline": "Coordinates independent helpers cleanly across larger projects.",
+        "plainSummary": "Splits independent pieces of a plan across focused helpers and reviews each result before bringing everything together.",
+        "highlights": [
+          "Parallel speed",
+          "Clean reviews",
+          "Focused tasks",
+          "Smooth assembly"
+        ],
+        "artifactSeed": "faceted-crystal-cube"
+      },
+      "audit": {
+        "contentHash": "6f05bb09c9ab931bf0b61939f26c57a0ea72a620113952ca2a177112ae542be7",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 90,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "adapted",
+          "opencode": "native",
+          "gemini-cli": "adapted",
+          "copilot-cli": "adapted"
+        }
+      }
+    },
+    {
+      "id": "plan-executor",
+      "type": "agent",
+      "source": {
+        "repo": "obra/superpowers",
+        "path": "skills/executing-plans",
+        "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Plan Executor",
+        "category": "work",
+        "tagline": "Carries out multi-step plans steadily with clear progress checkpoints.",
+        "plainSummary": "Works through a written plan in focused batches, pausing at meaningful checkpoints to confirm everything is on track.",
+        "highlights": [
+          "Steady progress",
+          "Clear checkpoints",
+          "Stays on scope",
+          "Clean delivery"
+        ],
+        "artifactSeed": "concentric-halo-disc"
+      },
+      "audit": {
+        "contentHash": "833216fc6a56071c0eb6793f8ae10831ff4e809e27b95fda2cace4303c97d991",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 90,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "adapted",
+          "opencode": "native",
+          "gemini-cli": "adapted",
+          "copilot-cli": "adapted"
+        }
+      }
+    },
+    {
+      "id": "edge-workers-guide",
+      "type": "skill",
+      "source": {
+        "repo": "cloudflare/skills",
+        "path": "skills/workers-best-practices",
+        "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Edge Service Guide",
+        "category": "work",
+        "tagline": "Builds fast, globally distributed web services with clean defaults.",
+        "plainSummary": "Guides reliable serverless architecture, safe configuration, and low-latency patterns for modern edge applications.",
+        "highlights": [
+          "Global speed",
+          "Safe defaults",
+          "Low-cost hosting",
+          "Production ready"
+        ],
+        "artifactSeed": "concentric-halo-disc"
+      },
+      "audit": {
+        "contentHash": "c6a8ed5c73d867b625661238ebb82deeab7639d7e5e22eee45522f3db26f16a9",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 89,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "interactive-playground",
+      "type": "plugin",
+      "source": {
+        "repo": "anthropics/claude-plugins-official",
+        "path": "plugins/playground",
+        "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Interactive Playground",
+        "category": "design",
+        "tagline": "Turns ideas into live visual sandboxes with sliders and instant previews.",
+        "plainSummary": "Creates single-file interactive explorers so you can tweak layouts, concepts, or parameters visually and copy the result.",
+        "highlights": [
+          "Live controls",
+          "Instant preview",
+          "Single-file output",
+          "Visual exploration"
+        ],
+        "artifactSeed": "frosted-orb-ring"
+      },
+      "audit": {
+        "contentHash": "5acf0f6ec40c411d6a7fdb191151482f364d22ddface899fff89eafc4ffa544e",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 89,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "adapted",
+          "cursor": "adapted",
+          "opencode": "adapted",
+          "gemini-cli": "adapted",
+          "copilot-cli": "adapted"
+        }
+      }
+    },
+    {
+      "id": "plugin-workshop",
+      "type": "plugin",
+      "source": {
+        "repo": "anthropics/claude-plugins-official",
+        "path": "plugins/plugin-dev",
+        "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Plugin Workshop",
+        "category": "work",
+        "tagline": "Helps you assemble complete multi-tool packs ready to share.",
+        "plainSummary": "Structures commands, abilities, and integrations into clean, well-organized plugin bundles with clear validation.",
+        "highlights": [
+          "Structured packs",
+          "Built-in checklists",
+          "Clean manifests",
+          "Share ready"
+        ],
+        "artifactSeed": "faceted-crystal-cube"
+      },
+      "audit": {
+        "contentHash": "4b2834b6c40375726b3fd8d62a5b8a1c3de9b98a527defacc4b7a6cabb32f46f",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 89,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "adapted",
+          "cursor": "adapted",
+          "opencode": "adapted",
+          "gemini-cli": "adapted",
+          "copilot-cli": "adapted"
+        }
+      }
+    },
+    {
+      "id": "stitch-studio",
+      "type": "plugin",
+      "source": {
+        "repo": "google-labs-code/stitch-skills",
+        "path": "plugins/stitch-design",
+        "commit": "10b1e077b1f59054af29a3bce87988741f4784e3",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Stitch Design Studio",
+        "category": "design",
+        "tagline": "Shapes cohesive app screens and visual concepts with Stitch.",
+        "plainSummary": "Helps you explore visual layouts, refine typography, and keep screens aligned across multi-page design explorations.",
+        "highlights": [
+          "Visual concepts",
+          "Cohesive screens",
+          "Fast exploration",
+          "Clean layouts"
+        ],
+        "artifactSeed": "layered-glass-planes"
+      },
+      "audit": {
+        "contentHash": "7fc85197b986d07e56d6442580d6da0e120807390b617fc049c0e432739b5d02",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 36,
+        "securityVerdict": "reviewed",
+        "craftScore": 89,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "adapted",
+          "cursor": "adapted",
+          "opencode": "adapted",
+          "gemini-cli": "adapted",
+          "copilot-cli": "adapted"
+        }
+      }
+    },
+    {
+      "id": "stitch-toolkit",
+      "type": "plugin",
+      "source": {
+        "repo": "google-labs-code/stitch-skills",
+        "path": "plugins/stitch-utilities",
+        "commit": "10b1e077b1f59054af29a3bce87988741f4784e3",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Stitch Utilities",
+        "category": "everyday",
+        "tagline": "Handy helpers for organizing, inspecting, and polishing design assets.",
+        "plainSummary": "Streamlines everyday design upkeep with quick utilities for checking visual details and keeping assets tidy.",
+        "highlights": [
+          "Asset helpers",
+          "Quick checks",
+          "Tidy workflow",
+          "Everyday polish"
+        ],
+        "artifactSeed": "translucent-hex-prism"
+      },
+      "audit": {
+        "contentHash": "e14b69d0bf4e3df9443f3ecb244b850ef0f9db9bd9eb7152a0228c215029907c",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 89,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "adapted",
+          "cursor": "adapted",
+          "opencode": "adapted",
+          "gemini-cli": "adapted",
+          "copilot-cli": "adapted"
+        }
+      }
+    },
+    {
+      "id": "threat-model-review",
+      "type": "skill",
+      "source": {
+        "repo": "openai/skills",
+        "path": "skills/.curated/security-threat-model",
+        "commit": "49f948faa9258a0c61caceaf225e179651397431",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Threat Model Review",
+        "category": "research",
+        "tagline": "Maps trust boundaries and spots practical security risks early.",
+        "plainSummary": "Walks through your app architecture to highlight realistic abuse paths, data exposure risks, and prioritized mitigations.",
+        "highlights": [
+          "Trust boundaries",
+          "Practical risks",
+          "Clear priorities",
+          "Plain language"
+        ],
+        "artifactSeed": "faceted-crystal-cube"
+      },
+      "audit": {
+        "contentHash": "a848945b2beb3eb1eb221f51e9503037a98f7a2f9505da93ce30097d2e0cc622",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 89,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "workspace-memory-guide",
+      "type": "plugin",
+      "source": {
+        "repo": "anthropics/claude-plugins-official",
+        "path": "plugins/claude-md-management",
+        "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Workspace Memory Guide",
+        "category": "everyday",
+        "tagline": "Keeps your project instructions sharp, current, and easy for AI to follow.",
+        "plainSummary": "Audits and refreshes your workspace guide so your AI remembers your preferences, conventions, and key decisions accurately.",
+        "highlights": [
+          "Keeps context fresh",
+          "Removes stale rules",
+          "Better AI recall",
+          "Fast upkeep"
+        ],
+        "artifactSeed": "layered-glass-planes"
+      },
+      "audit": {
+        "contentHash": "5ddd0dfebd35bf3413d73cc8e256b236dd02851005aecbb6a2b8e40dfbcb1dd2",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 89,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "adapted",
+          "cursor": "adapted",
+          "opencode": "adapted",
+          "gemini-cli": "adapted",
+          "copilot-cli": "adapted"
+        }
+      }
+    },
+    {
+      "id": "completion-verifier",
+      "type": "agent",
+      "source": {
+        "repo": "obra/superpowers",
+        "path": "skills/verification-before-completion",
+        "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Completion Verifier",
+        "category": "work",
+        "tagline": "Double-checks real evidence before calling any task finished.",
+        "plainSummary": "Ensures claims are backed by fresh checks and verified outputs rather than assumptions before handing work back.",
+        "highlights": [
+          "Fresh verification",
+          "Zero assumptions",
+          "Honest status",
+          "Reliable handoff"
+        ],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "b86de5ed7df6aaf82cbd79feddc5f0d9aa4612aeb3e8160f3c01713dd5a4cd86",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 88,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "adapted",
+          "opencode": "native",
+          "gemini-cli": "adapted",
+          "copilot-cli": "adapted"
+        }
+      }
+    },
+    {
+      "id": "postgres-advisor",
+      "type": "skill",
+      "source": {
+        "repo": "neondatabase/postgres-skills",
+        "path": "skills/postgres-best-practices",
+        "commit": "27fe45e0f71ea89a6eaf9ea4d2e4068957c81c26",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Database Health Advisor",
+        "category": "work",
+        "tagline": "Keeps Postgres data models fast, reliable, and well-structured.",
+        "plainSummary": "Applies practical indexing, query clarity, and schema hygiene practices so applications stay responsive as data grows.",
+        "highlights": [
+          "Faster queries",
+          "Clean schemas",
+          "Scale ready",
+          "Practical advice"
+        ],
+        "artifactSeed": "layered-glass-planes"
+      },
+      "audit": {
+        "contentHash": "88bd8e57250cac3d486753bb41d6ad727578ab9016c1f2532399b78126ff56dd",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 88,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "root-cause-detective",
+      "type": "agent",
+      "source": {
+        "repo": "obra/superpowers",
+        "path": "skills/systematic-debugging",
+        "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Root Cause Detective",
+        "category": "research",
+        "tagline": "Investigates tricky issues methodically instead of guessing at fixes.",
+        "plainSummary": "Traces symptoms back to their true cause with calm, evidence-based checks so bugs stay fixed the first time.",
+        "highlights": [
+          "Evidence first",
+          "No guesswork",
+          "Finds root cause",
+          "Prevents repeats"
+        ],
+        "artifactSeed": "layered-glass-planes"
+      },
+      "audit": {
+        "contentHash": "43cdb0290548bf37c9ff8fbab345d75b1c30d2493e9fc9cff4cbc7f0da945c61",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 88,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "adapted",
+          "opencode": "native",
+          "gemini-cli": "adapted",
+          "copilot-cli": "adapted"
+        }
+      }
+    },
+    {
+      "id": "strategy-challenger",
+      "type": "agent",
+      "source": {
+        "repo": "broomva/skills",
+        "path": "skills/strategy/strategy-critique",
+        "commit": "e3130c6ce73b78babe516746959d59aedcfb0a67",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Strategy Challenger",
+        "category": "research",
+        "tagline": "Pressure-tests business and product plans to uncover blind spots early.",
+        "plainSummary": "Reviews assumptions, competitive risks, and weak links constructively so your strategy holds up under scrutiny.",
+        "highlights": [
+          "Spots blind spots",
+          "Tests assumptions",
+          "Constructive critique",
+          "Sharper plans"
+        ],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "6e3f615966cf9abaad9c07858ae0f6dd964b6aef605d2157851793e8815fc3c5",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 88,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "adapted",
+          "opencode": "native",
+          "gemini-cli": "adapted",
+          "copilot-cli": "adapted"
+        }
+      }
+    },
+    {
+      "id": "brand-keeper",
+      "type": "skill",
+      "source": {
+        "repo": "anthropics/skills",
+        "path": "skills/brand-guidelines",
+        "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Brand Keeper",
+        "category": "design",
+        "tagline": "Keeps colors, typography, and visual tone consistent across everything.",
+        "plainSummary": "Applies cohesive brand palettes, clear type hierarchy, and visual guardrails so every page, slide, or asset feels unmistakably yours.",
+        "highlights": [
+          "Consistent colors",
+          "Clean typography",
+          "Visual guardrails",
+          "Ready for teams"
+        ],
+        "artifactSeed": "translucent-hex-prism"
+      },
+      "audit": {
+        "contentHash": "510a0f00beb0bc5a8bca4b38550787332aaa6ab41278b4f62d4c9963f17fc33d",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 86,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "notion-workspace-mcp",
+      "type": "mcp",
+      "source": {
+        "repo": "makenotion/notion-mcp-server",
+        "path": "",
+        "commit": "9508ae7c1b19baff04e247d864cf82cf42e53072",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Notion Workspace",
+        "category": "writing",
+        "tagline": "Searches, reads, and updates your Notion pages and databases smoothly.",
+        "plainSummary": "Brings your Notion wiki, project trackers, and notes right into your assistant for effortless drafting and recall.",
+        "highlights": [
+          "Wiki search",
+          "Page updates",
+          "Official connector",
+          "Clean sync"
+        ],
+        "artifactSeed": "concentric-halo-disc"
+      },
+      "audit": {
+        "contentHash": "d8146671ad9474d5bbdd9267788689b33c9f521949755bc12973450facc89d7a",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 86,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "supabase-data-mcp",
+      "type": "mcp",
+      "source": {
+        "repo": "supabase-community/supabase-mcp",
+        "path": "",
+        "commit": "33e00c9091d9bb9228b8769f13f3742f874ecd43",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Supabase Data Studio",
+        "category": "work",
+        "tagline": "Inspects tables, schemas, and project health through calm plain language.",
+        "plainSummary": "Connects your AI to Supabase projects to explore data models, review safety rules, and troubleshoot issues cleanly.",
+        "highlights": [
+          "Schema insights",
+          "Project health",
+          "Safe queries",
+          "Team friendly"
+        ],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "6dbedd8f55710bb6706642c244fb011e830dd2a57f569f0bf37498d638ee0cc0",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 86,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "live-docs-lookup",
+      "type": "mcp",
+      "source": {
+        "repo": "upstash/context7",
+        "path": "",
+        "commit": "c06841ef69327d3007203e249266ce7597d96f79",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Up-to-Date Docs Lookup",
+        "category": "research",
+        "tagline": "Fetches current official documentation instead of relying on stale memory.",
+        "plainSummary": "Pulls version-accurate reference docs and working examples straight into your chat so answers stay fresh and reliable.",
+        "highlights": [
+          "Always current",
+          "Official examples",
+          "Fewer mistakes",
+          "Fast lookup"
+        ],
+        "artifactSeed": "frosted-orb-ring"
+      },
+      "audit": {
+        "contentHash": "47ceecedf4b0d3131a68e2cdd39e5330977fcb884ea9fed5677e93b263a56776",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 86,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "world-clock-helper",
+      "type": "mcp",
+      "source": {
+        "repo": "modelcontextprotocol/servers",
+        "path": "src/time",
+        "commit": "27190e142ff46b7795382ebdb54bff916d751726",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "World Time & Zones",
+        "category": "everyday",
+        "tagline": "Converts meeting times cleanly across global time zones.",
+        "plainSummary": "Provides accurate current times and daylight-saving-aware conversions so scheduling across regions stays effortless.",
+        "highlights": [
+          "Global time zones",
+          "DST aware",
+          "Scheduling helper",
+          "Instant answers"
+        ],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "435b99bcb02546f5b90a4c2ab070e13ff7764e81582b5c3ea88b7ec592b4bce6",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 18,
+        "securityVerdict": "reviewed",
+        "craftScore": 86,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "web-research-crawler",
+      "type": "mcp",
+      "source": {
+        "repo": "firecrawl/firecrawl-mcp-server",
+        "path": "",
+        "commit": "ea0bad168a7f42a89092c698315457594ab30beb",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Deep Web Research",
+        "category": "research",
+        "tagline": "Gathers clean, structured information across entire websites for research.",
+        "plainSummary": "Extracts readable content from web pages and multi-page sites so your AI can compare products, pricing, or documentation.",
+        "highlights": [
+          "Multi-page reading",
+          "Clean extraction",
+          "Structured output",
+          "Research ready"
+        ],
+        "artifactSeed": "translucent-hex-prism"
+      },
+      "audit": {
+        "contentHash": "2f35922997fb896f4ff4e6eb987ac96698def2fb4085e342d2d235f84a486066",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 85,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "github-workspace",
+      "type": "mcp",
+      "source": {
+        "repo": "github/github-mcp-server",
+        "path": "",
+        "commit": "df181e566bda578db905b26aeac2d43dd87a5061",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "GitHub Workspace",
+        "category": "work",
+        "tagline": "Connects issues, pull requests, and repositories directly to your AI.",
+        "plainSummary": "Lets your assistant search repositories, summarize open discussions, and help triage project tasks from one place.",
+        "highlights": [
+          "Issues & reviews",
+          "Repo search",
+          "Official connector",
+          "Team workflows"
+        ],
+        "artifactSeed": "faceted-crystal-cube"
+      },
+      "audit": {
+        "contentHash": "eebeac6063d82f1e4ef67d80f0e46e29c75bb512e37aed49d2731cbe985b1175",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 85,
         "tier": "featured",
         "harnessCompat": {
           "claude-code": "native",
@@ -76,91 +2075,28 @@
       "source": {
         "repo": "microsoft/playwright-mcp",
         "path": "",
-        "commit": "3a71d2c9e8b40f1298ac7e1d0f4c55b8a2341e90",
+        "commit": "8725bb0ab6791d126c60561ba9c78b2782fe7779",
         "license": "Apache-2.0"
       },
       "storefront": {
         "displayName": "Web Assistant",
         "category": "everyday",
-        "tagline": "Opens pages, checks forms, and gathers live answers for you.",
-        "plainSummary": "Lets your AI safely browse websites, verify links, capture clean visual snapshots, and bring back structured summaries.",
-        "highlights": ["Live web browsing", "Visual snapshots", "Form checks", "Private & local"],
-        "artifactSeed": "translucent-hex-prism"
-      },
-      "audit": {
-        "contentHash": "3333333333333333333333333333333333333333333333333333333333333333",
-        "rubricVersion": "1.0",
-        "skillspectorRisk": 12,
-        "securityVerdict": "pass",
-        "craftScore": 93,
-        "tier": "featured",
-        "harnessCompat": {
-          "claude-code": "native",
-          "codex": "native",
-          "cursor": "native",
-          "opencode": "native",
-          "gemini-cli": "native",
-          "copilot-cli": "native"
-        }
-      }
-    },
-    {
-      "id": "daily-briefing",
-      "type": "skill",
-      "source": {
-        "repo": "forma-community/everyday-kits",
-        "path": "skills/daily-briefing",
-        "commit": "4f81a2c9e8b40f1298ac7e1d0f4c55b8a2341e11",
-        "license": "MIT"
-      },
-      "storefront": {
-        "displayName": "Daily Briefing",
-        "category": "everyday",
-        "tagline": "Pulls your calendar, messages, and priorities into one calm summary.",
-        "plainSummary": "Starts your morning with what actually needs your attention today: upcoming meetings, open promises, and clear next steps.",
-        "highlights": ["Calendar aware", "Tracks promises", "Zero noise", "2-minute read"],
-        "artifactSeed": "concentric-halo-disc"
-      },
-      "audit": {
-        "contentHash": "4444444444444444444444444444444444444444444444444444444444444444",
-        "rubricVersion": "1.0",
-        "skillspectorRisk": 4,
-        "securityVerdict": "pass",
-        "craftScore": 89,
-        "tier": "featured",
-        "harnessCompat": {
-          "claude-code": "native",
-          "codex": "native",
-          "cursor": "native",
-          "opencode": "native",
-          "gemini-cli": "native",
-          "copilot-cli": "native"
-        }
-      }
-    },
-    {
-      "id": "clear-writer",
-      "type": "skill",
-      "source": {
-        "repo": "forma-community/editorial-voice",
-        "path": "skills/clear-writer",
-        "commit": "5c91a2c9e8b40f1298ac7e1d0f4c55b8a2341e22",
-        "license": "MIT"
-      },
-      "storefront": {
-        "displayName": "Clear Writer",
-        "category": "writing",
-        "tagline": "Turns stiff AI drafts into crisp, human notes and articles.",
-        "plainSummary": "Strips filler, buzzwords, and robotic phrasing so emails, memos, and posts sound like a sharp person wrote them.",
-        "highlights": ["Zero AI clichés", "Keeps your voice", "Tight structure", "Works everywhere"],
+        "tagline": "Browses websites, checks layouts, and verifies online tasks for you.",
+        "plainSummary": "Lets your AI open live web pages safely, inspect real content, fill forms, and check how sites behave across devices.",
+        "highlights": [
+          "Live web browsing",
+          "Visual checks",
+          "Safe automation",
+          "Cross-app ready"
+        ],
         "artifactSeed": "sculpted-wave-ribbon"
       },
       "audit": {
-        "contentHash": "5555555555555555555555555555555555555555555555555555555555555555",
+        "contentHash": "b316ab7cee4c6701c4edfd9c89d3251eaaea78caf65d2277314c570ba9e88832",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
-        "craftScore": 88,
+        "craftScore": 85,
         "tier": "featured",
         "harnessCompat": {
           "claude-code": "native",
@@ -173,63 +2109,73 @@
       }
     },
     {
-      "id": "deep-researcher",
-      "type": "agent",
+      "id": "web-page-reader",
+      "type": "mcp",
       "source": {
-        "repo": "forma-community/research-suite",
-        "path": "agents/deep-researcher",
-        "commit": "6a11a2c9e8b40f1298ac7e1d0f4c55b8a2341e33",
-        "license": "Apache-2.0"
+        "repo": "modelcontextprotocol/servers",
+        "path": "src/fetch",
+        "commit": "27190e142ff46b7795382ebdb54bff916d751726",
+        "license": "MIT"
       },
       "storefront": {
-        "displayName": "Deep Researcher",
+        "displayName": "Web Page Reader",
         "category": "research",
-        "tagline": "Verifies facts from primary sources and returns cited briefs.",
-        "plainSummary": "Cross-checks official documentation, filings, and announcements before summarizing so you get grounded answers with clean links.",
-        "highlights": ["Primary sources", "Clear citations", "Flags unknowns", "Structured briefs"],
+        "tagline": "Reads any public web page cleanly without ads or clutter.",
+        "plainSummary": "Fetches articles, guides, and documentation as clean readable text so your AI can summarize and compare sources accurately.",
+        "highlights": [
+          "Clean article text",
+          "No ad clutter",
+          "Fast summaries",
+          "Works everywhere"
+        ],
         "artifactSeed": "faceted-crystal-cube"
       },
       "audit": {
-        "contentHash": "6666666666666666666666666666666666666666666666666666666666666666",
+        "contentHash": "3b8f3c27eb4ed1f21b72ea53e1083b08ae41907407153fbc573c2c5890867078",
         "rubricVersion": "1.0",
-        "skillspectorRisk": 6,
-        "securityVerdict": "pass",
-        "craftScore": 87,
+        "skillspectorRisk": 36,
+        "securityVerdict": "reviewed",
+        "craftScore": 85,
         "tier": "featured",
         "harnessCompat": {
           "claude-code": "native",
           "codex": "native",
-          "cursor": "adapted",
+          "cursor": "native",
           "opencode": "native",
-          "gemini-cli": "adapted",
-          "copilot-cli": "adapted"
+          "gemini-cli": "native",
+          "copilot-cli": "native"
         }
       }
     },
     {
-      "id": "champion-kit",
+      "id": "long-memory-model",
       "type": "plugin",
       "source": {
-        "repo": "anthropics/claude-plugins-official",
-        "path": "plugins/champion-kit",
-        "commit": "0412be76f50ab4f4f8abff3753efa9269fbbca5b",
+        "repo": "google/elephant-goldfish-model",
+        "path": "distributions/claude",
+        "commit": "b3a35956759bf7f024af2ff061b2e0b44b438e4c",
         "license": "Apache-2.0"
       },
       "storefront": {
-        "displayName": "Team Review Kit",
-        "category": "work",
-        "tagline": "Bundled checklists and reviews that catch mistakes before launch.",
-        "plainSummary": "A complete starter bundle that helps your AI review changes, verify checklists, and keep project quality consistently high.",
-        "highlights": ["All-in-one pack", "Pre-launch checks", "Built by Anthropic", "Adapts to your app"],
-        "artifactSeed": "layered-glass-planes"
+        "displayName": "Long-Term Context Helper",
+        "category": "research",
+        "tagline": "Helps your AI remember durable facts while letting noise fade away.",
+        "plainSummary": "Separates lasting project truths from short-lived session chatter so your assistant stays sharp over weeks of work.",
+        "highlights": [
+          "Durable memory",
+          "Less context noise",
+          "Sharper recall",
+          "Multi-session"
+        ],
+        "artifactSeed": "concentric-halo-disc"
       },
       "audit": {
-        "contentHash": "7777777777777777777777777777777777777777777777777777777777777777",
+        "contentHash": "1c43f33204cb59ab6d66914753b0820ccb4cffa8520be90fe268163fa6e00872",
         "rubricVersion": "1.0",
-        "skillspectorRisk": 8,
+        "skillspectorRisk": 0,
         "securityVerdict": "pass",
-        "craftScore": 91,
-        "tier": "featured",
+        "craftScore": 84,
+        "tier": "listed",
         "harnessCompat": {
           "claude-code": "native",
           "codex": "adapted",
@@ -241,28 +2187,72 @@
       }
     },
     {
-      "id": "cloud-launch-guide",
-      "type": "skill",
+      "id": "session-digest",
+      "type": "plugin",
       "source": {
-        "repo": "cloudflare/skills",
-        "path": "skills/workers-best-practices",
-        "commit": "c91a4b7e201f4c8a1b7e92c34f56a78b90c14a80",
-        "license": "MIT"
+        "repo": "anthropics/claude-plugins-official",
+        "path": "plugins/session-report",
+        "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+        "license": "Apache-2.0"
       },
       "storefront": {
-        "displayName": "Instant Web Hosting",
-        "category": "design",
-        "tagline": "Publishes fast sites and tiny apps globally with zero server upkeep.",
-        "plainSummary": "Walks your AI through clean, safe edge deployments with proper environment handling and zero surprise cloud bills.",
-        "highlights": ["Global speed", "Safe defaults", "Free-tier friendly", "Official Cloudflare"],
+        "displayName": "Session Digest",
+        "category": "writing",
+        "tagline": "Summarizes long work sessions into clean takeaways and next steps.",
+        "plainSummary": "Distills what was accomplished, key decisions made, and open follow-ups into a crisp readable recap.",
+        "highlights": [
+          "Clear recaps",
+          "Key decisions",
+          "Next steps",
+          "Easy to share"
+        ],
         "artifactSeed": "translucent-hex-prism"
       },
       "audit": {
-        "contentHash": "8888888888888888888888888888888888888888888888888888888888888888",
+        "contentHash": "f9d057fb1ada94bfd98b1b6a546a1789c7fec5447484e56dd4017d3f31d8796a",
         "rubricVersion": "1.0",
-        "skillspectorRisk": 4,
+        "skillspectorRisk": 0,
         "securityVerdict": "pass",
         "craftScore": 84,
+        "tier": "listed",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "adapted",
+          "cursor": "adapted",
+          "opencode": "adapted",
+          "gemini-cli": "adapted",
+          "copilot-cli": "adapted"
+        }
+      }
+    },
+    {
+      "id": "cloudflare-edge-mcp",
+      "type": "mcp",
+      "source": {
+        "repo": "cloudflare/mcp-server-cloudflare",
+        "path": "",
+        "commit": "a21972e219289337731a066befb5c66886b9ce7b",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Cloudflare Workspace",
+        "category": "work",
+        "tagline": "Manages your sites, domains, and cloud apps through plain conversation.",
+        "plainSummary": "Connects your AI to Cloudflare services so you can check deployments, inspect logs, and review site health easily.",
+        "highlights": [
+          "Site health",
+          "Cloud insights",
+          "Official connector",
+          "Fast checks"
+        ],
+        "artifactSeed": "layered-glass-planes"
+      },
+      "audit": {
+        "contentHash": "4d827cccbdfbf831f8ac76d02d8c394209076c7cd5e5657df50eb34b362606c4",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 81,
         "tier": "listed",
         "harnessCompat": {
           "claude-code": "native",
@@ -271,6 +2261,123 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native"
+        }
+      }
+    },
+    {
+      "id": "clean-commit-helper",
+      "type": "plugin",
+      "source": {
+        "repo": "anthropics/claude-plugins-official",
+        "path": "plugins/commit-commands",
+        "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Clean Commit Helper",
+        "category": "work",
+        "tagline": "Packages your work into clear, well-described snapshots automatically.",
+        "plainSummary": "Organizes staged changes, writes concise history notes, and prepares tidy pull requests so teammates immediately understand what changed.",
+        "highlights": [
+          "Clear history notes",
+          "Tidy change groups",
+          "PR ready",
+          "Saves time"
+        ],
+        "artifactSeed": "frosted-orb-ring"
+      },
+      "audit": {
+        "contentHash": "50d4590233f9311c80d8a4c132c480b6b136ef3c522eea7c22b64063dfc3c0ce",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 74,
+        "tier": "listed",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "unsupported",
+          "cursor": "unsupported",
+          "opencode": "unsupported",
+          "gemini-cli": "unsupported",
+          "copilot-cli": "unsupported"
+        }
+      }
+    },
+    {
+      "id": "calm-code-review",
+      "type": "plugin",
+      "source": {
+        "repo": "anthropics/claude-plugins-official",
+        "path": "plugins/code-review",
+        "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Calm Code Review",
+        "category": "work",
+        "tagline": "Reviews changes thoughtfully and surfaces real bugs without nitpicking.",
+        "plainSummary": "Checks pull requests for logic flaws, edge cases, and subtle regressions while keeping feedback focused, constructive, and easy to act on.",
+        "highlights": [
+          "Catches real bugs",
+          "Zero nitpicking",
+          "Clear priorities",
+          "Fast reviews"
+        ],
+        "artifactSeed": "faceted-crystal-cube"
+      },
+      "audit": {
+        "contentHash": "fece146f9f782348e1ba1c1a9248adad05c7da8a47de5a080fbc41ca9f6a9eb2",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 71,
+        "tier": "listed",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "unsupported",
+          "cursor": "unsupported",
+          "opencode": "unsupported",
+          "gemini-cli": "unsupported",
+          "copilot-cli": "unsupported"
+        }
+      }
+    },
+    {
+      "id": "clarity-simplifier",
+      "type": "plugin",
+      "source": {
+        "repo": "anthropics/claude-plugins-official",
+        "path": "plugins/code-simplifier",
+        "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Clarity Simplifier",
+        "category": "work",
+        "tagline": "Trims complexity so projects stay readable, lean, and easy to change.",
+        "plainSummary": "Refines recently written code for clarity and maintainability without altering behavior, removing unnecessary indirection along the way.",
+        "highlights": [
+          "Cleaner structure",
+          "Preserves behavior",
+          "Easier to read",
+          "Less clutter"
+        ],
+        "artifactSeed": "layered-glass-planes"
+      },
+      "audit": {
+        "contentHash": "346fbdca98c7194659c89e6b5ea8bc7a858b7d9b25ce27acb9faf7e5c0ffcf2d",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 70,
+        "tier": "listed",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "unsupported",
+          "cursor": "unsupported",
+          "opencode": "unsupported",
+          "gemini-cli": "unsupported",
+          "copilot-cli": "unsupported"
         }
       }
     }

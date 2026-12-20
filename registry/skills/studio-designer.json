@@ -1,0 +1,39 @@
+{
+  "id": "studio-designer",
+  "type": "skill",
+  "source": {
+    "repo": "anthropics/skills",
+    "path": "skills/frontend-design",
+    "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Studio Designer",
+    "category": "design",
+    "tagline": "Turns rough ideas into clean, gallery-grade websites and pages.",
+    "plainSummary": "Guides your AI to craft balanced layouts, calm typography, and responsive pages that feel intentionally designed rather than generic.",
+    "highlights": [
+      "Clean layouts",
+      "Light & dark ready",
+      "Mobile friendly",
+      "No code required"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "a70608b2e8b03b0823cb762bce42bba3bd7ed478006c64bc2433d4ccc39a52a0",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

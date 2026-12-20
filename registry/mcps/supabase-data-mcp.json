@@ -1,0 +1,39 @@
+{
+  "id": "supabase-data-mcp",
+  "type": "mcp",
+  "source": {
+    "repo": "supabase-community/supabase-mcp",
+    "path": "",
+    "commit": "33e00c9091d9bb9228b8769f13f3742f874ecd43",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Supabase Data Studio",
+    "category": "work",
+    "tagline": "Inspects tables, schemas, and project health through calm plain language.",
+    "plainSummary": "Connects your AI to Supabase projects to explore data models, review safety rules, and troubleshoot issues cleanly.",
+    "highlights": [
+      "Schema insights",
+      "Project health",
+      "Safe queries",
+      "Team friendly"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "6dbedd8f55710bb6706642c244fb011e830dd2a57f569f0bf37498d638ee0cc0",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 86,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

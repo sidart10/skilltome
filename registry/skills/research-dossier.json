@@ -1,0 +1,39 @@
+{
+  "id": "research-dossier",
+  "type": "skill",
+  "source": {
+    "repo": "openai/skills",
+    "path": "skills/.curated/notion-research-documentation",
+    "commit": "49f948faa9258a0c61caceaf225e179651397431",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Research Dossier",
+    "category": "research",
+    "tagline": "Synthesizes scattered sources into structured, cited research briefs.",
+    "plainSummary": "Gathers findings across documents into an executive-ready brief with clear takeaways, open questions, and source links.",
+    "highlights": [
+      "Cited findings",
+      "Clear synthesis",
+      "Structured briefs",
+      "Team ready"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "2df69cd5f4106218c803151724d75c47b6c9b22dd3ed640e849f680118cad89d",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

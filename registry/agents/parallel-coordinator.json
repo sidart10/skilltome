@@ -1,0 +1,39 @@
+{
+  "id": "parallel-coordinator",
+  "type": "agent",
+  "source": {
+    "repo": "obra/superpowers",
+    "path": "skills/subagent-driven-development",
+    "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Parallel Coordinator",
+    "category": "work",
+    "tagline": "Coordinates independent helpers cleanly across larger projects.",
+    "plainSummary": "Splits independent pieces of a plan across focused helpers and reviews each result before bringing everything together.",
+    "highlights": [
+      "Parallel speed",
+      "Clean reviews",
+      "Focused tasks",
+      "Smooth assembly"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "6f05bb09c9ab931bf0b61939f26c57a0ea72a620113952ca2a177112ae542be7",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 90,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "adapted",
+      "opencode": "native",
+      "gemini-cli": "adapted",
+      "copilot-cli": "adapted"
+    }
+  }
+}

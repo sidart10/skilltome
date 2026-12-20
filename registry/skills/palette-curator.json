@@ -1,0 +1,39 @@
+{
+  "id": "palette-curator",
+  "type": "skill",
+  "source": {
+    "repo": "anthropics/skills",
+    "path": "skills/theme-factory",
+    "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Palette & Theme Curator",
+    "category": "design",
+    "tagline": "Styles decks, pages, and documents with curated color and font pairings.",
+    "plainSummary": "Applies cohesive, high-contrast color and typography themes across visual deliverables with instant light and dark harmony.",
+    "highlights": [
+      "Curated palettes",
+      "Paired fonts",
+      "Accessible contrast",
+      "One-step styling"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "d43b581a60ef805dc62f59cf47e1af20a3c791a11ab15054099adc06354100af",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

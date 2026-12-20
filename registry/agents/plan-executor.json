@@ -1,0 +1,39 @@
+{
+  "id": "plan-executor",
+  "type": "agent",
+  "source": {
+    "repo": "obra/superpowers",
+    "path": "skills/executing-plans",
+    "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Plan Executor",
+    "category": "work",
+    "tagline": "Carries out multi-step plans steadily with clear progress checkpoints.",
+    "plainSummary": "Works through a written plan in focused batches, pausing at meaningful checkpoints to confirm everything is on track.",
+    "highlights": [
+      "Steady progress",
+      "Clear checkpoints",
+      "Stays on scope",
+      "Clean delivery"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "833216fc6a56071c0eb6793f8ae10831ff4e809e27b95fda2cace4303c97d991",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 90,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "adapted",
+      "opencode": "native",
+      "gemini-cli": "adapted",
+      "copilot-cli": "adapted"
+    }
+  }
+}

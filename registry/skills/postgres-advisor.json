@@ -1,0 +1,39 @@
+{
+  "id": "postgres-advisor",
+  "type": "skill",
+  "source": {
+    "repo": "neondatabase/postgres-skills",
+    "path": "skills/postgres-best-practices",
+    "commit": "27fe45e0f71ea89a6eaf9ea4d2e4068957c81c26",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Database Health Advisor",
+    "category": "work",
+    "tagline": "Keeps Postgres data models fast, reliable, and well-structured.",
+    "plainSummary": "Applies practical indexing, query clarity, and schema hygiene practices so applications stay responsive as data grows.",
+    "highlights": [
+      "Faster queries",
+      "Clean schemas",
+      "Scale ready",
+      "Practical advice"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "88bd8e57250cac3d486753bb41d6ad727578ab9016c1f2532399b78126ff56dd",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 88,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

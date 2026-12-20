@@ -1,0 +1,39 @@
+{
+  "id": "visual-capture",
+  "type": "skill",
+  "source": {
+    "repo": "openai/skills",
+    "path": "skills/.curated/screenshot",
+    "commit": "49f948faa9258a0c61caceaf225e179651397431",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Visual Capture",
+    "category": "everyday",
+    "tagline": "Captures clean screen and window snapshots for reviews and docs.",
+    "plainSummary": "Helps your AI grab crisp screenshots of windows, pages, or regions so visual bugs and guides are effortless to share.",
+    "highlights": [
+      "Crisp captures",
+      "Window & region",
+      "Doc friendly",
+      "Instant context"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "08cc9db51dd00bfebf39b290a8e77989fa12e9db0c682bdd97930de303d1bfc5",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 18,
+    "securityVerdict": "reviewed",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

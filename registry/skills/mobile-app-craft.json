@@ -1,0 +1,39 @@
+{
+  "id": "mobile-app-craft",
+  "type": "skill",
+  "source": {
+    "repo": "vercel-labs/agent-skills",
+    "path": "skills/react-native-skills",
+    "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Mobile App Craft",
+    "category": "design",
+    "tagline": "Guides smooth, native-feeling iOS and Android app experiences.",
+    "plainSummary": "Helps your AI design responsive lists, fluid navigation, and tactile mobile interactions that feel right at home on phones.",
+    "highlights": [
+      "Native feel",
+      "Smooth scrolling",
+      "iOS & Android",
+      "Tactile polish"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "f06926622a3f0354910cdf7b6469c4cb02b1f1d0000d2e57029787998d8e20de",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

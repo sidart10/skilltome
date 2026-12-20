@@ -1,0 +1,39 @@
+{
+  "id": "interactive-page-maker",
+  "type": "skill",
+  "source": {
+    "repo": "anthropics/skills",
+    "path": "skills/web-artifacts-builder",
+    "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Interactive Page Maker",
+    "category": "design",
+    "tagline": "Builds polished interactive demos, calculators, and mini-apps in one pass.",
+    "plainSummary": "Guides your AI to assemble self-contained interactive web pages with smooth controls, clean state handling, and modern polish.",
+    "highlights": [
+      "Self-contained demos",
+      "Interactive controls",
+      "Clean polish",
+      "Fast iteration"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "4d19446390ba6711679f89960b7ecb06ddb903794128ac074b2477b77fc9999f",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

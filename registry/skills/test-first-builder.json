@@ -1,0 +1,39 @@
+{
+  "id": "test-first-builder",
+  "type": "skill",
+  "source": {
+    "repo": "obra/superpowers",
+    "path": "skills/test-driven-development",
+    "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Test-First Builder",
+    "category": "work",
+    "tagline": "Verifies every behavior with small checks before writing the solution.",
+    "plainSummary": "Builds confidence into every change by defining expected outcomes up front and proving they pass cleanly.",
+    "highlights": [
+      "Proven behavior",
+      "Fewer regressions",
+      "Small safe steps",
+      "High confidence"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "4b6d1cbaf27e952563a346b7a61847e14ed773cc8c680e0fef87c65ccaa35b19",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

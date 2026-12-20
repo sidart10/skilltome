@@ -1,0 +1,39 @@
+{
+  "id": "cloudflare-edge-mcp",
+  "type": "mcp",
+  "source": {
+    "repo": "cloudflare/mcp-server-cloudflare",
+    "path": "",
+    "commit": "a21972e219289337731a066befb5c66886b9ce7b",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Cloudflare Workspace",
+    "category": "work",
+    "tagline": "Manages your sites, domains, and cloud apps through plain conversation.",
+    "plainSummary": "Connects your AI to Cloudflare services so you can check deployments, inspect logs, and review site health easily.",
+    "highlights": [
+      "Site health",
+      "Cloud insights",
+      "Official connector",
+      "Fast checks"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "4d827cccbdfbf831f8ac76d02d8c394209076c7cd5e5657df50eb34b362606c4",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 81,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

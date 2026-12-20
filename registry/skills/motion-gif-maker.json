@@ -1,0 +1,39 @@
+{
+  "id": "motion-gif-maker",
+  "type": "skill",
+  "source": {
+    "repo": "anthropics/skills",
+    "path": "skills/slack-gif-creator",
+    "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Motion GIF Maker",
+    "category": "everyday",
+    "tagline": "Creates crisp, lightweight animated reactions and micro-visuals.",
+    "plainSummary": "Builds smooth, compact animated GIFs sized cleanly for team chats, celebrations, and quick visual callouts.",
+    "highlights": [
+      "Compact file size",
+      "Smooth motion",
+      "Chat ready",
+      "Custom styles"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "8c906241b70c46a6effddaea89f09e5d064ba93f6c136d9648e1d73b7c56f03a",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

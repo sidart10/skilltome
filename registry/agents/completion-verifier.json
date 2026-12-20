@@ -1,0 +1,39 @@
+{
+  "id": "completion-verifier",
+  "type": "agent",
+  "source": {
+    "repo": "obra/superpowers",
+    "path": "skills/verification-before-completion",
+    "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Completion Verifier",
+    "category": "work",
+    "tagline": "Double-checks real evidence before calling any task finished.",
+    "plainSummary": "Ensures claims are backed by fresh checks and verified outputs rather than assumptions before handing work back.",
+    "highlights": [
+      "Fresh verification",
+      "Zero assumptions",
+      "Honest status",
+      "Reliable handoff"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "b86de5ed7df6aaf82cbd79feddc5f0d9aa4612aeb3e8160f3c01713dd5a4cd86",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 88,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "adapted",
+      "opencode": "native",
+      "gemini-cli": "adapted",
+      "copilot-cli": "adapted"
+    }
+  }
+}

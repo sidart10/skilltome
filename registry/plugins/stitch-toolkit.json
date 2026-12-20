@@ -1,0 +1,39 @@
+{
+  "id": "stitch-toolkit",
+  "type": "plugin",
+  "source": {
+    "repo": "google-labs-code/stitch-skills",
+    "path": "plugins/stitch-utilities",
+    "commit": "10b1e077b1f59054af29a3bce87988741f4784e3",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Stitch Utilities",
+    "category": "everyday",
+    "tagline": "Handy helpers for organizing, inspecting, and polishing design assets.",
+    "plainSummary": "Streamlines everyday design upkeep with quick utilities for checking visual details and keeping assets tidy.",
+    "highlights": [
+      "Asset helpers",
+      "Quick checks",
+      "Tidy workflow",
+      "Everyday polish"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "e14b69d0bf4e3df9443f3ecb244b850ef0f9db9bd9eb7152a0228c215029907c",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 89,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "adapted",
+      "cursor": "adapted",
+      "opencode": "adapted",
+      "gemini-cli": "adapted",
+      "copilot-cli": "adapted"
+    }
+  }
+}

@@ -3,6 +3,7 @@ dist/
 .astro/
 .wrangler/
 .cache/
+apps/web/public/bundles/
 .env
 .env.*
 !.env.example

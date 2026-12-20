@@ -1,0 +1,39 @@
+{
+  "id": "clarity-simplifier",
+  "type": "plugin",
+  "source": {
+    "repo": "anthropics/claude-plugins-official",
+    "path": "plugins/code-simplifier",
+    "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Clarity Simplifier",
+    "category": "work",
+    "tagline": "Trims complexity so projects stay readable, lean, and easy to change.",
+    "plainSummary": "Refines recently written code for clarity and maintainability without altering behavior, removing unnecessary indirection along the way.",
+    "highlights": [
+      "Cleaner structure",
+      "Preserves behavior",
+      "Easier to read",
+      "Less clutter"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "346fbdca98c7194659c89e6b5ea8bc7a858b7d9b25ce27acb9faf7e5c0ffcf2d",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 70,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "unsupported",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported"
+    }
+  }
+}

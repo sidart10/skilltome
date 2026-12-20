@@ -1,0 +1,39 @@
+{
+  "id": "plugin-workshop",
+  "type": "plugin",
+  "source": {
+    "repo": "anthropics/claude-plugins-official",
+    "path": "plugins/plugin-dev",
+    "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Plugin Workshop",
+    "category": "work",
+    "tagline": "Helps you assemble complete multi-tool packs ready to share.",
+    "plainSummary": "Structures commands, abilities, and integrations into clean, well-organized plugin bundles with clear validation.",
+    "highlights": [
+      "Structured packs",
+      "Built-in checklists",
+      "Clean manifests",
+      "Share ready"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "4b2834b6c40375726b3fd8d62a5b8a1c3de9b98a527defacc4b7a6cabb32f46f",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 89,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "adapted",
+      "cursor": "adapted",
+      "opencode": "adapted",
+      "gemini-cli": "adapted",
+      "copilot-cli": "adapted"
+    }
+  }
+}

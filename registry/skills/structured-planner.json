@@ -1,0 +1,39 @@
+{
+  "id": "structured-planner",
+  "type": "skill",
+  "source": {
+    "repo": "obra/superpowers",
+    "path": "skills/writing-plans",
+    "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Structured Planner",
+    "category": "writing",
+    "tagline": "Writes clear, bite-sized execution plans anyone can follow.",
+    "plainSummary": "Translates an approved idea into concrete steps, clear milestones, and verification checks with zero guesswork.",
+    "highlights": [
+      "Bite-sized steps",
+      "Clear milestones",
+      "Built-in checks",
+      "Easy handoff"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "17269454ceec31133a5e95d795e7c20abd6245a35ee11cc8a706864084ef6506",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

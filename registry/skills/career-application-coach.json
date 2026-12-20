@@ -1,0 +1,39 @@
+{
+  "id": "career-application-coach",
+  "type": "skill",
+  "source": {
+    "repo": "mrahmadt/job-application-assistant",
+    "path": "job-application-assistant",
+    "commit": "d137846ac01d2c3279c25a9a77cf2f4648c076b5",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Career Application Coach",
+    "category": "everyday",
+    "tagline": "Tailors resumes and cover notes honestly to roles you care about.",
+    "plainSummary": "Highlights your real achievements clearly against job descriptions while keeping your natural voice intact.",
+    "highlights": [
+      "Tailored resumes",
+      "Honest voice",
+      "Role matching",
+      "Interview prep"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "2283476db7d48b3224b2f8498b053473284f7368a0366704de08965ffd748283",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

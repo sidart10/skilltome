@@ -1,0 +1,39 @@
+{
+  "id": "figma-system-rules",
+  "type": "skill",
+  "source": {
+    "repo": "openai/skills",
+    "path": "skills/.curated/figma-create-design-system-rules",
+    "commit": "49f948faa9258a0c61caceaf225e179651397431",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Figma System Rules",
+    "category": "design",
+    "tagline": "Translates your Figma design system into clear reusable style rules.",
+    "plainSummary": "Captures your spacing, color, and component conventions from Figma so every new screen stays faithful to your visual language.",
+    "highlights": [
+      "Design tokens",
+      "Component rules",
+      "Consistent UI",
+      "Figma aligned"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "da119ed9cf933de0d7b1132177f3523fed0b587ce96ba8a634cc80e53f6cc33c",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 93,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

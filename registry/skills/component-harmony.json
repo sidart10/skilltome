@@ -1,0 +1,39 @@
+{
+  "id": "component-harmony",
+  "type": "skill",
+  "source": {
+    "repo": "vercel-labs/agent-skills",
+    "path": "skills/composition-patterns",
+    "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Component Harmony",
+    "category": "design",
+    "tagline": "Organizes reusable UI building blocks so designs scale cleanly.",
+    "plainSummary": "Replaces tangled one-off variants with flexible, composable interface primitives that stay easy to customize.",
+    "highlights": [
+      "Flexible layouts",
+      "Reusable blocks",
+      "Less duplication",
+      "Scales cleanly"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "512632e65dfc7a8033e3923e32fdb29f802c67df33a734a59e40263f9ef0f15c",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

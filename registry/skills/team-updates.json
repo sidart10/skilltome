@@ -1,0 +1,39 @@
+{
+  "id": "team-updates",
+  "type": "skill",
+  "source": {
+    "repo": "anthropics/skills",
+    "path": "skills/internal-comms",
+    "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Team Updates Writer",
+    "category": "writing",
+    "tagline": "Drafts crisp status notes, leadership updates, and team announcements.",
+    "plainSummary": "Turns scattered bullet points into clear, well-paced internal updates, weekly digests, and FAQ notes without corporate filler.",
+    "highlights": [
+      "Clear status notes",
+      "Zero fluff",
+      "Executive tone",
+      "Fast drafts"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "977f8a0a08e89fa9ee2afed84bc145eb1e4b36fa65454c34bdc27dc9390b69b6",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 93,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

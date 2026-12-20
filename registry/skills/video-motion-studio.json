@@ -1,0 +1,39 @@
+{
+  "id": "video-motion-studio",
+  "type": "skill",
+  "source": {
+    "repo": "heygen-com/hyperframes",
+    "path": "skills/hyperframes",
+    "commit": "f9c2900b47b92396f80a0699621f4600508081cb",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Motion Video Studio",
+    "category": "design",
+    "tagline": "Creates animated launch videos, explainers, and motion graphics.",
+    "plainSummary": "Guides your AI to compose crisp, frame-accurate motion videos, kinetic titles, and product walkthroughs.",
+    "highlights": [
+      "Launch videos",
+      "Kinetic titles",
+      "Frame accurate",
+      "Broadcast polish"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "2f49586dc19b243af5e64f38f4b9785913df4d812d778914ddc94fa88c22fdb0",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

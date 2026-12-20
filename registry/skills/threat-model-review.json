@@ -1,0 +1,39 @@
+{
+  "id": "threat-model-review",
+  "type": "skill",
+  "source": {
+    "repo": "openai/skills",
+    "path": "skills/.curated/security-threat-model",
+    "commit": "49f948faa9258a0c61caceaf225e179651397431",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Threat Model Review",
+    "category": "research",
+    "tagline": "Maps trust boundaries and spots practical security risks early.",
+    "plainSummary": "Walks through your app architecture to highlight realistic abuse paths, data exposure risks, and prioritized mitigations.",
+    "highlights": [
+      "Trust boundaries",
+      "Practical risks",
+      "Clear priorities",
+      "Plain language"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "a848945b2beb3eb1eb221f51e9503037a98f7a2f9505da93ce30097d2e0cc622",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 89,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}

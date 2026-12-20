@@ -1,0 +1,39 @@
+{
+  "id": "session-digest",
+  "type": "plugin",
+  "source": {
+    "repo": "anthropics/claude-plugins-official",
+    "path": "plugins/session-report",
+    "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Session Digest",
+    "category": "writing",
+    "tagline": "Summarizes long work sessions into clean takeaways and next steps.",
+    "plainSummary": "Distills what was accomplished, key decisions made, and open follow-ups into a crisp readable recap.",
+    "highlights": [
+      "Clear recaps",
+      "Key decisions",
+      "Next steps",
+      "Easy to share"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "f9d057fb1ada94bfd98b1b6a546a1789c7fec5447484e56dd4017d3f31d8796a",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 84,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "adapted",
+      "cursor": "adapted",
+      "opencode": "adapted",
+      "gemini-cli": "adapted",
+      "copilot-cli": "adapted"
+    }
+  }
+}

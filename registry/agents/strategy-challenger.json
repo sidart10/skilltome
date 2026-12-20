@@ -1,0 +1,39 @@
+{
+  "id": "strategy-challenger",
+  "type": "agent",
+  "source": {
+    "repo": "broomva/skills",
+    "path": "skills/strategy/strategy-critique",
+    "commit": "e3130c6ce73b78babe516746959d59aedcfb0a67",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Strategy Challenger",
+    "category": "research",
+    "tagline": "Pressure-tests business and product plans to uncover blind spots early.",
+    "plainSummary": "Reviews assumptions, competitive risks, and weak links constructively so your strategy holds up under scrutiny.",
+    "highlights": [
+      "Spots blind spots",
+      "Tests assumptions",
+      "Constructive critique",
+      "Sharper plans"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "6e3f615966cf9abaad9c07858ae0f6dd964b6aef605d2157851793e8815fc3c5",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 88,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "adapted",
+      "opencode": "native",
+      "gemini-cli": "adapted",
+      "copilot-cli": "adapted"
+    }
+  }
+}

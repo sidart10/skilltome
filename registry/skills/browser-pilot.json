@@ -1,0 +1,39 @@
+{
+  "id": "browser-pilot",
+  "type": "skill",
+  "source": {
+    "repo": "openai/skills",
+    "path": "skills/.curated/playwright",
+    "commit": "49f948faa9258a0c61caceaf225e179651397431",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Browser Pilot",
+    "category": "everyday",
+    "tagline": "Automates multi-step web tasks, checks pages, and verifies forms.",
+    "plainSummary": "Drives a real browser cleanly to navigate sites, inspect visual states, and confirm everyday web workflows work smoothly.",
+    "highlights": [
+      "Multi-step browsing",
+      "Form checks",
+      "Visual snapshots",
+      "Reliable runs"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "a4659f472ec523fbc9d294a8f1210ad8c13b7ad907001d91543726d4b33126e7",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native"
+    }
+  }
+}
