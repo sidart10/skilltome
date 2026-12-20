@@ -1,2 +1,48 @@
-// Multi-agent CLI package manager entry point — implemented in Ticket 05.
 export const CLI_VERSION = '0.1.0';
+
+export {
+  HARNESSES,
+  HARNESS_NAMES,
+  detectInstalledHarnesses,
+  getHarnessMcpConfigRelPath,
+  resolveScopeRoot,
+  resolveTargetHarnesses,
+} from './harnesses.js';
+
+export {
+  SecurityError,
+  assertSafeAbilityId,
+  assertSafeTargetPath,
+  verifyBundlePreflight,
+} from './security.js';
+
+export {
+  LOCKFILE_NAME,
+  LOCKFILE_VERSION,
+  getLockfilePath,
+  normalizeLockfile,
+  readLockfile,
+  writeLockfile,
+} from './lockfile.js';
+
+export {
+  extractMcpServerSpec,
+  mergeHarnessMcpConfig,
+  removeHarnessMcpConfig,
+} from './mcp-config.js';
+
+export {
+  fetchUpstreamAbilityFiles,
+  findCatalogItem,
+  formatInspectReport,
+  loadCatalog,
+  searchCatalog,
+} from './catalog.js';
+
+export {
+  addAbilities,
+  removeAbility,
+  runDoctor,
+  syncAbilities,
+  updateAbilities,
+} from './installer.js';

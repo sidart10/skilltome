@@ -1,0 +1,273 @@
+#!/usr/bin/env node
+import {
+  CLI_VERSION,
+  addAbilities,
+  findCatalogItem,
+  formatInspectReport,
+  loadCatalog,
+  removeAbility,
+  runDoctor,
+  searchCatalog,
+  syncAbilities,
+  updateAbilities,
+} from './index.js';
+
+const HELP_TEXT = `forma v${CLI_VERSION} — Multi-agent CLI package manager for Forma abilities
+
+Usage:
+  forma search [query] [--category <cat>] [--type <type>] [--catalog <path>]
+  forma inspect <id> [--catalog <path>]
+  forma add <id...> [--agent claude|codex|cursor|opencode|gemini|grokbot|all] [--scope project|user] [--dry-run]
+  forma update [id] [--scope project|user] [--dry-run]
+  forma remove <id> [--scope project|user]
+  forma sync [--scope project|user] [--dry-run]
+  forma doctor [--scope project|user]
+
+Options:
+  --agent <list>     Target agent(s) (comma-separated or "all"). Defaults to auto-detected harnesses.
+  --scope <scope>    "project" (default) or "user"
+  --dry-run          Preview changes without writing to disk
+  --catalog <path>   Path or URL to a Catalog API v1 JSON file
+  -h, --help         Show this help message
+  -v, --version      Show version
+`;
+
+/**
+ * Parses CLI argv into `{ command, positionals, flags }`.
+ * @param {string[]} argv
+ */
+export function parseArgs(argv) {
+  const positionals = [];
+  const flags = {
+    agent: undefined,
+    scope: 'project',
+    dryRun: false,
+    category: '',
+    type: '',
+    catalogPath: undefined,
+    help: false,
+    version: false,
+  };
+
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '-h' || arg === '--help') {
+      flags.help = true;
+    } else if (arg === '-v' || arg === '--version') {
+      flags.version = true;
+    } else if (arg === '--dry-run') {
+      flags.dryRun = true;
+    } else if (arg === '--agent' && i + 1 < argv.length) {
+      const next = argv[++i];
+      flags.agent = flags.agent ? `${flags.agent},${next}` : next;
+    } else if (arg.startsWith('--agent=')) {
+      const next = arg.slice('--agent='.length);
+      flags.agent = flags.agent ? `${flags.agent},${next}` : next;
+    } else if (arg === '--scope' && i + 1 < argv.length) {
+      flags.scope = argv[++i];
+    } else if (arg.startsWith('--scope=')) {
+      flags.scope = arg.slice('--scope='.length);
+    } else if (arg === '--category' && i + 1 < argv.length) {
+      flags.category = argv[++i];
+    } else if (arg.startsWith('--category=')) {
+      flags.category = arg.slice('--category='.length);
+    } else if (arg === '--type' && i + 1 < argv.length) {
+      flags.type = argv[++i];
+    } else if (arg.startsWith('--type=')) {
+      flags.type = arg.slice('--type='.length);
+    } else if (arg === '--catalog' && i + 1 < argv.length) {
+      flags.catalogPath = argv[++i];
+    } else if (arg.startsWith('--catalog=')) {
+      flags.catalogPath = arg.slice('--catalog='.length);
+    } else if (arg.startsWith('-')) {
+      throw new Error(`Unknown option: ${arg}`);
+    } else {
+      positionals.push(arg);
+    }
+  }
+
+  return {
+    command: positionals[0] || '',
+    positionals: positionals.slice(1),
+    flags,
+  };
+}
+
+/**
+ * Executes a parsed CLI invocation, returning `{ exitCode, stdout, stderr }`.
+ * Accepts optional overrides (`cwd`, `homeDir`, `env`, `catalog`, `fetchFiles`) for testing.
+ */
+export async function runCli(argv, options = {}) {
+  const out = [];
+  const err = [];
+  const log = (line = '') => out.push(String(line));
+  const logErr = (line = '') => err.push(String(line));
+
+  try {
+    const { command, positionals, flags } = parseArgs(argv);
+
+    if (flags.version) {
+      log(CLI_VERSION);
+      return { exitCode: 0, stdout: out.join('\n') + '\n', stderr: '' };
+    }
+
+    if (flags.help || !command) {
+      log(HELP_TEXT.trimEnd());
+      return { exitCode: 0, stdout: out.join('\n') + '\n', stderr: '' };
+    }
+
+    const common = {
+      scope: flags.scope,
+      cwd: options.cwd || process.cwd(),
+      homeDir: options.homeDir || process.env.HOME || '',
+      dryRun: flags.dryRun,
+      catalog: options.catalog,
+      catalogPath: flags.catalogPath,
+      fetchFiles: options.fetchFiles,
+    };
+
+    if (command === 'search') {
+      const catalog = await loadCatalog(common);
+      const query = positionals.join(' ');
+      const matches = searchCatalog(catalog, {
+        query,
+        category: flags.category,
+        type: flags.type,
+      });
+      if (matches.length === 0) {
+        log(`No abilities matched${query ? ` "${query}"` : ''}.`);
+      } else {
+        log(`Found ${matches.length} ${matches.length === 1 ? 'ability' : 'abilities'}:`);
+        for (const item of matches) {
+          log(
+            `  ${item.id.padEnd(28)} [${item.type}] (${item.storefront.category}) — ${item.storefront.tagline}`
+          );
+        }
+      }
+      return { exitCode: 0, stdout: out.join('\n') + '\n', stderr: '' };
+    }
+
+    if (command === 'inspect') {
+      const id = positionals[0];
+      if (!id) throw new Error('Usage: forma inspect <id>');
+      const catalog = await loadCatalog(common);
+      const item = findCatalogItem(catalog, id);
+      if (!item) throw new Error(`Ability "${id}" not found in catalog.`);
+      log(formatInspectReport(item));
+      return { exitCode: 0, stdout: out.join('\n') + '\n', stderr: '' };
+    }
+
+    if (command === 'add') {
+      if (positionals.length === 0) throw new Error('Usage: forma add <id...>');
+      const res = await addAbilities({
+        ...common,
+        ids: positionals,
+        agent: flags.agent,
+      });
+      const prefix = res.dryRun ? '[dry-run] ' : '';
+      log(`${prefix}Target harnesses (${res.scope}): ${res.targets.join(', ')}`);
+      for (const itemRes of res.results) {
+        log(`${prefix}Installed ${itemRes.id} (${itemRes.type})`);
+        if (itemRes.canonicalPath) {
+          log(`  canonical: ${itemRes.canonicalPath}`);
+        }
+        if (itemRes.bridges.length > 0) {
+          log(`  bridges:   ${itemRes.bridges.join(', ')}`);
+        }
+        if (itemRes.nativePaths.length > 0) {
+          log(`  native:    ${itemRes.nativePaths.join(', ')}`);
+        }
+        if (itemRes.mcpConfigs.length > 0) {
+          log(`  mcp:       ${itemRes.mcpConfigs.join(', ')}`);
+        }
+        if (itemRes.requiredEnv.length > 0) {
+          log(`  env vars:  Set ${itemRes.requiredEnv.join(', ')} in your shell (never committed by Forma).`);
+        }
+        if (itemRes.skippedHooks.length > 0) {
+          log(
+            `  note:      Skipped Claude-only hooks for non-Claude harnesses: ${itemRes.skippedHooks.join(', ')}`
+          );
+        }
+      }
+      if (!res.dryRun) {
+        log(`Updated ${res.lockfilePath}`);
+      }
+      return { exitCode: 0, stdout: out.join('\n') + '\n', stderr: '' };
+    }
+
+    if (command === 'update') {
+      const res = await updateAbilities({
+        ...common,
+        id: positionals[0] || null,
+      });
+      const prefix = res.dryRun ? '[dry-run] ' : '';
+      for (const u of res.updated) {
+        log(
+          `${prefix}${u.id}: ${u.changed ? `updated ${u.previousCommit.slice(0, 7)} -> ${u.currentCommit.slice(0, 7)}` : 'up to date'}`
+        );
+      }
+      return { exitCode: 0, stdout: out.join('\n') + '\n', stderr: '' };
+    }
+
+    if (command === 'remove') {
+      const id = positionals[0];
+      if (!id) throw new Error('Usage: forma remove <id>');
+      const res = await removeAbility({
+        id,
+        scope: flags.scope,
+        cwd: common.cwd,
+        homeDir: common.homeDir,
+      });
+      log(`Removed ${res.id} (${res.removedPaths.length} paths, ${res.cleanedMcpConfigs.length} MCP configs cleaned).`);
+      return { exitCode: 0, stdout: out.join('\n') + '\n', stderr: '' };
+    }
+
+    if (command === 'sync') {
+      const res = await syncAbilities(common);
+      const prefix = res.dryRun ? '[dry-run] ' : '';
+      log(`${prefix}Synced ${res.syncedCount} locked ${res.syncedCount === 1 ? 'ability' : 'abilities'} from forma.lock.json.`);
+      return { exitCode: 0, stdout: out.join('\n') + '\n', stderr: '' };
+    }
+
+    if (command === 'doctor') {
+      const res = await runDoctor({
+        scope: flags.scope,
+        cwd: common.cwd,
+        homeDir: common.homeDir,
+        env: options.env || process.env,
+      });
+      log(`Harnesses detected: ${res.harnesses.length ? res.harnesses.join(', ') : 'none'}`);
+      log(`Locked abilities checked: ${res.checkedAbilities}`);
+      for (const w of res.warnings) {
+        log(`  warn:  ${w}`);
+      }
+      for (const issue of res.issues) {
+        log(`  issue: ${issue.message}`);
+      }
+      log(res.healthy ? 'Doctor check passed.' : `Doctor found ${res.issues.length} issue(s).`);
+      return { exitCode: res.healthy ? 0 : 1, stdout: out.join('\n') + '\n', stderr: '' };
+    }
+
+    throw new Error(`Unknown command "${command}". Run "forma --help" for usage.`);
+  } catch (e) {
+    logErr(e instanceof Error ? e.message : String(e));
+    return {
+      exitCode: 1,
+      stdout: out.length ? out.join('\n') + '\n' : '',
+      stderr: err.join('\n') + '\n',
+    };
+  }
+}
+
+// Direct CLI execution guard
+const isMain =
+  process.argv[1] &&
+  import.meta.url === `file://${process.argv[1]}`;
+
+if (isMain) {
+  runCli(process.argv.slice(2)).then(({ exitCode, stdout, stderr }) => {
+    if (stdout) process.stdout.write(stdout);
+    if (stderr) process.stderr.write(stderr);
+    process.exit(exitCode);
+  });
+}

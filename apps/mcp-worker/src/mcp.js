@@ -1,0 +1,526 @@
+import { COMPONENT_TYPES, HARNESS_IDS } from '@forma/schema';
+
+export const MCP_PROTOCOL_VERSION = '2025-03-26';
+export const MCP_SERVER_INFO = Object.freeze({
+  name: 'forma-catalog-mcp',
+  version: '0.1.0',
+});
+
+const EVERYDAY_PLATFORMS = Object.freeze([
+  'claude-desktop',
+  'claude-web',
+  'chatgpt',
+  'gemini-web',
+]);
+
+const DEFAULT_BASE_URL = 'https://forma.tools';
+
+export const MCP_TOOLS = Object.freeze([
+  {
+    name: 'search_abilities',
+    description:
+      'Search verified Forma abilities by keyword, category, component type, or target AI platform.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        query: {
+          type: 'string',
+          description: 'Free-text search across name, tagline, summary, tags, and highlights.',
+        },
+        category: {
+          type: 'string',
+          description: 'Filter by storefront category slug (e.g. "design", "writing", "everyday").',
+        },
+        type: {
+          type: 'string',
+          enum: [...COMPONENT_TYPES],
+          description: 'Filter by component type: skill, plugin, mcp, agent, or team.',
+        },
+        platform: {
+          type: 'string',
+          description:
+            'Filter by compatible AI harness or app (e.g. "claude-code", "codex", "cursor", "gemini-cli", "claude-desktop").',
+        },
+        limit: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 50,
+          default: 10,
+          description: 'Maximum number of results to return (1-50, default 10).',
+        },
+      },
+    },
+  },
+  {
+    name: 'inspect_ability',
+    description:
+      'Inspect full verified metadata, plain-English summary, highlights, compatibility, license, pinned upstream source, and download URLs for a Forma ability.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['id'],
+      properties: {
+        id: {
+          type: 'string',
+          description: 'The ability slug id (e.g. "audio-transcriber").',
+        },
+      },
+    },
+  },
+  {
+    name: 'list_categories',
+    description:
+      'List all live categories and ability counts currently published in the Forma catalog.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        type: {
+          type: 'string',
+          enum: [...COMPONENT_TYPES],
+          description: 'Optional component type filter.',
+        },
+      },
+    },
+  },
+  {
+    name: 'get_install_guide',
+    description:
+      'Get tailored everyday (.skill), remote MCP, and CLI install instructions for a Forma ability on a chosen AI platform.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['id'],
+      properties: {
+        id: {
+          type: 'string',
+          description: 'The ability slug id.',
+        },
+        platform: {
+          type: 'string',
+          default: 'claude-code',
+          description:
+            'Target AI app or coding agent (e.g. "claude-code", "codex", "cursor", "opencode", "gemini-cli", "claude-desktop", "chatgpt").',
+        },
+      },
+    },
+  },
+]);
+
+function normalizeBaseUrl(baseUrl) {
+  return String(baseUrl || DEFAULT_BASE_URL).replace(/\/+$/, '');
+}
+
+function buildGithubSourceUrl(source) {
+  const pathSuffix = source.path ? `/${source.path}` : '';
+  return `https://github.com/${source.repo}/tree/${source.commit}${pathSuffix}`;
+}
+
+function buildDownloadUrls(id, baseUrl) {
+  const base = normalizeBaseUrl(baseUrl);
+  return {
+    bundleUrl: `${base}/bundles/${id}.skill`,
+    pageUrl: `${base}/ability/${id}`,
+    apiUrl: `${base}/api/v1/abilities/${id}.json`,
+  };
+}
+
+function isCompatibleWithPlatform(item, platform) {
+  const p = platform.toLowerCase();
+  const compat = item.audit?.harnessCompat ?? {};
+  if (p in compat) {
+    return compat[p] === 'native' || compat[p] === 'adapted';
+  }
+  if (EVERYDAY_PLATFORMS.includes(p)) {
+    return item.type === 'skill' || item.type === 'plugin';
+  }
+  return false;
+}
+
+function summarizeItem(item, baseUrl) {
+  return {
+    id: item.id,
+    type: item.type,
+    displayName: item.storefront.displayName,
+    category: item.storefront.category,
+    tagline: item.storefront.tagline,
+    tier: item.audit?.tier ?? 'listed',
+    license: item.source.license,
+    compatibility: item.audit?.harnessCompat ?? {},
+    pageUrl: `${normalizeBaseUrl(baseUrl)}/ability/${item.id}`,
+  };
+}
+
+function executeSearchAbilities(args, catalog, baseUrl) {
+  const params = args ?? {};
+  if (typeof params !== 'object' || Array.isArray(params)) {
+    throw invalidParamsError('search_abilities arguments must be an object');
+  }
+
+  const { query, category, type, platform, limit = 10 } = params;
+
+  if (query !== undefined && typeof query !== 'string') {
+    throw invalidParamsError('query must be a string');
+  }
+  if (category !== undefined && typeof category !== 'string') {
+    throw invalidParamsError('category must be a string');
+  }
+  if (type !== undefined && (typeof type !== 'string' || !COMPONENT_TYPES.includes(type))) {
+    throw invalidParamsError(`type must be one of: ${COMPONENT_TYPES.join(', ')}`);
+  }
+  if (platform !== undefined && (typeof platform !== 'string' || platform.trim().length === 0)) {
+    throw invalidParamsError('platform must be a non-empty string');
+  }
+  if (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 1 || limit > 50) {
+    throw invalidParamsError('limit must be an integer between 1 and 50');
+  }
+
+  const normalizedQuery = query ? query.trim().toLowerCase() : '';
+  const normalizedCategory = category ? category.trim().toLowerCase() : '';
+  const normalizedPlatform = platform ? platform.trim().toLowerCase() : '';
+
+  const filtered = (catalog.items ?? []).filter((item) => {
+    if (type && item.type !== type) return false;
+    if (normalizedCategory && item.storefront.category.toLowerCase() !== normalizedCategory) {
+      return false;
+    }
+    if (normalizedPlatform && !isCompatibleWithPlatform(item, normalizedPlatform)) {
+      return false;
+    }
+    if (normalizedQuery) {
+      const haystack = [
+        item.id,
+        item.type,
+        item.storefront.displayName,
+        item.storefront.category,
+        item.storefront.tagline,
+        item.storefront.plainSummary ?? '',
+        ...(item.storefront.tags ?? []),
+        ...(item.storefront.highlights ?? []),
+        item.source.repo,
+      ]
+        .join(' ')
+        .toLowerCase();
+      if (!haystack.includes(normalizedQuery)) return false;
+    }
+    return true;
+  });
+
+  filtered.sort((a, b) => {
+    const aFeat = a.audit?.tier === 'featured' ? 1 : 0;
+    const bFeat = b.audit?.tier === 'featured' ? 1 : 0;
+    if (aFeat !== bFeat) return bFeat - aFeat;
+    const aScore = a.audit?.craftScore ?? 0;
+    const bScore = b.audit?.craftScore ?? 0;
+    if (aScore !== bScore) return bScore - aScore;
+    return a.storefront.displayName.localeCompare(b.storefront.displayName);
+  });
+
+  const sliced = filtered.slice(0, limit).map((item) => summarizeItem(item, baseUrl));
+
+  return {
+    totalMatches: filtered.length,
+    returned: sliced.length,
+    filters: {
+      query: normalizedQuery || null,
+      category: normalizedCategory || null,
+      type: type || null,
+      platform: normalizedPlatform || null,
+      limit,
+    },
+    items: sliced,
+  };
+}
+
+function executeInspectAbility(args, catalog, baseUrl) {
+  if (!args || typeof args !== 'object' || Array.isArray(args)) {
+    throw invalidParamsError('inspect_ability arguments must be an object');
+  }
+  const { id } = args;
+  if (typeof id !== 'string' || id.trim().length === 0) {
+    throw invalidParamsError('id must be a non-empty ability slug string');
+  }
+
+  const item = (catalog.items ?? []).find((entry) => entry.id === id.trim());
+  if (!item) {
+    return {
+      isError: true,
+      payload: {
+        error: `Ability "${id.trim()}" was not found in the Forma catalog.`,
+      },
+    };
+  }
+
+  return {
+    isError: false,
+    payload: {
+      id: item.id,
+      type: item.type,
+      displayName: item.storefront.displayName,
+      category: item.storefront.category,
+      tags: item.storefront.tags ?? [],
+      tagline: item.storefront.tagline,
+      plainSummary: item.storefront.plainSummary ?? item.storefront.tagline,
+      highlights: item.storefront.highlights,
+      license: item.source.license,
+      pinnedSource: {
+        repo: item.source.repo,
+        path: item.source.path ?? '',
+        commit: item.source.commit,
+        githubUrl: buildGithubSourceUrl(item.source),
+      },
+      verification: {
+        tier: item.audit?.tier ?? 'listed',
+        securityVerdict: item.audit?.securityVerdict ?? 'pass',
+        craftScore: item.audit?.craftScore ?? null,
+        skillspectorRisk: item.audit?.skillspectorRisk ?? null,
+        contentHash: item.audit?.contentHash ?? null,
+        rubricVersion: item.audit?.rubricVersion ?? null,
+      },
+      compatibility: item.audit?.harnessCompat ?? {},
+      downloadUrls: buildDownloadUrls(item.id, baseUrl),
+    },
+  };
+}
+
+function executeListCategories(args, catalog) {
+  const params = args ?? {};
+  if (typeof params !== 'object' || Array.isArray(params)) {
+    throw invalidParamsError('list_categories arguments must be an object');
+  }
+  const { type } = params;
+  if (type !== undefined && (typeof type !== 'string' || !COMPONENT_TYPES.includes(type))) {
+    throw invalidParamsError(`type must be one of: ${COMPONENT_TYPES.join(', ')}`);
+  }
+
+  const counts = new Map();
+  let totalAbilities = 0;
+
+  for (const item of catalog.items ?? []) {
+    if (type && item.type !== type) continue;
+    totalAbilities += 1;
+    const cat = item.storefront.category;
+    counts.set(cat, (counts.get(cat) ?? 0) + 1);
+  }
+
+  const categories = [...counts.entries()]
+    .map(([category, count]) => ({ category, count }))
+    .sort((a, b) => b.count - a.count || a.category.localeCompare(b.category));
+
+  return {
+    totalAbilities,
+    typeFilter: type ?? null,
+    categories,
+  };
+}
+
+function executeGetInstallGuide(args, catalog, baseUrl) {
+  if (!args || typeof args !== 'object' || Array.isArray(args)) {
+    throw invalidParamsError('get_install_guide arguments must be an object');
+  }
+  const { id, platform = 'claude-code' } = args;
+  if (typeof id !== 'string' || id.trim().length === 0) {
+    throw invalidParamsError('id must be a non-empty ability slug string');
+  }
+  if (typeof platform !== 'string' || platform.trim().length === 0) {
+    throw invalidParamsError('platform must be a non-empty string');
+  }
+
+  const item = (catalog.items ?? []).find((entry) => entry.id === id.trim());
+  if (!item) {
+    return {
+      isError: true,
+      payload: {
+        error: `Ability "${id.trim()}" was not found in the Forma catalog.`,
+      },
+    };
+  }
+
+  const normalizedPlatform = platform.trim().toLowerCase();
+  const base = normalizeBaseUrl(baseUrl);
+  const urls = buildDownloadUrls(item.id, base);
+  const compatMap = item.audit?.harnessCompat ?? {};
+  const platformStatus =
+    normalizedPlatform in compatMap
+      ? compatMap[normalizedPlatform]
+      : EVERYDAY_PLATFORMS.includes(normalizedPlatform) && (item.type === 'skill' || item.type === 'plugin')
+        ? 'adapted'
+        : 'unknown';
+
+  const cliTarget = HARNESS_IDS.includes(normalizedPlatform) ? normalizedPlatform : 'claude-code';
+
+  return {
+    isError: false,
+    payload: {
+      id: item.id,
+      displayName: item.storefront.displayName,
+      type: item.type,
+      platform: normalizedPlatform,
+      compatibilityStatus: platformStatus,
+      license: item.source.license,
+      everyday: {
+        summary: `Download the verified .skill bundle and add it to ${normalizedPlatform} or save it in My Kit.`,
+        downloadUrl: urls.bundleUrl,
+        storefrontUrl: urls.pageUrl,
+        steps: [
+          `Open ${urls.pageUrl} or download ${urls.bundleUrl}.`,
+          `Import the downloaded .skill bundle into ${normalizedPlatform} (or drag it into your assistant's skills folder).`,
+          'Start a new conversation and ask your assistant to use the ability.',
+        ],
+      },
+      mcp: {
+        summary: 'Connect the hosted Forma MCP endpoint so your assistant can inspect and recommend abilities in chat.',
+        endpoint: `${base}/mcp`,
+        configSnippet: {
+          mcpServers: {
+            forma: {
+              url: `${base}/mcp`,
+            },
+          },
+        },
+      },
+      cli: {
+        summary: `Install directly into ${cliTarget} using the Forma CLI.`,
+        command: `npx forma add ${item.id} --target ${cliTarget}`,
+        verifyCommand: `npx forma list --target ${cliTarget}`,
+      },
+    },
+  };
+}
+
+function invalidParamsError(message) {
+  const err = new Error(message);
+  err.jsonRpcCode = -32602;
+  return err;
+}
+
+function jsonRpcResult(id, result) {
+  return {
+    jsonrpc: '2.0',
+    id: id ?? null,
+    result,
+  };
+}
+
+function jsonRpcError(id, code, message, data) {
+  const error = { code, message };
+  if (data !== undefined) error.data = data;
+  return {
+    jsonrpc: '2.0',
+    id: id ?? null,
+    error,
+  };
+}
+
+function toolContentResult(payload, isError = false) {
+  return {
+    content: [
+      {
+        type: 'text',
+        text: JSON.stringify(payload, null, 2),
+      },
+    ],
+    structuredContent: payload,
+    ...(isError ? { isError: true } : {}),
+  };
+}
+
+/**
+ * Returns discovery metadata for GET /mcp.
+ * @param {string} [baseUrl]
+ */
+export function getMcpDiscovery(baseUrl = DEFAULT_BASE_URL) {
+  const base = normalizeBaseUrl(baseUrl);
+  return {
+    name: MCP_SERVER_INFO.name,
+    version: MCP_SERVER_INFO.version,
+    protocolVersion: MCP_PROTOCOL_VERSION,
+    transport: 'streamable-http',
+    endpoint: `${base}/mcp`,
+    tools: MCP_TOOLS.map((t) => ({ name: t.name, description: t.description })),
+  };
+}
+
+/**
+ * Handles a single MCP JSON-RPC 2.0 request object against the compiled catalog.
+ * @param {unknown} rpcRequest
+ * @param {{ version: string, items: Array<any> }} catalog
+ * @param {{ baseUrl?: string }} [options]
+ */
+export function handleMcpRpc(rpcRequest, catalog, options = {}) {
+  const baseUrl = normalizeBaseUrl(options.baseUrl);
+
+  if (!rpcRequest || typeof rpcRequest !== 'object' || Array.isArray(rpcRequest)) {
+    return jsonRpcError(null, -32600, 'Invalid Request: body must be a JSON-RPC 2.0 object');
+  }
+
+  const { jsonrpc, id, method, params } = rpcRequest;
+  if (jsonrpc !== '2.0' || typeof method !== 'string' || method.length === 0) {
+    return jsonRpcError(id ?? null, -32600, 'Invalid Request: expected jsonrpc "2.0" and string method');
+  }
+
+  if (method === 'notifications/initialized') {
+    return null;
+  }
+
+  if (method === 'ping') {
+    return jsonRpcResult(id, {});
+  }
+
+  if (method === 'initialize') {
+    return jsonRpcResult(id, {
+      protocolVersion: MCP_PROTOCOL_VERSION,
+      capabilities: {
+        tools: { listChanged: false },
+      },
+      serverInfo: MCP_SERVER_INFO,
+    });
+  }
+
+  if (method === 'tools/list') {
+    return jsonRpcResult(id, {
+      tools: MCP_TOOLS,
+    });
+  }
+
+  if (method === 'tools/call') {
+    if (!params || typeof params !== 'object' || Array.isArray(params)) {
+      return jsonRpcError(id, -32602, 'Invalid params: expected { name, arguments }');
+    }
+    const { name, arguments: toolArgs = {} } = params;
+    if (typeof name !== 'string' || name.length === 0) {
+      return jsonRpcError(id, -32602, 'Invalid params: tool name must be a non-empty string');
+    }
+
+    try {
+      switch (name) {
+        case 'search_abilities': {
+          const data = executeSearchAbilities(toolArgs, catalog, baseUrl);
+          return jsonRpcResult(id, toolContentResult(data));
+        }
+        case 'inspect_ability': {
+          const res = executeInspectAbility(toolArgs, catalog, baseUrl);
+          return jsonRpcResult(id, toolContentResult(res.payload, res.isError));
+        }
+        case 'list_categories': {
+          const data = executeListCategories(toolArgs, catalog);
+          return jsonRpcResult(id, toolContentResult(data));
+        }
+        case 'get_install_guide': {
+          const res = executeGetInstallGuide(toolArgs, catalog, baseUrl);
+          return jsonRpcResult(id, toolContentResult(res.payload, res.isError));
+        }
+        default:
+          return jsonRpcError(id, -32602, `Unknown tool: "${name}"`);
+      }
+    } catch (err) {
+      if (err && typeof err.jsonRpcCode === 'number') {
+        return jsonRpcError(id, err.jsonRpcCode, err.message);
+      }
+      return jsonRpcError(id, -32603, 'Internal tool execution error');
+    }
+  }
+
+  return jsonRpcError(id, -32601, `Method not found: "${method}"`);
+}

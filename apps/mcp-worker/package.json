@@ -3,6 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Stateless Cloudflare Worker MCP server for Forma catalog discovery (Ticket 06)",
-  "main": "src/index.js"
+  "description": "Stateless Cloudflare Worker MCP server and anonymous D1 telemetry API for Forma",
+  "main": "src/worker.js",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@forma/schema": "0.1.0"
+  }
 }

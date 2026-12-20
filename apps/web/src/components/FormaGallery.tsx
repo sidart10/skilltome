@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArtifactIcon, stageGlowVar, type ArtifactSeed } from './ArtifactIcon';
+import { AI_APPS, InstallPopover, type AiApp } from './InstallPopover';
 
 export interface CatalogItem {
   id: string;
@@ -64,28 +65,8 @@ const SORT_OPTIONS = [
   { id: 'portable', label: 'Sort: Most platforms' },
 ] as const;
 
-const AI_APPS = ['Claude', 'ChatGPT', 'Cursor', 'Gemini', 'Codex', 'Grokbot'] as const;
-type AiApp = (typeof AI_APPS)[number];
-
 const PAGE_SIZE = 18;
 const STORAGE_KEY = 'forma-my-kit';
-
-function appToCliTarget(app: AiApp): string {
-  switch (app) {
-    case 'Claude':
-      return 'claude';
-    case 'Cursor':
-      return 'cursor';
-    case 'Gemini':
-      return 'gemini';
-    case 'Codex':
-      return 'codex';
-    case 'Grokbot':
-      return 'grokbot';
-    default:
-      return 'auto';
-  }
-}
 
 function creatorLabel(repo: string): string {
   const owner = repo.split('/')[0] || 'Community';
@@ -163,6 +144,7 @@ export default function FormaGallery({ items }: { items: CatalogItem[] }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [kitIds, setKitIds] = useState<string[]>([]);
   const [kitOpen, setKitOpen] = useState(false);
+  const [kitInstallOpen, setKitInstallOpen] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [copiedNotice, setCopiedNotice] = useState<string>('');
 
@@ -214,13 +196,16 @@ export default function FormaGallery({ items }: { items: CatalogItem[] }) {
 
   // Close modal on Escape
   useEffect(() => {
-    if (!selectedId) return;
+    if (!selectedId && !kitInstallOpen) return;
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') setSelectedId(null);
+      if (e.key === 'Escape') {
+        setSelectedId(null);
+        setKitInstallOpen(false);
+      }
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedId]);
+  }, [selectedId, kitInstallOpen]);
 
   // Derive categories dynamically from catalog items so any new category (video, 3d-printing, agent-teams, etc.) works with zero code changes
   const dynamicCategories = useMemo(() => {
@@ -332,11 +317,6 @@ export default function FormaGallery({ items }: { items: CatalogItem[] }) {
     flashCopy(url.toString(), 'Kit link copied');
   }
 
-  const cliTarget = appToCliTarget(selectedApp);
-  const activeCliCmd = activeItem
-    ? `npx forma add ${activeItem.id}${cliTarget === 'auto' ? '' : ` --agent ${cliTarget}`}`
-    : '';
-
   return (
     <>
       {/* Evergreen Minimal Top Bar — stays clean at any catalog scale */}
@@ -347,6 +327,9 @@ export default function FormaGallery({ items }: { items: CatalogItem[] }) {
         </a>
 
         <div className="fm-nav-right">
+          <a href="/submit" className="fm-btn-glass">
+            Submit
+          </a>
           <button
             type="button"
             className="fm-btn-icon"
@@ -459,12 +442,7 @@ export default function FormaGallery({ items }: { items: CatalogItem[] }) {
                 <button
                   type="button"
                   className="fm-btn-primary"
-                  onClick={() =>
-                    flashCopy(
-                      `npx forma add ${kitIds.join(' ')}${cliTarget === 'auto' ? '' : ` --agent ${cliTarget}`}`,
-                      `Ready for ${selectedApp}`
-                    )
-                  }
+                  onClick={() => setKitInstallOpen(true)}
                 >
                   Add {kitItems.length} to {selectedApp}
                 </button>
@@ -729,20 +707,11 @@ export default function FormaGallery({ items }: { items: CatalogItem[] }) {
                 <div className="fm-sheet-actions">
                   <button
                     type="button"
-                    className="fm-btn-primary"
+                    className={`fm-btn-glass${kitIds.includes(activeItem.id) ? ' is-added' : ''}`}
                     onClick={() => toggleInKit(activeItem.id)}
                   >
-                    {kitIds.includes(activeItem.id)
-                      ? `Added to ${selectedApp}`
-                      : `Add to ${selectedApp}`}
+                    {kitIds.includes(activeItem.id) ? 'Saved in My Kit' : 'Save to My Kit'}
                   </button>
-                  <a
-                    href={`/bundles/${activeItem.id}.skill`}
-                    download
-                    className="fm-btn-glass"
-                  >
-                    Download .skill
-                  </a>
                   <a href={`/ability/${activeItem.id}`} className="fm-link-subtle">
                     Full page →
                   </a>
@@ -758,12 +727,36 @@ export default function FormaGallery({ items }: { items: CatalogItem[] }) {
                 <span className="fm-trust">Pinned &amp; verified · Remove anytime</span>
               </div>
 
-              {/* Quiet collapsed developer option — invisible to everyday browsing */}
-              <details className="fm-dev-disclosure">
-                <summary>Install via CLI</summary>
-                <div className="fm-code-block">{activeCliCmd}</div>
-              </details>
+              <InstallPopover
+                items={[activeItem]}
+                selectedApp={selectedApp}
+                onSelectApp={setSelectedApp}
+              />
             </div>
+          </section>
+        </div>
+      )}
+
+      {/* My Kit Install Popover Modal */}
+      {kitInstallOpen && kitItems.length > 0 && (
+        <div
+          className="fm-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Install My Kit for ${selectedApp}`}
+          onClick={() => setKitInstallOpen(false)}
+        >
+          <section
+            className="fm-modal-sheet fm-kit-install-sheet"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <InstallPopover
+              items={kitItems}
+              selectedApp={selectedApp}
+              onSelectApp={setSelectedApp}
+              onClose={() => setKitInstallOpen(false)}
+              title={`Install My Kit (${kitItems.length}) for ${selectedApp}`}
+            />
           </section>
         </div>
       )}

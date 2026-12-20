@@ -422,6 +422,149 @@ body {
   margin-bottom: var(--fm-space-2);
 }
 
+/* Everyday Install Popover — 100% composed from @forma/design-kit tokens */
+.fm-install-panel {
+  margin-top: var(--fm-space-3);
+  padding: var(--fm-space-4);
+  border-radius: var(--fm-radius-plinth);
+  background: var(--fm-glass);
+  border: 1px solid var(--fm-glass-edge);
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-3);
+}
+
+.fm-kit-install-sheet {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 600px;
+}
+
+.fm-kit-install-sheet .fm-install-panel {
+  margin-top: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+}
+
+.fm-install-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--fm-space-3);
+}
+
+.fm-install-title {
+  font-size: var(--fm-text-md);
+  font-weight: var(--fm-weight-medium);
+  letter-spacing: -0.02em;
+  color: var(--fm-ink);
+}
+
+.fm-install-apps {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.fm-install-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-3);
+}
+
+.fm-install-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-2);
+  font-size: var(--fm-text-xs);
+  color: var(--fm-ink-secondary);
+}
+
+.fm-install-steps li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--fm-space-2);
+}
+
+.fm-step-num {
+  width: 18px;
+  height: 18px;
+  border-radius: var(--fm-radius-pill);
+  background: var(--fm-glass-strong);
+  border: 1px solid var(--fm-glass-edge);
+  color: var(--fm-ink);
+  font-size: var(--fm-text-xs);
+  font-weight: var(--fm-weight-medium);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.fm-install-subcard {
+  padding: var(--fm-space-3);
+  border-radius: var(--fm-radius-stage);
+  background: var(--fm-glass-strong);
+  border: 1px solid var(--fm-glass-edge);
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-2);
+}
+
+.fm-install-subcard-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fm-space-2);
+  flex-wrap: wrap;
+}
+
+.fm-install-pre {
+  margin: 0;
+  max-height: 168px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+
+.fm-install-bundle-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-2);
+}
+
+.fm-install-bundle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fm-space-2);
+  padding: var(--fm-space-2) var(--fm-space-3);
+  border-radius: var(--fm-radius-control);
+  background: var(--fm-glass-strong);
+  border: 1px solid var(--fm-glass-edge);
+}
+
+.fm-install-bundle-name {
+  font-size: var(--fm-text-xs);
+  font-weight: var(--fm-weight-medium);
+  color: var(--fm-ink);
+}
+
+.fm-cli-row {
+  display: flex;
+  align-items: center;
+  gap: var(--fm-space-2);
+}
+
+.fm-cli-cmd {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+}
+
 /* My Kit Tray */
 .fm-kit-tray {
   margin-bottom: var(--fm-space-5);

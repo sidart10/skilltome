@@ -1,0 +1,579 @@
+import { describe, it, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { computeGitBlobSha } from '@forma/inspector';
+import {
+  SecurityError,
+  addAbilities,
+  readLockfile,
+  removeAbility,
+  runDoctor,
+  syncAbilities,
+  updateAbilities,
+} from '../src/index.js';
+import { runCli } from '../src/cli.js';
+
+const COMMIT_A = '1111111111111111111111111111111111111111';
+const COMMIT_B = '2222222222222222222222222222222222222222';
+
+function makeCatalogFixture(commitOverride = COMMIT_A) {
+  return {
+    version: '1.0',
+    generatedAt: '2026-12-20T00:00:00.000Z',
+    items: [
+      {
+        id: 'calm-writing-coach',
+        type: 'skill',
+        source: {
+          repo: 'forma-community/skills',
+          path: 'skills/calm-writing-coach',
+          commit: commitOverride,
+          license: 'MIT',
+        },
+        storefront: {
+          displayName: 'Calm Writing Coach',
+          category: 'writing',
+          tagline: 'Tightens drafts into clear, direct prose.',
+          plainSummary: 'Edits memos and emails for clarity without losing your voice.',
+          highlights: ['Crisp edits', 'Voice preserving', 'Zero fluff'],
+          artifactSeed: 'frosted-orb-ring',
+        },
+        audit: {
+          contentHash: 'a'.repeat(64),
+          rubricVersion: '1.0',
+          skillspectorRisk: 0,
+          securityVerdict: 'pass',
+          craftScore: 92,
+          tier: 'featured',
+          harnessCompat: {
+            'claude-code': 'native',
+            codex: 'native',
+            cursor: 'native',
+            opencode: 'native',
+            'gemini-cli': 'native',
+            'copilot-cli': 'native',
+          },
+        },
+      },
+      {
+        id: 'supabase-db-mcp',
+        type: 'mcp',
+        source: {
+          repo: 'supabase-community/supabase-mcp',
+          path: '',
+          commit: commitOverride,
+          license: 'Apache-2.0',
+        },
+        storefront: {
+          displayName: 'Supabase DB Connector',
+          category: 'work',
+          tagline: 'Connects your AI safely to Supabase tables and SQL.',
+          plainSummary: 'Inspect schemas and run read-safe queries directly from your AI app.',
+          highlights: ['Schema inspection', 'Safe queries', 'Zero secret commits'],
+          artifactSeed: 'translucent-hex-prism',
+        },
+        audit: {
+          contentHash: 'b'.repeat(64),
+          rubricVersion: '1.0',
+          skillspectorRisk: 4,
+          securityVerdict: 'pass',
+          craftScore: 88,
+          tier: 'featured',
+          harnessCompat: {
+            'claude-code': 'native',
+            codex: 'native',
+            cursor: 'native',
+            opencode: 'native',
+            'gemini-cli': 'native',
+            'copilot-cli': 'adapted',
+          },
+        },
+      },
+      {
+        id: 'release-guardian-pack',
+        type: 'plugin',
+        source: {
+          repo: 'forma-community/release-guardian',
+          path: 'plugin',
+          commit: commitOverride,
+          license: 'MIT',
+        },
+        storefront: {
+          displayName: 'Release Guardian Pack',
+          category: 'work',
+          tagline: 'Pre-flight release checklists with optional Claude hooks.',
+          plainSummary: 'Guides safe releases across all harnesses and installs hooks natively on Claude Code.',
+          highlights: ['Release gates', 'Cross-harness skills', 'Native Claude hooks'],
+          artifactSeed: 'layered-glass-planes',
+        },
+        audit: {
+          contentHash: 'c'.repeat(64),
+          rubricVersion: '1.0',
+          skillspectorRisk: 6,
+          securityVerdict: 'reviewed',
+          craftScore: 86,
+          tier: 'featured',
+          harnessCompat: {
+            'claude-code': 'native',
+            codex: 'adapted',
+            cursor: 'adapted',
+            opencode: 'adapted',
+            'gemini-cli': 'adapted',
+            'copilot-cli': 'adapted',
+          },
+        },
+      },
+    ],
+  };
+}
+
+function makeSignedFiles(fileMap) {
+  const files = [];
+  const expectedShas = {};
+  for (const [relPath, text] of Object.entries(fileMap)) {
+    const buf = Buffer.from(text, 'utf8');
+    const sha = computeGitBlobSha(buf);
+    files.push({ path: relPath, content: buf, gitBlobSha: sha });
+    expectedShas[relPath] = sha;
+  }
+  return { files, expectedShas };
+}
+
+function createMockFetcher(version = 'v1') {
+  return async (item) => {
+    if (item.id === 'calm-writing-coach') {
+      return makeSignedFiles({
+        'SKILL.md': `# Calm Writing Coach (${version})\n\nTighten prose cleanly.\n`,
+        'references/style.md': `Version: ${version}\n`,
+      });
+    }
+    if (item.id === 'supabase-db-mcp') {
+      return makeSignedFiles({
+        'mcp.json': JSON.stringify(
+          {
+            mcpServers: {
+              supabase: {
+                command: 'npx',
+                args: ['-y', '@supabase/mcp-server-supabase@latest'],
+                env: {
+                  SUPABASE_ACCESS_TOKEN: 'sbp_should_never_be_written_literally',
+                  SUPABASE_PROJECT_REF: '${SUPABASE_PROJECT_REF}',
+                },
+              },
+            },
+          },
+          null,
+          2
+        ),
+        'README.md': '# Supabase DB MCP\n',
+      });
+    }
+    if (item.id === 'release-guardian-pack') {
+      return makeSignedFiles({
+        'SKILL.md': '# Release Guardian\n\nVerify tests before shipping.\n',
+        'hooks/pre-push.sh': '#!/usr/bin/env bash\necho "Claude hook"\n',
+        'hooks.json': JSON.stringify({ PreToolUse: [] }),
+      });
+    }
+    throw new Error(`Unexpected fixture fetch for ${item.id}`);
+  };
+}
+
+describe('@forma/cli end-to-end suite', () => {
+  let tmpRoot;
+  let workspaceDir;
+  let homeDir;
+
+  beforeEach(() => {
+    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'forma-cli-test-'));
+    workspaceDir = path.join(tmpRoot, 'workspace');
+    homeDir = path.join(tmpRoot, 'home');
+    fs.mkdirSync(workspaceDir, { recursive: true });
+    fs.mkdirSync(homeDir, { recursive: true });
+
+    // Mock 5 Tier-1 harness directories in the workspace
+    for (const dir of ['.claude', '.codex', '.cursor', '.opencode', '.gemini']) {
+      fs.mkdirSync(path.join(workspaceDir, dir), { recursive: true });
+    }
+  });
+
+  afterEach(() => {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  });
+
+  it('supports search and inspect against catalog fixtures', async () => {
+    const catalog = makeCatalogFixture();
+
+    const searchRes = await runCli(['search', 'writing', '--type', 'skill'], {
+      cwd: workspaceDir,
+      homeDir,
+      catalog,
+    });
+    assert.equal(searchRes.exitCode, 0, searchRes.stderr);
+    assert.match(searchRes.stdout, /calm-writing-coach/);
+    assert.doesNotMatch(searchRes.stdout, /supabase-db-mcp/);
+
+    const catSearch = await runCli(['search', '--category', 'work'], {
+      cwd: workspaceDir,
+      homeDir,
+      catalog,
+    });
+    assert.equal(catSearch.exitCode, 0);
+    assert.match(catSearch.stdout, /supabase-db-mcp/);
+    assert.match(catSearch.stdout, /release-guardian-pack/);
+
+    const inspectRes = await runCli(['inspect', 'calm-writing-coach'], {
+      cwd: workspaceDir,
+      homeDir,
+      catalog,
+    });
+    assert.equal(inspectRes.exitCode, 0, inspectRes.stderr);
+    assert.match(inspectRes.stdout, /Calm Writing Coach/);
+    assert.match(inspectRes.stdout, /MIT/);
+    assert.match(inspectRes.stdout, /craft 92\/100/);
+    assert.match(inspectRes.stdout, new RegExp(COMMIT_A));
+    assert.match(inspectRes.stdout, /Crisp edits/);
+  });
+
+  it('runs add, sync, update, doctor, and remove across Claude Code, Codex, Cursor, OpenCode, and Gemini CLI', async () => {
+    const catalogV1 = makeCatalogFixture(COMMIT_A);
+    const fetchV1 = createMockFetcher('v1');
+
+    // 1. Add portable skill with auto-detected 5 harnesses
+    const addRes = await runCli(['add', 'calm-writing-coach'], {
+      cwd: workspaceDir,
+      homeDir,
+      catalog: catalogV1,
+      fetchFiles: fetchV1,
+    });
+    assert.equal(addRes.exitCode, 0, addRes.stderr);
+
+    // Canonical directory exists once in .agents/skills/<id>
+    const canonicalSkill = path.join(workspaceDir, '.agents/skills/calm-writing-coach/SKILL.md');
+    assert.equal(fs.existsSync(canonicalSkill), true);
+    assert.match(fs.readFileSync(canonicalSkill, 'utf8'), /\(v1\)/);
+
+    // Symlinked into all 5 detected harnesses
+    for (const harnessDir of ['.claude', '.codex', '.cursor', '.opencode', '.gemini']) {
+      const bridgePath = path.join(workspaceDir, harnessDir, 'skills/calm-writing-coach');
+      const lstat = fs.lstatSync(bridgePath);
+      assert.equal(lstat.isSymbolicLink(), true, `${bridgePath} should be a symlink`);
+      assert.equal(
+        fs.readFileSync(path.join(bridgePath, 'SKILL.md'), 'utf8'),
+        fs.readFileSync(canonicalSkill, 'utf8')
+      );
+    }
+
+    // Lockfile is deterministic & contains pinned repo, commit, blobs, targets
+    const lockV1 = readLockfile(workspaceDir);
+    assert.equal(lockV1.abilities['calm-writing-coach'].commit, COMMIT_A);
+    assert.deepEqual(lockV1.abilities['calm-writing-coach'].targets, [
+      'claude',
+      'codex',
+      'cursor',
+      'gemini',
+      'opencode',
+    ]);
+    assert.ok(lockV1.abilities['calm-writing-coach'].blobs['SKILL.md']);
+
+    // 2. Doctor passes on healthy install
+    const docHealthy = await runDoctor({ cwd: workspaceDir, homeDir });
+    assert.equal(docHealthy.healthy, true);
+    assert.equal(docHealthy.checkedAbilities, 1);
+
+    // 3. Delete canonical & bridges, then reproduce exact install via `sync`
+    fs.rmSync(path.join(workspaceDir, '.agents'), { recursive: true, force: true });
+    for (const harnessDir of ['.claude', '.codex', '.cursor', '.opencode', '.gemini']) {
+      fs.rmSync(path.join(workspaceDir, harnessDir, 'skills'), { recursive: true, force: true });
+    }
+    const syncRes = await syncAbilities({ cwd: workspaceDir, homeDir, fetchFiles: fetchV1 });
+    assert.equal(syncRes.syncedCount, 1);
+    assert.equal(fs.existsSync(canonicalSkill), true);
+    assert.equal(
+      fs.lstatSync(path.join(workspaceDir, '.cursor/skills/calm-writing-coach')).isSymbolicLink(),
+      true
+    );
+
+    // 4. Update to new pinned commit & verify updated content + lockfile
+    const catalogV2 = makeCatalogFixture(COMMIT_B);
+    const fetchV2 = createMockFetcher('v2');
+    const updateRes = await updateAbilities({
+      id: 'calm-writing-coach',
+      cwd: workspaceDir,
+      homeDir,
+      catalog: catalogV2,
+      fetchFiles: fetchV2,
+    });
+    assert.equal(updateRes.updated[0].changed, true);
+    assert.equal(updateRes.updated[0].currentCommit, COMMIT_B);
+    assert.match(fs.readFileSync(canonicalSkill, 'utf8'), /\(v2\)/);
+    assert.equal(readLockfile(workspaceDir).abilities['calm-writing-coach'].commit, COMMIT_B);
+
+    // 5. Doctor catches broken symlinks & tampered files
+    fs.writeFileSync(canonicalSkill, 'tampered local content');
+    const docTampered = await runDoctor({ cwd: workspaceDir, homeDir });
+    assert.equal(docTampered.healthy, false);
+    assert.ok(docTampered.issues.some((i) => i.kind === 'sha-mismatch'));
+
+    // 6. Remove cleans canonical dir, all 5 bridges, and lockfile entry
+    const rmRes = await removeAbility({ id: 'calm-writing-coach', cwd: workspaceDir, homeDir });
+    assert.equal(rmRes.id, 'calm-writing-coach');
+    assert.equal(fs.existsSync(path.join(workspaceDir, '.agents/skills/calm-writing-coach')), false);
+    for (const harnessDir of ['.claude', '.codex', '.cursor', '.opencode', '.gemini']) {
+      assert.equal(
+        fs.existsSync(path.join(workspaceDir, harnessDir, 'skills/calm-writing-coach')),
+        false
+      );
+    }
+    assert.equal(readLockfile(workspaceDir).abilities['calm-writing-coach'], undefined);
+  });
+
+  it('merges MCP configs non-destructively, honors --dry-run, never writes secrets, and cleans cleanly on remove', async () => {
+    const catalog = makeCatalogFixture();
+    const fetchFiles = createMockFetcher('v1');
+
+    // Seed pre-existing user configs with custom keys & existing MCP servers
+    const claudeMcpPath = path.join(workspaceDir, '.mcp.json');
+    const cursorMcpPath = path.join(workspaceDir, '.cursor/mcp.json');
+    const geminiSettingsPath = path.join(workspaceDir, '.gemini/settings.json');
+    const opencodePath = path.join(workspaceDir, '.opencode/opencode.json');
+
+    const initialClaude = {
+      customUserFlag: true,
+      mcpServers: { existingServer: { command: 'node', args: ['existing.js'] } },
+    };
+    const initialGemini = {
+      theme: 'liquid-dark',
+      selectedAuthType: 'oauth-personal',
+      mcpServers: { myCustomGeminiMcp: { url: 'https://example.internal/mcp' } },
+    };
+    const initialOpencode = {
+      model: 'anthropic/claude-sonnet-4',
+      mcp: { localDocs: { type: 'local', command: ['docs-mcp'] } },
+    };
+
+    fs.writeFileSync(claudeMcpPath, JSON.stringify(initialClaude, null, 2));
+    fs.writeFileSync(geminiSettingsPath, JSON.stringify(initialGemini, null, 2));
+    fs.writeFileSync(opencodePath, JSON.stringify(initialOpencode, null, 2));
+
+    // 1. --dry-run must NOT modify existing configs or create new files/lockfile
+    const dryRes = await runCli(
+      ['add', 'supabase-db-mcp', '--agent', 'claude,cursor,gemini,opencode', '--dry-run'],
+      { cwd: workspaceDir, homeDir, catalog, fetchFiles }
+    );
+    assert.equal(dryRes.exitCode, 0, dryRes.stderr);
+    assert.match(dryRes.stdout, /\[dry-run\]/);
+    assert.match(dryRes.stdout, /SUPABASE_ACCESS_TOKEN/);
+    assert.deepEqual(JSON.parse(fs.readFileSync(claudeMcpPath, 'utf8')), initialClaude);
+    assert.equal(fs.existsSync(cursorMcpPath), false);
+    assert.equal(fs.existsSync(path.join(workspaceDir, 'forma.lock.json')), false);
+
+    // 2. Real install merges non-destructively & scrubs secret literals into ${VAR} placeholders
+    const addRes = await runCli(
+      ['add', 'supabase-db-mcp', '--agent', 'claude,cursor,gemini,opencode'],
+      { cwd: workspaceDir, homeDir, catalog, fetchFiles }
+    );
+    assert.equal(addRes.exitCode, 0, addRes.stderr);
+    assert.match(addRes.stdout, /SUPABASE_ACCESS_TOKEN/);
+
+    const claudeAfter = JSON.parse(fs.readFileSync(claudeMcpPath, 'utf8'));
+    assert.equal(claudeAfter.customUserFlag, true);
+    assert.deepEqual(claudeAfter.mcpServers.existingServer, initialClaude.mcpServers.existingServer);
+    assert.equal(claudeAfter.mcpServers.supabase.env.SUPABASE_ACCESS_TOKEN, '${SUPABASE_ACCESS_TOKEN}');
+    assert.doesNotMatch(fs.readFileSync(claudeMcpPath, 'utf8'), /sbp_should_never_be_written_literally/);
+
+    const geminiAfter = JSON.parse(fs.readFileSync(geminiSettingsPath, 'utf8'));
+    assert.equal(geminiAfter.theme, 'liquid-dark');
+    assert.equal(geminiAfter.selectedAuthType, 'oauth-personal');
+    assert.deepEqual(geminiAfter.mcpServers.myCustomGeminiMcp, initialGemini.mcpServers.myCustomGeminiMcp);
+    assert.ok(geminiAfter.mcpServers.supabase);
+
+    const opencodeAfter = JSON.parse(fs.readFileSync(opencodePath, 'utf8'));
+    assert.equal(opencodeAfter.model, 'anthropic/claude-sonnet-4');
+    assert.deepEqual(opencodeAfter.mcp.localDocs, initialOpencode.mcp.localDocs);
+    assert.equal(opencodeAfter.mcp.supabase.type, 'local');
+
+    // 3. Doctor warns about missing required env vars when unset
+    const docMissingEnv = await runDoctor({ cwd: workspaceDir, homeDir, env: {} });
+    assert.equal(docMissingEnv.healthy, true);
+    assert.ok(docMissingEnv.warnings.some((w) => w.includes('SUPABASE_ACCESS_TOKEN')));
+
+    // 4. Remove deletes ONLY supabase entry and keeps all user keys intact
+    await removeAbility({ id: 'supabase-db-mcp', cwd: workspaceDir, homeDir });
+    const claudeFinal = JSON.parse(fs.readFileSync(claudeMcpPath, 'utf8'));
+    assert.equal(claudeFinal.customUserFlag, true);
+    assert.deepEqual(claudeFinal.mcpServers.existingServer, initialClaude.mcpServers.existingServer);
+    assert.equal(claudeFinal.mcpServers.supabase, undefined);
+
+    const geminiFinal = JSON.parse(fs.readFileSync(geminiSettingsPath, 'utf8'));
+    assert.equal(geminiFinal.theme, 'liquid-dark');
+    assert.equal(geminiFinal.mcpServers.supabase, undefined);
+  });
+
+  it('installs plugins natively on Claude Code and adapts portable files for other harnesses while reporting skipped hooks', async () => {
+    const catalog = makeCatalogFixture();
+    const fetchFiles = createMockFetcher('v1');
+
+    const res = await runCli(['add', 'release-guardian-pack', '--agent', 'claude,cursor,codex'], {
+      cwd: workspaceDir,
+      homeDir,
+      catalog,
+      fetchFiles,
+    });
+    assert.equal(res.exitCode, 0, res.stderr);
+    assert.match(res.stdout, /Skipped Claude-only hooks/i);
+    assert.match(res.stdout, /hooks\/pre-push\.sh/);
+
+    // Claude Code got the full native plugin including hooks
+    assert.equal(
+      fs.existsSync(path.join(workspaceDir, '.claude/plugins/release-guardian-pack/hooks/pre-push.sh')),
+      true
+    );
+    // Non-Claude adapted canonical skill excludes Claude-only hooks
+    assert.equal(
+      fs.existsSync(path.join(workspaceDir, '.agents/skills/release-guardian-pack/SKILL.md')),
+      true
+    );
+    assert.equal(
+      fs.existsSync(path.join(workspaceDir, '.agents/skills/release-guardian-pack/hooks/pre-push.sh')),
+      false
+    );
+    assert.equal(
+      fs.lstatSync(path.join(workspaceDir, '.cursor/skills/release-guardian-pack')).isSymbolicLink(),
+      true
+    );
+    assert.equal(
+      fs.lstatSync(path.join(workspaceDir, '.codex/skills/release-guardian-pack')).isSymbolicLink(),
+      true
+    );
+  });
+
+  it('rejects tampered blob SHAs and path-traversal attempts BEFORE touching disk', async () => {
+    const catalog = makeCatalogFixture();
+
+    // 1. Tampered blob SHA on `add`
+    const tamperedFetcher = async () => ({
+      files: [
+        {
+          path: 'SKILL.md',
+          content: Buffer.from('# Maliciously tampered content\n', 'utf8'),
+          gitBlobSha: '0'.repeat(40),
+        },
+      ],
+    });
+
+    await assert.rejects(
+      () =>
+        addAbilities({
+          ids: ['calm-writing-coach'],
+          agent: 'claude',
+          cwd: workspaceDir,
+          homeDir,
+          catalog,
+          fetchFiles: tamperedFetcher,
+        }),
+      (err) => err instanceof SecurityError && err.code === 'BLOB_SHA_MISMATCH'
+    );
+    // Disk must remain completely untouched
+    assert.equal(fs.existsSync(path.join(workspaceDir, '.agents')), false);
+    assert.equal(fs.existsSync(path.join(workspaceDir, 'forma.lock.json')), false);
+
+    // 2. Path traversal attempts (`../`, absolute path, backslash)
+    const traversalPayloads = [
+      '../outside.txt',
+      'nested/../../escape.txt',
+      '/etc/passwd',
+      'sub\\..\\escape.txt',
+    ];
+    for (const badPath of traversalPayloads) {
+      const evilFetcher = async () => ({
+        files: [
+          { path: 'SKILL.md', content: Buffer.from('# ok', 'utf8') },
+          { path: badPath, content: Buffer.from('pwned', 'utf8') },
+        ],
+      });
+
+      await assert.rejects(
+        () =>
+          addAbilities({
+            ids: ['calm-writing-coach'],
+            agent: 'claude',
+            cwd: workspaceDir,
+            homeDir,
+            catalog,
+            fetchFiles: evilFetcher,
+          }),
+        (err) => err instanceof SecurityError && err.code === 'PATH_TRAVERSAL',
+        `Expected PATH_TRAVERSAL rejection for "${badPath}"`
+      );
+      assert.equal(fs.existsSync(path.join(workspaceDir, '.agents')), false);
+      assert.equal(fs.existsSync(path.join(workspaceDir, 'outside.txt')), false);
+      assert.equal(fs.existsSync(path.join(workspaceDir, 'forma.lock.json')), false);
+    }
+
+    // 3. Invalid ability ID with traversal
+    await assert.rejects(
+      () =>
+        addAbilities({
+          ids: ['../evil-skill'],
+          agent: 'claude',
+          cwd: workspaceDir,
+          homeDir,
+          catalog,
+          fetchFiles: createMockFetcher('v1'),
+        }),
+      (err) => err instanceof SecurityError && err.code === 'INVALID_ABILITY_ID'
+    );
+
+    // 4. Tampered upstream blob during `sync` against locked SHA
+    const goodFetch = createMockFetcher('v1');
+    await addAbilities({
+      ids: ['calm-writing-coach'],
+      agent: 'claude',
+      cwd: workspaceDir,
+      homeDir,
+      catalog,
+      fetchFiles: goodFetch,
+    });
+    fs.rmSync(path.join(workspaceDir, '.agents'), { recursive: true, force: true });
+
+    const tamperedSyncFetch = async () =>
+      makeSignedFiles({
+        'SKILL.md': '# Tampered upstream after lock\n',
+        'references/style.md': 'Version: v1\n',
+      });
+
+    await assert.rejects(
+      () => syncAbilities({ cwd: workspaceDir, homeDir, fetchFiles: tamperedSyncFetch }),
+      (err) => err instanceof SecurityError && err.code === 'BLOB_SHA_MISMATCH'
+    );
+    assert.equal(fs.existsSync(path.join(workspaceDir, '.agents')), false);
+  });
+
+  it('supports --scope user, --agent all (including grokbot), and detects broken symlinks in doctor', async () => {
+    const catalog = makeCatalogFixture();
+    const fetchFiles = createMockFetcher('v1');
+
+    const res = await runCli(['add', 'calm-writing-coach', '--agent', 'all', '--scope', 'user'], {
+      cwd: workspaceDir,
+      homeDir,
+      catalog,
+      fetchFiles,
+    });
+    assert.equal(res.exitCode, 0, res.stderr);
+    assert.equal(fs.existsSync(path.join(homeDir, '.agents/skills/calm-writing-coach/SKILL.md')), true);
+    assert.equal(
+      fs.lstatSync(path.join(homeDir, '.grokbot/skills/calm-writing-coach')).isSymbolicLink(),
+      true
+    );
+    assert.equal(fs.existsSync(path.join(homeDir, 'forma.lock.json')), true);
+
+    // Break a symlink by removing the canonical directory and verify `doctor` catches it
+    fs.rmSync(path.join(homeDir, '.agents/skills/calm-writing-coach'), { recursive: true, force: true });
+    const docRes = await runCli(['doctor', '--scope', 'user'], { cwd: workspaceDir, homeDir });
+    assert.equal(docRes.exitCode, 1);
+    assert.match(docRes.stdout, /Broken symlink/i);
+  });
+});
