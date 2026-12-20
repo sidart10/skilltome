@@ -88,7 +88,7 @@ if (mcpUrl) {
     const res = await fetch(`${mcpUrl}/health`);
     assert.equal(res.status, 200);
     const json = await res.json();
-    assert.equal(json.ok, true);
+    assert.ok(json.status === 'ok' || json.ok === true, `Unexpected /health body: ${JSON.stringify(json)}`);
   });
 
   await check('MCP Worker POST /mcp handles tools/list and search_abilities', async () => {

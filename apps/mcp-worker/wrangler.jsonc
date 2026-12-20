@@ -4,14 +4,14 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
   "vars": {
-    "PUBLIC_BASE_URL": "https://kisuke.tools",
-    "CATALOG_URL": "https://kisuke.tools/api/v1/catalog.json"
+    "PUBLIC_BASE_URL": "https://kisuke.pages.dev",
+    "CATALOG_URL": "https://kisuke.pages.dev/api/v1/catalog.json"
   },
   "d1_databases": [
     {
       "binding": "TELEMETRY_DB",
       "database_name": "kisuke-telemetry",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "5e20eaa9-bb1f-4dbc-bd9f-dfaedd22d3ec",
       "migrations_dir": "migrations"
     }
   ]
