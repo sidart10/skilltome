@@ -4,7 +4,7 @@ import type { CatalogItem } from './SkilltomeGallery';
 export const AI_APPS = ['Claude', 'ChatGPT', 'Cursor', 'Gemini', 'Codex', 'Grokbot'] as const;
 export type AiApp = (typeof AI_APPS)[number];
 
-const SKILLTOME_MCP_URL = 'https://mcp.skilltome.sh/mcp';
+const SKILLTOME_MCP_URL = 'https://skilltome-mcp-worker.siddani.workers.dev/mcp';
 
 export function appToCliTarget(app: AiApp): string {
   switch (app) {
