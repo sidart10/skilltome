@@ -1,0 +1,141 @@
+---
+import Layout from '../layouts/Layout.astro';
+import AccountControl from '../components/AccountControl';
+import {
+  COMMUNITY_LINKS,
+  LEGAL_CONTACT_EMAIL,
+  LEGAL_SERVICE_NAME,
+  LEGAL_SUPPORT_URL,
+} from '../lib/legal';
+
+const linkItems = [
+  {
+    title: 'Browse all 124 abilities',
+    subtitle: 'Skills, MCP servers, plugins, agents & experimental teams — no login needed',
+    href: '/',
+    external: false,
+    badge: '124 verified',
+  },
+  {
+    title: 'Live Security & Trust Dashboard',
+    subtitle: 'NVIDIA SkillSpector v2.12.0 findings, code excerpts & 20 quarantined items',
+    href: '/trust',
+    external: false,
+    badge: '0 critical',
+  },
+  {
+    title: 'Setup, Hosted MCP & CLI',
+    subtitle: 'Connect mcp.skilltome.xyz or run npx skilltome add (v0.1.0 live on npm)',
+    href: '/setup',
+    external: false,
+    badge: 'v0.1.0',
+  },
+  {
+    title: 'Weekly Briefing (Free Substack)',
+    subtitle: '3 verified abilities, 1 real scan breakdown, 1 multi-agent workflow — always free',
+    href: COMMUNITY_LINKS.substack,
+    external: true,
+    badge: 'Free',
+  },
+  {
+    title: 'LinkedIn Page',
+    subtitle: 'Non-commercial updates, ability spotlights & security carousels',
+    href: COMMUNITY_LINKS.linkedin,
+    external: true,
+    badge: '↗',
+  },
+  {
+    title: 'Submit an Open-Source Repo',
+    subtitle: 'Suggest any MIT or Apache-2.0 repo for our automated inspection gate',
+    href: '/submit',
+    external: false,
+    badge: 'Open',
+  },
+  {
+    title: 'Star & Inspect Source on GitHub',
+    subtitle: 'MIT-licensed platform, SHA-pinned registry & transparent inspection pipeline',
+    href: COMMUNITY_LINKS.github,
+    external: true,
+    badge: 'MIT',
+  },
+];
+---
+
+<Layout
+  title="Links — skilltome"
+  description="Official Skilltome links: free, open-source, security-scanned AI abilities across Claude, ChatGPT, Antigravity, Codex, and Grokbot."
+>
+  <header class="fm-nav">
+    <a href="/" class="fm-brand">
+      <span class="fm-brand-orb" aria-hidden="true"></span>
+      <span>skilltome</span>
+    </a>
+
+    <nav class="fm-nav-links" aria-label="Primary">
+      <a href="/" class="fm-nav-link">Explore</a>
+      <a href="/setup" class="fm-nav-link">Setup &amp; MCP</a>
+      <a href="/trust" class="fm-nav-link">Trust</a>
+      <a href="/submit" class="fm-nav-link">Submit</a>
+    </nav>
+
+    <div class="fm-nav-right">
+      <AccountControl client:load />
+      <a href="/" class="fm-btn-glass">Browse abilities</a>
+    </div>
+  </header>
+
+  <main class="fm-links-shell">
+    <section class="fm-links-header">
+      <div class="fm-links-orb-wrap" aria-hidden="true">
+        <span class="fm-brand-orb fm-links-orb"></span>
+      </div>
+      <h1 class="fm-h1">{LEGAL_SERVICE_NAME}</h1>
+      <p class="fm-sub fm-links-sub">
+        Free, open-source, security-scanned abilities for Claude, ChatGPT, Antigravity, Codex &amp; Grokbot.
+      </p>
+      <div class="fm-links-badges" aria-label="Catalog summary">
+        <span class="fm-links-pill fm-links-pill-safe">124 verified</span>
+        <span class="fm-links-pill">0 critical</span>
+        <span class="fm-links-pill">20 quarantined</span>
+        <span class="fm-links-pill">MIT open source</span>
+      </div>
+    </section>
+
+    <nav class="fm-links-list" aria-label="Official Skilltome links">
+      {linkItems.map((item) => (
+        <a
+          href={item.href}
+          target={item.external ? '_blank' : undefined}
+          rel={item.external ? 'noreferrer' : undefined}
+          class="fm-links-item"
+        >
+          <span class="fm-links-item-copy">
+            <span class="fm-links-item-title">{item.title}</span>
+            <span class="fm-links-item-sub">{item.subtitle}</span>
+          </span>
+          <span class="fm-links-item-badge">{item.badge}</span>
+        </a>
+      ))}
+
+      {LEGAL_SUPPORT_URL && (
+        <a
+          href={LEGAL_SUPPORT_URL}
+          target="_blank"
+          rel="noreferrer"
+          class="fm-links-item"
+        >
+          <span class="fm-links-item-copy">
+            <span class="fm-links-item-title">Support the Project</span>
+            <span class="fm-links-item-sub">Optional voluntary support for hosting and maintenance</span>
+          </span>
+          <span class="fm-links-item-badge">↗</span>
+        </a>
+      )}
+    </nav>
+
+    <p class="fm-links-contact">
+      Questions or repo notes?{' '}
+      <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} class="fm-link-subtle">{LEGAL_CONTACT_EMAIL}</a>
+    </p>
+  </main>
+</Layout>

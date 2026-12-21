@@ -7,6 +7,20 @@ export const LEGAL_LAST_UPDATED_ISO = '2026-12-21';
 export const LEGAL_ISSUES_URL = 'https://github.com/sidart10/skilltome/issues';
 
 /**
+ * Optional future voluntary support URL (e.g. Buy Me a Coffee or GitHub Sponsors).
+ * Intentionally null while Skilltome operates strictly non-commercially with zero payouts.
+ * Flip to a verified URL only when explicitly authorized.
+ */
+export const LEGAL_SUPPORT_URL: string | null = null;
+
+export const COMMUNITY_LINKS = {
+  site: 'https://skilltome.xyz',
+  substack: 'https://skilltome.substack.com',
+  linkedin: 'https://www.linkedin.com/company/skilltome',
+  github: 'https://github.com/sidart10/skilltome',
+} as const;
+
+/**
  * External service providers reached by Skilltome's browser pages or Worker API.
  * Pinned against apps/web/src/pages/privacy.astro by apps/web/test/storefront.test.js.
  */

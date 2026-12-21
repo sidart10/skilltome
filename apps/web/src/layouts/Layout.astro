@@ -2,6 +2,7 @@
 import '@skilltome/design-kit/tokens.css';
 import '@skilltome/design-kit/kit.css';
 import '../styles/app.css';
+import { LEGAL_SUPPORT_URL } from '../lib/legal';
 
 interface Props {
   title?: string;
@@ -47,8 +48,19 @@ const {
           <nav class="fm-footer-links" aria-label="Footer links">
             <a href="/setup" class="fm-link-subtle">Setup &amp; MCP</a>
             <a href="/trust" class="fm-link-subtle">Trust</a>
+            <a href="/links" class="fm-link-subtle">Links</a>
             <a href="/privacy" class="fm-link-subtle">Privacy</a>
             <a href="/terms" class="fm-link-subtle">Terms</a>
+            {LEGAL_SUPPORT_URL && (
+              <a
+                href={LEGAL_SUPPORT_URL}
+                target="_blank"
+                rel="noreferrer"
+                class="fm-link-subtle"
+              >
+                Support ↗
+              </a>
+            )}
             <a
               href="https://github.com/sidart10/skilltome"
               target="_blank"

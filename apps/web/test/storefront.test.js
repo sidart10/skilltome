@@ -32,6 +32,7 @@ describe('@skilltome/web storefront contracts', () => {
       'src/components/SubmitRepoForm.tsx',
       'src/pages/privacy.astro',
       'src/pages/terms.astro',
+      'src/pages/links.astro',
       'src/layouts/Layout.astro',
     ];
     for (const rel of filesToCheck) {
@@ -114,5 +115,28 @@ describe('@skilltome/web storefront contracts', () => {
 
     assert.match(headers, /^\/privacy$/m);
     assert.match(headers, /^\/terms$/m);
+  });
+
+  it('non-commercial /links hub keeps LEGAL_SUPPORT_URL disabled, links official channels, and emits zero payout links', () => {
+    const legalSrc = fs.readFileSync(path.join(webRoot, 'src/lib/legal.ts'), 'utf8');
+    const linksPage = fs.readFileSync(path.join(webRoot, 'src/pages/links.astro'), 'utf8');
+    const layout = fs.readFileSync(path.join(webRoot, 'src/layouts/Layout.astro'), 'utf8');
+    const headers = fs.readFileSync(path.join(webRoot, 'public/_headers'), 'utf8');
+
+    assert.match(legalSrc, /LEGAL_SUPPORT_URL\s*:\s*string\s*\|\s*null\s*=\s*null/);
+    assert.match(legalSrc, /skilltome\.substack\.com/);
+    assert.match(legalSrc, /linkedin\.com\/company\/skilltome/);
+    assert.match(legalSrc, /github\.com\/sidart10\/skilltome/);
+
+    assert.match(linksPage, /COMMUNITY_LINKS\.substack/);
+    assert.match(linksPage, /COMMUNITY_LINKS\.linkedin/);
+    assert.match(linksPage, /COMMUNITY_LINKS\.github/);
+    assert.match(linksPage, /LEGAL_CONTACT_EMAIL/);
+    assert.match(linksPage, /LEGAL_SUPPORT_URL &&/);
+    assert.equal(/buymeacoffee|ko-fi|patreon\.com|stripe\.com/i.test(linksPage), false);
+    assert.equal(/buymeacoffee|ko-fi|patreon\.com|stripe\.com/i.test(layout), false);
+
+    assert.match(layout, /href="\/links"/);
+    assert.match(headers, /^\/links$/m);
   });
 });
