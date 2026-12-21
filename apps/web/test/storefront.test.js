@@ -79,10 +79,10 @@ describe('@skilltome/web storefront contracts', () => {
       assert.match(doc, /LEGAL_OPERATOR/, `${name} must render LEGAL_OPERATOR`);
     }
 
-    assert.match(legalSrc, /LEGAL_LAST_UPDATED\s*=\s*'December 20, 2026'/);
-    assert.match(legalSrc, /LEGAL_CONTACT_EMAIL\s*=\s*'siddani09@gmail\.com'/);
+    assert.match(legalSrc, /LEGAL_LAST_UPDATED\s*=\s*'December 21, 2026'/);
+    assert.match(legalSrc, /LEGAL_CONTACT_EMAIL\s*=\s*'hello@skilltome\.xyz'/);
 
-    for (const provider of ['Cloudflare', 'Google Fonts', 'GitHub', 'Google']) {
+    for (const provider of ['Cloudflare', 'Google Fonts', 'GitHub', 'Google', 'AgentMail']) {
       assert.ok(privacy.includes(provider), `privacy.astro must name provider ${provider}`);
     }
     for (const storageKey of ['skilltome-theme', 'skilltome-my-kit', 'session cookie']) {

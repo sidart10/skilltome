@@ -127,6 +127,7 @@ import {
         <li><strong>Google Fonts</strong>: serves the Inter and JetBrains Mono webfonts loaded by your browser, which transmits standard HTTP request metadata (IP address and user-agent) to Google.</li>
         <li><strong>GitHub</strong>: receives OAuth authorization requests if you click <em>Continue with GitHub</em>, and receives public issue payloads (repository, manifest metadata, and display name) on <code>sidart10/skilltome</code> when a submission is forwarded from <code>/submit</code>.</li>
         <li><strong>Google</strong>: receives OAuth authorization requests if you click <em>Continue with Google</em> (basic <code>openid</code>, <code>email</code>, and <code>profile</code> scopes only).</li>
+        <li><strong>AgentMail</strong>: receives and stores emails you voluntarily send to <code>{LEGAL_CONTACT_EMAIL}</code> for support, privacy, or account-deletion requests.</li>
       </ul>
       <p>
         <strong>Public visibility:</strong> When a Cloud Kit is marked <em>Public</em>, anyone with its <code>/kit?id=&lt;slug&gt;</code> URL can see its Kit name, owner display name, and saved abilities. Switch it to <em>Private</em> anytime on <code>/account</code>. Issues opened on GitHub via <code>/submit</code> are public on GitHub.

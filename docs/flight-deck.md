@@ -62,3 +62,8 @@
 - **Live verified:** `npm view skilltome version dist-tags license repository.url` → `0.1.0` / `{ latest: '0.1.0' }` / `MIT` / `git+https://github.com/sidart10/skilltome.git`; `npx --yes skilltome@0.1.0 --version` → `0.1.0`.
 - **Local & T3 Code setup:** Global `skilltome@0.1.0` installed on Mac (`/Users/sid/.nvm/versions/node/v22.23.1/bin/skilltome`, verified `search design` & `inspect audio-transcriber`), and Remote MCP `https://mcp.skilltome.xyz/mcp` connected in T3 Code via `t3_mcp_server_update` (4 public tools live immediately; optional `st_live_...` header unlocks the 3 personal Kit tools).
 - **Legal & docs tabs opened in Aside Profile 4:** Left `/privacy`, `/terms`, `/trust`, `/setup`, and `/account` open for owner review.
+
+## Legal Contact Cutover to `hello@skilltome.xyz` + AgentMail Disclosure (2026-12-21)
+- Updated `apps/web/src/lib/legal.ts` (`LEGAL_CONTACT_EMAIL = 'hello@skilltome.xyz'`, `LEGAL_LAST_UPDATED = 'December 21, 2026'`, added `'AgentMail'` to `LEGAL_PROVIDERS`), disclosed **AgentMail** under Providers & recipients in `apps/web/src/pages/privacy.astro`, and updated contract tests in `apps/web/test/storefront.test.js`.
+- **Tests / Build / Deploy:** Full monorepo `npm test` passed across all 8 workspaces, **132** Astro static pages built, Cloudflare Pages deployed at `https://243c5b2a.skilltome.pages.dev` (`https://skilltome.xyz`).
+- **Live verified:** `/privacy/` & `/terms/` return `HTTP/2 200` with `X-Frame-Options: DENY` & `CSP: frame-ancestors 'none'`, show `December 21, 2026` + `hello@skilltome.xyz` (decoded through Cloudflare Email Obfuscation; plain `hello@skilltome.xyz` on `pages.dev`) + `AgentMail` on `/privacy/`, contain zero `siddani09@gmail.com`, and `smoke-test.mjs` passed **10/10**.
