@@ -81,7 +81,7 @@ if (fs.existsSync(licenseSrc)) {
 }
 fs.writeFileSync(
   path.join(outDir, 'README.md'),
-  `# skilltome\n\nMulti-agent CLI package manager for [Skilltome](https://skilltome.xyz) — install verified skills, plugins, MCP servers, agents, and experimental agent teams across Claude Code, Codex, Cursor, OpenCode, Gemini CLI, and Grokbot.\n\n\`\`\`bash\nnpx skilltome search design\nnpx skilltome add studio-designer --agent claude\nnpx skilltome doctor\n\`\`\`\n`,
+  `# skilltome\n\nMulti-agent CLI package manager for [Skilltome](https://skilltome.xyz) — install verified skills, plugins, MCP servers, agents, and experimental agent teams across Claude Code, Antigravity, Codex, Cursor, OpenCode, Gemini CLI, and Grokbot.\n\n\`\`\`bash\nnpx skilltome search design\nnpx skilltome add studio-designer --agent claude\nnpx skilltome sync --kit <slug|me>\nnpx skilltome doctor\n\`\`\`\n`,
   'utf8'
 );
 
