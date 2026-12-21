@@ -18,10 +18,16 @@
       "Fast exploration",
       "Clean layouts"
     ],
-    "artifactSeed": "layered-glass-planes"
+    "artifactSeed": "layered-glass-planes",
+    "tags": [
+      "stitch",
+      "screens",
+      "ui-design",
+      "google"
+    ]
   },
   "audit": {
-    "contentHash": "7fc85197b986d07e56d6442580d6da0e120807390b617fc049c0e432739b5d02",
+    "contentHash": "2e7217f304f47595500f8f569ab25d43add2c3c0b4fc5d73041d21f10afd1e4e",
     "rubricVersion": "1.0",
     "skillspectorRisk": 36,
     "securityVerdict": "reviewed",

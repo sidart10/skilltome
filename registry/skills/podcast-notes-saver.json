@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "Podcast Notes Saver",
-    "category": "writing",
+    "category": "audio-voice",
     "tagline": "Turns favorite podcast episodes into crisp, lasting Notion summaries.",
     "plainSummary": "Extracts key ideas, memorable quotes, and actionable takeaways from long audio episodes into tidy notes.",
     "highlights": [
@@ -18,10 +18,16 @@
       "Notion ready",
       "Saves hours"
     ],
-    "artifactSeed": "concentric-halo-disc"
+    "artifactSeed": "concentric-halo-disc",
+    "tags": [
+      "podcast",
+      "audio",
+      "notion",
+      "summaries"
+    ]
   },
   "audit": {
-    "contentHash": "ad24623519e8f7e5c9346c763b659f7acdb381bbd2d48d083db48df0f1063fd7",
+    "contentHash": "a0c5e8baafd256474cb9b02dd61091adf4a8b0e7c27e4efb24c77901ce42dfc1",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

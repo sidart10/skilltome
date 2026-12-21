@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "Motion GIF Maker",
-    "category": "everyday",
+    "category": "video-film",
     "tagline": "Creates crisp, lightweight animated reactions and micro-visuals.",
     "plainSummary": "Builds smooth, compact animated GIFs sized cleanly for team chats, celebrations, and quick visual callouts.",
     "highlights": [
@@ -18,10 +18,17 @@
       "Chat ready",
       "Custom styles"
     ],
-    "artifactSeed": "frosted-orb-ring"
+    "artifactSeed": "frosted-orb-ring",
+    "tags": [
+      "video",
+      "animation",
+      "gif",
+      "motion",
+      "editing"
+    ]
   },
   "audit": {
-    "contentHash": "8c906241b70c46a6effddaea89f09e5d064ba93f6c136d9648e1d73b7c56f03a",
+    "contentHash": "0ab76b8eb4202cc5f198934756e8d31d3b90a835cb3bde7a0846e944241feda2",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

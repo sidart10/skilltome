@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "Clean Commit Helper",
-    "category": "work",
+    "category": "engineering",
     "tagline": "Packages your work into clear, well-described snapshots automatically.",
     "plainSummary": "Organizes staged changes, writes concise history notes, and prepares tidy pull requests so teammates immediately understand what changed.",
     "highlights": [
@@ -18,10 +18,16 @@
       "PR ready",
       "Saves time"
     ],
-    "artifactSeed": "frosted-orb-ring"
+    "artifactSeed": "frosted-orb-ring",
+    "tags": [
+      "git",
+      "commits",
+      "pull-requests",
+      "workflow"
+    ]
   },
   "audit": {
-    "contentHash": "50d4590233f9311c80d8a4c132c480b6b136ef3c522eea7c22b64063dfc3c0ce",
+    "contentHash": "d9ae40a6ff819b5b3340531d821e7dfe0d8a97944ad8791d2230847f90fe5f9c",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

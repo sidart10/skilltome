@@ -18,10 +18,16 @@
       "Visual guardrails",
       "Ready for teams"
     ],
-    "artifactSeed": "translucent-hex-prism"
+    "artifactSeed": "translucent-hex-prism",
+    "tags": [
+      "branding",
+      "typography",
+      "colors",
+      "guidelines"
+    ]
   },
   "audit": {
-    "contentHash": "510a0f00beb0bc5a8bca4b38550787332aaa6ab41278b4f62d4c9963f17fc33d",
+    "contentHash": "ebcc7c4ab54100e45e238424acab79caf1227adf852fe5f0aa6637cf15214ad2",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

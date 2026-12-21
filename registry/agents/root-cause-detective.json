@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "Root Cause Detective",
-    "category": "research",
+    "category": "engineering",
     "tagline": "Investigates tricky issues methodically instead of guessing at fixes.",
     "plainSummary": "Traces symptoms back to their true cause with calm, evidence-based checks so bugs stay fixed the first time.",
     "highlights": [
@@ -18,10 +18,16 @@
       "Finds root cause",
       "Prevents repeats"
     ],
-    "artifactSeed": "layered-glass-planes"
+    "artifactSeed": "layered-glass-planes",
+    "tags": [
+      "debugging",
+      "root-cause",
+      "troubleshooting",
+      "agent"
+    ]
   },
   "audit": {
-    "contentHash": "43cdb0290548bf37c9ff8fbab345d75b1c30d2493e9fc9cff4cbc7f0da945c61",
+    "contentHash": "34cd5c243e6f0591b3cb55a02eddf4269fd6df5245235e0561daefe85144602c",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

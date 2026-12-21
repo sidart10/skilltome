@@ -18,10 +18,16 @@
       "Consistent UI",
       "Figma aligned"
     ],
-    "artifactSeed": "concentric-halo-disc"
+    "artifactSeed": "concentric-halo-disc",
+    "tags": [
+      "figma",
+      "design-systems",
+      "tokens",
+      "ui-design"
+    ]
   },
   "audit": {
-    "contentHash": "da119ed9cf933de0d7b1132177f3523fed0b587ce96ba8a634cc80e53f6cc33c",
+    "contentHash": "9c3c86315dbd78680f0f2f912933cf2f8050de53cd45399c88d054684b5d5cad",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

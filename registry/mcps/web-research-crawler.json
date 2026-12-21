@@ -18,10 +18,16 @@
       "Structured output",
       "Research ready"
     ],
-    "artifactSeed": "translucent-hex-prism"
+    "artifactSeed": "translucent-hex-prism",
+    "tags": [
+      "web-research",
+      "crawling",
+      "mcp",
+      "firecrawl"
+    ]
   },
   "audit": {
-    "contentHash": "2f35922997fb896f4ff4e6eb987ac96698def2fb4085e342d2d235f84a486066",
+    "contentHash": "d7f2828530a6f467a06d9676820ac90349d6b459bbbac719e4418fedd06d78cf",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

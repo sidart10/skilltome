@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "Live Sync Coordinator",
-    "category": "work",
+    "category": "cloud-data",
     "tagline": "Powers real-time multiplayer state, counters, and live rooms.",
     "plainSummary": "Helps structure consistent, low-latency shared state for collaborative tools, live sessions, and coordination workflows.",
     "highlights": [
@@ -18,10 +18,16 @@
       "Collaborative ready",
       "Low latency"
     ],
-    "artifactSeed": "frosted-orb-ring"
+    "artifactSeed": "frosted-orb-ring",
+    "tags": [
+      "durable-objects",
+      "realtime",
+      "sync",
+      "cloudflare"
+    ]
   },
   "audit": {
-    "contentHash": "5be729f341165603ec8c4f4aa8d5e6f104c3aaf91e523bec8c97fe284fb05520",
+    "contentHash": "41df36c1a8d7803e87e9399f00a15b8a77e100735c5c5715ecdb94168d5823de",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

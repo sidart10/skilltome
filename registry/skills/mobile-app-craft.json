@@ -18,10 +18,16 @@
       "iOS & Android",
       "Tactile polish"
     ],
-    "artifactSeed": "sculpted-wave-ribbon"
+    "artifactSeed": "sculpted-wave-ribbon",
+    "tags": [
+      "mobile",
+      "ios",
+      "android",
+      "react-native"
+    ]
   },
   "audit": {
-    "contentHash": "f06926622a3f0354910cdf7b6469c4cb02b1f1d0000d2e57029787998d8e20de",
+    "contentHash": "a3211b295e2cf95fd85e031fdeb1aff7ebf1fc5cd24476ab9231cb52bf87838f",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

@@ -18,10 +18,16 @@
       "Single-file output",
       "Visual exploration"
     ],
-    "artifactSeed": "frosted-orb-ring"
+    "artifactSeed": "frosted-orb-ring",
+    "tags": [
+      "playground",
+      "interactive",
+      "sandbox",
+      "visual"
+    ]
   },
   "audit": {
-    "contentHash": "5acf0f6ec40c411d6a7fdb191151482f364d22ddface899fff89eafc4ffa544e",
+    "contentHash": "b9d22e7a3f0733fd54fef4344146d5b56ba8d994d7fff07ce55b760670dcf982",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

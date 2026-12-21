@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "Spec to Action Plan",
-    "category": "work",
+    "category": "product",
     "tagline": "Breaks big product specs into clear, sequenced milestones and tasks.",
     "plainSummary": "Reads a product specification and turns it into realistic phases, clear deliverables, and trackable next steps.",
     "highlights": [
@@ -18,10 +18,17 @@
       "Tracks progress",
       "Reduces ambiguity"
     ],
-    "artifactSeed": "translucent-hex-prism"
+    "artifactSeed": "translucent-hex-prism",
+    "tags": [
+      "product",
+      "planning",
+      "milestones",
+      "execution",
+      "notion"
+    ]
   },
   "audit": {
-    "contentHash": "766a10aacf651bc95eef4d9c025ffa6712d6443cdf966e7180f57bc6f900156b",
+    "contentHash": "9c0146688c89c51ea46be4f42c2c36a286af41b588307a6584d6be52318de208",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "Website Checkup",
-    "category": "work",
+    "category": "automation",
     "tagline": "Clicks through your web app automatically to catch broken screens.",
     "plainSummary": "Opens your site in a real browser, checks key buttons and forms, captures screenshots, and reports visual or functional issues clearly.",
     "highlights": [
@@ -18,10 +18,16 @@
       "Catches broken flows",
       "Clear reports"
     ],
-    "artifactSeed": "sculpted-wave-ribbon"
+    "artifactSeed": "sculpted-wave-ribbon",
+    "tags": [
+      "quality-checks",
+      "web-testing",
+      "browser",
+      "checks"
+    ]
   },
   "audit": {
-    "contentHash": "808b32afcd037907d2b92497c1d7230b3ccecd0defd6808c70ec484b1eb909af",
+    "contentHash": "15cc954d3250a26592eebdb48636e7ec4e7a809c78fc0c6fdb5b433bf346df02",
     "rubricVersion": "1.0",
     "skillspectorRisk": 18,
     "securityVerdict": "reviewed",

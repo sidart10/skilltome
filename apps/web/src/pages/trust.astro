@@ -1,0 +1,80 @@
+---
+import Layout from '../layouts/Layout.astro';
+import catalogData from '../data/catalog.json';
+
+const total = catalogData.items.length;
+const featured = catalogData.items.filter((i) => i.audit.tier === 'featured').length;
+const categories = new Set(catalogData.items.map((i) => i.storefront.category)).size;
+---
+
+<Layout
+  title="Trust, Security & Architecture — skilltome"
+  description="How Skilltome verifies every ability with 2-stage security and anti-slop checks, SHA-pinned pointers, and zero-PII Cloudflare D1 telemetry."
+>
+  <header class="fm-nav">
+    <a href="/" class="fm-brand">
+      <span class="fm-brand-orb" aria-hidden="true"></span>
+      <span>skilltome</span>
+    </a>
+
+    <nav class="fm-nav-links" aria-label="Primary">
+      <a href="/" class="fm-nav-link">Explore</a>
+      <a href="/setup" class="fm-nav-link">Setup &amp; MCP</a>
+      <a href="/trust" class="fm-nav-link is-active" aria-current="page">Trust</a>
+      <a href="/submit" class="fm-nav-link">Submit</a>
+    </nav>
+
+    <a href="/submit" class="fm-btn-glass">Submit a repo</a>
+  </header>
+
+  <section class="fm-hero">
+    <h1 class="fm-h1">How every ability is verified.</h1>
+    <p class="fm-sub">
+      Zero vendored third-party code, zero proprietary license risk, and a strict 2-stage gate before anything appears in the gallery.
+    </p>
+  </section>
+
+  <div class="fm-stack-lg">
+    <section class="fm-sheet fm-setup-card">
+      <h2 class="fm-sheet-title">Live Catalog Snapshot</h2>
+      <div class="fm-tool-grid">
+        <div class="fm-sub-card">
+          <div class="fm-item-title">{total} Verified Abilities</div>
+          <p class="fm-item-tagline">{featured} Featured (85+ craft score) across {categories} domains, all SHA-pinned to upstream commits.</p>
+        </div>
+        <div class="fm-sub-card">
+          <div class="fm-item-title">100% Permissive Licenses</div>
+          <p class="fm-item-tagline">MIT, Apache-2.0, BSD, ISC, CC0, or CC-BY-4.0 only. Proprietary and no-redistribution skills are mechanically blocked.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="fm-sheet fm-setup-card">
+      <h2 class="fm-sheet-title">Stage 1 — Deterministic Security &amp; Integrity Gate ($0, Blocking)</h2>
+      <p class="fm-sheet-desc">
+        Every pull request and weekly crawler candidate must pass deterministic checks before any LLM ever runs:
+      </p>
+      <div class="fm-chips">
+        <span class="fm-chip">40-char Git SHA pinning</span>
+        <span class="fm-chip">Git blob SHA-1 verification</span>
+        <span class="fm-chip">SPDX license allowlist</span>
+        <span class="fm-chip">Static exfiltration &amp; injection rules</span>
+        <span class="fm-chip">6-harness compatibility matrix</span>
+      </div>
+    </section>
+
+    <section class="fm-sheet fm-setup-card">
+      <h2 class="fm-sheet-title">Stage 2 — Content-Hash-Cached Quality &amp; Security Review</h2>
+      <p class="fm-sheet-desc">
+        Submissions containing executable scripts, hooks, or MCP definitions undergo an intent-vs-capability security audit. Every passing item is then scored on a 5-axis 0–100 craftsmanship rubric (Specificity, Structure, Portability, Completeness, Provenance). Anything below <strong>70/100</strong> is withheld with actionable PR feedback. Results are cached by <code>(contentHash, rubricVersion)</code> so unchanged items are never re-billed.
+      </p>
+    </section>
+
+    <section class="fm-sheet fm-setup-card">
+      <h2 class="fm-sheet-title">Privacy-First Cloudflare D1 Telemetry</h2>
+      <p class="fm-sheet-desc">
+        Skilltome runs on Cloudflare Pages + Cloudflare Workers + Cloudflare D1 (SQLite at the edge). Our D1 tables (<code>telemetry_events</code> and <code>telemetry_daily</code>) store only aggregate counts by <code>ability_id</code>, <code>event_type</code>, <code>platform</code>, and <code>day</code> — zero IP addresses, zero cookies, zero user IDs, and strict opt-out via <code>X-Skilltome-Do-Not-Track: 1</code>.
+      </p>
+    </section>
+  </div>
+</Layout>

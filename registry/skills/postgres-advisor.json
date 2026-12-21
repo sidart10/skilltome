@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "Database Health Advisor",
-    "category": "work",
+    "category": "cloud-data",
     "tagline": "Keeps Postgres data models fast, reliable, and well-structured.",
     "plainSummary": "Applies practical indexing, query clarity, and schema hygiene practices so applications stay responsive as data grows.",
     "highlights": [
@@ -18,10 +18,16 @@
       "Scale ready",
       "Practical advice"
     ],
-    "artifactSeed": "layered-glass-planes"
+    "artifactSeed": "layered-glass-planes",
+    "tags": [
+      "postgres",
+      "database",
+      "sql",
+      "neon"
+    ]
   },
   "audit": {
-    "contentHash": "88bd8e57250cac3d486753bb41d6ad727578ab9016c1f2532399b78126ff56dd",
+    "contentHash": "961e87fd0fef14cbe1048ca1aceba909d54dfb3bc723fd2667958b98b0a31706",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

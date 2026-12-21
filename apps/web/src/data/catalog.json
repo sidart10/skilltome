@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-12-21T00:33:15.678Z",
+  "generatedAt": "2026-12-21T01:37:50.797Z",
   "items": [
     {
       "id": "audio-transcriber",
@@ -13,7 +13,7 @@
       },
       "storefront": {
         "displayName": "Audio Transcriber",
-        "category": "writing",
+        "category": "audio-voice",
         "tagline": "Turns recordings and voice memos into clean, readable transcripts.",
         "plainSummary": "Converts interviews, meetings, and voice notes into accurate text with clear speaker flow and easy editing.",
         "highlights": [
@@ -22,7 +22,13 @@
           "Clean formatting",
           "Fast turnaround"
         ],
-        "artifactSeed": "frosted-orb-ring"
+        "artifactSeed": "frosted-orb-ring",
+        "tags": [
+          "transcription",
+          "audio",
+          "meetings",
+          "voice-memos"
+        ]
       },
       "audit": {
         "contentHash": "fdc91c9cad01ba7aed44c88cd844383a07144b72d86873a1deedb8da5d96ce90",
@@ -52,7 +58,7 @@
       },
       "storefront": {
         "displayName": "Browser Pilot",
-        "category": "everyday",
+        "category": "automation",
         "tagline": "Automates multi-step web tasks, checks pages, and verifies forms.",
         "plainSummary": "Drives a real browser cleanly to navigate sites, inspect visual states, and confirm everyday web workflows work smoothly.",
         "highlights": [
@@ -61,7 +67,13 @@
           "Visual snapshots",
           "Reliable runs"
         ],
-        "artifactSeed": "concentric-halo-disc"
+        "artifactSeed": "concentric-halo-disc",
+        "tags": [
+          "browser",
+          "playwright",
+          "automation",
+          "testing"
+        ]
       },
       "audit": {
         "contentHash": "e624bebac2eb96d2e80e7817742c4dc56097eae464956c04711284d670d2d62d",
@@ -91,7 +103,7 @@
       },
       "storefront": {
         "displayName": "Email Delivery Helper",
-        "category": "everyday",
+        "category": "automation",
         "tagline": "Sets up reliable transactional emails and clean inbox routing.",
         "plainSummary": "Guides domain verification, clean sending rules, and dependable delivery so important notifications actually arrive.",
         "highlights": [
@@ -100,7 +112,13 @@
           "Domain setup",
           "Anti-spam safe"
         ],
-        "artifactSeed": "layered-glass-planes"
+        "artifactSeed": "layered-glass-planes",
+        "tags": [
+          "email",
+          "transactional",
+          "routing",
+          "cloudflare"
+        ]
       },
       "audit": {
         "contentHash": "8f4cfab6ed5ef1b4d794c3a1815b4cd17dac611297f7542a9561698dd91c1cfd",
@@ -139,7 +157,13 @@
           "Clean polish",
           "Fast iteration"
         ],
-        "artifactSeed": "concentric-halo-disc"
+        "artifactSeed": "concentric-halo-disc",
+        "tags": [
+          "prototypes",
+          "interactive",
+          "demos",
+          "web-apps"
+        ]
       },
       "audit": {
         "contentHash": "066d34d9ec2af3d556ea36b4cf0e792fdcb36701c62ec13603eff187a48a626e",
@@ -169,7 +193,7 @@
       },
       "storefront": {
         "displayName": "Knowledge Capture",
-        "category": "everyday",
+        "category": "writing",
         "tagline": "Turns messy conversations into organized, searchable Notion pages.",
         "plainSummary": "Structures notes, decisions, and references from chats into clean Notion pages with clear headings and links.",
         "highlights": [
@@ -178,7 +202,13 @@
           "Zero copy-paste",
           "Clean formatting"
         ],
-        "artifactSeed": "faceted-crystal-cube"
+        "artifactSeed": "faceted-crystal-cube",
+        "tags": [
+          "notion",
+          "notes",
+          "knowledge",
+          "capture"
+        ]
       },
       "audit": {
         "contentHash": "ec6459d61e3eecd1792d9f12abb13f0e7e2d61641d6cc064cf185519234ef595",
@@ -208,7 +238,7 @@
       },
       "storefront": {
         "displayName": "Live Sync Coordinator",
-        "category": "work",
+        "category": "cloud-data",
         "tagline": "Powers real-time multiplayer state, counters, and live rooms.",
         "plainSummary": "Helps structure consistent, low-latency shared state for collaborative tools, live sessions, and coordination workflows.",
         "highlights": [
@@ -217,7 +247,13 @@
           "Collaborative ready",
           "Low latency"
         ],
-        "artifactSeed": "frosted-orb-ring"
+        "artifactSeed": "frosted-orb-ring",
+        "tags": [
+          "durable-objects",
+          "realtime",
+          "sync",
+          "cloudflare"
+        ]
       },
       "audit": {
         "contentHash": "41df36c1a8d7803e87e9399f00a15b8a77e100735c5c5715ecdb94168d5823de",
@@ -247,7 +283,7 @@
       },
       "storefront": {
         "displayName": "Meeting Prep & Notes",
-        "category": "work",
+        "category": "product",
         "tagline": "Prepares crisp meeting briefs and captures clear action items afterward.",
         "plainSummary": "Pulls relevant background context before a call and organizes takeaways, owners, and follow-ups cleanly once you wrap.",
         "highlights": [
@@ -256,7 +292,14 @@
           "Owner tracking",
           "Calm summaries"
         ],
-        "artifactSeed": "layered-glass-planes"
+        "artifactSeed": "layered-glass-planes",
+        "tags": [
+          "product",
+          "meetings",
+          "prep",
+          "action-items",
+          "notion"
+        ]
       },
       "audit": {
         "contentHash": "767d45030836af9778894d83bd8d7ff85feadc212d60eaac3879c95709406be7",
@@ -286,7 +329,7 @@
       },
       "storefront": {
         "displayName": "Product Spec Writer",
-        "category": "writing",
+        "category": "product",
         "tagline": "Shapes product ideas into clear, alignment-ready specifications.",
         "plainSummary": "Guides you through problem framing, user stories, scope boundaries, and success criteria without bloated templates.",
         "highlights": [
@@ -295,7 +338,14 @@
           "Alignment ready",
           "Zero fluff"
         ],
-        "artifactSeed": "frosted-orb-ring"
+        "artifactSeed": "frosted-orb-ring",
+        "tags": [
+          "product",
+          "prd",
+          "specs",
+          "roadmap",
+          "requirements"
+        ]
       },
       "audit": {
         "contentHash": "775498ff604b00e40cacad99b301fb31d7ed6ce0d961125a3e79a94b25ce5b2c",
@@ -334,7 +384,13 @@
           "Structured briefs",
           "Team ready"
         ],
-        "artifactSeed": "frosted-orb-ring"
+        "artifactSeed": "frosted-orb-ring",
+        "tags": [
+          "research",
+          "briefs",
+          "citations",
+          "synthesis"
+        ]
       },
       "audit": {
         "contentHash": "d48707caf69a8011069d87b80538d3a390fd77057740e55c0411889669c610a8",
@@ -364,7 +420,7 @@
       },
       "storefront": {
         "displayName": "Spec to Action Plan",
-        "category": "work",
+        "category": "product",
         "tagline": "Breaks big product specs into clear, sequenced milestones and tasks.",
         "plainSummary": "Reads a product specification and turns it into realistic phases, clear deliverables, and trackable next steps.",
         "highlights": [
@@ -373,7 +429,14 @@
           "Tracks progress",
           "Reduces ambiguity"
         ],
-        "artifactSeed": "translucent-hex-prism"
+        "artifactSeed": "translucent-hex-prism",
+        "tags": [
+          "product",
+          "planning",
+          "milestones",
+          "execution",
+          "notion"
+        ]
       },
       "audit": {
         "contentHash": "9c0146688c89c51ea46be4f42c2c36a286af41b588307a6584d6be52318de208",
@@ -403,7 +466,7 @@
       },
       "storefront": {
         "displayName": "Stateful Agent Kit",
-        "category": "work",
+        "category": "cloud-data",
         "tagline": "Designs always-on AI assistants that remember context and schedule tasks.",
         "plainSummary": "Helps you build persistent, real-time assistants capable of holding state, running background tasks, and streaming replies.",
         "highlights": [
@@ -412,7 +475,13 @@
           "Scheduled tasks",
           "Clean patterns"
         ],
-        "artifactSeed": "sculpted-wave-ribbon"
+        "artifactSeed": "sculpted-wave-ribbon",
+        "tags": [
+          "agents",
+          "cloudflare",
+          "stateful",
+          "sdk"
+        ]
       },
       "audit": {
         "contentHash": "534bd2300a1ee94ab2db11909d431e77739192cd0e55194f02188ebd2ef4f021",
@@ -442,7 +511,7 @@
       },
       "storefront": {
         "displayName": "Visual Capture",
-        "category": "everyday",
+        "category": "video-film",
         "tagline": "Captures clean screen and window snapshots for reviews and docs.",
         "plainSummary": "Helps your AI grab crisp screenshots of windows, pages, or regions so visual bugs and guides are effortless to share.",
         "highlights": [
@@ -451,7 +520,14 @@
           "Doc friendly",
           "Instant context"
         ],
-        "artifactSeed": "sculpted-wave-ribbon"
+        "artifactSeed": "sculpted-wave-ribbon",
+        "tags": [
+          "screenshots",
+          "visual",
+          "capture",
+          "demos",
+          "media"
+        ]
       },
       "audit": {
         "contentHash": "ce479119cb652b316ff1c52fa2f0f1a4cb49ff0897df1fafd2faf3eee8be21e6",
@@ -481,7 +557,7 @@
       },
       "storefront": {
         "displayName": "Voice Narrator",
-        "category": "everyday",
+        "category": "audio-voice",
         "tagline": "Turns written scripts and notes into natural-sounding spoken audio.",
         "plainSummary": "Helps you produce clear voiceovers, spoken summaries, and narration clips with natural pacing and clean audio output.",
         "highlights": [
@@ -490,7 +566,14 @@
           "Script friendly",
           "Ready to share"
         ],
-        "artifactSeed": "layered-glass-planes"
+        "artifactSeed": "layered-glass-planes",
+        "tags": [
+          "voiceover",
+          "audio",
+          "speech",
+          "narration",
+          "tts"
+        ]
       },
       "audit": {
         "contentHash": "9bb768fdb3ce63ea5a803a271ae7c6e3091d48378d0e3d7a33f36556058a3181",
@@ -520,7 +603,7 @@
       },
       "storefront": {
         "displayName": "Website Checkup",
-        "category": "work",
+        "category": "automation",
         "tagline": "Clicks through your web app automatically to catch broken screens.",
         "plainSummary": "Opens your site in a real browser, checks key buttons and forms, captures screenshots, and reports visual or functional issues clearly.",
         "highlights": [
@@ -529,7 +612,13 @@
           "Catches broken flows",
           "Clear reports"
         ],
-        "artifactSeed": "sculpted-wave-ribbon"
+        "artifactSeed": "sculpted-wave-ribbon",
+        "tags": [
+          "quality-checks",
+          "web-testing",
+          "browser",
+          "checks"
+        ]
       },
       "audit": {
         "contentHash": "15cc954d3250a26592eebdb48636e7ec4e7a809c78fc0c6fdb5b433bf346df02",
@@ -559,7 +648,7 @@
       },
       "storefront": {
         "displayName": "Website Speed Auditor",
-        "category": "design",
+        "category": "automation",
         "tagline": "Finds what slows your website down and shows how to make it feel instant.",
         "plainSummary": "Evaluates page load timing, layout stability, and responsiveness to recommend high-impact speed improvements.",
         "highlights": [
@@ -568,7 +657,13 @@
           "Core web vitals",
           "Clear fixes"
         ],
-        "artifactSeed": "translucent-hex-prism"
+        "artifactSeed": "translucent-hex-prism",
+        "tags": [
+          "performance",
+          "web-vitals",
+          "speed",
+          "audit"
+        ]
       },
       "audit": {
         "contentHash": "33d1eb1f54c6b2a266d9db2517026345fab2738c4848f5a20322bbe53b5a7a1c",
@@ -598,7 +693,7 @@
       },
       "storefront": {
         "displayName": "Fast Web Hosting Guide",
-        "category": "work",
+        "category": "cloud-data",
         "tagline": "Deploys modern web apps smoothly to global edge hosting.",
         "plainSummary": "Simplifies configuring and launching Astro, React, and full-stack sites with zero-maintenance global delivery.",
         "highlights": [
@@ -607,7 +702,13 @@
           "Modern frameworks",
           "Zero-ops setup"
         ],
-        "artifactSeed": "faceted-crystal-cube"
+        "artifactSeed": "faceted-crystal-cube",
+        "tags": [
+          "hosting",
+          "cloudflare",
+          "astro",
+          "deploy"
+        ]
       },
       "audit": {
         "contentHash": "bfe710757a4d771e33fd77a01006587cb3aa0297628a878240d75c687390672d",
@@ -646,7 +747,13 @@
           "Consistent UI",
           "Figma aligned"
         ],
-        "artifactSeed": "concentric-halo-disc"
+        "artifactSeed": "concentric-halo-disc",
+        "tags": [
+          "figma",
+          "design-systems",
+          "tokens",
+          "ui-design"
+        ]
       },
       "audit": {
         "contentHash": "9c3c86315dbd78680f0f2f912933cf2f8050de53cd45399c88d054684b5d5cad",
@@ -685,7 +792,13 @@
           "Interactive canvas",
           "Export friendly"
         ],
-        "artifactSeed": "frosted-orb-ring"
+        "artifactSeed": "frosted-orb-ring",
+        "tags": [
+          "generative-art",
+          "canvas",
+          "visuals",
+          "creative"
+        ]
       },
       "audit": {
         "contentHash": "e29b04f0c8e9bbcf4898553b6c31029cbb2402ac5bac9e19737f081e440d0f2d",
@@ -715,7 +828,7 @@
       },
       "storefront": {
         "displayName": "Idea Workshop",
-        "category": "everyday",
+        "category": "product",
         "tagline": "Turns rough sparks into clear, stress-tested concepts one question at a time.",
         "plainSummary": "Acts as a calm thinking partner that explores trade-offs, sharpens requirements, and helps you lock a clear plan before building.",
         "highlights": [
@@ -724,7 +837,13 @@
           "Sharpens ideas",
           "No overwhelm"
         ],
-        "artifactSeed": "faceted-crystal-cube"
+        "artifactSeed": "faceted-crystal-cube",
+        "tags": [
+          "product",
+          "brainstorming",
+          "ideation",
+          "strategy"
+        ]
       },
       "audit": {
         "contentHash": "3093c54aa128839c683473796b5974479d461245effdf274d6276e8ff7f680e5",
@@ -763,7 +882,13 @@
           "Executive tone",
           "Fast drafts"
         ],
-        "artifactSeed": "sculpted-wave-ribbon"
+        "artifactSeed": "sculpted-wave-ribbon",
+        "tags": [
+          "writing",
+          "status-updates",
+          "comms",
+          "executive"
+        ]
       },
       "audit": {
         "contentHash": "cae673733ea42749013aaabda893bed2aa5531c5b0f2b0068c2eb046a07c4012",
@@ -793,7 +918,7 @@
       },
       "storefront": {
         "displayName": "Career Application Coach",
-        "category": "everyday",
+        "category": "automation",
         "tagline": "Tailors resumes and cover notes honestly to roles you care about.",
         "plainSummary": "Highlights your real achievements clearly against job descriptions while keeping your natural voice intact.",
         "highlights": [
@@ -802,7 +927,13 @@
           "Role matching",
           "Interview prep"
         ],
-        "artifactSeed": "translucent-hex-prism"
+        "artifactSeed": "translucent-hex-prism",
+        "tags": [
+          "career",
+          "resumes",
+          "interviews",
+          "everyday"
+        ]
       },
       "audit": {
         "contentHash": "9194732d3c0d8d5a8c1466d08b6bdb0777d52abf590321fc00ffc5ab41e78e9c",
@@ -841,7 +972,13 @@
           "Less duplication",
           "Scales cleanly"
         ],
-        "artifactSeed": "concentric-halo-disc"
+        "artifactSeed": "concentric-halo-disc",
+        "tags": [
+          "components",
+          "react",
+          "architecture",
+          "ui-design"
+        ]
       },
       "audit": {
         "contentHash": "bf18d7deafdbd691ec1162771b17e4b20236ee9ff7eca54a85944e361d884464",
@@ -880,7 +1017,13 @@
           "Clean styling",
           "Fast handoff"
         ],
-        "artifactSeed": "sculpted-wave-ribbon"
+        "artifactSeed": "sculpted-wave-ribbon",
+        "tags": [
+          "figma",
+          "ui-design",
+          "frontend",
+          "responsive"
+        ]
       },
       "audit": {
         "contentHash": "7365d1dee9d705801ba3649c4e925ca0ccd85f28cf22fcfc2f20e7c8221a604b",
@@ -919,7 +1062,13 @@
           "Lean bundles",
           "Proven patterns"
         ],
-        "artifactSeed": "translucent-hex-prism"
+        "artifactSeed": "translucent-hex-prism",
+        "tags": [
+          "react",
+          "performance",
+          "ui-design",
+          "frontend"
+        ]
       },
       "audit": {
         "contentHash": "732f1aa8c5f57cbe207c53726f410a0deef3016fc02e1b821fc0ca3fa8ecd23f",
@@ -958,7 +1107,13 @@
           "iOS & Android",
           "Tactile polish"
         ],
-        "artifactSeed": "sculpted-wave-ribbon"
+        "artifactSeed": "sculpted-wave-ribbon",
+        "tags": [
+          "mobile",
+          "ios",
+          "android",
+          "react-native"
+        ]
       },
       "audit": {
         "contentHash": "a3211b295e2cf95fd85e031fdeb1aff7ebf1fc5cd24476ab9231cb52bf87838f",
@@ -988,7 +1143,7 @@
       },
       "storefront": {
         "displayName": "Motion GIF Maker",
-        "category": "everyday",
+        "category": "video-film",
         "tagline": "Creates crisp, lightweight animated reactions and micro-visuals.",
         "plainSummary": "Builds smooth, compact animated GIFs sized cleanly for team chats, celebrations, and quick visual callouts.",
         "highlights": [
@@ -997,7 +1152,14 @@
           "Chat ready",
           "Custom styles"
         ],
-        "artifactSeed": "frosted-orb-ring"
+        "artifactSeed": "frosted-orb-ring",
+        "tags": [
+          "video",
+          "animation",
+          "gif",
+          "motion",
+          "editing"
+        ]
       },
       "audit": {
         "contentHash": "0ab76b8eb4202cc5f198934756e8d31d3b90a835cb3bde7a0846e944241feda2",
@@ -1027,7 +1189,7 @@
       },
       "storefront": {
         "displayName": "Motion Video Studio",
-        "category": "design",
+        "category": "video-film",
         "tagline": "Creates animated launch videos, explainers, and motion graphics.",
         "plainSummary": "Guides your AI to compose crisp, frame-accurate motion videos, kinetic titles, and product walkthroughs.",
         "highlights": [
@@ -1036,7 +1198,14 @@
           "Frame accurate",
           "Broadcast polish"
         ],
-        "artifactSeed": "faceted-crystal-cube"
+        "artifactSeed": "faceted-crystal-cube",
+        "tags": [
+          "video",
+          "film",
+          "motion-graphics",
+          "launch-video",
+          "editing"
+        ]
       },
       "audit": {
         "contentHash": "a7dbb4a40abd20daade7114cc267c71fd69fb7df8aa3acf181e4c7d7762d3a69",
@@ -1075,7 +1244,13 @@
           "Accessible contrast",
           "One-step styling"
         ],
-        "artifactSeed": "translucent-hex-prism"
+        "artifactSeed": "translucent-hex-prism",
+        "tags": [
+          "themes",
+          "palettes",
+          "typography",
+          "slides"
+        ]
       },
       "audit": {
         "contentHash": "2fc8166fce743e11385e9ad1d65f89a4fa296ed2425d16ac2074e891a98a6b8a",
@@ -1105,7 +1280,7 @@
       },
       "storefront": {
         "displayName": "Podcast Notes Saver",
-        "category": "writing",
+        "category": "audio-voice",
         "tagline": "Turns favorite podcast episodes into crisp, lasting Notion summaries.",
         "plainSummary": "Extracts key ideas, memorable quotes, and actionable takeaways from long audio episodes into tidy notes.",
         "highlights": [
@@ -1114,7 +1289,13 @@
           "Notion ready",
           "Saves hours"
         ],
-        "artifactSeed": "concentric-halo-disc"
+        "artifactSeed": "concentric-halo-disc",
+        "tags": [
+          "podcast",
+          "audio",
+          "notion",
+          "summaries"
+        ]
       },
       "audit": {
         "contentHash": "a0c5e8baafd256474cb9b02dd61091adf4a8b0e7c27e4efb24c77901ce42dfc1",
@@ -1153,7 +1334,13 @@
           "Visual hierarchy",
           "Print ready"
         ],
-        "artifactSeed": "concentric-halo-disc"
+        "artifactSeed": "concentric-halo-disc",
+        "tags": [
+          "posters",
+          "print",
+          "editorial",
+          "graphic-design"
+        ]
       },
       "audit": {
         "contentHash": "aa85af9236fc5635c035e840ea7ac610b8f196a91380bffb9041775463084170",
@@ -1183,7 +1370,7 @@
       },
       "storefront": {
         "displayName": "Structured Planner",
-        "category": "writing",
+        "category": "product",
         "tagline": "Writes clear, bite-sized execution plans anyone can follow.",
         "plainSummary": "Translates an approved idea into concrete steps, clear milestones, and verification checks with zero guesswork.",
         "highlights": [
@@ -1192,7 +1379,13 @@
           "Built-in checks",
           "Easy handoff"
         ],
-        "artifactSeed": "translucent-hex-prism"
+        "artifactSeed": "translucent-hex-prism",
+        "tags": [
+          "product",
+          "planning",
+          "roadmaps",
+          "tasks"
+        ]
       },
       "audit": {
         "contentHash": "fd17c32eb63d2109c0c010d6538a1cc8fd9ca42d1fc0ebef348b8c9ae86fdd24",
@@ -1231,7 +1424,13 @@
           "Mobile friendly",
           "No code required"
         ],
-        "artifactSeed": "layered-glass-planes"
+        "artifactSeed": "layered-glass-planes",
+        "tags": [
+          "ui-design",
+          "websites",
+          "frontend",
+          "layouts"
+        ]
       },
       "audit": {
         "contentHash": "b6bf932c7184b8a28827f699d1eb49b2d89270a2215e022e68e53600ed41c904",
@@ -1261,7 +1460,7 @@
       },
       "storefront": {
         "displayName": "Test-First Builder",
-        "category": "work",
+        "category": "engineering",
         "tagline": "Verifies every behavior with small checks before writing the solution.",
         "plainSummary": "Builds confidence into every change by defining expected outcomes up front and proving they pass cleanly.",
         "highlights": [
@@ -1270,7 +1469,13 @@
           "Small safe steps",
           "High confidence"
         ],
-        "artifactSeed": "frosted-orb-ring"
+        "artifactSeed": "frosted-orb-ring",
+        "tags": [
+          "testing",
+          "tdd",
+          "quality",
+          "verification"
+        ]
       },
       "audit": {
         "contentHash": "6878c9f40f5ccf3339970a30ea95bc729bc95175dced2de17ec94aa75bc6cb6a",
@@ -1300,7 +1505,7 @@
       },
       "storefront": {
         "displayName": "Parallel Coordinator",
-        "category": "work",
+        "category": "engineering",
         "tagline": "Coordinates independent helpers cleanly across larger projects.",
         "plainSummary": "Splits independent pieces of a plan across focused helpers and reviews each result before bringing everything together.",
         "highlights": [
@@ -1309,7 +1514,13 @@
           "Focused tasks",
           "Smooth assembly"
         ],
-        "artifactSeed": "faceted-crystal-cube"
+        "artifactSeed": "faceted-crystal-cube",
+        "tags": [
+          "subagents",
+          "parallel",
+          "orchestration",
+          "agent"
+        ]
       },
       "audit": {
         "contentHash": "48528d58d60e81fbc4a278c2a20e9ad889daa4e9ddcc403b5d34eaefce0a6df5",
@@ -1339,7 +1550,7 @@
       },
       "storefront": {
         "displayName": "Plan Executor",
-        "category": "work",
+        "category": "engineering",
         "tagline": "Carries out multi-step plans steadily with clear progress checkpoints.",
         "plainSummary": "Works through a written plan in focused batches, pausing at meaningful checkpoints to confirm everything is on track.",
         "highlights": [
@@ -1348,7 +1559,13 @@
           "Stays on scope",
           "Clean delivery"
         ],
-        "artifactSeed": "concentric-halo-disc"
+        "artifactSeed": "concentric-halo-disc",
+        "tags": [
+          "execution",
+          "delivery",
+          "checkpoints",
+          "agent"
+        ]
       },
       "audit": {
         "contentHash": "ec5fca3ee314ee490296b5b8849e022f0014f8f1b19358bdcd8fee62566a29c9",
@@ -1378,7 +1595,7 @@
       },
       "storefront": {
         "displayName": "Edge Service Guide",
-        "category": "work",
+        "category": "cloud-data",
         "tagline": "Builds fast, globally distributed web services with clean defaults.",
         "plainSummary": "Guides reliable serverless architecture, safe configuration, and low-latency patterns for modern edge applications.",
         "highlights": [
@@ -1387,7 +1604,13 @@
           "Low-cost hosting",
           "Production ready"
         ],
-        "artifactSeed": "concentric-halo-disc"
+        "artifactSeed": "concentric-halo-disc",
+        "tags": [
+          "cloudflare",
+          "workers",
+          "serverless",
+          "edge"
+        ]
       },
       "audit": {
         "contentHash": "cf9c179f3eec28217f2e09b36ad4a6c0be7783fe5512646631e933f6f4dbd3ba",
@@ -1426,7 +1649,13 @@
           "Single-file output",
           "Visual exploration"
         ],
-        "artifactSeed": "frosted-orb-ring"
+        "artifactSeed": "frosted-orb-ring",
+        "tags": [
+          "playground",
+          "interactive",
+          "sandbox",
+          "visual"
+        ]
       },
       "audit": {
         "contentHash": "b9d22e7a3f0733fd54fef4344146d5b56ba8d994d7fff07ce55b760670dcf982",
@@ -1456,7 +1685,7 @@
       },
       "storefront": {
         "displayName": "Plugin Workshop",
-        "category": "work",
+        "category": "engineering",
         "tagline": "Helps you assemble complete multi-tool packs ready to share.",
         "plainSummary": "Structures commands, abilities, and integrations into clean, well-organized plugin bundles with clear validation.",
         "highlights": [
@@ -1465,7 +1694,13 @@
           "Clean manifests",
           "Share ready"
         ],
-        "artifactSeed": "faceted-crystal-cube"
+        "artifactSeed": "faceted-crystal-cube",
+        "tags": [
+          "plugins",
+          "extensibility",
+          "tooling",
+          "packs"
+        ]
       },
       "audit": {
         "contentHash": "571fd9a761349695fa3a202968d44302a8fd5d3930ccfbb3a709bfdb92e5bb87",
@@ -1504,7 +1739,13 @@
           "Fast exploration",
           "Clean layouts"
         ],
-        "artifactSeed": "layered-glass-planes"
+        "artifactSeed": "layered-glass-planes",
+        "tags": [
+          "stitch",
+          "screens",
+          "ui-design",
+          "google"
+        ]
       },
       "audit": {
         "contentHash": "2e7217f304f47595500f8f569ab25d43add2c3c0b4fc5d73041d21f10afd1e4e",
@@ -1534,7 +1775,7 @@
       },
       "storefront": {
         "displayName": "Stitch Utilities",
-        "category": "everyday",
+        "category": "design",
         "tagline": "Handy helpers for organizing, inspecting, and polishing design assets.",
         "plainSummary": "Streamlines everyday design upkeep with quick utilities for checking visual details and keeping assets tidy.",
         "highlights": [
@@ -1543,7 +1784,13 @@
           "Tidy workflow",
           "Everyday polish"
         ],
-        "artifactSeed": "translucent-hex-prism"
+        "artifactSeed": "translucent-hex-prism",
+        "tags": [
+          "stitch",
+          "design-assets",
+          "utilities",
+          "google"
+        ]
       },
       "audit": {
         "contentHash": "81b2bf32f6e9d28b176eb2bbde411228eb3fa68608080fc1026767292fa0c0ca",
@@ -1573,7 +1820,7 @@
       },
       "storefront": {
         "displayName": "Threat Model Review",
-        "category": "research",
+        "category": "security",
         "tagline": "Maps trust boundaries and spots practical security risks early.",
         "plainSummary": "Walks through your app architecture to highlight realistic abuse paths, data exposure risks, and prioritized mitigations.",
         "highlights": [
@@ -1582,7 +1829,13 @@
           "Clear priorities",
           "Plain language"
         ],
-        "artifactSeed": "faceted-crystal-cube"
+        "artifactSeed": "faceted-crystal-cube",
+        "tags": [
+          "security",
+          "threat-modeling",
+          "architecture",
+          "audit"
+        ]
       },
       "audit": {
         "contentHash": "80ce10846939c2dbbc436f7b8e9311bc7d51c7301d7c6b1eb10b31c8418df03a",
@@ -1612,7 +1865,7 @@
       },
       "storefront": {
         "displayName": "Workspace Memory Guide",
-        "category": "everyday",
+        "category": "engineering",
         "tagline": "Keeps your project instructions sharp, current, and easy for AI to follow.",
         "plainSummary": "Audits and refreshes your workspace guide so your AI remembers your preferences, conventions, and key decisions accurately.",
         "highlights": [
@@ -1621,7 +1874,13 @@
           "Better AI recall",
           "Fast upkeep"
         ],
-        "artifactSeed": "layered-glass-planes"
+        "artifactSeed": "layered-glass-planes",
+        "tags": [
+          "memory",
+          "context",
+          "claude-md",
+          "instructions"
+        ]
       },
       "audit": {
         "contentHash": "0ab4d059ba6e24cec6ae169bdd09d9ec41ec48b908c106e1b8d857028d426aec",
@@ -1651,7 +1910,7 @@
       },
       "storefront": {
         "displayName": "Completion Verifier",
-        "category": "work",
+        "category": "engineering",
         "tagline": "Double-checks real evidence before calling any task finished.",
         "plainSummary": "Ensures claims are backed by fresh checks and verified outputs rather than assumptions before handing work back.",
         "highlights": [
@@ -1660,7 +1919,13 @@
           "Honest status",
           "Reliable handoff"
         ],
-        "artifactSeed": "sculpted-wave-ribbon"
+        "artifactSeed": "sculpted-wave-ribbon",
+        "tags": [
+          "verification",
+          "quality-checks",
+          "evidence",
+          "agent"
+        ]
       },
       "audit": {
         "contentHash": "bf756e0579c532f3435e8ab855d46fffa4ff7946676815c2ccdbf3297aae117e",
@@ -1690,7 +1955,7 @@
       },
       "storefront": {
         "displayName": "Database Health Advisor",
-        "category": "work",
+        "category": "cloud-data",
         "tagline": "Keeps Postgres data models fast, reliable, and well-structured.",
         "plainSummary": "Applies practical indexing, query clarity, and schema hygiene practices so applications stay responsive as data grows.",
         "highlights": [
@@ -1699,7 +1964,13 @@
           "Scale ready",
           "Practical advice"
         ],
-        "artifactSeed": "layered-glass-planes"
+        "artifactSeed": "layered-glass-planes",
+        "tags": [
+          "postgres",
+          "database",
+          "sql",
+          "neon"
+        ]
       },
       "audit": {
         "contentHash": "961e87fd0fef14cbe1048ca1aceba909d54dfb3bc723fd2667958b98b0a31706",
@@ -1729,7 +2000,7 @@
       },
       "storefront": {
         "displayName": "Root Cause Detective",
-        "category": "research",
+        "category": "engineering",
         "tagline": "Investigates tricky issues methodically instead of guessing at fixes.",
         "plainSummary": "Traces symptoms back to their true cause with calm, evidence-based checks so bugs stay fixed the first time.",
         "highlights": [
@@ -1738,7 +2009,13 @@
           "Finds root cause",
           "Prevents repeats"
         ],
-        "artifactSeed": "layered-glass-planes"
+        "artifactSeed": "layered-glass-planes",
+        "tags": [
+          "debugging",
+          "root-cause",
+          "troubleshooting",
+          "agent"
+        ]
       },
       "audit": {
         "contentHash": "34cd5c243e6f0591b3cb55a02eddf4269fd6df5245235e0561daefe85144602c",
@@ -1768,7 +2045,7 @@
       },
       "storefront": {
         "displayName": "Strategy Challenger",
-        "category": "research",
+        "category": "product",
         "tagline": "Pressure-tests business and product plans to uncover blind spots early.",
         "plainSummary": "Reviews assumptions, competitive risks, and weak links constructively so your strategy holds up under scrutiny.",
         "highlights": [
@@ -1777,7 +2054,13 @@
           "Constructive critique",
           "Sharper plans"
         ],
-        "artifactSeed": "sculpted-wave-ribbon"
+        "artifactSeed": "sculpted-wave-ribbon",
+        "tags": [
+          "product",
+          "strategy",
+          "critique",
+          "decision-making"
+        ]
       },
       "audit": {
         "contentHash": "1f77c6d5c9736d2641731d0b9c4b099adc98fe3e751bd54878afb7bd1dd3d695",
@@ -1816,7 +2099,13 @@
           "Visual guardrails",
           "Ready for teams"
         ],
-        "artifactSeed": "translucent-hex-prism"
+        "artifactSeed": "translucent-hex-prism",
+        "tags": [
+          "branding",
+          "typography",
+          "colors",
+          "guidelines"
+        ]
       },
       "audit": {
         "contentHash": "ebcc7c4ab54100e45e238424acab79caf1227adf852fe5f0aa6637cf15214ad2",
@@ -1855,7 +2144,13 @@
           "Official connector",
           "Clean sync"
         ],
-        "artifactSeed": "concentric-halo-disc"
+        "artifactSeed": "concentric-halo-disc",
+        "tags": [
+          "notion",
+          "wiki",
+          "mcp",
+          "docs"
+        ]
       },
       "audit": {
         "contentHash": "e2ebdfa5a2b0486edc96129150ebcb9b62f29ce0550bdf0655a23121a7e849c9",
@@ -1885,7 +2180,7 @@
       },
       "storefront": {
         "displayName": "Supabase Data Studio",
-        "category": "work",
+        "category": "cloud-data",
         "tagline": "Inspects tables, schemas, and project health through calm plain language.",
         "plainSummary": "Connects your AI to Supabase projects to explore data models, review safety rules, and troubleshoot issues cleanly.",
         "highlights": [
@@ -1894,7 +2189,13 @@
           "Safe queries",
           "Team friendly"
         ],
-        "artifactSeed": "sculpted-wave-ribbon"
+        "artifactSeed": "sculpted-wave-ribbon",
+        "tags": [
+          "supabase",
+          "database",
+          "mcp",
+          "postgres"
+        ]
       },
       "audit": {
         "contentHash": "70259f6e27bce12e26c704da4b346f5f13e338374f17063d5d532986964a26cc",
@@ -1933,7 +2234,13 @@
           "Fewer mistakes",
           "Fast lookup"
         ],
-        "artifactSeed": "frosted-orb-ring"
+        "artifactSeed": "frosted-orb-ring",
+        "tags": [
+          "documentation",
+          "context7",
+          "mcp",
+          "reference"
+        ]
       },
       "audit": {
         "contentHash": "c1c288daf104bd75a7da92e73b9cdfc5d9e8b42150ab53fc964da89bb9edce83",
@@ -1963,7 +2270,7 @@
       },
       "storefront": {
         "displayName": "World Time & Zones",
-        "category": "everyday",
+        "category": "automation",
         "tagline": "Converts meeting times cleanly across global time zones.",
         "plainSummary": "Provides accurate current times and daylight-saving-aware conversions so scheduling across regions stays effortless.",
         "highlights": [
@@ -1972,7 +2279,13 @@
           "Scheduling helper",
           "Instant answers"
         ],
-        "artifactSeed": "sculpted-wave-ribbon"
+        "artifactSeed": "sculpted-wave-ribbon",
+        "tags": [
+          "timezones",
+          "scheduling",
+          "mcp",
+          "everyday"
+        ]
       },
       "audit": {
         "contentHash": "0c49b58c595efe9ee110cab058a98dff34faa14e15f9159152cdbb65dfc97ff1",
@@ -2011,7 +2324,13 @@
           "Structured output",
           "Research ready"
         ],
-        "artifactSeed": "translucent-hex-prism"
+        "artifactSeed": "translucent-hex-prism",
+        "tags": [
+          "web-research",
+          "crawling",
+          "mcp",
+          "firecrawl"
+        ]
       },
       "audit": {
         "contentHash": "d7f2828530a6f467a06d9676820ac90349d6b459bbbac719e4418fedd06d78cf",
@@ -2041,7 +2360,7 @@
       },
       "storefront": {
         "displayName": "GitHub Workspace",
-        "category": "work",
+        "category": "engineering",
         "tagline": "Connects issues, pull requests, and repositories directly to your AI.",
         "plainSummary": "Lets your assistant search repositories, summarize open discussions, and help triage project tasks from one place.",
         "highlights": [
@@ -2050,7 +2369,13 @@
           "Official connector",
           "Team workflows"
         ],
-        "artifactSeed": "faceted-crystal-cube"
+        "artifactSeed": "faceted-crystal-cube",
+        "tags": [
+          "github",
+          "mcp",
+          "issues",
+          "pull-requests"
+        ]
       },
       "audit": {
         "contentHash": "023764dffdda71822e6c63703d1ce2e138f750d0f17f45c5085359cedf20a329",
@@ -2080,7 +2405,7 @@
       },
       "storefront": {
         "displayName": "Web Assistant",
-        "category": "everyday",
+        "category": "automation",
         "tagline": "Browses websites, checks layouts, and verifies online tasks for you.",
         "plainSummary": "Lets your AI open live web pages safely, inspect real content, fill forms, and check how sites behave across devices.",
         "highlights": [
@@ -2089,7 +2414,13 @@
           "Safe automation",
           "Cross-app ready"
         ],
-        "artifactSeed": "sculpted-wave-ribbon"
+        "artifactSeed": "sculpted-wave-ribbon",
+        "tags": [
+          "browser",
+          "playwright",
+          "mcp",
+          "automation"
+        ]
       },
       "audit": {
         "contentHash": "fbf2317e82021b379d5b59796714d423c79f25787203a28ac635e12528d3999e",
@@ -2128,7 +2459,13 @@
           "Fast summaries",
           "Works everywhere"
         ],
-        "artifactSeed": "faceted-crystal-cube"
+        "artifactSeed": "faceted-crystal-cube",
+        "tags": [
+          "reading",
+          "articles",
+          "mcp",
+          "fetch"
+        ]
       },
       "audit": {
         "contentHash": "c0dc846dc6e5a8ea2351744c67f744416bab55bba7aba624ea8fd6a79842ad1c",
@@ -2167,7 +2504,13 @@
           "Sharper recall",
           "Multi-session"
         ],
-        "artifactSeed": "concentric-halo-disc"
+        "artifactSeed": "concentric-halo-disc",
+        "tags": [
+          "memory",
+          "long-context",
+          "knowledge",
+          "google"
+        ]
       },
       "audit": {
         "contentHash": "7146a71ab1fee8895dce07aac6fe1d1cc767d705f2a0e5e2a93596d6b996be67",
@@ -2206,7 +2549,13 @@
           "Next steps",
           "Easy to share"
         ],
-        "artifactSeed": "translucent-hex-prism"
+        "artifactSeed": "translucent-hex-prism",
+        "tags": [
+          "summaries",
+          "recaps",
+          "notes",
+          "writing"
+        ]
       },
       "audit": {
         "contentHash": "8da14203962662a537ae3bf0bc2456f5af3d8172676b09e7bab1ade5703e7b70",
@@ -2236,7 +2585,7 @@
       },
       "storefront": {
         "displayName": "Cloudflare Workspace",
-        "category": "work",
+        "category": "cloud-data",
         "tagline": "Manages your sites, domains, and cloud apps through plain conversation.",
         "plainSummary": "Connects your AI to Cloudflare services so you can check deployments, inspect logs, and review site health easily.",
         "highlights": [
@@ -2245,7 +2594,13 @@
           "Official connector",
           "Fast checks"
         ],
-        "artifactSeed": "layered-glass-planes"
+        "artifactSeed": "layered-glass-planes",
+        "tags": [
+          "cloudflare",
+          "mcp",
+          "edge",
+          "deployments"
+        ]
       },
       "audit": {
         "contentHash": "e1a78b8f7a506df85a288947206cad81c1ff7289365237c17921b3a6a9b4fd63",
@@ -2275,7 +2630,7 @@
       },
       "storefront": {
         "displayName": "Clean Commit Helper",
-        "category": "work",
+        "category": "engineering",
         "tagline": "Packages your work into clear, well-described snapshots automatically.",
         "plainSummary": "Organizes staged changes, writes concise history notes, and prepares tidy pull requests so teammates immediately understand what changed.",
         "highlights": [
@@ -2284,7 +2639,13 @@
           "PR ready",
           "Saves time"
         ],
-        "artifactSeed": "frosted-orb-ring"
+        "artifactSeed": "frosted-orb-ring",
+        "tags": [
+          "git",
+          "commits",
+          "pull-requests",
+          "workflow"
+        ]
       },
       "audit": {
         "contentHash": "d9ae40a6ff819b5b3340531d821e7dfe0d8a97944ad8791d2230847f90fe5f9c",
@@ -2314,7 +2675,7 @@
       },
       "storefront": {
         "displayName": "Calm Code Review",
-        "category": "work",
+        "category": "engineering",
         "tagline": "Reviews changes thoughtfully and surfaces real bugs without nitpicking.",
         "plainSummary": "Checks pull requests for logic flaws, edge cases, and subtle regressions while keeping feedback focused, constructive, and easy to act on.",
         "highlights": [
@@ -2323,7 +2684,13 @@
           "Clear priorities",
           "Fast reviews"
         ],
-        "artifactSeed": "faceted-crystal-cube"
+        "artifactSeed": "faceted-crystal-cube",
+        "tags": [
+          "code-review",
+          "bugs",
+          "pull-requests",
+          "quality"
+        ]
       },
       "audit": {
         "contentHash": "ee93e2e2ffced03fef9d35e4ca371cad17a6f300177dcc11e96e772e77136b9a",
@@ -2353,7 +2720,7 @@
       },
       "storefront": {
         "displayName": "Clarity Simplifier",
-        "category": "work",
+        "category": "engineering",
         "tagline": "Trims complexity so projects stay readable, lean, and easy to change.",
         "plainSummary": "Refines recently written code for clarity and maintainability without altering behavior, removing unnecessary indirection along the way.",
         "highlights": [
@@ -2362,7 +2729,12 @@
           "Easier to read",
           "Less clutter"
         ],
-        "artifactSeed": "layered-glass-planes"
+        "artifactSeed": "layered-glass-planes",
+        "tags": [
+          "refactoring",
+          "clean-code",
+          "maintainability"
+        ]
       },
       "audit": {
         "contentHash": "c54c1e422cb918bd47a1c1da494688b424954ea20da8add9e5a4da3aae463e81",

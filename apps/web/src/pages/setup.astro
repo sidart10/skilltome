@@ -1,0 +1,34 @@
+---
+import Layout from '../layouts/Layout.astro';
+import SetupGuide from '../components/SetupGuide';
+---
+
+<Layout
+  title="Setup & MCP Server — skilltome"
+  description="Connect the hosted Skilltome MCP server, download 1-click everyday bundles, or install abilities across every AI coding harness via CLI."
+>
+  <header class="fm-nav">
+    <a href="/" class="fm-brand">
+      <span class="fm-brand-orb" aria-hidden="true"></span>
+      <span>skilltome</span>
+    </a>
+
+    <nav class="fm-nav-links" aria-label="Primary">
+      <a href="/" class="fm-nav-link">Explore</a>
+      <a href="/setup" class="fm-nav-link is-active" aria-current="page">Setup &amp; MCP</a>
+      <a href="/trust" class="fm-nav-link">Trust</a>
+      <a href="/submit" class="fm-nav-link">Submit</a>
+    </nav>
+
+    <a href="/" class="fm-btn-glass">Browse abilities</a>
+  </header>
+
+  <section class="fm-hero">
+    <h1 class="fm-h1">Connect Skilltome in 30 seconds.</h1>
+    <p class="fm-sub">
+      Hook our hosted MCP server once for live in-chat discovery, download everyday bundles in one click, or manage teams with the multi-agent CLI.
+    </p>
+  </section>
+
+  <SetupGuide client:load />
+</Layout>

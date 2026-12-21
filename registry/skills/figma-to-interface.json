@@ -18,10 +18,16 @@
       "Clean styling",
       "Fast handoff"
     ],
-    "artifactSeed": "sculpted-wave-ribbon"
+    "artifactSeed": "sculpted-wave-ribbon",
+    "tags": [
+      "figma",
+      "ui-design",
+      "frontend",
+      "responsive"
+    ]
   },
   "audit": {
-    "contentHash": "62dee320802346acc8613975c11c103079b789d054bc0dd97e9117ed2cc3c338",
+    "contentHash": "7365d1dee9d705801ba3649c4e925ca0ccd85f28cf22fcfc2f20e7c8221a604b",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

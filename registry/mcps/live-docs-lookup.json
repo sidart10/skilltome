@@ -18,10 +18,16 @@
       "Fewer mistakes",
       "Fast lookup"
     ],
-    "artifactSeed": "frosted-orb-ring"
+    "artifactSeed": "frosted-orb-ring",
+    "tags": [
+      "documentation",
+      "context7",
+      "mcp",
+      "reference"
+    ]
   },
   "audit": {
-    "contentHash": "47ceecedf4b0d3131a68e2cdd39e5330977fcb884ea9fed5677e93b263a56776",
+    "contentHash": "c1c288daf104bd75a7da92e73b9cdfc5d9e8b42150ab53fc964da89bb9edce83",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

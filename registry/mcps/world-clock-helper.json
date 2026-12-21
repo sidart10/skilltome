@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "World Time & Zones",
-    "category": "everyday",
+    "category": "automation",
     "tagline": "Converts meeting times cleanly across global time zones.",
     "plainSummary": "Provides accurate current times and daylight-saving-aware conversions so scheduling across regions stays effortless.",
     "highlights": [
@@ -18,10 +18,16 @@
       "Scheduling helper",
       "Instant answers"
     ],
-    "artifactSeed": "sculpted-wave-ribbon"
+    "artifactSeed": "sculpted-wave-ribbon",
+    "tags": [
+      "timezones",
+      "scheduling",
+      "mcp",
+      "everyday"
+    ]
   },
   "audit": {
-    "contentHash": "435b99bcb02546f5b90a4c2ab070e13ff7764e81582b5c3ea88b7ec592b4bce6",
+    "contentHash": "0c49b58c595efe9ee110cab058a98dff34faa14e15f9159152cdbb65dfc97ff1",
     "rubricVersion": "1.0",
     "skillspectorRisk": 18,
     "securityVerdict": "reviewed",

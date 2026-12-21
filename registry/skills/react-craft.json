@@ -18,10 +18,16 @@
       "Lean bundles",
       "Proven patterns"
     ],
-    "artifactSeed": "translucent-hex-prism"
+    "artifactSeed": "translucent-hex-prism",
+    "tags": [
+      "react",
+      "performance",
+      "ui-design",
+      "frontend"
+    ]
   },
   "audit": {
-    "contentHash": "32caec1d4b612434c22e8e119ba02e5e44959fe834416df912a076388214f09b",
+    "contentHash": "732f1aa8c5f57cbe207c53726f410a0deef3016fc02e1b821fc0ca3fa8ecd23f",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

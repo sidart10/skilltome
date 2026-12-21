@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "Plugin Workshop",
-    "category": "work",
+    "category": "engineering",
     "tagline": "Helps you assemble complete multi-tool packs ready to share.",
     "plainSummary": "Structures commands, abilities, and integrations into clean, well-organized plugin bundles with clear validation.",
     "highlights": [
@@ -18,10 +18,16 @@
       "Clean manifests",
       "Share ready"
     ],
-    "artifactSeed": "faceted-crystal-cube"
+    "artifactSeed": "faceted-crystal-cube",
+    "tags": [
+      "plugins",
+      "extensibility",
+      "tooling",
+      "packs"
+    ]
   },
   "audit": {
-    "contentHash": "4b2834b6c40375726b3fd8d62a5b8a1c3de9b98a527defacc4b7a6cabb32f46f",
+    "contentHash": "571fd9a761349695fa3a202968d44302a8fd5d3930ccfbb3a709bfdb92e5bb87",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

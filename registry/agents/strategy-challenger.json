@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "Strategy Challenger",
-    "category": "research",
+    "category": "product",
     "tagline": "Pressure-tests business and product plans to uncover blind spots early.",
     "plainSummary": "Reviews assumptions, competitive risks, and weak links constructively so your strategy holds up under scrutiny.",
     "highlights": [
@@ -18,10 +18,16 @@
       "Constructive critique",
       "Sharper plans"
     ],
-    "artifactSeed": "sculpted-wave-ribbon"
+    "artifactSeed": "sculpted-wave-ribbon",
+    "tags": [
+      "product",
+      "strategy",
+      "critique",
+      "decision-making"
+    ]
   },
   "audit": {
-    "contentHash": "6e3f615966cf9abaad9c07858ae0f6dd964b6aef605d2157851793e8815fc3c5",
+    "contentHash": "1f77c6d5c9736d2641731d0b9c4b099adc98fe3e751bd54878afb7bd1dd3d695",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "Stitch Utilities",
-    "category": "everyday",
+    "category": "design",
     "tagline": "Handy helpers for organizing, inspecting, and polishing design assets.",
     "plainSummary": "Streamlines everyday design upkeep with quick utilities for checking visual details and keeping assets tidy.",
     "highlights": [
@@ -18,10 +18,16 @@
       "Tidy workflow",
       "Everyday polish"
     ],
-    "artifactSeed": "translucent-hex-prism"
+    "artifactSeed": "translucent-hex-prism",
+    "tags": [
+      "stitch",
+      "design-assets",
+      "utilities",
+      "google"
+    ]
   },
   "audit": {
-    "contentHash": "e14b69d0bf4e3df9443f3ecb244b850ef0f9db9bd9eb7152a0228c215029907c",
+    "contentHash": "81b2bf32f6e9d28b176eb2bbde411228eb3fa68608080fc1026767292fa0c0ca",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

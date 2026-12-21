@@ -18,10 +18,16 @@
       "Fast summaries",
       "Works everywhere"
     ],
-    "artifactSeed": "faceted-crystal-cube"
+    "artifactSeed": "faceted-crystal-cube",
+    "tags": [
+      "reading",
+      "articles",
+      "mcp",
+      "fetch"
+    ]
   },
   "audit": {
-    "contentHash": "3b8f3c27eb4ed1f21b72ea53e1083b08ae41907407153fbc573c2c5890867078",
+    "contentHash": "c0dc846dc6e5a8ea2351744c67f744416bab55bba7aba624ea8fd6a79842ad1c",
     "rubricVersion": "1.0",
     "skillspectorRisk": 36,
     "securityVerdict": "reviewed",

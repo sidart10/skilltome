@@ -118,13 +118,13 @@ describe('@skilltome/mcp-worker — MCP JSON-RPC 2.0 against compiled catalog.js
       method: 'tools/call',
       params: {
         name: 'search_abilities',
-        arguments: { category: 'everyday', type: 'skill', platform: 'cursor', limit: 3 },
+        arguments: { category: 'product', type: 'skill', platform: 'cursor', limit: 3 },
       },
     });
     const cData = byCategory.body.result.structuredContent;
     assert.ok(cData.returned > 0 && cData.returned <= 3);
     for (const item of cData.items) {
-      assert.equal(item.category, 'everyday');
+      assert.equal(item.category, 'product');
       assert.equal(item.type, 'skill');
       assert.ok(['native', 'adapted'].includes(item.compatibility.cursor));
     }

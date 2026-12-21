@@ -18,10 +18,16 @@
       "Executive tone",
       "Fast drafts"
     ],
-    "artifactSeed": "sculpted-wave-ribbon"
+    "artifactSeed": "sculpted-wave-ribbon",
+    "tags": [
+      "writing",
+      "status-updates",
+      "comms",
+      "executive"
+    ]
   },
   "audit": {
-    "contentHash": "977f8a0a08e89fa9ee2afed84bc145eb1e4b36fa65454c34bdc27dc9390b69b6",
+    "contentHash": "cae673733ea42749013aaabda893bed2aa5531c5b0f2b0068c2eb046a07c4012",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

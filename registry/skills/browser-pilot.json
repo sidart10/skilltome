@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "Browser Pilot",
-    "category": "everyday",
+    "category": "automation",
     "tagline": "Automates multi-step web tasks, checks pages, and verifies forms.",
     "plainSummary": "Drives a real browser cleanly to navigate sites, inspect visual states, and confirm everyday web workflows work smoothly.",
     "highlights": [
@@ -18,10 +18,16 @@
       "Visual snapshots",
       "Reliable runs"
     ],
-    "artifactSeed": "concentric-halo-disc"
+    "artifactSeed": "concentric-halo-disc",
+    "tags": [
+      "browser",
+      "playwright",
+      "automation",
+      "testing"
+    ]
   },
   "audit": {
-    "contentHash": "a4659f472ec523fbc9d294a8f1210ad8c13b7ad907001d91543726d4b33126e7",
+    "contentHash": "e624bebac2eb96d2e80e7817742c4dc56097eae464956c04711284d670d2d62d",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

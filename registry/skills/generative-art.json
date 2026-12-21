@@ -18,10 +18,16 @@
       "Interactive canvas",
       "Export friendly"
     ],
-    "artifactSeed": "frosted-orb-ring"
+    "artifactSeed": "frosted-orb-ring",
+    "tags": [
+      "generative-art",
+      "canvas",
+      "visuals",
+      "creative"
+    ]
   },
   "audit": {
-    "contentHash": "e5f31aefe4c4fc7a56232d2b1d78c9e56beacfc5b6f708e2169e9967414b6902",
+    "contentHash": "e29b04f0c8e9bbcf4898553b6c31029cbb2402ac5bac9e19737f081e440d0f2d",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

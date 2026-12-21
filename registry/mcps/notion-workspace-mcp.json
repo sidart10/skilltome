@@ -18,10 +18,16 @@
       "Official connector",
       "Clean sync"
     ],
-    "artifactSeed": "concentric-halo-disc"
+    "artifactSeed": "concentric-halo-disc",
+    "tags": [
+      "notion",
+      "wiki",
+      "mcp",
+      "docs"
+    ]
   },
   "audit": {
-    "contentHash": "d8146671ad9474d5bbdd9267788689b33c9f521949755bc12973450facc89d7a",
+    "contentHash": "e2ebdfa5a2b0486edc96129150ebcb9b62f29ce0550bdf0655a23121a7e849c9",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

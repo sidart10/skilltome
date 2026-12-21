@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "GitHub Workspace",
-    "category": "work",
+    "category": "engineering",
     "tagline": "Connects issues, pull requests, and repositories directly to your AI.",
     "plainSummary": "Lets your assistant search repositories, summarize open discussions, and help triage project tasks from one place.",
     "highlights": [
@@ -18,10 +18,16 @@
       "Official connector",
       "Team workflows"
     ],
-    "artifactSeed": "faceted-crystal-cube"
+    "artifactSeed": "faceted-crystal-cube",
+    "tags": [
+      "github",
+      "mcp",
+      "issues",
+      "pull-requests"
+    ]
   },
   "audit": {
-    "contentHash": "eebeac6063d82f1e4ef67d80f0e46e29c75bb512e37aed49d2731cbe985b1175",
+    "contentHash": "023764dffdda71822e6c63703d1ce2e138f750d0f17f45c5085359cedf20a329",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

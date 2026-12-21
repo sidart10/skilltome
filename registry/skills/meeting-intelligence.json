@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "Meeting Prep & Notes",
-    "category": "work",
+    "category": "product",
     "tagline": "Prepares crisp meeting briefs and captures clear action items afterward.",
     "plainSummary": "Pulls relevant background context before a call and organizes takeaways, owners, and follow-ups cleanly once you wrap.",
     "highlights": [
@@ -18,10 +18,17 @@
       "Owner tracking",
       "Calm summaries"
     ],
-    "artifactSeed": "layered-glass-planes"
+    "artifactSeed": "layered-glass-planes",
+    "tags": [
+      "product",
+      "meetings",
+      "prep",
+      "action-items",
+      "notion"
+    ]
   },
   "audit": {
-    "contentHash": "94298bb33d6d2c4514727e2a27ada41b08ec551c82309d127b0894cabb896985",
+    "contentHash": "767d45030836af9778894d83bd8d7ff85feadc212d60eaac3879c95709406be7",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

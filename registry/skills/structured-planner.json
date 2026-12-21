@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "Structured Planner",
-    "category": "writing",
+    "category": "product",
     "tagline": "Writes clear, bite-sized execution plans anyone can follow.",
     "plainSummary": "Translates an approved idea into concrete steps, clear milestones, and verification checks with zero guesswork.",
     "highlights": [
@@ -18,10 +18,16 @@
       "Built-in checks",
       "Easy handoff"
     ],
-    "artifactSeed": "translucent-hex-prism"
+    "artifactSeed": "translucent-hex-prism",
+    "tags": [
+      "product",
+      "planning",
+      "roadmaps",
+      "tasks"
+    ]
   },
   "audit": {
-    "contentHash": "17269454ceec31133a5e95d795e7c20abd6245a35ee11cc8a706864084ef6506",
+    "contentHash": "fd17c32eb63d2109c0c010d6538a1cc8fd9ca42d1fc0ebef348b8c9ae86fdd24",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

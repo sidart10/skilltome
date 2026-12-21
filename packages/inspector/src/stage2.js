@@ -142,9 +142,13 @@ export async function defaultDeterministicJudge({ manifest, files, stage1 }) {
   }
 
   // 3. Plain-English Storefront Translation (preserves author-supplied copy when valid)
-  const fallbackCategory = STOREFRONT_CATEGORIES.includes(manifest?.storefront?.category)
-    ? manifest.storefront.category
-    : 'work';
+  const rawCat = manifest?.storefront?.category;
+  const fallbackCategory =
+    typeof rawCat === 'string' && /^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/.test(rawCat)
+      ? rawCat
+      : STOREFRONT_CATEGORIES.includes(rawCat)
+        ? rawCat
+        : 'work';
 
   const storefront = {
     displayName:
@@ -154,6 +158,10 @@ export async function defaultDeterministicJudge({ manifest, files, stage1 }) {
         .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
         .join(' '),
     category: fallbackCategory,
+    ...(Array.isArray(manifest?.storefront?.tags) && manifest.storefront.tags.length > 0
+      ? { tags: manifest.storefront.tags }
+      : {}),
+    ...(manifest?.storefront?.experimental === true ? { experimental: true } : {}),
     tagline:
       manifest?.storefront?.tagline ??
       'Adds a focused, safety-checked workflow to your everyday AI assistant.',

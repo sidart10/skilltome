@@ -18,10 +18,16 @@
       "Accessible contrast",
       "One-step styling"
     ],
-    "artifactSeed": "translucent-hex-prism"
+    "artifactSeed": "translucent-hex-prism",
+    "tags": [
+      "themes",
+      "palettes",
+      "typography",
+      "slides"
+    ]
   },
   "audit": {
-    "contentHash": "d43b581a60ef805dc62f59cf47e1af20a3c791a11ab15054099adc06354100af",
+    "contentHash": "2fc8166fce743e11385e9ad1d65f89a4fa296ed2425d16ac2074e891a98a6b8a",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

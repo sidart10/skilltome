@@ -18,10 +18,16 @@
       "Less duplication",
       "Scales cleanly"
     ],
-    "artifactSeed": "concentric-halo-disc"
+    "artifactSeed": "concentric-halo-disc",
+    "tags": [
+      "components",
+      "react",
+      "architecture",
+      "ui-design"
+    ]
   },
   "audit": {
-    "contentHash": "512632e65dfc7a8033e3923e32fdb29f802c67df33a734a59e40263f9ef0f15c",
+    "contentHash": "bf18d7deafdbd691ec1162771b17e4b20236ee9ff7eca54a85944e361d884464",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

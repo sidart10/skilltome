@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "Edge Service Guide",
-    "category": "work",
+    "category": "cloud-data",
     "tagline": "Builds fast, globally distributed web services with clean defaults.",
     "plainSummary": "Guides reliable serverless architecture, safe configuration, and low-latency patterns for modern edge applications.",
     "highlights": [
@@ -18,10 +18,16 @@
       "Low-cost hosting",
       "Production ready"
     ],
-    "artifactSeed": "concentric-halo-disc"
+    "artifactSeed": "concentric-halo-disc",
+    "tags": [
+      "cloudflare",
+      "workers",
+      "serverless",
+      "edge"
+    ]
   },
   "audit": {
-    "contentHash": "c6a8ed5c73d867b625661238ebb82deeab7639d7e5e22eee45522f3db26f16a9",
+    "contentHash": "cf9c179f3eec28217f2e09b36ad4a6c0be7783fe5512646631e933f6f4dbd3ba",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

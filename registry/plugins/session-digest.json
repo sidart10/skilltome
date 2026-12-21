@@ -18,10 +18,16 @@
       "Next steps",
       "Easy to share"
     ],
-    "artifactSeed": "translucent-hex-prism"
+    "artifactSeed": "translucent-hex-prism",
+    "tags": [
+      "summaries",
+      "recaps",
+      "notes",
+      "writing"
+    ]
   },
   "audit": {
-    "contentHash": "f9d057fb1ada94bfd98b1b6a546a1789c7fec5447484e56dd4017d3f31d8796a",
+    "contentHash": "8da14203962662a537ae3bf0bc2456f5af3d8172676b09e7bab1ade5703e7b70",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "Knowledge Capture",
-    "category": "everyday",
+    "category": "writing",
     "tagline": "Turns messy conversations into organized, searchable Notion pages.",
     "plainSummary": "Structures notes, decisions, and references from chats into clean Notion pages with clear headings and links.",
     "highlights": [
@@ -18,10 +18,16 @@
       "Zero copy-paste",
       "Clean formatting"
     ],
-    "artifactSeed": "faceted-crystal-cube"
+    "artifactSeed": "faceted-crystal-cube",
+    "tags": [
+      "notion",
+      "notes",
+      "knowledge",
+      "capture"
+    ]
   },
   "audit": {
-    "contentHash": "cd612cc8ee64bf71076ea1329f048f9c7c32ef5793f381f2ef2fa06724ad5355",
+    "contentHash": "ec6459d61e3eecd1792d9f12abb13f0e7e2d61641d6cc064cf185519234ef595",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

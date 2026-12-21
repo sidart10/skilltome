@@ -139,7 +139,17 @@ export async function compileCatalog({
       });
 
       if (result.decision === 'publish') {
-        const compiled = result.compiledManifest;
+        const compiled = {
+          ...result.compiledManifest,
+          storefront: {
+            ...result.compiledManifest.storefront,
+            ...(manifest.storefront?.category ? { category: manifest.storefront.category } : {}),
+            ...(Array.isArray(manifest.storefront?.tags) && manifest.storefront.tags.length > 0
+              ? { tags: manifest.storefront.tags }
+              : {}),
+            ...(manifest.storefront?.experimental === true ? { experimental: true } : {}),
+          },
+        };
         published.push(compiled);
 
         if (writeAudits) {

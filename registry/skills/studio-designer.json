@@ -18,10 +18,16 @@
       "Mobile friendly",
       "No code required"
     ],
-    "artifactSeed": "layered-glass-planes"
+    "artifactSeed": "layered-glass-planes",
+    "tags": [
+      "ui-design",
+      "websites",
+      "frontend",
+      "layouts"
+    ]
   },
   "audit": {
-    "contentHash": "a70608b2e8b03b0823cb762bce42bba3bd7ed478006c64bc2433d4ccc39a52a0",
+    "contentHash": "b6bf932c7184b8a28827f699d1eb49b2d89270a2215e022e68e53600ed41c904",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

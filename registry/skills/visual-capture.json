@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "Visual Capture",
-    "category": "everyday",
+    "category": "video-film",
     "tagline": "Captures clean screen and window snapshots for reviews and docs.",
     "plainSummary": "Helps your AI grab crisp screenshots of windows, pages, or regions so visual bugs and guides are effortless to share.",
     "highlights": [
@@ -18,10 +18,17 @@
       "Doc friendly",
       "Instant context"
     ],
-    "artifactSeed": "sculpted-wave-ribbon"
+    "artifactSeed": "sculpted-wave-ribbon",
+    "tags": [
+      "screenshots",
+      "visual",
+      "capture",
+      "demos",
+      "media"
+    ]
   },
   "audit": {
-    "contentHash": "08cc9db51dd00bfebf39b290a8e77989fa12e9db0c682bdd97930de303d1bfc5",
+    "contentHash": "ce479119cb652b316ff1c52fa2f0f1a4cb49ff0897df1fafd2faf3eee8be21e6",
     "rubricVersion": "1.0",
     "skillspectorRisk": 18,
     "securityVerdict": "reviewed",

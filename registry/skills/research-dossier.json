@@ -18,10 +18,16 @@
       "Structured briefs",
       "Team ready"
     ],
-    "artifactSeed": "frosted-orb-ring"
+    "artifactSeed": "frosted-orb-ring",
+    "tags": [
+      "research",
+      "briefs",
+      "citations",
+      "synthesis"
+    ]
   },
   "audit": {
-    "contentHash": "2df69cd5f4106218c803151724d75c47b6c9b22dd3ed640e849f680118cad89d",
+    "contentHash": "d48707caf69a8011069d87b80538d3a390fd77057740e55c0411889669c610a8",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

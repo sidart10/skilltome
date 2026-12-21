@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "Voice Narrator",
-    "category": "everyday",
+    "category": "audio-voice",
     "tagline": "Turns written scripts and notes into natural-sounding spoken audio.",
     "plainSummary": "Helps you produce clear voiceovers, spoken summaries, and narration clips with natural pacing and clean audio output.",
     "highlights": [
@@ -18,10 +18,17 @@
       "Script friendly",
       "Ready to share"
     ],
-    "artifactSeed": "layered-glass-planes"
+    "artifactSeed": "layered-glass-planes",
+    "tags": [
+      "voiceover",
+      "audio",
+      "speech",
+      "narration",
+      "tts"
+    ]
   },
   "audit": {
-    "contentHash": "4b985d0a24b0806ebdfcb6b1a180b1f7b1ff7433c819bf182318cc275439fce8",
+    "contentHash": "9bb768fdb3ce63ea5a803a271ae7c6e3091d48378d0e3d7a33f36556058a3181",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "Plan Executor",
-    "category": "work",
+    "category": "engineering",
     "tagline": "Carries out multi-step plans steadily with clear progress checkpoints.",
     "plainSummary": "Works through a written plan in focused batches, pausing at meaningful checkpoints to confirm everything is on track.",
     "highlights": [
@@ -18,10 +18,16 @@
       "Stays on scope",
       "Clean delivery"
     ],
-    "artifactSeed": "concentric-halo-disc"
+    "artifactSeed": "concentric-halo-disc",
+    "tags": [
+      "execution",
+      "delivery",
+      "checkpoints",
+      "agent"
+    ]
   },
   "audit": {
-    "contentHash": "833216fc6a56071c0eb6793f8ae10831ff4e809e27b95fda2cace4303c97d991",
+    "contentHash": "ec5fca3ee314ee490296b5b8849e022f0014f8f1b19358bdcd8fee62566a29c9",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

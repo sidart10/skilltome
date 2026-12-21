@@ -1,0 +1,233 @@
+import React, { useEffect, useState } from 'react';
+
+const MCP_URL = 'https://mcp.skilltome.xyz/mcp';
+const HEALTH_URL = 'https://mcp.skilltome.xyz/health';
+
+const CLIENTS = [
+  {
+    id: 'claude',
+    label: 'Claude Desktop / Code',
+    path: '~/Library/Application Support/Claude/claude_desktop_config.json (or .mcp.json)',
+    snippet: JSON.stringify(
+      {
+        mcpServers: {
+          skilltome: {
+            url: MCP_URL,
+          },
+        },
+      },
+      null,
+      2
+    ),
+  },
+  {
+    id: 'cursor',
+    label: 'Cursor',
+    path: '.cursor/mcp.json',
+    snippet: JSON.stringify(
+      {
+        mcpServers: {
+          skilltome: {
+            url: MCP_URL,
+          },
+        },
+      },
+      null,
+      2
+    ),
+  },
+  {
+    id: 'codex',
+    label: 'Codex',
+    path: '.codex/mcp.json',
+    snippet: JSON.stringify(
+      {
+        mcpServers: {
+          skilltome: {
+            url: MCP_URL,
+          },
+        },
+      },
+      null,
+      2
+    ),
+  },
+  {
+    id: 'grokbot',
+    label: 'Grokbot',
+    path: '.grokbot/mcp.json',
+    snippet: JSON.stringify(
+      {
+        mcpServers: {
+          skilltome: {
+            url: MCP_URL,
+          },
+        },
+      },
+      null,
+      2
+    ),
+  },
+] as const;
+
+const MCP_TOOLS = [
+  {
+    name: 'search_abilities',
+    desc: 'Search verified abilities by natural intent, category (product, video-film, design, etc.), type, or platform.',
+  },
+  {
+    name: 'inspect_ability',
+    desc: 'Read full plain-English summary, highlights, license, pinned GitHub commit SHA, and 6-agent compatibility.',
+  },
+  {
+    name: 'list_categories',
+    desc: 'Discover all live categories and ability counts currently published in the Skilltome catalog.',
+  },
+  {
+    name: 'get_install_guide',
+    desc: 'Get tailored 1-click download, copyable instructions, or CLI commands for any ability and AI app.',
+  },
+];
+
+const CLI_COMMANDS = [
+  { cmd: 'npx skilltome search "video"', desc: 'Search verified abilities from your terminal' },
+  { cmd: 'npx skilltome inspect studio-designer', desc: 'Inspect license, pinned SHA, and harness compatibility' },
+  { cmd: 'npx skilltome add studio-designer --agent claude', desc: 'Install canonically into .agents/skills/ + bridge into your harness' },
+  { cmd: 'npx skilltome sync', desc: 'Reproduce exact pinned versions from skilltome.lock.json' },
+  { cmd: 'npx skilltome doctor', desc: 'Verify symlinks, lockfile SHAs, and MCP config health' },
+];
+
+export default function SetupGuide() {
+  const [activeClient, setActiveClient] = useState<(typeof CLIENTS)[number]['id']>('claude');
+  const [copiedKey, setCopiedKey] = useState<string>('');
+  const [mcpStatus, setMcpStatus] = useState<'checking' | 'online' | 'offline'>('checking');
+
+  useEffect(() => {
+    fetch(HEALTH_URL)
+      .then((r) => (r.ok ? setMcpStatus('online') : setMcpStatus('offline')))
+      .catch(() => setMcpStatus('offline'));
+  }, []);
+
+  const current = CLIENTS.find((c) => c.id === activeClient) ?? CLIENTS[0];
+
+  function copy(text: string, key: string) {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).catch(() => {});
+    }
+    setCopiedKey(key);
+    window.setTimeout(() => setCopiedKey(''), 1800);
+  }
+
+  return (
+    <div className="fm-stack-lg">
+      {/* 1. Hosted MCP Server */}
+      <section className="fm-sheet fm-setup-card">
+        <div className="fm-sheet-top">
+          <div>
+            <h2 className="fm-sheet-title">1. Connect the Hosted MCP Server (Recommended)</h2>
+            <p className="fm-sheet-desc" style={{ marginTop: 'var(--fm-space-2)' }}>
+              Connect Skilltome once to your AI app. Then ask your AI in plain English — &ldquo;find me a video motion skill&rdquo; or &ldquo;inspect Studio Designer&rdquo;.
+            </p>
+          </div>
+          <span className="fm-trust">
+            {mcpStatus === 'online'
+              ? 'MCP Server Online'
+              : mcpStatus === 'checking'
+                ? 'Checking MCP…'
+                : 'MCP Endpoint Ready'}
+          </span>
+        </div>
+
+        <div className="fm-mcp-endpoint-row">
+          <code className="fm-code-inline">{MCP_URL}</code>
+          <button
+            type="button"
+            className="fm-btn-glass"
+            onClick={() => copy(MCP_URL, 'mcp-url')}
+          >
+            {copiedKey === 'mcp-url' ? 'Copied URL' : 'Copy URL'}
+          </button>
+        </div>
+
+        <div className="fm-apps" role="tablist" aria-label="Choose MCP client" style={{ justifyContent: 'flex-start' }}>
+          {CLIENTS.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              role="tab"
+              className="fm-pill-tab"
+              aria-selected={activeClient === c.id}
+              onClick={() => setActiveClient(c.id)}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="fm-sheet-by">Config file: {current.path}</div>
+        <div className="fm-code-block">{current.snippet}</div>
+        <div className="fm-sheet-actions">
+          <button
+            type="button"
+            className="fm-btn-primary"
+            onClick={() => copy(current.snippet, 'mcp-json')}
+          >
+            {copiedKey === 'mcp-json' ? 'Copied JSON config' : `Copy ${current.label} config`}
+          </button>
+        </div>
+
+        <div className="fm-tool-grid">
+          {MCP_TOOLS.map((t) => (
+            <div key={t.name} className="fm-sub-card">
+              <div className="fm-item-title">{t.name}</div>
+              <p className="fm-item-tagline">{t.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 2. Everyday 1-Click Bundles */}
+      <section className="fm-sheet fm-setup-card">
+        <h2 className="fm-sheet-title">2. Everyday 1-Click Bundles (No Terminal Needed)</h2>
+        <p className="fm-sheet-desc">
+          Every ability on Skilltome ships as a clean downloadable <code>.skill</code> and <code>.zip</code> archive preserving upstream licenses plus a plain-English 2-step install note.
+        </p>
+        <div className="fm-tool-grid">
+          <div className="fm-sub-card">
+            <div className="fm-item-title">Claude Desktop, Cowork &amp; Claude.ai</div>
+            <p className="fm-item-tagline">Click any ability → Download <code>.skill</code> → drop into Settings → Capabilities or your skills folder.</p>
+          </div>
+          <div className="fm-sub-card">
+            <div className="fm-item-title">ChatGPT &amp; Gemini</div>
+            <p className="fm-item-tagline">Switch the platform bar to ChatGPT or Gemini → click Add → 1-click copy ready-to-paste Custom GPT or Gem instructions.</p>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Multi-Agent CLI */}
+      <section className="fm-sheet fm-setup-card">
+        <h2 className="fm-sheet-title">3. Multi-Agent CLI &amp; Lockfile (For Developers)</h2>
+        <p className="fm-sheet-desc">
+          Install once into <code>.agents/skills/</code> and bridge into Claude Code, Codex, Cursor, OpenCode, Gemini CLI, and Grokbot with SHA-1 blob verification and <code>skilltome.lock.json</code>.
+        </p>
+        <div className="fm-cli-list">
+          {CLI_COMMANDS.map((row) => (
+            <div key={row.cmd} className="fm-cli-row">
+              <div>
+                <code className="fm-code-inline">{row.cmd}</code>
+                <div className="fm-sheet-by">{row.desc}</div>
+              </div>
+              <button
+                type="button"
+                className="fm-btn-glass"
+                onClick={() => copy(row.cmd, row.cmd)}
+              >
+                {copiedKey === row.cmd ? 'Copied' : 'Copy'}
+              </button>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

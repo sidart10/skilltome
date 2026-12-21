@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "Parallel Coordinator",
-    "category": "work",
+    "category": "engineering",
     "tagline": "Coordinates independent helpers cleanly across larger projects.",
     "plainSummary": "Splits independent pieces of a plan across focused helpers and reviews each result before bringing everything together.",
     "highlights": [
@@ -18,10 +18,16 @@
       "Focused tasks",
       "Smooth assembly"
     ],
-    "artifactSeed": "faceted-crystal-cube"
+    "artifactSeed": "faceted-crystal-cube",
+    "tags": [
+      "subagents",
+      "parallel",
+      "orchestration",
+      "agent"
+    ]
   },
   "audit": {
-    "contentHash": "6f05bb09c9ab931bf0b61939f26c57a0ea72a620113952ca2a177112ae542be7",
+    "contentHash": "48528d58d60e81fbc4a278c2a20e9ad889daa4e9ddcc403b5d34eaefce0a6df5",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "Email Delivery Helper",
-    "category": "everyday",
+    "category": "automation",
     "tagline": "Sets up reliable transactional emails and clean inbox routing.",
     "plainSummary": "Guides domain verification, clean sending rules, and dependable delivery so important notifications actually arrive.",
     "highlights": [
@@ -18,10 +18,16 @@
       "Domain setup",
       "Anti-spam safe"
     ],
-    "artifactSeed": "layered-glass-planes"
+    "artifactSeed": "layered-glass-planes",
+    "tags": [
+      "email",
+      "transactional",
+      "routing",
+      "cloudflare"
+    ]
   },
   "audit": {
-    "contentHash": "7665e4fbe1fd1ee90613dcd1e13e7ef48fe5b58273a9c1707bf6f5c4c0146696",
+    "contentHash": "8f4cfab6ed5ef1b4d794c3a1815b4cd17dac611297f7542a9561698dd91c1cfd",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

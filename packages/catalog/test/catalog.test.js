@@ -60,9 +60,15 @@ describe('@skilltome/catalog curated seed & compiler', () => {
     }
 
     const categories = new Set(catalog.items.map((i) => i.storefront.category));
-    for (const expected of ['design', 'work', 'everyday', 'writing', 'research']) {
+    assert.ok(
+      categories.size >= 8,
+      `Expected rich multi-domain categories (>=8), found ${categories.size}: ${Array.from(categories).join(', ')}`
+    );
+    for (const expected of ['product', 'video-film', 'design', 'engineering', 'research']) {
       assert.ok(categories.has(expected), `Expected at least one compiled "${expected}" category ability`);
     }
+    const taggedCount = catalog.items.filter((i) => Array.isArray(i.storefront.tags) && i.storefront.tags.length >= 2).length;
+    assert.equal(taggedCount, catalog.items.length, 'Expected every compiled ability to have searchable tags[]');
   });
 
   it('builds downloadable .skill and .zip everyday bundles preserving LICENSE and README-INSTALL.txt', () => {

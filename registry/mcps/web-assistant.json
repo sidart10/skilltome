@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "Web Assistant",
-    "category": "everyday",
+    "category": "automation",
     "tagline": "Browses websites, checks layouts, and verifies online tasks for you.",
     "plainSummary": "Lets your AI open live web pages safely, inspect real content, fill forms, and check how sites behave across devices.",
     "highlights": [
@@ -18,10 +18,16 @@
       "Safe automation",
       "Cross-app ready"
     ],
-    "artifactSeed": "sculpted-wave-ribbon"
+    "artifactSeed": "sculpted-wave-ribbon",
+    "tags": [
+      "browser",
+      "playwright",
+      "mcp",
+      "automation"
+    ]
   },
   "audit": {
-    "contentHash": "b316ab7cee4c6701c4edfd9c89d3251eaaea78caf65d2277314c570ba9e88832",
+    "contentHash": "fbf2317e82021b379d5b59796714d423c79f25787203a28ac635e12528d3999e",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

@@ -1,6 +1,21 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArtifactIcon, stageGlowVar, type ArtifactSeed } from './ArtifactIcon';
+import GlassDropdown from './GlassDropdown';
 import { AI_APPS, InstallPopover, type AiApp } from './InstallPopover';
+
+const TELEMETRY_BASE = 'https://mcp.skilltome.xyz/api/v1/telemetry';
+
+function recordAnonymousEvent(abilityId: string, eventType: string, platform: string) {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.doNotTrack === '1') return;
+    fetch(`${TELEMETRY_BASE}/event`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ abilityId, eventType, platform: platform.toLowerCase() }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {}
+}
 
 export interface CatalogItem {
   id: string;
@@ -30,14 +45,19 @@ export interface CatalogItem {
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
-  all: 'All',
-  design: 'Design',
+  all: 'All Categories',
+  product: 'Product & Strategy',
+  'video-film': 'Video & Film',
+  'audio-voice': 'Audio & Voice',
+  design: 'Design & UI',
+  engineering: 'Engineering',
+  research: 'Research & Docs',
+  writing: 'Writing & Notes',
+  'cloud-data': 'Cloud & Data',
+  automation: 'Web & Automation',
+  security: 'Security',
   work: 'Work',
   everyday: 'Everyday',
-  writing: 'Writing',
-  research: 'Research',
-  video: 'Video',
-  editing: 'Editing',
   '3d-printing': '3D Printing',
   'agent-teams': 'Agent Teams',
 };
@@ -60,9 +80,10 @@ const TYPE_OPTIONS = [
 ] as const;
 
 const SORT_OPTIONS = [
-  { id: 'curated', label: 'Sort: Curated' },
-  { id: 'az', label: 'Sort: A–Z' },
-  { id: 'portable', label: 'Sort: Most platforms' },
+  { id: 'curated', label: 'Curated' },
+  { id: 'trending', label: 'Trending' },
+  { id: 'az', label: 'A–Z' },
+  { id: 'portable', label: 'Most platforms' },
 ] as const;
 
 const PAGE_SIZE = 18;
@@ -147,6 +168,24 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
   const [kitInstallOpen, setKitInstallOpen] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [copiedNotice, setCopiedNotice] = useState<string>('');
+  const [trendingMap, setTrendingMap] = useState<Record<string, number>>({});
+
+  // Load live anonymous D1 trending counts
+  useEffect(() => {
+    fetch(`${TELEMETRY_BASE}/trending?days=30&limit=100`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data || !Array.isArray(data.items)) return;
+        const map: Record<string, number> = {};
+        for (const row of data.items) {
+          if (row?.abilityId && typeof row.total === 'number') {
+            map[row.abilityId] = row.total;
+          }
+        }
+        setTrendingMap(map);
+      })
+      .catch(() => {});
+  }, []);
 
   // Hydrate theme + My Kit from URL hash (#kit=...) or localStorage
   useEffect(() => {
@@ -251,6 +290,13 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
       return haystack.includes(q);
     });
 
+    if (sortBy === 'trending') {
+      return [...list].sort(
+        (a, b) =>
+          (trendingMap[b.id] ?? 0) - (trendingMap[a.id] ?? 0) ||
+          b.audit.craftScore - a.audit.craftScore
+      );
+    }
     if (sortBy === 'az') {
       return [...list].sort((a, b) =>
         a.storefront.displayName.localeCompare(b.storefront.displayName)
@@ -264,7 +310,7 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
       );
     }
     return list;
-  }, [items, category, typeFilter, sortBy, query]);
+  }, [items, category, typeFilter, sortBy, query, trendingMap]);
 
   const visibleItems = useMemo(
     () => filteredItems.slice(0, visibleCount),
@@ -300,7 +346,11 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
   }
 
   function toggleInKit(id: string) {
-    setKitIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    setKitIds((prev) => {
+      const adding = !prev.includes(id);
+      if (adding) recordAnonymousEvent(id, 'kit_add', selectedApp);
+      return adding ? [...prev, id] : prev.filter((x) => x !== id);
+    });
   }
 
   function flashCopy(text: string, label: string) {
@@ -326,10 +376,22 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
           <span>skilltome</span>
         </a>
 
-        <div className="fm-nav-right">
-          <a href="/submit" className="fm-btn-glass">
+        <nav className="fm-nav-links" aria-label="Primary">
+          <a href="/" className="fm-nav-link is-active" aria-current="page">
+            Explore
+          </a>
+          <a href="/setup" className="fm-nav-link">
+            Setup &amp; MCP
+          </a>
+          <a href="/trust" className="fm-nav-link">
+            Trust
+          </a>
+          <a href="/submit" className="fm-nav-link">
             Submit
           </a>
+        </nav>
+
+        <div className="fm-nav-right">
           <button
             type="button"
             className="fm-btn-icon"
@@ -452,68 +514,35 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
         </section>
       )}
 
-      {/* Sticky Scalable Frosted Filter Bar — categories derived dynamically from catalog */}
-      <div className="fm-filter-bar" role="region" aria-label="Filter abilities">
-        <div className="fm-cat-scroll" role="tablist" aria-label="Categories">
-          {dynamicCategories.slice(0, 7).map((c) => {
-            const count = categoryCounts[c.id] ?? 0;
-            return (
-              <button
-                key={c.id}
-                type="button"
-                role="tab"
-                className="fm-pill-tab"
-                aria-selected={category === c.id}
-                onClick={() => setCategory(c.id)}
-              >
-                <span>{c.label}</span>
-                <span className="fm-cat-count">{count}</span>
-              </button>
-            );
-          })}
+      {/* Sticky Apple Liquid Glass Filter Bar — scales to 50+ categories cleanly */}
+      <div className="fm-glass-filter-row" role="region" aria-label="Filter abilities">
+        <div className="fm-glass-filter-group">
+          <GlassDropdown
+            label="Category"
+            value={category}
+            onChange={setCategory}
+            options={dynamicCategories.map((c) => ({
+              id: c.id,
+              label: c.label,
+              count: categoryCounts[c.id] ?? 0,
+            }))}
+          />
+          <GlassDropdown
+            label="Type"
+            value={typeFilter}
+            onChange={setTypeFilter}
+            options={TYPE_OPTIONS.map((t) => ({ id: t.id, label: t.label }))}
+          />
         </div>
 
-        <div className="fm-filter-controls">
-          {dynamicCategories.length > 7 && (
-            <select
-              className="fm-select"
-              aria-label="All categories"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-            >
-              {dynamicCategories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.label} ({categoryCounts[c.id] ?? 0})
-                </option>
-              ))}
-            </select>
-          )}
-
-          <select
-            className="fm-select"
-            aria-label="Filter by type"
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-          >
-            {TYPE_OPTIONS.map((opt) => (
-              <option key={opt.id} value={opt.id}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-
-          <select
-            className="fm-select"
-            aria-label="Sort abilities"
+        <div className="fm-glass-filter-group">
+          <GlassDropdown
+            label="Sort"
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-          >
-            {SORT_OPTIONS.map((opt) => (
-              <option key={opt.id} value={opt.id}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+            onChange={setSortBy}
+            align="right"
+            options={SORT_OPTIONS.map((s) => ({ id: s.id, label: `Sort: ${s.label}` }))}
+          />
         </div>
       </div>
 

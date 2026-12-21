@@ -18,10 +18,16 @@
       "Sharper recall",
       "Multi-session"
     ],
-    "artifactSeed": "concentric-halo-disc"
+    "artifactSeed": "concentric-halo-disc",
+    "tags": [
+      "memory",
+      "long-context",
+      "knowledge",
+      "google"
+    ]
   },
   "audit": {
-    "contentHash": "1c43f33204cb59ab6d66914753b0820ccb4cffa8520be90fe268163fa6e00872",
+    "contentHash": "7146a71ab1fee8895dce07aac6fe1d1cc767d705f2a0e5e2a93596d6b996be67",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "Audio Transcriber",
-    "category": "writing",
+    "category": "audio-voice",
     "tagline": "Turns recordings and voice memos into clean, readable transcripts.",
     "plainSummary": "Converts interviews, meetings, and voice notes into accurate text with clear speaker flow and easy editing.",
     "highlights": [
@@ -18,10 +18,16 @@
       "Clean formatting",
       "Fast turnaround"
     ],
-    "artifactSeed": "frosted-orb-ring"
+    "artifactSeed": "frosted-orb-ring",
+    "tags": [
+      "transcription",
+      "audio",
+      "meetings",
+      "voice-memos"
+    ]
   },
   "audit": {
-    "contentHash": "253da1251c9e5853b91c2d511e8d7828cf7d93d4801e7e368b2219c13f7c8078",
+    "contentHash": "fdc91c9cad01ba7aed44c88cd844383a07144b72d86873a1deedb8da5d96ce90",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

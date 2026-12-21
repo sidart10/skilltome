@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "Idea Workshop",
-    "category": "everyday",
+    "category": "product",
     "tagline": "Turns rough sparks into clear, stress-tested concepts one question at a time.",
     "plainSummary": "Acts as a calm thinking partner that explores trade-offs, sharpens requirements, and helps you lock a clear plan before building.",
     "highlights": [
@@ -18,10 +18,16 @@
       "Sharpens ideas",
       "No overwhelm"
     ],
-    "artifactSeed": "faceted-crystal-cube"
+    "artifactSeed": "faceted-crystal-cube",
+    "tags": [
+      "product",
+      "brainstorming",
+      "ideation",
+      "strategy"
+    ]
   },
   "audit": {
-    "contentHash": "86002b506965bb4a08e910d762398938f376caac3ea53c5a394a49f4b6f44863",
+    "contentHash": "3093c54aa128839c683473796b5974479d461245effdf274d6276e8ff7f680e5",
     "rubricVersion": "1.0",
     "skillspectorRisk": 18,
     "securityVerdict": "reviewed",

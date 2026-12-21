@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "Clarity Simplifier",
-    "category": "work",
+    "category": "engineering",
     "tagline": "Trims complexity so projects stay readable, lean, and easy to change.",
     "plainSummary": "Refines recently written code for clarity and maintainability without altering behavior, removing unnecessary indirection along the way.",
     "highlights": [
@@ -18,10 +18,15 @@
       "Easier to read",
       "Less clutter"
     ],
-    "artifactSeed": "layered-glass-planes"
+    "artifactSeed": "layered-glass-planes",
+    "tags": [
+      "refactoring",
+      "clean-code",
+      "maintainability"
+    ]
   },
   "audit": {
-    "contentHash": "346fbdca98c7194659c89e6b5ea8bc7a858b7d9b25ce27acb9faf7e5c0ffcf2d",
+    "contentHash": "c54c1e422cb918bd47a1c1da494688b424954ea20da8add9e5a4da3aae463e81",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

@@ -18,10 +18,16 @@
       "Visual hierarchy",
       "Print ready"
     ],
-    "artifactSeed": "concentric-halo-disc"
+    "artifactSeed": "concentric-halo-disc",
+    "tags": [
+      "posters",
+      "print",
+      "editorial",
+      "graphic-design"
+    ]
   },
   "audit": {
-    "contentHash": "ea6d52f341a2f9ffc637019b8562b3bafa63e18aa2d89ad1951bba38252c62c0",
+    "contentHash": "aa85af9236fc5635c035e840ea7ac610b8f196a91380bffb9041775463084170",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

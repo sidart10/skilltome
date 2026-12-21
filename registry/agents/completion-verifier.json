@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "Completion Verifier",
-    "category": "work",
+    "category": "engineering",
     "tagline": "Double-checks real evidence before calling any task finished.",
     "plainSummary": "Ensures claims are backed by fresh checks and verified outputs rather than assumptions before handing work back.",
     "highlights": [
@@ -18,10 +18,16 @@
       "Honest status",
       "Reliable handoff"
     ],
-    "artifactSeed": "sculpted-wave-ribbon"
+    "artifactSeed": "sculpted-wave-ribbon",
+    "tags": [
+      "verification",
+      "quality-checks",
+      "evidence",
+      "agent"
+    ]
   },
   "audit": {
-    "contentHash": "b86de5ed7df6aaf82cbd79feddc5f0d9aa4612aeb3e8160f3c01713dd5a4cd86",
+    "contentHash": "bf756e0579c532f3435e8ab855d46fffa4ff7946676815c2ccdbf3297aae117e",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

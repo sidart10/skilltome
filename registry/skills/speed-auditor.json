@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "Website Speed Auditor",
-    "category": "design",
+    "category": "automation",
     "tagline": "Finds what slows your website down and shows how to make it feel instant.",
     "plainSummary": "Evaluates page load timing, layout stability, and responsiveness to recommend high-impact speed improvements.",
     "highlights": [
@@ -18,10 +18,16 @@
       "Core web vitals",
       "Clear fixes"
     ],
-    "artifactSeed": "translucent-hex-prism"
+    "artifactSeed": "translucent-hex-prism",
+    "tags": [
+      "performance",
+      "web-vitals",
+      "speed",
+      "audit"
+    ]
   },
   "audit": {
-    "contentHash": "18faadea27cbe8c48ade1ab22783e3aaa452a543dd8d301f7ee2ccca5ce44af5",
+    "contentHash": "33d1eb1f54c6b2a266d9db2517026345fab2738c4848f5a20322bbe53b5a7a1c",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "Workspace Memory Guide",
-    "category": "everyday",
+    "category": "engineering",
     "tagline": "Keeps your project instructions sharp, current, and easy for AI to follow.",
     "plainSummary": "Audits and refreshes your workspace guide so your AI remembers your preferences, conventions, and key decisions accurately.",
     "highlights": [
@@ -18,10 +18,16 @@
       "Better AI recall",
       "Fast upkeep"
     ],
-    "artifactSeed": "layered-glass-planes"
+    "artifactSeed": "layered-glass-planes",
+    "tags": [
+      "memory",
+      "context",
+      "claude-md",
+      "instructions"
+    ]
   },
   "audit": {
-    "contentHash": "5ddd0dfebd35bf3413d73cc8e256b236dd02851005aecbb6a2b8e40dfbcb1dd2",
+    "contentHash": "0ab4d059ba6e24cec6ae169bdd09d9ec41ec48b908c106e1b8d857028d426aec",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",

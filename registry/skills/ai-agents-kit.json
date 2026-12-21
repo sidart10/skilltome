@@ -9,7 +9,7 @@
   },
   "storefront": {
     "displayName": "Stateful Agent Kit",
-    "category": "work",
+    "category": "cloud-data",
     "tagline": "Designs always-on AI assistants that remember context and schedule tasks.",
     "plainSummary": "Helps you build persistent, real-time assistants capable of holding state, running background tasks, and streaming replies.",
     "highlights": [
@@ -18,10 +18,16 @@
       "Scheduled tasks",
       "Clean patterns"
     ],
-    "artifactSeed": "sculpted-wave-ribbon"
+    "artifactSeed": "sculpted-wave-ribbon",
+    "tags": [
+      "agents",
+      "cloudflare",
+      "stateful",
+      "sdk"
+    ]
   },
   "audit": {
-    "contentHash": "70d6a0c2659c73cf6f0b4a25ab582e6024750824b32e07de8ccb4c99c535effb",
+    "contentHash": "534bd2300a1ee94ab2db11909d431e77739192cd0e55194f02188ebd2ef4f021",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",
