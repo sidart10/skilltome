@@ -1,8 +1,10 @@
+import { getStarterKitBySlug } from '@skilltome/schema';
 import { createAuth, getEnabledProviders, isTrustedOrigin, resolveAuthenticatedUser } from './auth.js';
 import {
   addKitItem,
   getPublicKitBySlug,
   getUserKit,
+  listStarterKits,
   mergeKitItems,
   removeKitItem,
   updateKitSettings,
@@ -63,6 +65,7 @@ function getCorsHeaders(request, env = {}, isPrivate = false) {
     'access-control-allow-origin': '*',
     'access-control-allow-methods': ALLOW_METHODS,
     'access-control-allow-headers': ALLOW_HEADERS,
+    vary: 'Origin',
   };
 }
 
@@ -352,16 +355,30 @@ export function createWorkerHandler(options = {}) {
           return jsonResponse({ kit: res.kit }, res.status, corsHeaders, NO_STORE_HEADERS);
         }
 
-        // Public shared Kit lookup
-        const publicKitMatch = pathname.match(/^\/api\/v1\/kits\/([a-z0-9-]+)$/);
+        // Curated Starter Kits listing
+        if (pathname === '/api/v1/kits' && request.method === 'GET') {
+          const catalog = await resolveCatalog(env);
+          const kits = listStarterKits(catalog, baseUrl);
+          return jsonResponse({ version: '1.0', kits }, 200, corsHeaders, {
+            'cache-control': 'public, max-age=60',
+          });
+        }
+
+        // Public shared Kit lookup (curated Starter Kits serve directly without D1)
+        const publicKitMatch = pathname.match(/^\/api\/v1\/kits\/([a-zA-Z0-9-]+)$/);
         if (publicKitMatch && request.method === 'GET') {
-          if (!env?.TELEMETRY_DB) {
+          const cleanSlug = publicKitMatch[1].toLowerCase();
+          if (!/^[a-z0-9-]{4,32}$/.test(cleanSlug)) {
+            return jsonResponse({ error: 'Kit not found or private' }, 404, corsHeaders);
+          }
+          const isCurated = Boolean(getStarterKitBySlug(cleanSlug));
+          if (!isCurated && !env?.TELEMETRY_DB) {
             return jsonResponse({ error: 'Database binding is not configured' }, 503, corsHeaders);
           }
           const catalog = await resolveCatalog(env);
           const kit = await getPublicKitBySlug(
-            env.TELEMETRY_DB,
-            publicKitMatch[1],
+            env?.TELEMETRY_DB ?? null,
+            cleanSlug,
             catalog,
             baseUrl
           );
@@ -369,7 +386,7 @@ export function createWorkerHandler(options = {}) {
             return jsonResponse({ error: 'Kit not found or private' }, 404, corsHeaders);
           }
           return jsonResponse({ kit }, 200, corsHeaders, {
-            'cache-control': 'public, max-age=30',
+            'cache-control': isCurated ? 'public, max-age=60' : 'public, max-age=30',
           });
         }
 

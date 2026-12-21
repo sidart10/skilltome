@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateCatalogIndex } from '@skilltome/schema';
+import { STARTER_KITS, validateCatalogIndex } from '@skilltome/schema';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const webRoot = path.join(__dirname, '..');
@@ -29,10 +29,12 @@ describe('@skilltome/web storefront contracts', () => {
       'src/components/AccountControl.tsx',
       'src/components/AccountDashboard.tsx',
       'src/components/SharedKitView.tsx',
+      'src/components/StarterKitsGallery.tsx',
       'src/components/SubmitRepoForm.tsx',
       'src/pages/privacy.astro',
       'src/pages/terms.astro',
       'src/pages/links.astro',
+      'src/pages/kits.astro',
       'src/layouts/Layout.astro',
     ];
     for (const rel of filesToCheck) {
@@ -138,5 +140,32 @@ describe('@skilltome/web storefront contracts', () => {
 
     assert.match(layout, /href="\/links"/);
     assert.match(headers, /^\/links$/m);
+  });
+
+  it('curated starter kits (/kits) reference only real catalog abilities and wire /kits route + API + headers', () => {
+    const catalog = JSON.parse(fs.readFileSync(path.join(webRoot, 'src/data/catalog.json'), 'utf8'));
+    const byId = new Set(catalog.items.map((i) => i.id));
+    assert.ok(STARTER_KITS.length >= 6);
+    for (const kit of STARTER_KITS) {
+      for (const id of kit.abilityIds) {
+        assert.ok(byId.has(id), `Starter kit "${kit.slug}" references unknown ability "${id}"`);
+      }
+    }
+    const layout = fs.readFileSync(path.join(webRoot, 'src/layouts/Layout.astro'), 'utf8');
+    const headers = fs.readFileSync(path.join(webRoot, 'public/_headers'), 'utf8');
+    const kitsApi = fs.readFileSync(path.join(webRoot, 'src/pages/api/v1/kits.json.ts'), 'utf8');
+    assert.match(layout, /href="\/kits"/);
+    assert.match(headers, /^\/kits$/m);
+    assert.match(kitsApi, /STARTER_KITS/);
+
+    // Every var(--fm-*) token used in app.css must exist in design-kit tokens.css/kit.css (or be --fm-stage-glow set inline)
+    const tokensCss = fs.readFileSync(path.join(webRoot, '../../packages/design-kit/tokens.css'), 'utf8');
+    const kitCss = fs.readFileSync(path.join(webRoot, '../../packages/design-kit/kit.css'), 'utf8');
+    const appCss = fs.readFileSync(path.join(webRoot, 'src/styles/app.css'), 'utf8');
+    const defined = new Set([...(`${tokensCss}\n${kitCss}\n${appCss}`).matchAll(/(--fm-[a-z0-9-]+)\s*:/gi)].map((m) => m[1]));
+    defined.add('--fm-stage-glow');
+    const used = [...appCss.matchAll(/var\((--fm-[a-z0-9-]+)/gi)].map((m) => m[1]);
+    const missing = [...new Set(used.filter((t) => !defined.has(t)))];
+    assert.deepEqual(missing, [], `Undefined CSS token(s) in app.css: ${missing.join(', ')}`);
   });
 });

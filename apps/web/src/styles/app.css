@@ -1111,10 +1111,18 @@ body {
   .fm-nav-links {
     order: 3;
     width: 100%;
-    justify-content: center;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .fm-nav-links::-webkit-scrollbar {
+    display: none;
   }
   .fm-nav-link {
     padding: 6px 10px;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
   .fm-compat-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2119,5 +2127,172 @@ body {
   .fm-links-item {
     padding: var(--fm-space-4);
     gap: var(--fm-space-3);
+  }
+}
+
+/* ==========================================================================
+   Curated Starter Kits (/kits) — 100% design-kit OKLCH tokens
+   ========================================================================== */
+
+.fm-kits-shell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-8);
+}
+
+.fm-kits-hero {
+  padding-top: var(--fm-space-4);
+  padding-bottom: 0;
+}
+
+.fm-kits-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--fm-space-5);
+}
+
+.fm-starter-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-4);
+  padding: var(--fm-space-6);
+}
+
+.fm-starter-head {
+  display: flex;
+  align-items: center;
+  gap: var(--fm-space-4);
+  min-width: 0;
+}
+
+.fm-starter-stage {
+  position: relative;
+  flex-shrink: 0;
+  width: 68px;
+  height: 68px;
+  border-radius: var(--fm-radius-stage);
+  background: radial-gradient(
+    circle at 50% 45%,
+    var(--fm-stage-glow, var(--fm-stage-glow-default)) 0%,
+    transparent 72%
+  );
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.fm-starter-stage svg {
+  width: 52px;
+  height: 52px;
+}
+
+.fm-starter-title-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-2);
+  min-width: 0;
+}
+
+.fm-starter-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--fm-space-2);
+}
+
+.fm-starter-count {
+  font-size: var(--fm-text-xs);
+  color: var(--fm-ink-muted);
+}
+
+.fm-starter-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--fm-space-2);
+}
+
+.fm-starter-item {
+  min-width: 0;
+}
+
+.fm-starter-item-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fm-space-2);
+  padding: var(--fm-space-2) var(--fm-space-3);
+  border-radius: var(--fm-radius-control);
+  border: 1px solid var(--fm-glass-edge);
+  background: var(--fm-glass);
+  text-decoration: none;
+  color: var(--fm-ink);
+  transition: background var(--fm-dur-fast) var(--fm-ease-out),
+    border-color var(--fm-dur-fast) var(--fm-ease-out);
+}
+
+.fm-starter-item-link:hover {
+  background: var(--fm-glass-hover);
+}
+
+.fm-starter-item-link:focus-visible {
+  outline: 2px solid var(--fm-focus-ring);
+  outline-offset: 2px;
+}
+
+.fm-starter-item-name {
+  font-size: var(--fm-text-xs);
+  font-weight: var(--fm-weight-medium);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fm-starter-item-type {
+  flex-shrink: 0;
+  font-size: var(--fm-text-xs);
+  color: var(--fm-ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.fm-starter-actions {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fm-space-3);
+  padding-top: var(--fm-space-2);
+}
+
+.fm-starter-links {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--fm-space-3);
+}
+
+@media (max-width: 860px) {
+  .fm-kits-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .fm-starter-card {
+    padding: var(--fm-space-5);
+  }
+
+  .fm-starter-items {
+    grid-template-columns: 1fr;
+  }
+
+  .fm-starter-links {
+    margin-left: 0;
+    width: 100%;
+    justify-content: space-between;
   }
 }

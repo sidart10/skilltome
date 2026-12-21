@@ -535,6 +535,9 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
           <a href="/" className="fm-nav-link is-active" aria-current="page">
             Explore
           </a>
+          <a href="/kits" className="fm-nav-link">
+            Starter Kits
+          </a>
           <a href="/setup" className="fm-nav-link">
             Setup &amp; MCP
           </a>

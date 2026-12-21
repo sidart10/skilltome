@@ -1,6 +1,13 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateCatalogIndex, validateManifest } from '../src/index.js';
+import {
+  ARTIFACT_SEEDS,
+  STARTER_KITS,
+  getStarterKitBySlug,
+  resolveStarterKit,
+  validateCatalogIndex,
+  validateManifest,
+} from '../src/index.js';
 
 function makeValidManifest(overrides = {}) {
   return {
@@ -191,5 +198,31 @@ describe('@skilltome/schema validateCatalogIndex', () => {
       items: [unaudited],
     });
     assert.equal(missingAudit.valid, false);
+  });
+});
+
+describe('@skilltome/schema STARTER_KITS', () => {
+  it('defines unique hyphenated starter kit slugs with valid seeds and >=4 unique abilityIds each', () => {
+    assert.ok(STARTER_KITS.length >= 6);
+    const seen = new Set();
+    for (const kit of STARTER_KITS) {
+      assert.match(kit.slug, /^[a-z0-9-]{4,32}$/);
+      assert.ok(kit.slug.includes('-'), `Starter kit slug "${kit.slug}" must be hyphenated to avoid user slug collisions`);
+      assert.equal(seen.has(kit.slug), false, `Duplicate starter kit slug: ${kit.slug}`);
+      seen.add(kit.slug);
+      assert.ok(ARTIFACT_SEEDS.includes(kit.artifactSeed), `Invalid artifactSeed: ${kit.artifactSeed}`);
+      assert.ok(kit.abilityIds.length >= 4);
+      assert.equal(new Set(kit.abilityIds).size, kit.abilityIds.length, `Duplicate abilityId in ${kit.slug}`);
+      assert.equal(getStarterKitBySlug(` ${kit.slug.toUpperCase()} `)?.slug, kit.slug);
+    }
+    assert.equal(getStarterKitBySlug('nonexistent-kit'), null);
+    const resolved = resolveStarterKit(STARTER_KITS[0], {
+      generatedAt: '2026-12-21T00:00:00Z',
+      items: STARTER_KITS[0].abilityIds.map((id) => ({ id, type: 'skill' })),
+    });
+    assert.equal(resolved.isCurated, true);
+    assert.equal(resolved.isPublic, true);
+    assert.equal(resolved.items.length, STARTER_KITS[0].abilityIds.length);
+    assert.equal(resolved.shareUrl, `https://skilltome.xyz/kit?id=${STARTER_KITS[0].slug}`);
   });
 });

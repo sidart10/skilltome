@@ -1,0 +1,38 @@
+---
+import { STARTER_KITS, resolveStarterKit } from '@skilltome/schema';
+import Layout from '../layouts/Layout.astro';
+import AccountControl from '../components/AccountControl';
+import StarterKitsGallery, { type StarterKitEntry } from '../components/StarterKitsGallery';
+import catalogData from '../data/catalog.json';
+
+const starterKits = STARTER_KITS.map((kitDef) =>
+  resolveStarterKit(kitDef, catalogData, 'https://skilltome.xyz')
+) as StarterKitEntry[];
+---
+
+<Layout
+  title="Curated Starter Kits — skilltome"
+  description="One-click verified ability stacks for founders, video & podcast creators, 3D makers, engineers, designers, and everyday AI workflows."
+>
+  <header class="fm-nav">
+    <a href="/" class="fm-brand">
+      <span class="fm-brand-orb" aria-hidden="true"></span>
+      <span>skilltome</span>
+    </a>
+
+    <nav class="fm-nav-links" aria-label="Primary">
+      <a href="/" class="fm-nav-link">Explore</a>
+      <a href="/kits" class="fm-nav-link is-active" aria-current="page">Starter Kits</a>
+      <a href="/setup" class="fm-nav-link">Setup &amp; MCP</a>
+      <a href="/trust" class="fm-nav-link">Trust</a>
+      <a href="/submit" class="fm-nav-link">Submit</a>
+    </nav>
+
+    <div class="fm-nav-right">
+      <AccountControl client:load />
+      <a href="/submit" class="fm-btn-glass">Submit a repo</a>
+    </div>
+  </header>
+
+  <StarterKitsGallery client:load kits={starterKits} />
+</Layout>

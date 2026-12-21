@@ -386,6 +386,7 @@ export function ok() { return true; }
       run(['init', '-b', 'main']);
       run(['config', 'user.email', 'test@example.com']);
       run(['config', 'user.name', 'Test']);
+      run(['config', 'commit.gpgsign', 'false']);
       fs.mkdirSync(path.join(tmp, 'registry/skills'), { recursive: true });
       const orig = path.join(tmp, 'registry/skills/good.json');
       fs.writeFileSync(orig, JSON.stringify({ id: 'good', commit: 'a'.repeat(40), pad: 'x'.repeat(200) }), 'utf8');

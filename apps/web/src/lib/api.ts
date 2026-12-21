@@ -17,7 +17,11 @@ export interface CloudKit {
   id: string;
   slug: string;
   name: string;
+  badge?: string;
+  tagline?: string;
+  artifactSeed?: string;
   isPublic: boolean;
+  isCurated?: boolean;
   ownerName?: string;
   shareUrl: string;
   abilityIds: string[];

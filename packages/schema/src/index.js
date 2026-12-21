@@ -6,6 +6,12 @@ export {
 } from './licenses.js';
 
 export {
+  STARTER_KITS,
+  getStarterKitBySlug,
+  resolveStarterKit,
+} from './starter-kits.js';
+
+export {
   ARTIFACT_SEEDS,
   COMPONENT_TYPES,
   HARNESS_COMPAT_STATES,

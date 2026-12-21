@@ -52,26 +52,45 @@ export default function SharedKitView() {
         <p className="fm-sheet-desc">
           This Skilltome Kit may be private or the link may be incorrect.
         </p>
-        <a href="/" className="fm-btn-primary" style={{ alignSelf: 'flex-start' }}>
-          Browse all abilities
-        </a>
+        <div className="fm-sheet-actions">
+          <a href="/kits" className="fm-btn-primary">
+            Browse Starter Kits
+          </a>
+          <a href="/" className="fm-btn-glass">
+            Explore all abilities
+          </a>
+        </div>
       </section>
     );
   }
 
   return (
     <div className="fm-stack-lg">
+      <div>
+        <a href={kit.isCurated ? '/kits' : '/'} className="fm-link-subtle">
+          {kit.isCurated ? '← All Starter Kits' : '← Explore abilities'}
+        </a>
+      </div>
+
       <section className="fm-sheet fm-setup-card">
         <div className="fm-sheet-top">
           <div>
-            <h1 className="fm-sheet-title">{kit.name}</h1>
+            {kit.badge && <span className="fm-chip">{kit.badge}</span>}
+            <h1 className="fm-sheet-title" style={{ marginTop: kit.badge ? 'var(--fm-space-2)' : 0 }}>
+              {kit.name}
+            </h1>
             <div className="fm-sheet-by">
               Curated by {kit.ownerName || 'Skilltome user'} · {kit.items.length} verified{' '}
               {kit.items.length === 1 ? 'ability' : 'abilities'}
             </div>
+            {kit.tagline && (
+              <p className="fm-sheet-desc" style={{ marginTop: 'var(--fm-space-2)' }}>
+                {kit.tagline}
+              </p>
+            )}
           </div>
           <button type="button" className="fm-btn-glass" onClick={copyCli}>
-            {copied ? 'Copied CLI ✓' : `Copy sync command`}
+            {copied ? 'Copied CLI ✓' : 'Copy sync command'}
           </button>
         </div>
 
@@ -84,7 +103,9 @@ export default function SharedKitView() {
                 </a>
                 <div className="fm-sheet-by">{item.storefront.tagline}</div>
               </div>
-              <a href={`/ability/${item.id}`} className="fm-btn-glass">View</a>
+              <a href={`/ability/${item.id}`} className="fm-btn-glass">
+                View
+              </a>
             </div>
           ))}
         </div>

@@ -41,17 +41,31 @@ await check('GET / returns 200 HTML storefront', async () => {
   assert.match(html, /Give your AI new abilities/i);
 });
 
-await check('GET /setup, /trust, and /submit return 200 HTML pages', async () => {
-  const [setupRes, trustRes, submitRes] = await Promise.all([
+await check('GET /setup, /trust, /submit, /kits, and /links return 200 HTML pages', async () => {
+  const [setupRes, trustRes, submitRes, kitsRes, linksRes] = await Promise.all([
     fetch(`${webUrl}/setup`, { signal: t() }),
     fetch(`${webUrl}/trust`, { signal: t() }),
     fetch(`${webUrl}/submit`, { signal: t() }),
+    fetch(`${webUrl}/kits`, { signal: t() }),
+    fetch(`${webUrl}/links`, { signal: t() }),
   ]);
   assert.equal(setupRes.status, 200);
   assert.equal(trustRes.status, 200);
   assert.equal(submitRes.status, 200);
+  assert.equal(kitsRes.status, 200);
+  assert.equal(linksRes.status, 200);
   assert.match(await trustRes.text(), /SkillSpector/i);
   assert.match(await submitRes.text(), /Submit/i);
+  assert.match(await kitsRes.text(), /Indie Founder Kit/i);
+  assert.match(await linksRes.text(), /Curated Starter Kits/i);
+});
+
+await check('GET /api/v1/kits.json returns >=6 curated starter kits', async () => {
+  const res = await fetch(`${webUrl}/api/v1/kits.json`, { signal: t() });
+  assert.equal(res.status, 200);
+  const json = await res.json();
+  assert.ok(Array.isArray(json.kits) && json.kits.length >= 6);
+  assert.ok(json.kits.some((k) => k.slug === 'founder-kit' && k.isCurated === true));
 });
 
 await check('GET /ability/product-launch-squad returns 200 experimental team page', async () => {
@@ -173,6 +187,15 @@ if (mcpUrl) {
     assert.equal(res.status, 200);
     const json = await res.json();
     assert.ok(Array.isArray(json.items));
+  });
+
+  await check('MCP Worker GET /api/v1/kits/founder-kit returns curated kit', async () => {
+    const res = await fetch(`${mcpUrl}/api/v1/kits/founder-kit`, { signal: t() });
+    assert.equal(res.status, 200);
+    const json = await res.json();
+    assert.equal(json.kit?.slug, 'founder-kit');
+    assert.equal(json.kit?.isCurated, true);
+    assert.ok(Array.isArray(json.kit?.abilityIds) && json.kit.abilityIds.length >= 4);
   });
 }
 

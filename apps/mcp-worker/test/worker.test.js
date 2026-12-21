@@ -1152,4 +1152,41 @@ describe('@skilltome/mcp-worker — Wave 2 Better Auth, Cloud Kit, MCP tokens & 
     );
     assert.equal(badLic.status, 400);
   });
+
+  it('serves curated Starter Kits at GET /api/v1/kits and GET /api/v1/kits/:slug even without D1', async () => {
+    const worker = createWorkerHandler({
+      catalog,
+      now: () => Date.parse('2026-12-21T00:00:00Z'),
+    });
+    const noDbEnv = {
+      PUBLIC_BASE_URL: 'https://skilltome.xyz',
+      MCP_BASE_URL: 'https://mcp.skilltome.xyz',
+    };
+
+    const listRes = await worker.fetch(new Request('https://mcp.skilltome.xyz/api/v1/kits'), noDbEnv);
+    assert.equal(listRes.status, 200);
+    assert.match(listRes.headers.get('cache-control') || '', /public/);
+    const listJson = await listRes.json();
+    assert.ok(Array.isArray(listJson.kits) && listJson.kits.length >= 6);
+
+    const founderRes = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/kits/founder-kit'),
+      noDbEnv
+    );
+    assert.equal(founderRes.status, 200);
+    const founderJson = await founderRes.json();
+    assert.equal(founderJson.kit.slug, 'founder-kit');
+    assert.equal(founderJson.kit.isCurated, true);
+    assert.equal(founderJson.kit.isPublic, true);
+    assert.equal(founderJson.kit.abilityIds.length, 6);
+    assert.equal(founderJson.kit.items.length, 6);
+
+    // Non-curated slug with DB returns 404
+    const { worker: dbWorker, env: dbEnv } = makeWave2Env();
+    const missingRes = await dbWorker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/kits/does-not-exist'),
+      dbEnv
+    );
+    assert.equal(missingRes.status, 404);
+  });
 });

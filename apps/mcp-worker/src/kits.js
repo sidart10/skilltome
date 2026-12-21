@@ -1,3 +1,5 @@
+import { STARTER_KITS, getStarterKitBySlug, resolveStarterKit } from '@skilltome/schema';
+
 const MAX_KIT_ITEMS = 100;
 const MAX_MERGE_ITEMS = 50;
 const SLUG_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
@@ -88,9 +90,19 @@ export async function getUserKit(db, user, catalog, publicBaseUrl) {
   return formatKitResponse(kit, abilityIds, catalog, publicBaseUrl);
 }
 
+export function listStarterKits(catalog, publicBaseUrl = 'https://skilltome.xyz') {
+  return STARTER_KITS.map((kitDef) => resolveStarterKit(kitDef, catalog, publicBaseUrl));
+}
+
 export async function getPublicKitBySlug(db, slug, catalog, publicBaseUrl) {
   const cleanSlug = String(slug || '').trim().toLowerCase();
   if (!/^[a-z0-9-]{4,32}$/.test(cleanSlug)) return null;
+
+  const starter = getStarterKitBySlug(cleanSlug);
+  if (starter) {
+    return resolveStarterKit(starter, catalog, publicBaseUrl);
+  }
+  if (!db) return null;
 
   const kit = await db
     .prepare(

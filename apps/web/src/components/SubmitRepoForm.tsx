@@ -105,6 +105,9 @@ export default function SubmitRepoForm() {
           <a href="/" className="fm-nav-link">
             Explore
           </a>
+          <a href="/kits" className="fm-nav-link">
+            Starter Kits
+          </a>
           <a href="/setup" className="fm-nav-link">
             Setup &amp; MCP
           </a>
