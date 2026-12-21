@@ -1,6 +1,21 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/skilltome-github-readme-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/skilltome-github-readme-light.png" />
+    <img alt="Skilltome — Open, scanned AI abilities" src="docs/assets/skilltome-github-readme-light.png" width="100%" />
+  </picture>
+</p>
+
 # Skilltome
 
-Everyday-first, liquid-glass multi-agent marketplace for verified AI abilities (Skills, Plugins/Packs, MCP Servers, Subagents/Workflows), backed by a pointer-first Git registry, a 2-stage security and anti-slop inspection pipeline, and multi-harness install adapters.
+Free, MIT-licensed registry of security-scanned AI agent abilities (Skills, Plugins, MCP Servers, Subagents, Agent Teams, and Starter Kits) for **Claude**, **ChatGPT**, **Antigravity**, **Codex**, and **Grokbot**, backed by a pointer-first Git registry, a 2-stage static security & quality inspection pipeline, and multi-harness install adapters.
+
+- **Explore:** [skilltome.xyz](https://skilltome.xyz)
+- **Starter Kits:** [skilltome.xyz/kits](https://skilltome.xyz/kits)
+- **Security & Trust:** [skilltome.xyz/trust](https://skilltome.xyz/trust)
+- **Setup & Hosted MCP:** [skilltome.xyz/setup](https://skilltome.xyz/setup)
+- **Submit a Repo:** [skilltome.xyz/submit](https://skilltome.xyz/submit)
+- **CLI (npm):** `npx skilltome`
 
 ## Workspace Layout
 

@@ -1,6 +1,7 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import AccountControl from '../../components/AccountControl';
+import { SkilltomeMark } from '../../components/SkilltomeMark';
 import { ArtifactIcon, stageGlowVar, type ArtifactSeed } from '../../components/ArtifactIcon';
 import { AbilityDetailTabs } from '../../components/AbilityDetailTabs';
 import type { SecurityReport } from '../../components/SecurityScanPanel';
@@ -56,7 +57,7 @@ const tags: string[] = Array.isArray((item.storefront as any).tags) ? (item.stor
 >
   <header class="fm-nav">
     <a href="/" class="fm-brand">
-      <span class="fm-brand-orb" aria-hidden="true"></span>
+      <SkilltomeMark size={18} />
       <span>skilltome</span>
     </a>
 

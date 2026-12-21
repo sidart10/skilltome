@@ -2,6 +2,7 @@
 import { STARTER_KITS } from '@skilltome/schema';
 import Layout from '../layouts/Layout.astro';
 import AccountControl from '../components/AccountControl';
+import { SkilltomeMark } from '../components/SkilltomeMark';
 import catalogData from '../data/catalog.json';
 import cliPkg from '../../../../packages/cli/package.json';
 import {
@@ -81,7 +82,7 @@ const linkItems = [
 >
   <header class="fm-nav">
     <a href="/" class="fm-brand">
-      <span class="fm-brand-orb" aria-hidden="true"></span>
+      <SkilltomeMark size={18} />
       <span>skilltome</span>
     </a>
 
@@ -102,7 +103,7 @@ const linkItems = [
   <main class="fm-links-shell">
     <section class="fm-links-header">
       <div class="fm-links-orb-wrap" aria-hidden="true">
-        <span class="fm-brand-orb fm-links-orb"></span>
+        <SkilltomeMark size={30} className="fm-links-mark" />
       </div>
       <h1 class="fm-h1">{LEGAL_SERVICE_NAME}</h1>
       <p class="fm-sub fm-links-sub">

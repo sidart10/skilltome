@@ -14,6 +14,7 @@ import GlassDropdown from './GlassDropdown';
 import { AI_APPS, InstallPopover, type AiApp } from './InstallPopover';
 import { PlatformLogo } from './PlatformLogo';
 import { SecurityScanPanel, type SecurityReport } from './SecurityScanPanel';
+import { SkilltomeMark } from './SkilltomeMark';
 
 const TELEMETRY_BASE = 'https://mcp.skilltome.xyz/api/v1/telemetry';
 
@@ -557,7 +558,7 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
       {/* Evergreen Minimal Top Bar — stays clean at any catalog scale */}
       <header className="fm-nav">
         <a href="/" className="fm-brand">
-          <span className="fm-brand-orb" aria-hidden="true" />
+          <SkilltomeMark size={18} />
           <span>skilltome</span>
         </a>
 

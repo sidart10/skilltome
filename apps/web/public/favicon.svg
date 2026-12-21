@@ -1,12 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <defs>
-    <radialGradient id="orb" cx="35%" cy="30%" r="68%">
-      <stop offset="0%" stop-color="#f7f9fc" />
-      <stop offset="55%" stop-color="#7ee8b7" />
-      <stop offset="100%" stop-color="#0f172a" />
-    </radialGradient>
-  </defs>
-  <rect width="64" height="64" rx="18" fill="#0b0f17" />
-  <circle cx="32" cy="32" r="19" fill="url(#orb)" />
-  <circle cx="25" cy="24" r="5" fill="#ffffff" fill-opacity="0.55" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-label="Skilltome">
+  <title>Skilltome</title>
+  <rect width="128" height="128" rx="30" fill="#F6F8FB"/>
+  <rect x="2" y="2" width="124" height="124" rx="28" stroke="rgba(11,13,17,0.10)" stroke-width="4"/>
+  <g transform="translate(20 20) scale(0.6875)">
+  <path d="M18 39 C18 34.582 21.582 31 26 31 L55.5 42.2 C58.2 43.2 60 45.8 60 48.7 L60 100.5 C60 104.1 56.4 106.6 53 105.3 L23.5 94.1 C20.2 92.8 18 89.6 18 86.1 Z" fill="#0B0D11"/>
+  <path d="M110 39 C110 34.582 106.418 31 102 31 L72.5 42.2 C69.8 43.2 68 45.8 68 48.7 L68 100.5 C68 104.1 71.6 106.6 75 105.3 L104.5 94.1 C107.8 92.8 110 89.6 110 86.1 Z" fill="#0B0D11"/>
+  <path d="M64 17 L71.5 24.5 L64 32 L56.5 24.5 Z" fill="#0F6E47"/>
+  </g>
 </svg>

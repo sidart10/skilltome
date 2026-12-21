@@ -20,6 +20,7 @@ describe('@skilltome/web storefront contracts', () => {
     const filesToCheck = [
       'src/styles/app.css',
       'src/components/SkilltomeGallery.tsx',
+      'src/components/SkilltomeMark.tsx',
       'src/components/PlatformLogo.tsx',
       'src/components/GlassDropdown.tsx',
       'src/components/InstallPopover.tsx',
@@ -186,5 +187,36 @@ describe('@skilltome/web storefront contracts', () => {
     assert.match(headers, /Permissions-Policy:/i);
     assert.match(gallery, /sharedPreviewIds/);
     assert.match(accountCtrl, /13 years old/);
+  });
+
+  it('wires canonical Open Codex favicon, brand mark, evergreen OG card, and README theme banners', () => {
+    const favicon = fs.readFileSync(path.join(webRoot, 'public/favicon.svg'), 'utf8');
+    const layout = fs.readFileSync(path.join(webRoot, 'src/layouts/Layout.astro'), 'utf8');
+    const readme = fs.readFileSync(path.join(webRoot, '../../README.md'), 'utf8');
+
+    assert.match(favicon, /M64 17 L71\.5 24\.5/);
+    assert.equal(fs.existsSync(path.join(webRoot, 'public/apple-touch-icon.png')), true);
+    assert.equal(fs.existsSync(path.join(webRoot, 'public/og-default.png')), true);
+    assert.match(layout, /apple-touch-icon\.png/);
+    assert.match(layout, /property="og:image"/);
+    assert.match(layout, /og-default\.png/);
+    assert.match(layout, /name="twitter:card"/);
+    assert.match(layout, /summary_large_image/);
+    assert.match(readme, /docs\/assets\/skilltome-github-readme-light\.png/);
+    assert.match(readme, /docs\/assets\/skilltome-github-readme-dark\.png/);
+
+    function walk(dir) {
+      const out = [];
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) out.push(...walk(full));
+        else if (/\.(astro|tsx|ts|css)$/.test(entry.name)) out.push(full);
+      }
+      return out;
+    }
+    const leftovers = walk(path.join(webRoot, 'src')).filter((f) =>
+      fs.readFileSync(f, 'utf8').includes('fm-brand-orb')
+    );
+    assert.deepEqual(leftovers, [], `Leftover fm-brand-orb reference(s): ${leftovers.join(', ')}`);
   });
 });

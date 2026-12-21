@@ -7,6 +7,7 @@ import {
 import { safeIssueUrl, submitAbilityInApp, type SubmissionRecord } from '../lib/api';
 import AccountControl from './AccountControl';
 import GlassDropdown from './GlassDropdown';
+import { SkilltomeMark } from './SkilltomeMark';
 import { buildSubmissionPayload } from '../lib/submission.js';
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -102,7 +103,7 @@ export default function SubmitRepoForm() {
     <div className="fm-submit-shell">
       <header className="fm-nav">
         <a href="/" className="fm-brand">
-          <span className="fm-brand-orb" aria-hidden="true"></span>
+          <SkilltomeMark size={18} />
           <span>skilltome</span>
         </a>
 
