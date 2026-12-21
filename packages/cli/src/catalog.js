@@ -1,13 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateCatalogIndex } from '@kisuke/schema';
+import { validateCatalogIndex } from '@skilltome/schema';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DEFAULT_REMOTE_CATALOG_URL = 'https://kisuke.sh/catalog.json';
+const DEFAULT_REMOTE_CATALOG_URL = 'https://skilltome.sh/catalog.json';
 
 /**
- * Loads the Kisuke Catalog API v1 JSON from an explicit path/URL, environment variable,
+ * Loads the Skilltome Catalog API v1 JSON from an explicit path/URL, environment variable,
  * monorepo local data file, or remote default.
  * @param {{ catalogPath?: string, catalog?: any }} [options]
  */
@@ -18,7 +18,7 @@ export async function loadCatalog(options = {}) {
 
   const target =
     options.catalogPath ||
-    process.env.KISUKE_CATALOG_PATH ||
+    process.env.SKILLTOME_CATALOG_PATH ||
     resolveLocalMonorepoCatalog() ||
     DEFAULT_REMOTE_CATALOG_URL;
 
@@ -136,7 +136,7 @@ export function formatInspectReport(item) {
 export async function fetchUpstreamAbilityFiles(item) {
   const { repo, commit, path: subPath = '' } = item.source;
   const treeUrl = `https://api.github.com/repos/${repo}/git/trees/${commit}?recursive=1`;
-  const headers = { 'User-Agent': 'kisuke-cli/0.1.0', Accept: 'application/vnd.github+json' };
+  const headers = { 'User-Agent': 'skilltome-cli/0.1.0', Accept: 'application/vnd.github+json' };
   if (process.env.GITHUB_TOKEN) {
     headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   }
@@ -163,7 +163,7 @@ export async function fetchUpstreamAbilityFiles(item) {
   for (const blob of matchingBlobs) {
     const relPath = prefix ? blob.path.slice(prefix.length) : blob.path;
     const rawUrl = `https://raw.githubusercontent.com/${repo}/${commit}/${blob.path}`;
-    const rawRes = await fetch(rawUrl, { headers: { 'User-Agent': 'kisuke-cli/0.1.0' } });
+    const rawRes = await fetch(rawUrl, { headers: { 'User-Agent': 'skilltome-cli/0.1.0' } });
     if (!rawRes.ok) {
       throw new Error(`Failed to download ${blob.path} for ${item.id}: HTTP ${rawRes.status}`);
     }

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * Automated smoke-test suite for Kisuke storefront (Cloudflare Pages / local)
+ * Automated smoke-test suite for Skilltome storefront (Cloudflare Pages / local)
  * and hosted MCP Worker + D1 telemetry.
  *
  * Usage:
- *   node scripts/smoke-test.mjs --web-url http://kisuke.localhost
- *   node scripts/smoke-test.mjs --web-url https://kisuke.pages.dev --mcp-url https://mcp.kisuke.ai
+ *   node scripts/smoke-test.mjs --web-url http://skilltome.localhost
+ *   node scripts/smoke-test.mjs --web-url https://skilltome.dev --mcp-url https://mcp.skilltome.dev
  */
 import assert from 'node:assert/strict';
 import { validateCatalogIndex } from '../packages/schema/src/index.js';
@@ -15,7 +15,7 @@ function getArg(flag, fallback = null) {
   return idx !== -1 && process.argv[idx + 1] ? process.argv[idx + 1].replace(/\/$/, '') : fallback;
 }
 
-const webUrl = getArg('--web-url', 'http://kisuke.localhost');
+const webUrl = getArg('--web-url', 'http://skilltome.localhost');
 const mcpUrl = getArg('--mcp-url', null);
 
 async function check(label, fn) {
@@ -28,7 +28,7 @@ async function check(label, fn) {
   }
 }
 
-console.log(`Kisuke Smoke Test — Web: ${webUrl}${mcpUrl ? ` | MCP: ${mcpUrl}` : ''}`);
+console.log(`Skilltome Smoke Test — Web: ${webUrl}${mcpUrl ? ` | MCP: ${mcpUrl}` : ''}`);
 
 let firstId = null;
 
@@ -46,7 +46,7 @@ await check('GET /submit returns 200 HTML repo submission page', async () => {
   assert.match(html, /Submit/i);
 });
 
-await check('GET /api/v1/catalog.json validates strictly against @kisuke/schema (50–100 items)', async () => {
+await check('GET /api/v1/catalog.json validates strictly against @skilltome/schema (50–100 items)', async () => {
   const res = await fetch(`${webUrl}/api/v1/catalog.json`);
   assert.equal(res.status, 200);
   const json = await res.json();
@@ -69,7 +69,7 @@ await check('GET /llms.txt and /llms-full.txt return 200 agent feeds', async () 
   const [r1, r2] = await Promise.all([fetch(`${webUrl}/llms.txt`), fetch(`${webUrl}/llms-full.txt`)]);
   assert.equal(r1.status, 200);
   assert.equal(r2.status, 200);
-  assert.match(await r1.text(), /# Kisuke/);
+  assert.match(await r1.text(), /# Skilltome/);
   assert.match(await r2.text(), /Total Verified Abilities/);
 });
 
@@ -125,5 +125,5 @@ if (mcpUrl) {
 }
 
 if (!process.exitCode) {
-  console.log('\nAll Kisuke smoke tests passed.');
+  console.log('\nAll Skilltome smoke tests passed.');
 }

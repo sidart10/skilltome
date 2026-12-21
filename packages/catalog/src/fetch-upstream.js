@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { computeGitBlobSha } from '@kisuke/inspector';
-import { isSafeRelativePath } from '@kisuke/schema';
+import { computeGitBlobSha } from '@skilltome/inspector';
+import { isSafeRelativePath } from '@skilltome/schema';
 
 const ROOT_DOC_ALLOW_RE =
   /^(?:SKILL\.md|README\.md|LICENSE(?:\.[A-Za-z0-9]+)?|LICENCE(?:\.[A-Za-z0-9]+)?|NOTICE(?:\.[A-Za-z0-9]+)?|COPYING|package\.json|server\.json|mcp\.json|\.mcp\.json|plugin\.json|\.claude-plugin\/plugin\.json)$/i;
@@ -29,7 +29,7 @@ async function fetchRepoTree(repo, commit, token) {
   if (treeCache.has(key)) return treeCache.get(key);
 
   const headers = {
-    'User-Agent': 'kisuke-catalog-builder/1.0',
+    'User-Agent': 'skilltome-catalog-builder/1.0',
     Accept: 'application/vnd.github+json',
   };
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -48,7 +48,7 @@ async function fetchRepoTree(repo, commit, token) {
 }
 
 async function fetchRawFile(repo, commit, relPath, token) {
-  const headers = { 'User-Agent': 'kisuke-catalog-builder/1.0' };
+  const headers = { 'User-Agent': 'skilltome-catalog-builder/1.0' };
   if (token) headers.Authorization = `Bearer ${token}`;
   const encodedPath = relPath
     .split('/')
@@ -145,7 +145,7 @@ export async function materializeManifest(manifest, { cacheRoot, offline = false
   const safeRepo = manifest.source.repo.replace('/', '__');
   const safeSub = (manifest.source.path || '_root').replace(/\//g, '__');
   const destDir = path.join(cacheRoot, safeRepo, manifest.source.commit, safeSub);
-  const markerPath = path.join(destDir, '.kisuke-materialized.json');
+  const markerPath = path.join(destDir, '.skilltome-materialized.json');
 
   if (fs.existsSync(markerPath)) {
     return { dirPath: destDir, fromCache: true };

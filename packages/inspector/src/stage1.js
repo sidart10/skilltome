@@ -4,7 +4,7 @@ import {
   isAllowedLicense,
   isBlockedProprietarySource,
   validateManifest,
-} from '@kisuke/schema';
+} from '@skilltome/schema';
 
 const HIGH_RISK_PATTERNS = [
   {

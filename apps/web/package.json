@@ -1,20 +1,20 @@
 {
-  "name": "@kisuke/web",
+  "name": "@skilltome/web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Kisuke everyday liquid-glass storefront on Astro 5 + React 19",
+  "description": "Skilltome everyday liquid-glass storefront on Astro 5 + React 19",
   "scripts": {
     "dev": "astro dev --host 127.0.0.1",
-    "dev:portless": "portless run --name kisuke npx astro dev",
+    "dev:portless": "portless run --name skilltome npx astro dev",
     "build": "astro build",
     "preview": "astro preview --host 127.0.0.1",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "@astrojs/react": "^4.2.1",
-    "@kisuke/design-kit": "0.1.0",
-    "@kisuke/schema": "0.1.0",
+    "@skilltome/design-kit": "0.1.0",
+    "@skilltome/schema": "0.1.0",
     "astro": "^5.7.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"

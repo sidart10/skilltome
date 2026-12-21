@@ -1,14 +1,14 @@
 {
-  "name": "@kisuke/mcp-worker",
+  "name": "@skilltome/mcp-worker",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Stateless Cloudflare Worker MCP server and anonymous D1 telemetry API for Kisuke",
+  "description": "Stateless Cloudflare Worker MCP server and anonymous D1 telemetry API for Skilltome",
   "main": "src/worker.js",
   "scripts": {
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
-    "@kisuke/schema": "0.1.0"
+    "@skilltome/schema": "0.1.0"
   }
 }

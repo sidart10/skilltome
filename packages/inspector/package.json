@@ -1,5 +1,5 @@
 {
-  "name": "@kisuke/inspector",
+  "name": "@skilltome/inspector",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
     ".": "./src/index.js"
   },
   "dependencies": {
-    "@kisuke/schema": "0.1.0"
+    "@skilltome/schema": "0.1.0"
   },
   "scripts": {
     "test": "node --test test/*.test.js"

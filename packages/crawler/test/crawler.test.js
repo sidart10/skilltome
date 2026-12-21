@@ -52,9 +52,9 @@ function writeLowCraftSlop(dir) {
   );
 }
 
-describe('@kisuke/crawler discovery pipeline', () => {
+describe('@skilltome/crawler discovery pipeline', () => {
   it('detects upstream SHA updates and new high-craft skills without duplicating existing manifests, and rejects slop & proprietary paths', async () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kisuke-crawler-test-'));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-crawler-test-'));
     try {
       const registryDir = path.join(tmp, 'registry');
       const fixturesDir = path.join(tmp, 'fixtures');
@@ -158,7 +158,7 @@ describe('@kisuke/crawler discovery pipeline', () => {
       assert.equal(fs.existsSync(path.join(registryDir, 'skills/fresh-video-editor.json')), false);
 
       const prBody = formatDiscoveryPrBody(dryReport);
-      assert.match(prBody, /Kisuke Scheduled Discovery Report/);
+      assert.match(prBody, /Skilltome Scheduled Discovery Report/);
       assert.match(prBody, /existing-studio/);
       assert.match(prBody, /fresh-video-editor/);
     } finally {

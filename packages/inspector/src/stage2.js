@@ -4,7 +4,7 @@ import {
   MIN_FEATURED_CRAFT_SCORE,
   MIN_LISTED_CRAFT_SCORE,
   STOREFRONT_CATEGORIES,
-} from '@kisuke/schema';
+} from '@skilltome/schema';
 
 export const INSPECTOR_RUBRIC_VERSION = '1.0';
 
@@ -202,7 +202,7 @@ export function createAnthropicJudge({
       .join('\n\n');
 
     const prompt = [
-      'You are Kisuke Stage 2 Security Auditor, Anti-Slop Quality Judge, and Plain-English Translator.',
+      'You are Skilltome Stage 2 Security Auditor, Anti-Slop Quality Judge, and Plain-English Translator.',
       'Return ONLY a single valid JSON object matching:',
       '{"securityVerdict":"pass|reviewed|reject","securityNotes":[""],"rubric":{"specificity":0,"structure":0,"portability":0,"completeness":0,"provenance":0},"craftScore":0,"feedback":[""],"storefront":{"displayName":"","category":"design|work|everyday|writing|research","tagline":"","plainSummary":"","highlights":["",""],"artifactSeed":"layered-glass-planes"}}',
       'Rules: reject any undisclosed credential exfiltration or malicious shell commands. Grade generic thin prompts below 70. Write calm, everyday plain-English storefront copy with zero developer jargon.',

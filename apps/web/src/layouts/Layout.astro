@@ -1,6 +1,6 @@
 ---
-import '@kisuke/design-kit/tokens.css';
-import '@kisuke/design-kit/kit.css';
+import '@skilltome/design-kit/tokens.css';
+import '@skilltome/design-kit/kit.css';
 import '../styles/app.css';
 
 interface Props {
@@ -9,7 +9,7 @@ interface Props {
 }
 
 const {
-  title = 'kisuke — Give your AI new abilities',
+  title = 'skilltome — Give your AI new abilities',
   description = 'Curated, safety-checked add-ons built for everyday AI work across Claude, ChatGPT, Cursor, Gemini, and Codex.',
 } = Astro.props;
 ---
@@ -30,7 +30,7 @@ const {
     <script is:inline>
       (() => {
         try {
-          const saved = localStorage.getItem('kisuke-theme');
+          const saved = localStorage.getItem('skilltome-theme');
           if (saved === 'light' || saved === 'dark') {
             document.documentElement.setAttribute('data-theme', saved);
           }

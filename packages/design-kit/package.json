@@ -1,9 +1,9 @@
 {
-  "name": "@kisuke/design-kit",
+  "name": "@skilltome/design-kit",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Canonical 3-file OKLCH Liquid Glass design kit for Kisuke",
+  "description": "Canonical 3-file OKLCH Liquid Glass design kit for Skilltome",
   "exports": {
     "./tokens.css": "./tokens.css",
     "./kit.css": "./kit.css"

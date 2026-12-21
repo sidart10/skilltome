@@ -1,13 +1,13 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadRegistryManifests, materializeManifest } from '@kisuke/catalog';
+import { loadRegistryManifests, materializeManifest } from '@skilltome/catalog';
 import {
   InspectionCache,
   defaultDeterministicJudge,
   inspectComponent,
-} from '@kisuke/inspector';
-import { isAllowedLicense, isBlockedProprietarySource } from '@kisuke/schema';
+} from '@skilltome/inspector';
+import { isAllowedLicense, isBlockedProprietarySource } from '@skilltome/schema';
 
 const TYPE_SUBDIRS = {
   skill: 'skills',
@@ -42,7 +42,7 @@ function getGitHubToken() {
 export function createGitHubClient({ fetchImpl = globalThis.fetch, token = getGitHubToken() } = {}) {
   async function api(endpoint) {
     const headers = {
-      'User-Agent': 'kisuke-discovery-crawler/1.0',
+      'User-Agent': 'skilltome-discovery-crawler/1.0',
       Accept: 'application/vnd.github+json',
     };
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -102,7 +102,7 @@ function sourceKey(repo, sourcePath) {
  * Runs a single discovery pass across existing registry manifests and watched sources:
  *  1. Detects upstream HEAD SHA updates on already-pinned manifests.
  *  2. Discovers new candidate subdirectories in watched repos (deduplicated against existing registry).
- *  3. Runs every candidate/update through `@kisuke/inspector` Stage 1 + Stage 2.
+ *  3. Runs every candidate/update through `@skilltome/inspector` Stage 1 + Stage 2.
  *  4. Retains ONLY items that pass security and clear the 70+ anti-slop craftsmanship bar.
  */
 export async function runDiscovery({
@@ -246,7 +246,7 @@ export async function runDiscovery({
           displayName: toDisplayName(baseSlug),
           category: 'work',
           tagline: `Verified ${src.type || 'skill'} from ${src.repo.split('/')[0]} for everyday workflows.`,
-          plainSummary: `Curated from ${src.repo} and verified through Kisuke Stage 1 & Stage 2 security and craftsmanship checks.`,
+          plainSummary: `Curated from ${src.repo} and verified through Skilltome Stage 1 & Stage 2 security and craftsmanship checks.`,
           highlights: ['Safety verified', 'Pinned source', 'Works across apps'],
           artifactSeed: ARTIFACT_SEEDS[(existingIds.size + additions.length) % ARTIFACT_SEEDS.length],
         },
@@ -310,7 +310,7 @@ export async function runDiscovery({
 
 export function formatDiscoveryPrBody(report) {
   const lines = [
-    '## Kisuke Scheduled Discovery Report',
+    '## Skilltome Scheduled Discovery Report',
     '',
     `- **SHA updates verified:** ${report.updates.length}`,
     `- **New abilities verified:** ${report.additions.length}`,
@@ -334,6 +334,6 @@ export function formatDiscoveryPrBody(report) {
     lines.push('');
   }
 
-  lines.push('All staged entries passed `@kisuke/inspector` Stage 1 (security, SPDX license, schema) and Stage 2 (70+ anti-slop quality bar).');
+  lines.push('All staged entries passed `@skilltome/inspector` Stage 1 (security, SPDX license, schema) and Stage 2 (70+ anti-slop quality bar).');
   return lines.join('\n');
 }

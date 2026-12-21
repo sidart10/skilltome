@@ -1,5 +1,5 @@
 {
-  "name": "@kisuke/crawler",
+  "name": "@skilltome/crawler",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -13,8 +13,8 @@
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
-    "@kisuke/catalog": "0.1.0",
-    "@kisuke/inspector": "0.1.0",
-    "@kisuke/schema": "0.1.0"
+    "@skilltome/catalog": "0.1.0",
+    "@skilltome/inspector": "0.1.0",
+    "@skilltome/schema": "0.1.0"
   }
 }

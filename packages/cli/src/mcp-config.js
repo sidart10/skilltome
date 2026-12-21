@@ -18,7 +18,7 @@ export function extractMcpServerSpec(item, verifiedFiles) {
 
   // Look for explicit MCP config JSON inside the bundle
   const mcpFile = verifiedFiles.find((f) =>
-    /(^|\/)(mcp\.json|\.mcp\.json|kisuke-mcp\.json|server\.json)$/i.test(f.path)
+    /(^|\/)(mcp\.json|\.mcp\.json|skilltome-mcp\.json|server\.json)$/i.test(f.path)
   );
 
   if (mcpFile) {
@@ -51,7 +51,7 @@ export function extractMcpServerSpec(item, verifiedFiles) {
   if (!rawServer) {
     rawServer = {
       command: 'npx',
-      args: ['-y', `@kisuke-mcp/${item.id}`],
+      args: ['-y', `@skilltome-mcp/${item.id}`],
     };
   }
 

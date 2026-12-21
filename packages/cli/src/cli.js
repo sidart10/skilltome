@@ -12,16 +12,16 @@ import {
   updateAbilities,
 } from './index.js';
 
-const HELP_TEXT = `kisuke v${CLI_VERSION} — Multi-agent CLI package manager for Kisuke abilities
+const HELP_TEXT = `skilltome v${CLI_VERSION} — Multi-agent CLI package manager for Skilltome abilities
 
 Usage:
-  kisuke search [query] [--category <cat>] [--type <type>] [--catalog <path>]
-  kisuke inspect <id> [--catalog <path>]
-  kisuke add <id...> [--agent claude|codex|cursor|opencode|gemini|grokbot|all] [--scope project|user] [--dry-run]
-  kisuke update [id] [--scope project|user] [--dry-run]
-  kisuke remove <id> [--scope project|user]
-  kisuke sync [--scope project|user] [--dry-run]
-  kisuke doctor [--scope project|user]
+  skilltome search [query] [--category <cat>] [--type <type>] [--catalog <path>]
+  skilltome inspect <id> [--catalog <path>]
+  skilltome add <id...> [--agent claude|codex|cursor|opencode|gemini|grokbot|all] [--scope project|user] [--dry-run]
+  skilltome update [id] [--scope project|user] [--dry-run]
+  skilltome remove <id> [--scope project|user]
+  skilltome sync [--scope project|user] [--dry-run]
+  skilltome doctor [--scope project|user]
 
 Options:
   --agent <list>     Target agent(s) (comma-separated or "all"). Defaults to auto-detected harnesses.
@@ -149,7 +149,7 @@ export async function runCli(argv, options = {}) {
 
     if (command === 'inspect') {
       const id = positionals[0];
-      if (!id) throw new Error('Usage: kisuke inspect <id>');
+      if (!id) throw new Error('Usage: skilltome inspect <id>');
       const catalog = await loadCatalog(common);
       const item = findCatalogItem(catalog, id);
       if (!item) throw new Error(`Ability "${id}" not found in catalog.`);
@@ -158,7 +158,7 @@ export async function runCli(argv, options = {}) {
     }
 
     if (command === 'add') {
-      if (positionals.length === 0) throw new Error('Usage: kisuke add <id...>');
+      if (positionals.length === 0) throw new Error('Usage: skilltome add <id...>');
       const res = await addAbilities({
         ...common,
         ids: positionals,
@@ -181,7 +181,7 @@ export async function runCli(argv, options = {}) {
           log(`  mcp:       ${itemRes.mcpConfigs.join(', ')}`);
         }
         if (itemRes.requiredEnv.length > 0) {
-          log(`  env vars:  Set ${itemRes.requiredEnv.join(', ')} in your shell (never committed by Kisuke).`);
+          log(`  env vars:  Set ${itemRes.requiredEnv.join(', ')} in your shell (never committed by Skilltome).`);
         }
         if (itemRes.skippedHooks.length > 0) {
           log(
@@ -211,7 +211,7 @@ export async function runCli(argv, options = {}) {
 
     if (command === 'remove') {
       const id = positionals[0];
-      if (!id) throw new Error('Usage: kisuke remove <id>');
+      if (!id) throw new Error('Usage: skilltome remove <id>');
       const res = await removeAbility({
         id,
         scope: flags.scope,
@@ -225,7 +225,7 @@ export async function runCli(argv, options = {}) {
     if (command === 'sync') {
       const res = await syncAbilities(common);
       const prefix = res.dryRun ? '[dry-run] ' : '';
-      log(`${prefix}Synced ${res.syncedCount} locked ${res.syncedCount === 1 ? 'ability' : 'abilities'} from kisuke.lock.json.`);
+      log(`${prefix}Synced ${res.syncedCount} locked ${res.syncedCount === 1 ? 'ability' : 'abilities'} from skilltome.lock.json.`);
       return { exitCode: 0, stdout: out.join('\n') + '\n', stderr: '' };
     }
 
@@ -248,7 +248,7 @@ export async function runCli(argv, options = {}) {
       return { exitCode: res.healthy ? 0 : 1, stdout: out.join('\n') + '\n', stderr: '' };
     }
 
-    throw new Error(`Unknown command "${command}". Run "kisuke --help" for usage.`);
+    throw new Error(`Unknown command "${command}". Run "skilltome --help" for usage.`);
   } catch (e) {
     logErr(e instanceof Error ? e.message : String(e));
     return {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { computeGitBlobSha } from '@kisuke/inspector';
+import { computeGitBlobSha } from '@skilltome/inspector';
 import {
   SecurityError,
   addAbilities,
@@ -27,7 +27,7 @@ function makeCatalogFixture(commitOverride = COMMIT_A) {
         id: 'calm-writing-coach',
         type: 'skill',
         source: {
-          repo: 'kisuke-community/skills',
+          repo: 'skilltome-community/skills',
           path: 'skills/calm-writing-coach',
           commit: commitOverride,
           license: 'MIT',
@@ -95,7 +95,7 @@ function makeCatalogFixture(commitOverride = COMMIT_A) {
         id: 'release-guardian-pack',
         type: 'plugin',
         source: {
-          repo: 'kisuke-community/release-guardian',
+          repo: 'skilltome-community/release-guardian',
           path: 'plugin',
           commit: commitOverride,
           license: 'MIT',
@@ -181,13 +181,13 @@ function createMockFetcher(version = 'v1') {
   };
 }
 
-describe('@kisuke/cli end-to-end suite', () => {
+describe('@skilltome/cli end-to-end suite', () => {
   let tmpRoot;
   let workspaceDir;
   let homeDir;
 
   beforeEach(() => {
-    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'kisuke-cli-test-'));
+    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-cli-test-'));
     workspaceDir = path.join(tmpRoot, 'workspace');
     homeDir = path.join(tmpRoot, 'home');
     fs.mkdirSync(workspaceDir, { recursive: true });
@@ -368,7 +368,7 @@ describe('@kisuke/cli end-to-end suite', () => {
     assert.match(dryRes.stdout, /SUPABASE_ACCESS_TOKEN/);
     assert.deepEqual(JSON.parse(fs.readFileSync(claudeMcpPath, 'utf8')), initialClaude);
     assert.equal(fs.existsSync(cursorMcpPath), false);
-    assert.equal(fs.existsSync(path.join(workspaceDir, 'kisuke.lock.json')), false);
+    assert.equal(fs.existsSync(path.join(workspaceDir, 'skilltome.lock.json')), false);
 
     // 2. Real install merges non-destructively & scrubs secret literals into ${VAR} placeholders
     const addRes = await runCli(
@@ -478,7 +478,7 @@ describe('@kisuke/cli end-to-end suite', () => {
     );
     // Disk must remain completely untouched
     assert.equal(fs.existsSync(path.join(workspaceDir, '.agents')), false);
-    assert.equal(fs.existsSync(path.join(workspaceDir, 'kisuke.lock.json')), false);
+    assert.equal(fs.existsSync(path.join(workspaceDir, 'skilltome.lock.json')), false);
 
     // 2. Path traversal attempts (`../`, absolute path, backslash)
     const traversalPayloads = [
@@ -510,7 +510,7 @@ describe('@kisuke/cli end-to-end suite', () => {
       );
       assert.equal(fs.existsSync(path.join(workspaceDir, '.agents')), false);
       assert.equal(fs.existsSync(path.join(workspaceDir, 'outside.txt')), false);
-      assert.equal(fs.existsSync(path.join(workspaceDir, 'kisuke.lock.json')), false);
+      assert.equal(fs.existsSync(path.join(workspaceDir, 'skilltome.lock.json')), false);
     }
 
     // 3. Invalid ability ID with traversal
@@ -568,7 +568,7 @@ describe('@kisuke/cli end-to-end suite', () => {
       fs.lstatSync(path.join(homeDir, '.grokbot/skills/calm-writing-coach')).isSymbolicLink(),
       true
     );
-    assert.equal(fs.existsSync(path.join(homeDir, 'kisuke.lock.json')), true);
+    assert.equal(fs.existsSync(path.join(homeDir, 'skilltome.lock.json')), true);
 
     // Break a symlink by removing the canonical directory and verify `doctor` catches it
     fs.rmSync(path.join(homeDir, '.agents/skills/calm-writing-coach'), { recursive: true, force: true });

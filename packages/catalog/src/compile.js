@@ -6,8 +6,8 @@ import {
   InspectionCache,
   defaultDeterministicJudge,
   inspectComponent,
-} from '@kisuke/inspector';
-import { validateCatalogIndex } from '@kisuke/schema';
+} from '@skilltome/inspector';
+import { validateCatalogIndex } from '@skilltome/schema';
 import { materializeManifest } from './fetch-upstream.js';
 
 const REGISTRY_SUBDIRS = ['skills', 'plugins', 'mcps', 'agents'];
@@ -40,7 +40,7 @@ export function loadRegistryManifests(registryDir) {
  */
 export function buildInstallReadme(item) {
   const lines = [
-    `${item.storefront.displayName} — Kisuke Verified Ability`,
+    `${item.storefront.displayName} — Skilltome Verified Ability`,
     '='.repeat(item.storefront.displayName.length + 25),
     '',
     item.storefront.tagline,
@@ -70,14 +70,14 @@ export function buildInstallReadme(item) {
  */
 export function buildEverydayBundles(item, materializedDir, bundlesDir) {
   fs.mkdirSync(bundlesDir, { recursive: true });
-  const stagingRoot = fs.mkdtempSync(path.join(os.tmpdir(), `kisuke-bundle-${item.id}-`));
+  const stagingRoot = fs.mkdtempSync(path.join(os.tmpdir(), `skilltome-bundle-${item.id}-`));
   const pkgDir = path.join(stagingRoot, item.id);
   fs.mkdirSync(pkgDir, { recursive: true });
 
   try {
     // Copy materialized files except internal marker
     for (const entry of fs.readdirSync(materializedDir, { withFileTypes: true })) {
-      if (entry.name === '.kisuke-materialized.json' || entry.name === '.git') continue;
+      if (entry.name === '.skilltome-materialized.json' || entry.name === '.git') continue;
       fs.cpSync(path.join(materializedDir, entry.name), path.join(pkgDir, entry.name), {
         recursive: true,
       });
@@ -85,7 +85,7 @@ export function buildEverydayBundles(item, materializedDir, bundlesDir) {
 
     fs.writeFileSync(path.join(pkgDir, 'README-INSTALL.txt'), buildInstallReadme(item), 'utf8');
     fs.writeFileSync(
-      path.join(pkgDir, 'kisuke-manifest.json'),
+      path.join(pkgDir, 'skilltome-manifest.json'),
       JSON.stringify(item, null, 2) + '\n',
       'utf8'
     );
@@ -105,7 +105,7 @@ export function buildEverydayBundles(item, materializedDir, bundlesDir) {
 }
 
 /**
- * Compiles all registry pointer manifests through `@kisuke/inspector`, validates
+ * Compiles all registry pointer manifests through `@skilltome/inspector`, validates
  * the resulting Catalog API v1 payload, and optionally builds everyday bundles.
  */
 export async function compileCatalog({

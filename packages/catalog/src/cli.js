@@ -22,7 +22,7 @@ const result = await compileCatalog({
 });
 
 console.log(
-  `Kisuke Catalog compiled: ${result.counts.published} published, ${result.counts.withheld} withheld, ${result.counts.rejected} rejected (total ${result.counts.total})`
+  `Skilltome Catalog compiled: ${result.counts.published} published, ${result.counts.withheld} withheld, ${result.counts.rejected} rejected (total ${result.counts.total})`
 );
 
 if (result.withheld.length > 0) {

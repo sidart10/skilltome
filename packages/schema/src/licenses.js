@@ -1,5 +1,5 @@
 /**
- * Permissive SPDX license policy for Kisuke's pointer-first registry.
+ * Permissive SPDX license policy for Skilltome's pointer-first registry.
  *
  * Locked invariant: only verified permissive licenses are eligible.
  * Proprietary, unlicensed, copyleft, and Anthropic's 13 no-redistribution
@@ -22,7 +22,7 @@ export const BLOCKED_PROPRIETARY_SOURCES = Object.freeze([
 ]);
 
 /**
- * Checks whether an SPDX identifier is allowed for Kisuke catalog listing.
+ * Checks whether an SPDX identifier is allowed for Skilltome catalog listing.
  * @param {string} spdx
  */
 export function isAllowedLicense(spdx) {

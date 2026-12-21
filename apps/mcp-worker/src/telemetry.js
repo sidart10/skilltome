@@ -73,7 +73,7 @@ export function createRateLimiter(config = {}) {
 }
 
 /**
- * In-memory D1 mock adapter supporting Kisuke's telemetry SQL statements
+ * In-memory D1 mock adapter supporting Skilltome's telemetry SQL statements
  * for deterministic unit and integration testing without a live Cloudflare D1 binding.
  */
 export function createMemoryD1() {
@@ -157,7 +157,7 @@ export function createMemoryD1() {
  * @param {Request} request
  */
 export function hasOptOutHeader(request) {
-  const headerVal = request.headers.get('x-kisuke-do-not-track');
+  const headerVal = request.headers.get('x-skilltome-do-not-track');
   if (!headerVal) return false;
   const norm = headerVal.trim().toLowerCase();
   return norm === '1' || norm === 'true';

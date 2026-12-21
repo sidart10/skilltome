@@ -3,21 +3,21 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateCatalogIndex } from '@kisuke/schema';
+import { validateCatalogIndex } from '@skilltome/schema';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const webRoot = path.join(__dirname, '..');
 
-describe('@kisuke/web storefront contracts', () => {
-  it('seed catalog.json conforms strictly to @kisuke/schema Catalog API v1', () => {
+describe('@skilltome/web storefront contracts', () => {
+  it('seed catalog.json conforms strictly to @skilltome/schema Catalog API v1', () => {
     const raw = JSON.parse(fs.readFileSync(path.join(webRoot, 'src/data/catalog.json'), 'utf8'));
     const res = validateCatalogIndex(raw);
     assert.equal(res.valid, true, res.errors.join('; '));
     assert.ok(raw.items.length >= 6, 'Expected at least 6 curated fixture items');
   });
 
-  it('app.css and KisukeGallery.tsx contain zero hardcoded hex/rgb/hsl color literals', () => {
-    const filesToCheck = ['src/styles/app.css', 'src/components/KisukeGallery.tsx'];
+  it('app.css and SkilltomeGallery.tsx contain zero hardcoded hex/rgb/hsl color literals', () => {
+    const filesToCheck = ['src/styles/app.css', 'src/components/SkilltomeGallery.tsx'];
     for (const rel of filesToCheck) {
       const content = fs
         .readFileSync(path.join(webRoot, rel), 'utf8')

@@ -1,4 +1,4 @@
-name: Kisuke Scheduled Discovery Crawler
+name: Skilltome Scheduled Discovery Crawler
 
 on:
   schedule:
@@ -41,9 +41,9 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
-            node packages/crawler/src/cli.js --dry-run --pr-body /tmp/kisuke-discovery-pr.md
+            node packages/crawler/src/cli.js --dry-run --pr-body /tmp/skilltome-discovery-pr.md
           else
-            node packages/crawler/src/cli.js --apply --pr-body /tmp/kisuke-discovery-pr.md
+            node packages/crawler/src/cli.js --apply --pr-body /tmp/skilltome-discovery-pr.md
             node packages/catalog/src/cli.js --no-bundles
           fi
 
@@ -54,15 +54,15 @@ jobs:
         run: |
           if [ -n "$(git status --porcelain registry/ apps/web/src/data/catalog.json)" ]; then
             BRANCH="chore/discovery-$(date -u +%Y%m%d)"
-            git config user.name "kisuke-discovery-bot"
-            git config user.email "kisuke-discovery-bot@users.noreply.github.com"
+            git config user.name "skilltome-discovery-bot"
+            git config user.email "skilltome-discovery-bot@users.noreply.github.com"
             git checkout -B "$BRANCH"
             git add registry/ apps/web/src/data/catalog.json
             git commit -m "chore(catalog): stage verified discovery updates ($(date -u +%Y-%m-%d))"
             git push --force origin "$BRANCH"
             gh pr create \
               --title "chore(catalog): scheduled discovery updates ($(date -u +%Y-%m-%d))" \
-              --body-file /tmp/kisuke-discovery-pr.md \
+              --body-file /tmp/skilltome-discovery-pr.md \
               --head "$BRANCH" \
               --base main || true
           else

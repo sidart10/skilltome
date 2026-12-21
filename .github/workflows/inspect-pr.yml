@@ -1,4 +1,4 @@
-name: Kisuke PR Inspection Gate
+name: Skilltome PR Inspection Gate
 
 on:
   pull_request:

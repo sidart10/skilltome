@@ -1,5 +1,5 @@
 {
-  "name": "@kisuke/catalog",
+  "name": "@skilltome/catalog",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -14,7 +14,7 @@
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
-    "@kisuke/inspector": "0.1.0",
-    "@kisuke/schema": "0.1.0"
+    "@skilltome/inspector": "0.1.0",
+    "@skilltome/schema": "0.1.0"
   }
 }

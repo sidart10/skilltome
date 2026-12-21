@@ -1,8 +1,8 @@
-import { COMPONENT_TYPES, HARNESS_IDS } from '@kisuke/schema';
+import { COMPONENT_TYPES, HARNESS_IDS } from '@skilltome/schema';
 
 export const MCP_PROTOCOL_VERSION = '2025-03-26';
 export const MCP_SERVER_INFO = Object.freeze({
-  name: 'kisuke-catalog-mcp',
+  name: 'skilltome-catalog-mcp',
   version: '0.1.0',
 });
 
@@ -13,13 +13,13 @@ const EVERYDAY_PLATFORMS = Object.freeze([
   'gemini-web',
 ]);
 
-const DEFAULT_BASE_URL = 'https://kisuke.tools';
+const DEFAULT_BASE_URL = 'https://skilltome.dev';
 
 export const MCP_TOOLS = Object.freeze([
   {
     name: 'search_abilities',
     description:
-      'Search verified Kisuke abilities by keyword, category, component type, or target AI platform.',
+      'Search verified Skilltome abilities by keyword, category, component type, or target AI platform.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -55,7 +55,7 @@ export const MCP_TOOLS = Object.freeze([
   {
     name: 'inspect_ability',
     description:
-      'Inspect full verified metadata, plain-English summary, highlights, compatibility, license, pinned upstream source, and download URLs for a Kisuke ability.',
+      'Inspect full verified metadata, plain-English summary, highlights, compatibility, license, pinned upstream source, and download URLs for a Skilltome ability.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -71,7 +71,7 @@ export const MCP_TOOLS = Object.freeze([
   {
     name: 'list_categories',
     description:
-      'List all live categories and ability counts currently published in the Kisuke catalog.',
+      'List all live categories and ability counts currently published in the Skilltome catalog.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -87,7 +87,7 @@ export const MCP_TOOLS = Object.freeze([
   {
     name: 'get_install_guide',
     description:
-      'Get tailored everyday (.skill), remote MCP, and CLI install instructions for a Kisuke ability on a chosen AI platform.',
+      'Get tailored everyday (.skill), remote MCP, and CLI install instructions for a Skilltome ability on a chosen AI platform.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -247,7 +247,7 @@ function executeInspectAbility(args, catalog, baseUrl) {
     return {
       isError: true,
       payload: {
-        error: `Ability "${id.trim()}" was not found in the Kisuke catalog.`,
+        error: `Ability "${id.trim()}" was not found in the Skilltome catalog.`,
       },
     };
   }
@@ -332,7 +332,7 @@ function executeGetInstallGuide(args, catalog, baseUrl) {
     return {
       isError: true,
       payload: {
-        error: `Ability "${id.trim()}" was not found in the Kisuke catalog.`,
+        error: `Ability "${id.trim()}" was not found in the Skilltome catalog.`,
       },
     };
   }
@@ -370,20 +370,20 @@ function executeGetInstallGuide(args, catalog, baseUrl) {
         ],
       },
       mcp: {
-        summary: 'Connect the hosted Kisuke MCP endpoint so your assistant can inspect and recommend abilities in chat.',
+        summary: 'Connect the hosted Skilltome MCP endpoint so your assistant can inspect and recommend abilities in chat.',
         endpoint: `${base}/mcp`,
         configSnippet: {
           mcpServers: {
-            kisuke: {
+            skilltome: {
               url: `${base}/mcp`,
             },
           },
         },
       },
       cli: {
-        summary: `Install directly into ${cliTarget} using the Kisuke CLI.`,
-        command: `npx kisuke add ${item.id} --target ${cliTarget}`,
-        verifyCommand: `npx kisuke list --target ${cliTarget}`,
+        summary: `Install directly into ${cliTarget} using the Skilltome CLI.`,
+        command: `npx skilltome add ${item.id} --target ${cliTarget}`,
+        verifyCommand: `npx skilltome list --target ${cliTarget}`,
       },
     },
   };

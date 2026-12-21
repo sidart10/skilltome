@@ -42,7 +42,7 @@ function makeValidManifest(overrides = {}) {
   };
 }
 
-describe('@kisuke/schema validateManifest', () => {
+describe('@skilltome/schema validateManifest', () => {
   it('accepts a valid audited skill manifest', () => {
     const result = validateManifest(makeValidManifest());
     assert.equal(result.valid, true, result.errors.join('; '));
@@ -161,7 +161,7 @@ describe('@kisuke/schema validateManifest', () => {
   });
 });
 
-describe('@kisuke/schema validateCatalogIndex', () => {
+describe('@skilltome/schema validateCatalogIndex', () => {
   it('accepts a valid Catalog API v1 payload and rejects duplicate ids or missing audits', () => {
     const valid = validateCatalogIndex({
       version: '1.0',

@@ -6,9 +6,9 @@ import {
   isBlockedProprietarySource,
   isSafeRelativePath,
   validateManifest,
-} from '@kisuke/schema';
+} from '@skilltome/schema';
 
-export const DEFAULT_SUBMISSION_REPO = 'the-sid-dani/kisuke';
+export const DEFAULT_SUBMISSION_REPO = 'sidart10/skilltome';
 export const PLACEHOLDER_PENDING_COMMIT = '0'.repeat(40);
 
 const GITHUB_OWNER_REPO_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/;
@@ -156,7 +156,7 @@ export function normalizeHighlights(rawHighlights) {
 
 /**
  * Validates submission form inputs, builds a pointer-manifest preview conforming to
- * @kisuke/schema, and generates a pre-filled GitHub Issue URL targeting the Stage 1 + Stage 2 gate.
+ * @skilltome/schema, and generates a pre-filled GitHub Issue URL targeting the Stage 1 + Stage 2 gate.
  * @param {object} input
  * @param {{ targetRepo?: string }} [options]
  */

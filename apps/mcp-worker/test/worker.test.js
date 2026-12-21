@@ -17,13 +17,13 @@ function makeTestWorker(overrides = {}) {
   const worker = createWorkerHandler({ catalog, rateLimiter, now });
   const env = {
     TELEMETRY_DB: db,
-    PUBLIC_BASE_URL: 'https://kisuke.tools',
+    PUBLIC_BASE_URL: 'https://skilltome.dev',
   };
   return { worker, env, db, rateLimiter };
 }
 
 async function rpcCall(worker, env, payload) {
-  const req = new Request('https://kisuke.tools/mcp', {
+  const req = new Request('https://skilltome.dev/mcp', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: typeof payload === 'string' ? payload : JSON.stringify(payload),
@@ -33,32 +33,32 @@ async function rpcCall(worker, env, payload) {
   return { res, body };
 }
 
-describe('@kisuke/mcp-worker — health, catalog & CORS', () => {
+describe('@skilltome/mcp-worker — health, catalog & CORS', () => {
   it('serves /health, /api/v1/catalog.json, GET /mcp discovery, and OPTIONS CORS preflight', async () => {
     const { worker, env } = makeTestWorker();
 
-    const preflight = await worker.fetch(new Request('https://kisuke.tools/mcp', { method: 'OPTIONS' }), env);
+    const preflight = await worker.fetch(new Request('https://skilltome.dev/mcp', { method: 'OPTIONS' }), env);
     assert.equal(preflight.status, 204);
     assert.equal(preflight.headers.get('access-control-allow-origin'), '*');
 
-    const healthRes = await worker.fetch(new Request('https://kisuke.tools/health'), env);
+    const healthRes = await worker.fetch(new Request('https://skilltome.dev/health'), env);
     assert.equal(healthRes.status, 200);
     const health = await healthRes.json();
     assert.equal(health.status, 'ok');
     assert.equal(health.catalogCount, catalog.items.length);
     assert.equal(health.hasTelemetryDb, true);
 
-    const catRes = await worker.fetch(new Request('https://kisuke.tools/api/v1/catalog.json'), env);
+    const catRes = await worker.fetch(new Request('https://skilltome.dev/api/v1/catalog.json'), env);
     assert.equal(catRes.status, 200);
     const catBody = await catRes.json();
     assert.equal(catBody.version, '1.0');
     assert.equal(catBody.items.length, catalog.items.length);
 
-    const discRes = await worker.fetch(new Request('https://kisuke.tools/mcp'), env);
+    const discRes = await worker.fetch(new Request('https://skilltome.dev/mcp'), env);
     assert.equal(discRes.status, 200);
     const disc = await discRes.json();
     assert.equal(disc.transport, 'streamable-http');
-    assert.equal(disc.endpoint, 'https://kisuke.tools/mcp');
+    assert.equal(disc.endpoint, 'https://skilltome.dev/mcp');
     assert.deepEqual(
       disc.tools.map((t) => t.name),
       ['search_abilities', 'inspect_ability', 'list_categories', 'get_install_guide']
@@ -66,7 +66,7 @@ describe('@kisuke/mcp-worker — health, catalog & CORS', () => {
   });
 });
 
-describe('@kisuke/mcp-worker — MCP JSON-RPC 2.0 against compiled catalog.json', () => {
+describe('@skilltome/mcp-worker — MCP JSON-RPC 2.0 against compiled catalog.json', () => {
   it('handles initialize and tools/list cleanly', async () => {
     const { worker, env } = makeTestWorker();
 
@@ -78,7 +78,7 @@ describe('@kisuke/mcp-worker — MCP JSON-RPC 2.0 against compiled catalog.json'
     });
     assert.equal(init.res.status, 200);
     assert.equal(init.body.id, 1);
-    assert.equal(init.body.result.serverInfo.name, 'kisuke-catalog-mcp');
+    assert.equal(init.body.result.serverInfo.name, 'skilltome-catalog-mcp');
     assert.ok(init.body.result.capabilities.tools);
 
     const list = await rpcCall(worker, env, {
@@ -152,8 +152,8 @@ describe('@kisuke/mcp-worker — MCP JSON-RPC 2.0 against compiled catalog.json'
     assert.equal(data.pinnedSource.commit, target.source.commit);
     assert.ok(data.pinnedSource.githubUrl.startsWith('https://github.com/'));
     assert.ok(Array.isArray(data.highlights) && data.highlights.length >= 2);
-    assert.equal(data.downloadUrls.bundleUrl, `https://kisuke.tools/bundles/${target.id}.skill`);
-    assert.equal(data.downloadUrls.pageUrl, `https://kisuke.tools/ability/${target.id}`);
+    assert.equal(data.downloadUrls.bundleUrl, `https://skilltome.dev/bundles/${target.id}.skill`);
+    assert.equal(data.downloadUrls.pageUrl, `https://skilltome.dev/ability/${target.id}`);
   });
 
   it('returns live dynamic categories and counts via list_categories', async () => {
@@ -188,8 +188,8 @@ describe('@kisuke/mcp-worker — MCP JSON-RPC 2.0 against compiled catalog.json'
     assert.equal(data.id, target.id);
     assert.equal(data.platform, 'codex');
     assert.ok(data.everyday.downloadUrl.endsWith(`/${target.id}.skill`));
-    assert.equal(data.mcp.endpoint, 'https://kisuke.tools/mcp');
-    assert.equal(data.cli.command, `npx kisuke add ${target.id} --target codex`);
+    assert.equal(data.mcp.endpoint, 'https://skilltome.dev/mcp');
+    assert.equal(data.cli.command, `npx skilltome add ${target.id} --target codex`);
   });
 
   it('returns clean JSON-RPC and tool errors on invalid inputs', async () => {
@@ -242,7 +242,7 @@ describe('@kisuke/mcp-worker — MCP JSON-RPC 2.0 against compiled catalog.json'
   });
 });
 
-describe('@kisuke/mcp-worker — anonymous D1 telemetry API', () => {
+describe('@skilltome/mcp-worker — anonymous D1 telemetry API', () => {
   it('records valid events, strips all PII fields, and aggregates trending rollups', async () => {
     const { worker, env, db } = makeTestWorker();
     const idA = catalog.items[0].id;
@@ -250,7 +250,7 @@ describe('@kisuke/mcp-worker — anonymous D1 telemetry API', () => {
 
     // Send event with extra PII fields that MUST be stripped
     const res1 = await worker.fetch(
-      new Request('https://kisuke.tools/api/v1/telemetry/event', {
+      new Request('https://skilltome.dev/api/v1/telemetry/event', {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -290,7 +290,7 @@ describe('@kisuke/mcp-worker — anonymous D1 telemetry API', () => {
 
     // Record second download for idA and one cli_add for idB
     await worker.fetch(
-      new Request('https://kisuke.tools/api/v1/telemetry/event', {
+      new Request('https://skilltome.dev/api/v1/telemetry/event', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ abilityId: idA, eventType: 'download', platform: 'cursor' }),
@@ -298,7 +298,7 @@ describe('@kisuke/mcp-worker — anonymous D1 telemetry API', () => {
       env
     );
     await worker.fetch(
-      new Request('https://kisuke.tools/api/v1/telemetry/event', {
+      new Request('https://skilltome.dev/api/v1/telemetry/event', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ abilityId: idB, eventType: 'cli_add', platform: 'codex' }),
@@ -308,7 +308,7 @@ describe('@kisuke/mcp-worker — anonymous D1 telemetry API', () => {
 
     // Trending rollup orders idA (2) ahead of idB (1)
     const trendRes = await worker.fetch(
-      new Request('https://kisuke.tools/api/v1/telemetry/trending?days=7&limit=10'),
+      new Request('https://skilltome.dev/api/v1/telemetry/trending?days=7&limit=10'),
       env
     );
     assert.equal(trendRes.status, 200);
@@ -319,23 +319,23 @@ describe('@kisuke/mcp-worker — anonymous D1 telemetry API', () => {
 
     // Filtered by eventType
     const cliTrendRes = await worker.fetch(
-      new Request('https://kisuke.tools/api/v1/telemetry/trending?eventType=cli_add'),
+      new Request('https://skilltome.dev/api/v1/telemetry/trending?eventType=cli_add'),
       env
     );
     const cliTrending = await cliTrendRes.json();
     assert.deepEqual(cliTrending.items, [{ abilityId: idB, count: 1 }]);
   });
 
-  it('strictly honors X-Kisuke-Do-Not-Track header and optOut: true with zero DB writes', async () => {
+  it('strictly honors X-Skilltome-Do-Not-Track header and optOut: true with zero DB writes', async () => {
     const { worker, env, db } = makeTestWorker();
     const idA = catalog.items[0].id;
 
     const headerOptOut = await worker.fetch(
-      new Request('https://kisuke.tools/api/v1/telemetry/event', {
+      new Request('https://skilltome.dev/api/v1/telemetry/event', {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
-          'X-Kisuke-Do-Not-Track': '1',
+          'X-Skilltome-Do-Not-Track': '1',
         },
         body: JSON.stringify({ abilityId: idA, eventType: 'view', platform: 'web' }),
       }),
@@ -346,7 +346,7 @@ describe('@kisuke/mcp-worker — anonymous D1 telemetry API', () => {
     assert.equal(db.daily.size, 0);
 
     const bodyOptOut = await worker.fetch(
-      new Request('https://kisuke.tools/api/v1/telemetry/event', {
+      new Request('https://skilltome.dev/api/v1/telemetry/event', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
@@ -370,7 +370,7 @@ describe('@kisuke/mcp-worker — anonymous D1 telemetry API', () => {
 
     // Invalid eventType
     const badEvent = await worker.fetch(
-      new Request('https://kisuke.tools/api/v1/telemetry/event', {
+      new Request('https://skilltome.dev/api/v1/telemetry/event', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ abilityId: idA, eventType: 'track_user', platform: 'web' }),
@@ -381,7 +381,7 @@ describe('@kisuke/mcp-worker — anonymous D1 telemetry API', () => {
 
     // Invalid platform
     const badPlatform = await worker.fetch(
-      new Request('https://kisuke.tools/api/v1/telemetry/event', {
+      new Request('https://skilltome.dev/api/v1/telemetry/event', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ abilityId: idA, eventType: 'view', platform: 'evil-os' }),
@@ -392,7 +392,7 @@ describe('@kisuke/mcp-worker — anonymous D1 telemetry API', () => {
 
     // Unknown abilityId
     const badAbility = await worker.fetch(
-      new Request('https://kisuke.tools/api/v1/telemetry/event', {
+      new Request('https://skilltome.dev/api/v1/telemetry/event', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ abilityId: 'not-in-catalog', eventType: 'view', platform: 'web' }),
@@ -405,7 +405,7 @@ describe('@kisuke/mcp-worker — anonymous D1 telemetry API', () => {
     // Rate limit: 2 allowed, 3rd returns 429 with zero extra writes
     for (let i = 0; i < 2; i++) {
       const ok = await worker.fetch(
-        new Request('https://kisuke.tools/api/v1/telemetry/event', {
+        new Request('https://skilltome.dev/api/v1/telemetry/event', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ abilityId: idA, eventType: 'view', platform: 'web' }),
@@ -416,7 +416,7 @@ describe('@kisuke/mcp-worker — anonymous D1 telemetry API', () => {
     }
 
     const limited = await worker.fetch(
-      new Request('https://kisuke.tools/api/v1/telemetry/event', {
+      new Request('https://skilltome.dev/api/v1/telemetry/event', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ abilityId: idA, eventType: 'view', platform: 'web' }),

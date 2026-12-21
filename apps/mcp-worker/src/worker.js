@@ -8,7 +8,7 @@ import {
 const CORS_HEADERS = Object.freeze({
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET, POST, OPTIONS',
-  'access-control-allow-headers': 'Content-Type, Accept, X-Kisuke-Do-Not-Track',
+  'access-control-allow-headers': 'Content-Type, Accept, X-Skilltome-Do-Not-Track',
 });
 
 function jsonResponse(body, status = 200, extraHeaders = {}) {
@@ -70,7 +70,7 @@ export function createWorkerHandler(options = {}) {
         const catalog = await resolveCatalog(env, options);
         return jsonResponse({
           status: 'ok',
-          service: 'kisuke-mcp-worker',
+          service: 'skilltome-mcp-worker',
           catalogCount: Array.isArray(catalog.items) ? catalog.items.length : 0,
           hasTelemetryDb: Boolean(env?.TELEMETRY_DB),
         });

@@ -2,9 +2,9 @@ import catalogData from '../data/catalog.json';
 
 export function GET() {
   const lines = [
-    '# Kisuke — Full Verified AI Abilities Catalog',
+    '# Skilltome — Full Verified AI Abilities Catalog',
     '',
-    '> Complete agent-readable feed of all safety-verified, anti-slop curated Kisuke abilities (Skills, Plugins, MCP Servers, and Subagents).',
+    '> Complete agent-readable feed of all safety-verified, anti-slop curated Skilltome abilities (Skills, Plugins, MCP Servers, and Subagents).',
     '',
     `- Catalog Version: ${catalogData.version}`,
     `- Generated At: ${catalogData.generatedAt}`,

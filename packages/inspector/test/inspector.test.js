@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { validateManifest } from '@kisuke/schema';
+import { validateManifest } from '@skilltome/schema';
 import {
   InspectionCache,
   computeGitBlobSha,
@@ -14,7 +14,7 @@ import {
 } from '../src/index.js';
 
 function createTempFixture(files) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kisuke-inspect-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-inspect-'));
   for (const [rel, content] of Object.entries(files)) {
     const full = path.join(dir, rel);
     fs.mkdirSync(path.dirname(full), { recursive: true });
@@ -44,7 +44,7 @@ function baseManifest(overrides = {}) {
   };
 }
 
-describe('@kisuke/inspector 2-stage pipeline (4-fixture integration seam)', () => {
+describe('@skilltome/inspector 2-stage pipeline (4-fixture integration seam)', () => {
   it('1) passes a clean, high-craft Apache-2.0 skill and hits cache on second run with zero LLM calls', async () => {
     const dir = createTempFixture({
       'SKILL.md': `---
@@ -119,7 +119,7 @@ description: Design and build distinctive, accessible web interfaces with discip
     assert.equal(judgeCalls, 1, 'Expected zero additional LLM judge calls on cache hit');
 
     const comment = formatPrReviewComment([first]);
-    assert.ok(comment.includes('<!-- kisuke-inspect-report:v1 -->'));
+    assert.ok(comment.includes('<!-- skilltome-inspect-report:v1 -->'));
     assert.ok(comment.includes('studio-designer'));
 
     fs.rmSync(dir, { recursive: true, force: true });
@@ -204,7 +204,7 @@ description: Design and build distinctive, accessible web interfaces with discip
   });
 
   it('verifies git blob SHAs byte-for-byte and catches tampering', () => {
-    const buf = Buffer.from('hello kisuke\n', 'utf8');
+    const buf = Buffer.from('hello skilltome\n', 'utf8');
     const sha = computeGitBlobSha(buf);
     assert.equal(verifyTreeBlobShas([{ path: 'SKILL.md', gitBlobSha: sha }], { 'SKILL.md': sha }).valid, true);
     assert.equal(

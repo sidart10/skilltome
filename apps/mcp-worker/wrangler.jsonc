@@ -1,11 +1,11 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "kisuke-mcp-worker",
+  "name": "skilltome-mcp-worker",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
   "vars": {
-    "PUBLIC_BASE_URL": "https://kisuke.pages.dev",
-    "CATALOG_URL": "https://kisuke.pages.dev/api/v1/catalog.json"
+    "PUBLIC_BASE_URL": "https://skilltome.pages.dev",
+    "CATALOG_URL": "https://skilltome.pages.dev/api/v1/catalog.json"
   },
   "d1_databases": [
     {

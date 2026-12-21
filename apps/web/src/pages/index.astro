@@ -1,11 +1,11 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import KisukeGallery, { type CatalogItem } from '../components/KisukeGallery';
+import SkilltomeGallery, { type CatalogItem } from '../components/SkilltomeGallery';
 import catalogData from '../data/catalog.json';
 
 const items = catalogData.items as CatalogItem[];
 ---
 
 <Layout>
-  <KisukeGallery client:load items={items} />
+  <SkilltomeGallery client:load items={items} />
 </Layout>

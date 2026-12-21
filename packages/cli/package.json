@@ -1,11 +1,11 @@
 {
-  "name": "@kisuke/cli",
+  "name": "@skilltome/cli",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Multi-agent CLI package manager for Kisuke abilities",
+  "description": "Multi-agent CLI package manager for Skilltome abilities",
   "bin": {
-    "kisuke": "./src/cli.js"
+    "skilltome": "./src/cli.js"
   },
   "main": "src/index.js",
   "files": [
@@ -15,8 +15,8 @@
     ".": "./src/index.js"
   },
   "dependencies": {
-    "@kisuke/schema": "0.1.0",
-    "@kisuke/inspector": "0.1.0"
+    "@skilltome/schema": "0.1.0",
+    "@skilltome/inspector": "0.1.0"
   },
   "scripts": {
     "test": "node --test test/*.test.js"
