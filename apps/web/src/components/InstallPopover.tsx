@@ -183,26 +183,31 @@ export function InstallPopover({
           </div>
         </div>
 
-        {onClose && (
-          <button
-            type="button"
-            className="fm-btn-icon"
-            aria-label="Close install options"
-            onClick={onClose}
-          >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
+        <div className="fm-install-head-actions">
+          <a href="/setup" className="fm-link-subtle">
+            Full MCP &amp; setup guide →
+          </a>
+          {onClose && (
+            <button
+              type="button"
+              className="fm-btn-icon"
+              aria-label="Close install options"
+              onClick={onClose}
             >
-              <path d="M4 4l8 8M12 4l-8 8" />
-            </svg>
-          </button>
-        )}
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+              >
+                <path d="M4 4l8 8M12 4l-8 8" />
+              </svg>
+            </button>
+          )}
+        </div>
       </div>
 
       {onSelectApp && (
@@ -222,26 +227,7 @@ export function InstallPopover({
         </div>
       )}
 
-      {/* Universal 1-click direct prompt install for any AI chat or coding agent */}
-      <div className="fm-sheet-actions">
-        <button
-          type="button"
-          className="fm-btn-primary"
-          onClick={() =>
-            copyText(
-              buildDirectInstallPrompt(items, selectedApp),
-              `Copied install prompt — paste directly into ${selectedApp}`
-            )
-          }
-        >
-          Copy AI install prompt
-        </button>
-        <a href="/setup" className="fm-link-subtle">
-          Full MCP &amp; setup guide →
-        </a>
-      </div>
-
-      {/* Claude: 1-click .skill / .zip download + 2-step drop-in guide + Connect via Skilltome MCP */}
+      {/* Claude: single unified row — primary Download .skill (or Copy prompt for kits) */}
       {selectedApp === 'Claude' && (
         <div className="fm-install-body">
           {isSingle && primaryItem ? (
@@ -254,6 +240,15 @@ export function InstallPopover({
               >
                 Download .skill
               </a>
+              <button
+                type="button"
+                className="fm-btn-glass"
+                onClick={() =>
+                  copyText(buildDirectInstallPrompt(items, selectedApp), 'direct-prompt')
+                }
+              >
+                {copiedKey === 'direct-prompt' ? 'Copied install prompt ✓' : 'Copy AI install prompt'}
+              </button>
               <a
                 href={`/bundles/${primaryItem.id}.zip`}
                 download
@@ -273,6 +268,25 @@ export function InstallPopover({
             </div>
           ) : (
             <>
+              <div className="fm-sheet-actions">
+                <button
+                  type="button"
+                  className="fm-btn-primary"
+                  onClick={() =>
+                    copyText(buildDirectInstallPrompt(items, selectedApp), 'direct-prompt')
+                  }
+                >
+                  {copiedKey === 'direct-prompt' ? 'Copied install prompt ✓' : 'Copy AI install prompt'}
+                </button>
+                <button
+                  type="button"
+                  className="fm-btn-glass"
+                  aria-expanded={showClaudeMcp}
+                  onClick={() => setShowClaudeMcp((v) => !v)}
+                >
+                  {showClaudeMcp ? 'Hide Skilltome MCP' : 'Connect via Skilltome MCP'}
+                </button>
+              </div>
               <div className="fm-install-bundle-list">
                 {items.map((item) => (
                   <div key={item.id} className="fm-install-bundle-row">
@@ -297,16 +311,6 @@ export function InstallPopover({
                     </div>
                   </div>
                 ))}
-              </div>
-              <div className="fm-sheet-actions">
-                <button
-                  type="button"
-                  className="fm-btn-glass"
-                  aria-expanded={showClaudeMcp}
-                  onClick={() => setShowClaudeMcp((v) => !v)}
-                >
-                  {showClaudeMcp ? 'Hide Skilltome MCP' : 'Connect via Skilltome MCP'}
-                </button>
               </div>
             </>
           )}
@@ -346,7 +350,7 @@ export function InstallPopover({
         </div>
       )}
 
-      {/* ChatGPT / Gemini: 1-click copyable setup instructions block + .zip download */}
+      {/* ChatGPT / Gemini: 1-click copyable setup instructions block + secondary actions */}
       {(selectedApp === 'ChatGPT' || selectedApp === 'Gemini') && (
         <div className="fm-install-body">
           <div className="fm-sheet-actions">
@@ -356,8 +360,18 @@ export function InstallPopover({
               onClick={() => copyText(instructionsBlock, 'prompt-block')}
             >
               {copiedKey === 'prompt-block'
-                ? 'Copied setup instructions'
+                ? 'Copied setup instructions ✓'
                 : `Copy for ${selectedApp === 'ChatGPT' ? 'Custom GPT' : 'Gemini Gem'}`}
+            </button>
+
+            <button
+              type="button"
+              className="fm-btn-glass"
+              onClick={() =>
+                copyText(buildDirectInstallPrompt(items, selectedApp), 'direct-prompt')
+              }
+            >
+              {copiedKey === 'direct-prompt' ? 'Copied install prompt ✓' : 'Copy AI install prompt'}
             </button>
 
             {isSingle && primaryItem && (
@@ -417,16 +431,26 @@ export function InstallPopover({
         </div>
       )}
 
-      {/* Cursor / Codex / Grokbot: Native setup steps + 1-click copyable MCP snippet + .zip download */}
+      {/* Cursor / Codex / Grokbot: unified single row with one primary CTA */}
       {(selectedApp === 'Cursor' || selectedApp === 'Codex' || selectedApp === 'Grokbot') && (
         <div className="fm-install-body">
           <div className="fm-sheet-actions">
             <button
               type="button"
               className="fm-btn-primary"
+              onClick={() =>
+                copyText(buildDirectInstallPrompt(items, selectedApp), 'direct-prompt')
+              }
+            >
+              {copiedKey === 'direct-prompt' ? 'Copied install prompt ✓' : 'Copy AI install prompt'}
+            </button>
+
+            <button
+              type="button"
+              className="fm-btn-glass"
               onClick={() => copyText(mcpSnippet, 'mcp-snippet')}
             >
-              {copiedKey === 'mcp-snippet' ? 'Copied MCP snippet' : 'Copy MCP snippet'}
+              {copiedKey === 'mcp-snippet' ? 'Copied MCP snippet ✓' : 'Copy MCP snippet'}
             </button>
 
             {isSingle && primaryItem && (

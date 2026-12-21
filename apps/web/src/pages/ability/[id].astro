@@ -78,13 +78,13 @@ const tags: string[] = Array.isArray((item.storefront as any).tags) ? (item.stor
   <div class="fm-stack-lg">
     {/* Primary Ability Hero + Interactive Install Panel */}
     <section class="fm-sheet fm-detail-sheet">
-      <div class="fm-sheet-stage" style={`--fm-stage-glow: ${stageGlowVar(seed)}`}>
-        <div class="fm-artifact">
-          <ArtifactIcon seed={seed} idSuffix={`page-${item.id}`} />
+      <div class="fm-sheet-header">
+        <div class="fm-sheet-stage" style={`--fm-stage-glow: ${stageGlowVar(seed)}`}>
+          <div class="fm-artifact">
+            <ArtifactIcon seed={seed} idSuffix={`page-${item.id}`} />
+          </div>
         </div>
-      </div>
 
-      <div class="fm-sheet-content">
         <div class="fm-sheet-top">
           <div>
             <h1 class="fm-sheet-title">{item.storefront.displayName}</h1>
@@ -94,6 +94,9 @@ const tags: string[] = Array.isArray((item.storefront as any).tags) ? (item.stor
           </div>
           <span class="fm-trust">Safety &amp; quality verified</span>
         </div>
+      </div>
+
+      <div class="fm-sheet-content">
 
         <p class="fm-sheet-desc">{item.storefront.plainSummary ?? item.storefront.tagline}</p>
 

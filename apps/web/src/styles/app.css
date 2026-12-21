@@ -305,7 +305,7 @@ body {
   position: relative;
   z-index: var(--fm-z-modal);
   width: 100%;
-  max-width: 720px;
+  max-width: 760px;
   max-height: 88vh;
   overflow-y: auto;
   border-radius: var(--fm-radius-shell);
@@ -315,10 +315,9 @@ body {
   border: 1px solid var(--fm-glass-rim);
   box-shadow: var(--fm-shadow-plinth-hover);
   padding: var(--fm-space-6);
-  display: grid;
-  grid-template-columns: 140px minmax(0, 1fr);
-  gap: var(--fm-space-6);
-  align-items: start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-4);
 }
 
 .fm-modal-close {
@@ -330,19 +329,38 @@ body {
 /* Standalone page detail sheet (ability/[id].astro) */
 .fm-detail-sheet {
   margin-top: var(--fm-space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-4);
+}
+
+.fm-sheet-header {
   display: grid;
-  grid-template-columns: 140px minmax(0, 1fr);
-  gap: var(--fm-space-6);
-  align-items: start;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: var(--fm-space-4);
+  align-items: center;
+  padding-right: 40px;
+}
+
+.fm-detail-sheet .fm-sheet-header {
+  padding-right: 0;
 }
 
 .fm-sheet-stage {
-  height: 140px;
+  width: 76px;
+  height: 76px;
   border-radius: var(--fm-radius-stage);
-  background: radial-gradient(110px 88px at 50% 50%, var(--fm-stage-glow, var(--fm-stage-glow-default)), transparent 76%);
+  background: radial-gradient(64px 54px at 50% 50%, var(--fm-stage-glow, var(--fm-stage-glow-default)), transparent 78%);
+  border: 1px solid var(--fm-glass-edge);
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+}
+
+.fm-sheet-stage .fm-artifact {
+  width: 48px;
+  height: 48px;
 }
 
 .fm-sheet-content {
@@ -350,7 +368,7 @@ body {
   flex-direction: column;
   gap: var(--fm-space-3);
   min-width: 0;
-  padding-right: 32px;
+  padding-right: 0;
 }
 
 .fm-sheet-top {
@@ -379,7 +397,7 @@ body {
   margin: 0;
   font-size: var(--fm-text-base);
   color: var(--fm-ink-secondary);
-  max-width: 60ch;
+  max-width: 68ch;
 }
 
 .fm-chips {
@@ -394,7 +412,8 @@ body {
   justify-content: space-between;
   gap: var(--fm-space-3);
   flex-wrap: wrap;
-  padding-top: var(--fm-space-2);
+  border-top: 1px solid var(--fm-glass-edge);
+  padding-top: var(--fm-space-3);
 }
 
 .fm-sheet-actions {
@@ -424,8 +443,8 @@ body {
 
 /* Everyday Install Popover — 100% composed from @skilltome/design-kit tokens */
 .fm-install-panel {
-  margin-top: var(--fm-space-3);
-  padding: var(--fm-space-4);
+  margin-top: var(--fm-space-1);
+  padding: var(--fm-space-5);
   border-radius: var(--fm-radius-plinth);
   background: var(--fm-glass);
   border: 1px solid var(--fm-glass-edge);
@@ -435,8 +454,7 @@ body {
 }
 
 .fm-kit-install-sheet {
-  grid-template-columns: minmax(0, 1fr);
-  max-width: 600px;
+  max-width: 640px;
 }
 
 .fm-kit-install-sheet .fm-install-panel {
@@ -451,6 +469,13 @@ body {
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--fm-space-3);
+}
+
+.fm-install-head-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--fm-space-3);
+  flex-shrink: 0;
 }
 
 .fm-install-title {
@@ -629,12 +654,30 @@ body {
   }
   .fm-modal-sheet,
   .fm-detail-sheet {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--fm-space-4);
-    padding: var(--fm-space-5);
+    gap: var(--fm-space-3);
+    padding: var(--fm-space-4);
+  }
+  .fm-sheet-header {
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: var(--fm-space-3);
+    padding-right: 34px;
+  }
+  .fm-detail-sheet .fm-sheet-header {
+    padding-right: 0;
+  }
+  .fm-sheet-stage {
+    width: 56px;
+    height: 56px;
+  }
+  .fm-sheet-stage .fm-artifact {
+    width: 36px;
+    height: 36px;
   }
   .fm-sheet-content {
     padding-right: 0;
+  }
+  .fm-install-head {
+    flex-wrap: wrap;
   }
 }
 

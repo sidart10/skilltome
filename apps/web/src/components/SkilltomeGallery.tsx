@@ -714,16 +714,16 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
               </svg>
             </button>
 
-            <div
-              className="fm-sheet-stage"
-              style={{ '--fm-stage-glow': stageGlowVar(activeItem.storefront.artifactSeed) } as React.CSSProperties}
-            >
-              <div className="fm-artifact">
-                <ArtifactIcon seed={activeItem.storefront.artifactSeed} idSuffix={`sheet-${activeItem.id}`} />
+            <div className="fm-sheet-header">
+              <div
+                className="fm-sheet-stage"
+                style={{ '--fm-stage-glow': stageGlowVar(activeItem.storefront.artifactSeed) } as React.CSSProperties}
+              >
+                <div className="fm-artifact">
+                  <ArtifactIcon seed={activeItem.storefront.artifactSeed} idSuffix={`sheet-${activeItem.id}`} />
+                </div>
               </div>
-            </div>
 
-            <div className="fm-sheet-content">
               <div className="fm-sheet-top">
                 <div>
                   <h2 id="fm-modal-title" className="fm-sheet-title">
@@ -752,6 +752,9 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
                   Safety &amp; quality verified
                 </span>
               </div>
+            </div>
+
+            <div className="fm-sheet-content">
 
               <p className="fm-sheet-desc">
                 {activeItem.storefront.plainSummary ?? activeItem.storefront.tagline}
@@ -835,6 +838,7 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
               items={kitItems}
               selectedApp={selectedApp}
               onSelectApp={setSelectedApp}
+              onDownload={(id) => recordAnonymousEvent(id, 'download', selectedApp)}
               onClose={() => setKitInstallOpen(false)}
               title={`Install My Kit (${kitItems.length}) for ${selectedApp}`}
             />
