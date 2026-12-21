@@ -1,0 +1,45 @@
+{
+  "id": "bug-trap-tester",
+  "type": "skill",
+  "source": {
+    "repo": "off-grid-ai/skills",
+    "path": "testing/bug-trap",
+    "commit": "8bf93c18f393792313e8c7927d517b423d964874",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Bug Trap Regression",
+    "category": "engineering",
+    "tags": [
+      "testing",
+      "regression",
+      "debugging",
+      "quality-checks"
+    ],
+    "tagline": "Turns every real bug into a targeted test that stays red without the fix.",
+    "plainSummary": "Prevents repeat regressions by requiring a minimal failing reproduction before editing production code.",
+    "highlights": [
+      "Repro first",
+      "No repeat bugs",
+      "MIT licensed"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "c213a8807201671abe999161944dc5a2f3f9a75ff2ae8acf3f5f7cfd2b7ce8f4",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 76,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

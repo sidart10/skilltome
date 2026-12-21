@@ -1,0 +1,45 @@
+{
+  "id": "storyboard-shotlist-director",
+  "type": "skill",
+  "source": {
+    "repo": "sidart10/skilltome-originals",
+    "path": "skills/storyboard-shotlist-director",
+    "commit": "5c132ccf45d9ffc5277e91c4872dbad3a0bcc291",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Storyboard Director",
+    "category": "video-film",
+    "tags": [
+      "storyboarding",
+      "shot-list",
+      "video-pacing",
+      "filmmaking"
+    ],
+    "tagline": "Turns video concepts into beat-by-beat shot lists with pacing and framing.",
+    "plainSummary": "Maps spoken lines to clear visual shots, short overlay anchors, audio cues, and safe-margin checks for horizontal or vertical video.",
+    "highlights": [
+      "Shot-by-shot plan",
+      "3-6s pacing",
+      "Safe-zone ready"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "dff4d83dca1727b3f1ac604dba242c57b434c0684205dba4d6d5c23e92d46d7e",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

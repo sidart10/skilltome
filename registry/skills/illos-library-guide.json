@@ -1,0 +1,45 @@
+{
+  "id": "illos-library-guide",
+  "type": "skill",
+  "source": {
+    "repo": "navedux/illos-skills",
+    "path": "skills/illos-library",
+    "commit": "1c7ccc741b42349be94d93b3e29215015ecc3520",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Illustration Library",
+    "category": "design",
+    "tags": [
+      "illustration",
+      "svg-art",
+      "visual-style",
+      "design"
+    ],
+    "tagline": "Creates cohesive vector illustrations and spot art with unified style.",
+    "plainSummary": "Guides visual proportions, palette restraint, and clean SVG structure so custom product illustrations match your brand.",
+    "highlights": [
+      "Unified style",
+      "Clean vector SVG",
+      "MIT licensed"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "12f8a61d509544a7654da115509d4f79f420eb75951803814cb8e0346c3ef3b3",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 12,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

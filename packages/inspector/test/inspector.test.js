@@ -484,6 +484,7 @@ description: Design and build distinctive, accessible web interfaces with discip
       assert.equal(res.harnessCompat.opencode, 'native');
       assert.equal(res.harnessCompat.cursor, 'adapted');
       assert.equal(res.harnessCompat['gemini-cli'], 'adapted');
+      assert.equal(res.harnessCompat.grokbot, 'adapted');
 
       const det = await defaultDeterministicJudge({
         manifest: baseManifest({ type: 'team' }),

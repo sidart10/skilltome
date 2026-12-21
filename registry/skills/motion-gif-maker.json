@@ -10,6 +10,13 @@
   "storefront": {
     "displayName": "Motion GIF Maker",
     "category": "video-film",
+    "tags": [
+      "video",
+      "animation",
+      "gif",
+      "motion",
+      "editing"
+    ],
     "tagline": "Creates crisp, lightweight animated reactions and micro-visuals.",
     "plainSummary": "Builds smooth, compact animated GIFs sized cleanly for team chats, celebrations, and quick visual callouts.",
     "highlights": [
@@ -18,19 +25,12 @@
       "Chat ready",
       "Custom styles"
     ],
-    "artifactSeed": "frosted-orb-ring",
-    "tags": [
-      "video",
-      "animation",
-      "gif",
-      "motion",
-      "editing"
-    ]
+    "artifactSeed": "frosted-orb-ring"
   },
   "audit": {
     "contentHash": "0ab76b8eb4202cc5f198934756e8d31d3b90a835cb3bde7a0846e944241feda2",
     "rubricVersion": "1.0",
-    "skillspectorRisk": 0,
+    "skillspectorRisk": 7,
     "securityVerdict": "pass",
     "craftScore": 91,
     "tier": "featured",
@@ -40,7 +40,8 @@
       "cursor": "native",
       "opencode": "native",
       "gemini-cli": "native",
-      "copilot-cli": "native"
+      "copilot-cli": "native",
+      "grokbot": "native"
     }
   }
 }

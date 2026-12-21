@@ -10,6 +10,13 @@
   "storefront": {
     "displayName": "Visual Capture",
     "category": "video-film",
+    "tags": [
+      "screenshots",
+      "visual",
+      "capture",
+      "demos",
+      "media"
+    ],
     "tagline": "Captures clean screen and window snapshots for reviews and docs.",
     "plainSummary": "Helps your AI grab crisp screenshots of windows, pages, or regions so visual bugs and guides are effortless to share.",
     "highlights": [
@@ -18,19 +25,12 @@
       "Doc friendly",
       "Instant context"
     ],
-    "artifactSeed": "sculpted-wave-ribbon",
-    "tags": [
-      "screenshots",
-      "visual",
-      "capture",
-      "demos",
-      "media"
-    ]
+    "artifactSeed": "sculpted-wave-ribbon"
   },
   "audit": {
     "contentHash": "ce479119cb652b316ff1c52fa2f0f1a4cb49ff0897df1fafd2faf3eee8be21e6",
     "rubricVersion": "1.0",
-    "skillspectorRisk": 18,
+    "skillspectorRisk": 22,
     "securityVerdict": "reviewed",
     "craftScore": 95,
     "tier": "featured",
@@ -40,7 +40,8 @@
       "cursor": "native",
       "opencode": "native",
       "gemini-cli": "native",
-      "copilot-cli": "native"
+      "copilot-cli": "native",
+      "grokbot": "native"
     }
   }
 }

@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Long-Term Context Helper",
     "category": "research",
+    "tags": [
+      "memory",
+      "long-context",
+      "knowledge",
+      "google"
+    ],
     "tagline": "Helps your AI remember durable facts while letting noise fade away.",
     "plainSummary": "Separates lasting project truths from short-lived session chatter so your assistant stays sharp over weeks of work.",
     "highlights": [
@@ -18,19 +24,13 @@
       "Sharper recall",
       "Multi-session"
     ],
-    "artifactSeed": "concentric-halo-disc",
-    "tags": [
-      "memory",
-      "long-context",
-      "knowledge",
-      "google"
-    ]
+    "artifactSeed": "concentric-halo-disc"
   },
   "audit": {
     "contentHash": "7146a71ab1fee8895dce07aac6fe1d1cc767d705f2a0e5e2a93596d6b996be67",
     "rubricVersion": "1.0",
-    "skillspectorRisk": 0,
-    "securityVerdict": "pass",
+    "skillspectorRisk": 41,
+    "securityVerdict": "reviewed",
     "craftScore": 84,
     "tier": "listed",
     "harnessCompat": {
@@ -39,7 +39,8 @@
       "cursor": "adapted",
       "opencode": "adapted",
       "gemini-cli": "adapted",
-      "copilot-cli": "adapted"
+      "copilot-cli": "adapted",
+      "grokbot": "adapted"
     }
   }
 }

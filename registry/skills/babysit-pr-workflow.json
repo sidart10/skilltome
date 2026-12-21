@@ -1,0 +1,45 @@
+{
+  "id": "babysit-pr-workflow",
+  "type": "skill",
+  "source": {
+    "repo": "t3dotgg/tstack",
+    "path": "skills/babysit-pr",
+    "commit": "b4260d887cf22bd26617cdf86847138577d46414",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "PR Shepherd",
+    "category": "engineering",
+    "tags": [
+      "pull-requests",
+      "ci-checks",
+      "code-review",
+      "automation"
+    ],
+    "tagline": "Monitors pull requests, triages review notes, and verifies green checks.",
+    "plainSummary": "Guides agents through resolving review feedback and re-verifying checks calmly until a pull request is ready to merge.",
+    "highlights": [
+      "Review triage",
+      "CI verification",
+      "MIT licensed"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "54e50811bd2fd473f00a0c4e36fd52ff71fb0f90cfd4f3616739006fed87a59b",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 7,
+    "securityVerdict": "pass",
+    "craftScore": 89,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

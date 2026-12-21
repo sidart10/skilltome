@@ -1,0 +1,45 @@
+{
+  "id": "linear-product-workflow",
+  "type": "skill",
+  "source": {
+    "repo": "openai/skills",
+    "path": "skills/.curated/linear",
+    "commit": "49f948faa9258a0c61caceaf225e179651397431",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Linear Issues Guide",
+    "category": "product",
+    "tags": [
+      "linear",
+      "roadmap",
+      "project-tracking",
+      "issues"
+    ],
+    "tagline": "Plans, triages, and updates Linear issues, cycles, and product specs.",
+    "plainSummary": "Keeps roadmap tickets sharp with clear acceptance criteria, labels, and structured status updates across cycles.",
+    "highlights": [
+      "Clean tickets",
+      "Cycle triage",
+      "Official OpenAI"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "a89efe76817c5aa31503d7cb0480564a27986846a8030bd873b652f0d78a68c3",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

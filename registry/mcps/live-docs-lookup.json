@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Up-to-Date Docs Lookup",
     "category": "research",
+    "tags": [
+      "documentation",
+      "context7",
+      "mcp",
+      "reference"
+    ],
     "tagline": "Fetches current official documentation instead of relying on stale memory.",
     "plainSummary": "Pulls version-accurate reference docs and working examples straight into your chat so answers stay fresh and reliable.",
     "highlights": [
@@ -18,19 +24,13 @@
       "Fewer mistakes",
       "Fast lookup"
     ],
-    "artifactSeed": "frosted-orb-ring",
-    "tags": [
-      "documentation",
-      "context7",
-      "mcp",
-      "reference"
-    ]
+    "artifactSeed": "frosted-orb-ring"
   },
   "audit": {
     "contentHash": "c1c288daf104bd75a7da92e73b9cdfc5d9e8b42150ab53fc964da89bb9edce83",
     "rubricVersion": "1.0",
-    "skillspectorRisk": 0,
-    "securityVerdict": "pass",
+    "skillspectorRisk": 43,
+    "securityVerdict": "reviewed",
     "craftScore": 86,
     "tier": "featured",
     "harnessCompat": {
@@ -39,7 +39,8 @@
       "cursor": "native",
       "opencode": "native",
       "gemini-cli": "native",
-      "copilot-cli": "native"
+      "copilot-cli": "native",
+      "grokbot": "native"
     }
   }
 }

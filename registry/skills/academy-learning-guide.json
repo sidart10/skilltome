@@ -1,0 +1,45 @@
+{
+  "id": "academy-learning-guide",
+  "type": "skill",
+  "source": {
+    "repo": "anthropics/skills",
+    "path": "skills/academy-guide",
+    "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "AI Learning Coach",
+    "category": "everyday",
+    "tags": [
+      "learning",
+      "onboarding",
+      "tutorials",
+      "everyday"
+    ],
+    "tagline": "Guides newcomers step by step through practical AI concepts and exercises.",
+    "plainSummary": "Official Anthropic Apache-2.0 learning guide that breaks down everyday prompting, tools, and workflows into calm lessons.",
+    "highlights": [
+      "Official Anthropic",
+      "Beginner friendly",
+      "Apache-2.0 open"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "992bf752bee04f8c6d3ed806cee7c491b1e96ee42585a925bea0c26e942b351e",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

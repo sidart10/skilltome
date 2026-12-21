@@ -1,0 +1,45 @@
+{
+  "id": "define-goal-framer",
+  "type": "skill",
+  "source": {
+    "repo": "openai/skills",
+    "path": "skills/.curated/define-goal",
+    "commit": "49f948faa9258a0c61caceaf225e179651397431",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Goal Framing Guide",
+    "category": "product",
+    "tags": [
+      "goal-setting",
+      "strategy",
+      "metrics",
+      "planning"
+    ],
+    "tagline": "Turns fuzzy ideas into measurable goals, milestones, and guardrails.",
+    "plainSummary": "Clarifies what success looks like, how to measure progress honestly, and which trade-offs stay out of scope before building.",
+    "highlights": [
+      "Clear metrics",
+      "Scope guardrails",
+      "Official OpenAI"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "e2bd0dcaf28f78060bd2c6e6c7630541aa1f0ec88caf7caf3a5924809f3705d0",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

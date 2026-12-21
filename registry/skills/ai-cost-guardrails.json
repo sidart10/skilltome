@@ -1,0 +1,45 @@
+{
+  "id": "ai-cost-guardrails",
+  "type": "skill",
+  "source": {
+    "repo": "aimlapi/skills",
+    "path": "skills/aimlapi-costs",
+    "commit": "3832f84cb30d6f79980a9538d170c0b70f76a31c",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "AI Cost Estimator",
+    "category": "cloud-data",
+    "tags": [
+      "cost-control",
+      "budgets",
+      "ai-ops",
+      "cloud"
+    ],
+    "tagline": "Estimates model usage budgets and catches runaway API spend early.",
+    "plainSummary": "Tracks token, image, and batch call cost shapes so side projects and teams stay predictable month to month.",
+    "highlights": [
+      "Budget planning",
+      "Spend visibility",
+      "Apache-2.0 open"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "30edf42b93c7e91d1eda15d3dbb9c8c5c677d6fed66cf12d1ccfd7905ef44220",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 10,
+    "securityVerdict": "pass",
+    "craftScore": 93,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "adapted",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "adapted",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

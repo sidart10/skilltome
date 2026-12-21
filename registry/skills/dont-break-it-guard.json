@@ -1,0 +1,45 @@
+{
+  "id": "dont-break-it-guard",
+  "type": "skill",
+  "source": {
+    "repo": "off-grid-ai/skills",
+    "path": "testing/dont-break-it",
+    "commit": "8bf93c18f393792313e8c7927d517b423d964874",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Regression Safety Guard",
+    "category": "engineering",
+    "tags": [
+      "regression",
+      "safety",
+      "testing",
+      "engineering"
+    ],
+    "tagline": "Checks neighboring features before changing shared code paths.",
+    "plainSummary": "Protects working behavior by verifying shared contracts and high-traffic flows alongside every targeted edit.",
+    "highlights": [
+      "Shared contracts",
+      "Safe refactors",
+      "MIT licensed"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "47f35839698cf5a3e09c8407e1c8e7bfb3e523fefc43e6aa1641e5726e93d84b",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 76,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "id": "ffmpeg-lite-mcp",
+  "type": "mcp",
+  "source": {
+    "repo": "kevinwatt/ffmpeg-mcp-lite",
+    "path": "",
+    "commit": "622af399fb776342b03ae7b355a34e5cd5e02a64",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "FFmpeg Lite MCP",
+    "category": "video-film",
+    "tags": [
+      "ffmpeg",
+      "compression",
+      "video-tools",
+      "lightweight"
+    ],
+    "tagline": "Lightweight video compression, trimming, and audio extraction via FFmpeg.",
+    "plainSummary": "Focuses on everyday media chores like shrinking large clips, pulling voice tracks, and converting formats quickly.",
+    "highlights": [
+      "File compression",
+      "Fast trims",
+      "Simple setup"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "a7c5928403603581315bbaa7f9b33eec0c00ac9e71da78a0f2de61a13d8deefa",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 15,
+    "securityVerdict": "reviewed",
+    "craftScore": 86,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

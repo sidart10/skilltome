@@ -10,6 +10,13 @@
   "storefront": {
     "displayName": "Meeting Prep & Notes",
     "category": "product",
+    "tags": [
+      "product",
+      "meetings",
+      "prep",
+      "action-items",
+      "notion"
+    ],
     "tagline": "Prepares crisp meeting briefs and captures clear action items afterward.",
     "plainSummary": "Pulls relevant background context before a call and organizes takeaways, owners, and follow-ups cleanly once you wrap.",
     "highlights": [
@@ -18,20 +25,13 @@
       "Owner tracking",
       "Calm summaries"
     ],
-    "artifactSeed": "layered-glass-planes",
-    "tags": [
-      "product",
-      "meetings",
-      "prep",
-      "action-items",
-      "notion"
-    ]
+    "artifactSeed": "layered-glass-planes"
   },
   "audit": {
     "contentHash": "767d45030836af9778894d83bd8d7ff85feadc212d60eaac3879c95709406be7",
     "rubricVersion": "1.0",
-    "skillspectorRisk": 0,
-    "securityVerdict": "pass",
+    "skillspectorRisk": 38,
+    "securityVerdict": "reviewed",
     "craftScore": 95,
     "tier": "featured",
     "harnessCompat": {
@@ -40,7 +40,8 @@
       "cursor": "native",
       "opencode": "native",
       "gemini-cli": "native",
-      "copilot-cli": "native"
+      "copilot-cli": "native",
+      "grokbot": "native"
     }
   }
 }

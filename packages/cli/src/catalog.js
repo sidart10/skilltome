@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { validateCatalogIndex } from '@skilltome/schema';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DEFAULT_REMOTE_CATALOG_URL = 'https://skilltome.sh/catalog.json';
+const DEFAULT_REMOTE_CATALOG_URL = 'https://skilltome.xyz/api/v1/catalog.json';
 
 /**
  * Loads the Skilltome Catalog API v1 JSON from an explicit path/URL, environment variable,

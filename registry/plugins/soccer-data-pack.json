@@ -1,0 +1,45 @@
+{
+  "id": "soccer-data-pack",
+  "type": "plugin",
+  "source": {
+    "repo": "sports-data-hq/sportsdatahq-skills",
+    "path": "plugins/soccer-data",
+    "commit": "f713129218aa06ee98a2b1840fd9c2ff4a8bc681",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Soccer Stats Pack",
+    "category": "everyday",
+    "tags": [
+      "sports",
+      "soccer",
+      "fixtures",
+      "statistics"
+    ],
+    "tagline": "Looks up match schedules, standings, and structured soccer stats.",
+    "plainSummary": "Turns football fixture tables, form trends, and team comparisons into crisp everyday summaries for fans and analysts.",
+    "highlights": [
+      "Match schedules",
+      "League tables",
+      "MIT licensed"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "d46c8f4497182cff5870f69d74cc0309ff4e53b02a64e5847f531c0114b5cb74",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 87,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "adapted",
+      "opencode": "adapted",
+      "gemini-cli": "adapted",
+      "copilot-cli": "native",
+      "grokbot": "adapted"
+    }
+  }
+}

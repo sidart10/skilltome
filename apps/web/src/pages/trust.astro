@@ -55,11 +55,12 @@ const categories = new Set(catalogData.items.map((i) => i.storefront.category)).
         Every pull request and weekly crawler candidate must pass deterministic checks before any LLM ever runs:
       </p>
       <div class="fm-chips">
+        <span class="fm-chip">NVIDIA SkillSpector v2.12.0</span>
+        <span class="fm-chip">NVIDIA SkillEvaluator 1.5.0</span>
         <span class="fm-chip">40-char Git SHA pinning</span>
         <span class="fm-chip">Git blob SHA-1 verification</span>
         <span class="fm-chip">SPDX license allowlist</span>
-        <span class="fm-chip">Static exfiltration &amp; injection rules</span>
-        <span class="fm-chip">6-harness compatibility matrix</span>
+        <span class="fm-chip">7-platform compatibility (incl. Grokbot)</span>
       </div>
     </section>
 
@@ -74,6 +75,13 @@ const categories = new Set(catalogData.items.map((i) => i.storefront.category)).
       <h2 class="fm-sheet-title">Privacy-First Cloudflare D1 Telemetry</h2>
       <p class="fm-sheet-desc">
         Skilltome runs on Cloudflare Pages + Cloudflare Workers + Cloudflare D1 (SQLite at the edge). Our D1 tables (<code>telemetry_events</code> and <code>telemetry_daily</code>) store only aggregate counts by <code>ability_id</code>, <code>event_type</code>, <code>platform</code>, and <code>day</code> — zero IP addresses, zero cookies, zero user IDs, and strict opt-out via <code>X-Skilltome-Do-Not-Track: 1</code>.
+      </p>
+    </section>
+
+    <section class="fm-sheet fm-setup-card">
+      <h2 class="fm-sheet-title">Open Licenses, Attribution &amp; Privacy</h2>
+      <p class="fm-sheet-desc">
+        Zero accounts, zero login walls, zero advertising, and zero vendored third-party code in our registry repository. Every downloadable <code>.skill</code> and <code>.zip</code> bundle preserves its upstream <code>LICENSE</code> and <code>NOTICE</code> files verbatim alongside a pinned source commit link. To request removal or report a security issue, open a report on <a href="https://github.com/sidart10/skilltome/issues">github.com/sidart10/skilltome</a>.
       </p>
     </section>
   </div>

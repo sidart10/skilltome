@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Session Digest",
     "category": "writing",
+    "tags": [
+      "summaries",
+      "recaps",
+      "notes",
+      "writing"
+    ],
     "tagline": "Summarizes long work sessions into clean takeaways and next steps.",
     "plainSummary": "Distills what was accomplished, key decisions made, and open follow-ups into a crisp readable recap.",
     "highlights": [
@@ -18,28 +24,23 @@
       "Next steps",
       "Easy to share"
     ],
-    "artifactSeed": "translucent-hex-prism",
-    "tags": [
-      "summaries",
-      "recaps",
-      "notes",
-      "writing"
-    ]
+    "artifactSeed": "translucent-hex-prism"
   },
   "audit": {
     "contentHash": "8da14203962662a537ae3bf0bc2456f5af3d8172676b09e7bab1ade5703e7b70",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",
-    "craftScore": 84,
-    "tier": "listed",
+    "craftScore": 86,
+    "tier": "featured",
     "harnessCompat": {
       "claude-code": "native",
-      "codex": "adapted",
+      "codex": "native",
       "cursor": "adapted",
       "opencode": "adapted",
       "gemini-cli": "adapted",
-      "copilot-cli": "adapted"
+      "copilot-cli": "native",
+      "grokbot": "adapted"
     }
   }
 }

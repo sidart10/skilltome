@@ -1,0 +1,45 @@
+{
+  "id": "ai-overview-seo",
+  "type": "skill",
+  "source": {
+    "repo": "jeremy665/AI-SEO-Agent",
+    "path": "skills/ai-overview-visibility",
+    "commit": "a9a91f96ddb8439a72d89115509c85c2f75fc626",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "AI Search Visibility",
+    "category": "product",
+    "tags": [
+      "ai-search",
+      "seo-audit",
+      "content-strategy",
+      "discoverability"
+    ],
+    "tagline": "Audits pages for clarity and visibility in modern AI search summaries.",
+    "plainSummary": "Checks factual grounding, structured headings, and direct answers so helpful pages get cited accurately across search tools.",
+    "highlights": [
+      "AI citation audit",
+      "Clear structure",
+      "MIT licensed"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "a58a8bbdf5d4278519c7f0f933f45c4ca2c788ca8f19dc9d1475f6f13579340a",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 93,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

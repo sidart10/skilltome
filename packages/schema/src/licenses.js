@@ -17,8 +17,9 @@ export const ALLOWED_SPDX_LICENSES = Object.freeze([
 ]);
 
 export const BLOCKED_PROPRIETARY_SOURCES = Object.freeze([
-  { repo: 'anthropics/skills', pathPattern: /(^|\/)(document-skills\/)?(docx|pdf|pptx|xlsx)(-official|-anthropic)?(\/|$)/i },
-  { repo: 'davila7/claude-code-templates', pathPattern: /(^|\/)(document-processing|document-skills)\/(docx|pdf|pptx|xlsx)(-official|-anthropic)?(\/|$)/i },
+  { repo: 'anthropics/skills', pathPattern: /(^|\/)(document-skills\/)?(docx|pdf|pptx|xlsx|doc-coauthoring)(-official|-anthropic)?(\/|$)/i },
+  { repo: 'openai/skills', pathPattern: /(^|\/)pdf(\/|$)/i },
+  { repo: 'davila7/claude-code-templates', pathPattern: /(^|\/)(document-processing|document-skills)\/(docx|pdf|pptx|xlsx|doc-coauthoring)(-official|-anthropic)?(\/|$)/i },
 ]);
 
 /**

@@ -1,0 +1,45 @@
+{
+  "id": "remotion-shorts-skill",
+  "type": "skill",
+  "source": {
+    "repo": "social-media-skills/remotion-shorts-skill",
+    "path": "",
+    "commit": "6a09634c4f81cd011568543fac5960083714bfee",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Remotion Shorts Maker",
+    "category": "video-film",
+    "tags": [
+      "remotion",
+      "motion-video",
+      "short-form",
+      "video-scripts"
+    ],
+    "tagline": "Turns a topic or dataset into scripted Remotion vertical video projects.",
+    "plainSummary": "Guides AI agents to structure scenes, kinetic captions, and clean visual timing for repeatable programmatic short videos.",
+    "highlights": [
+      "Vertical 9:16",
+      "Scene timing",
+      "Multi-agent ready"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "ee46122efc2502c2f4a60458ec0f40b203578d495f3fdd6d1abaa07804a4d0d9",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 32,
+    "securityVerdict": "reviewed",
+    "craftScore": 86,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

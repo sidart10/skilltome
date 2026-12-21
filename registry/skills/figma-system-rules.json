@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Figma System Rules",
     "category": "design",
+    "tags": [
+      "figma",
+      "design-systems",
+      "tokens",
+      "ui-design"
+    ],
     "tagline": "Translates your Figma design system into clear reusable style rules.",
     "plainSummary": "Captures your spacing, color, and component conventions from Figma so every new screen stays faithful to your visual language.",
     "highlights": [
@@ -18,19 +24,13 @@
       "Consistent UI",
       "Figma aligned"
     ],
-    "artifactSeed": "concentric-halo-disc",
-    "tags": [
-      "figma",
-      "design-systems",
-      "tokens",
-      "ui-design"
-    ]
+    "artifactSeed": "concentric-halo-disc"
   },
   "audit": {
     "contentHash": "9c3c86315dbd78680f0f2f912933cf2f8050de53cd45399c88d054684b5d5cad",
     "rubricVersion": "1.0",
-    "skillspectorRisk": 0,
-    "securityVerdict": "pass",
+    "skillspectorRisk": 20,
+    "securityVerdict": "reviewed",
     "craftScore": 93,
     "tier": "featured",
     "harnessCompat": {
@@ -39,7 +39,8 @@
       "cursor": "native",
       "opencode": "native",
       "gemini-cli": "native",
-      "copilot-cli": "native"
+      "copilot-cli": "native",
+      "grokbot": "native"
     }
   }
 }

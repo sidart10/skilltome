@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Podcast Notes Saver",
     "category": "audio-voice",
+    "tags": [
+      "podcast",
+      "audio",
+      "notion",
+      "summaries"
+    ],
     "tagline": "Turns favorite podcast episodes into crisp, lasting Notion summaries.",
     "plainSummary": "Extracts key ideas, memorable quotes, and actionable takeaways from long audio episodes into tidy notes.",
     "highlights": [
@@ -18,18 +24,12 @@
       "Notion ready",
       "Saves hours"
     ],
-    "artifactSeed": "concentric-halo-disc",
-    "tags": [
-      "podcast",
-      "audio",
-      "notion",
-      "summaries"
-    ]
+    "artifactSeed": "concentric-halo-disc"
   },
   "audit": {
     "contentHash": "a0c5e8baafd256474cb9b02dd61091adf4a8b0e7c27e4efb24c77901ce42dfc1",
     "rubricVersion": "1.0",
-    "skillspectorRisk": 0,
+    "skillspectorRisk": 12,
     "securityVerdict": "pass",
     "craftScore": 91,
     "tier": "featured",
@@ -39,7 +39,8 @@
       "cursor": "native",
       "opencode": "native",
       "gemini-cli": "native",
-      "copilot-cli": "native"
+      "copilot-cli": "native",
+      "grokbot": "native"
     }
   }
 }

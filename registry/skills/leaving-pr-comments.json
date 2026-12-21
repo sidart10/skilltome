@@ -1,0 +1,45 @@
+{
+  "id": "leaving-pr-comments",
+  "type": "skill",
+  "source": {
+    "repo": "t3dotgg/tstack",
+    "path": "skills/leaving-pr-comments",
+    "commit": "b4260d887cf22bd26617cdf86847138577d46414",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Constructive PR Notes",
+    "category": "writing",
+    "tags": [
+      "code-review",
+      "communication",
+      "writing",
+      "feedback"
+    ],
+    "tagline": "Writes clear, respectful pull-request review comments that unblock work.",
+    "plainSummary": "Explains why a change matters and suggests minimal fixes in plain language instead of vague criticism.",
+    "highlights": [
+      "Kind & direct",
+      "Concrete fixes",
+      "MIT licensed"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "45302d5b1c509ba0e9a194b73f21152bbd4a246e9fd3605b0c56e82ceb9c8876",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 88,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

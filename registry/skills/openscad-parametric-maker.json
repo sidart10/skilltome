@@ -1,0 +1,45 @@
+{
+  "id": "openscad-parametric-maker",
+  "type": "skill",
+  "source": {
+    "repo": "sidart10/skilltome-originals",
+    "path": "skills/openscad-parametric-maker",
+    "commit": "5c132ccf45d9ffc5277e91c4872dbad3a0bcc291",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "OpenSCAD Maker",
+    "category": "3d-printing",
+    "tags": [
+      "openscad",
+      "parametric-cad",
+      "stl-export",
+      "tolerances"
+    ],
+    "tagline": "Designs variable-driven OpenSCAD parts with clearances and print checklists.",
+    "plainSummary": "Creates clean millimeter-accurate enclosures, mounts, and organizers with top-level parameters and manifold-safe boolean cuts.",
+    "highlights": [
+      "Named parameters",
+      "Manifold safe",
+      "Print checklist"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "e6bec952557d56c7c9885a0ce0a74bc9fe19db529b6c6b5c57175a35b37cef04",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

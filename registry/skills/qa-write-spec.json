@@ -1,0 +1,45 @@
+{
+  "id": "qa-write-spec",
+  "type": "skill",
+  "source": {
+    "repo": "IvanRublev/qa-signoff",
+    "path": "skills/qa-write-spec",
+    "commit": "f78662282c9abbd43b98c60a976258a5edf089a8",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Feature Spec Writer",
+    "category": "product",
+    "tags": [
+      "product-spec",
+      "requirements",
+      "acceptance-criteria",
+      "planning"
+    ],
+    "tagline": "Turns rough product ideas into testable specifications and edge cases.",
+    "plainSummary": "Structures flows, assumptions, and failure paths into concise specs that designers and engineers can build from directly.",
+    "highlights": [
+      "Testable criteria",
+      "Edge cases",
+      "Apache-2.0 open"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "ac1b502160eed651601ab17c37b7199b83c2b8e51c9882ee658da70eb53fb0a1",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 7,
+    "securityVerdict": "pass",
+    "craftScore": 93,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

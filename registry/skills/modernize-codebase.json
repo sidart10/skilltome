@@ -1,0 +1,45 @@
+{
+  "id": "modernize-codebase",
+  "type": "skill",
+  "source": {
+    "repo": "t3dotgg/tstack",
+    "path": "skills/modernize",
+    "commit": "b4260d887cf22bd26617cdf86847138577d46414",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Codebase Modernizer",
+    "category": "engineering",
+    "tags": [
+      "refactoring",
+      "upgrades",
+      "maintenance",
+      "engineering"
+    ],
+    "tagline": "Upgrades aging dependencies and patterns in small, verified steps.",
+    "plainSummary": "Breaks messy migrations into low-risk incremental edits backed by tests rather than risky all-at-once rewrites.",
+    "highlights": [
+      "Incremental steps",
+      "Test backed",
+      "MIT licensed"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "1d715087920a6c68cbeabe3a73fd3816da64f10699b2aeaff96852e50c5e6528",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 86,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

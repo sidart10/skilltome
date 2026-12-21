@@ -1,0 +1,45 @@
+{
+  "id": "playwright-interactive-qa",
+  "type": "skill",
+  "source": {
+    "repo": "openai/skills",
+    "path": "skills/.curated/playwright-interactive",
+    "commit": "49f948faa9258a0c61caceaf225e179651397431",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Interactive Browser QA",
+    "category": "automation",
+    "tags": [
+      "playwright",
+      "browser-qa",
+      "visual-checks",
+      "testing"
+    ],
+    "tagline": "Walks live web apps interactively to verify flows and catch UI bugs.",
+    "plainSummary": "Drives real user clicks, checks layout states across desktop and mobile, and flags broken flows clearly before shipping.",
+    "highlights": [
+      "Live click-through",
+      "Mobile & desktop",
+      "Official OpenAI"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "d1f62303112d03653864ceb4a34e2a79ee2fe87fa7cee6713775ae93ab16b829",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 33,
+    "securityVerdict": "reviewed",
+    "craftScore": 90,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

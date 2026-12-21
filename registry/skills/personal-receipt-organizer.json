@@ -1,0 +1,45 @@
+{
+  "id": "personal-receipt-organizer",
+  "type": "skill",
+  "source": {
+    "repo": "sidart10/skilltome-originals",
+    "path": "skills/personal-receipt-organizer",
+    "commit": "5c132ccf45d9ffc5277e91c4872dbad3a0bcc291",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Receipt Organizer",
+    "category": "everyday",
+    "tags": [
+      "personal-finance",
+      "receipts",
+      "expense-tracking",
+      "subscriptions"
+    ],
+    "tagline": "Categorizes receipts, audits subscriptions, and flags missing invoices.",
+    "plainSummary": "Normalizes messy expense dumps into clean monthly tables, highlights price jumps or duplicates, and tracks reimbursement deadlines.",
+    "highlights": [
+      "Subscription audit",
+      "Missing receipt flags",
+      "Deadline tracking"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "04267ea433666292856edc8e14efbb6b979b2771acb56557bc4c376b461b89ad",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

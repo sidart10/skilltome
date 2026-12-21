@@ -1,0 +1,45 @@
+{
+  "id": "yahoo-finance-mcp",
+  "type": "mcp",
+  "source": {
+    "repo": "Alex2Yang97/yahoo-finance-mcp",
+    "path": "",
+    "commit": "b9c176547d3797b2196adeba0210ae67861ac589",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Market Data MCP",
+    "category": "everyday",
+    "tags": [
+      "finance",
+      "stocks",
+      "market-data",
+      "investing"
+    ],
+    "tagline": "Pulls stock quotes, price history, and earnings snapshots into chat.",
+    "plainSummary": "Helps everyday investors look up ticker fundamentals, compare historical trends, and organize research notes cleanly.",
+    "highlights": [
+      "Live quotes",
+      "Price history",
+      "Company snapshots"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "0ad902461a9a91638d8faa4c299bc126f24b131e5fbce6115a0db6645f54ae32",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 9,
+    "securityVerdict": "pass",
+    "craftScore": 86,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

@@ -1,12 +1,36 @@
 {
-  "version": "1.0",
+  "version": "1.1",
+  "mcpRegistry": {
+    "enabled": true,
+    "maxCandidates": 20
+  },
   "sources": [
+    {
+      "repo": "sidart10/skilltome-originals",
+      "defaultLicense": "MIT",
+      "type": "team",
+      "scanDir": "teams",
+      "excludePaths": []
+    },
+    {
+      "repo": "sidart10/skilltome-originals",
+      "defaultLicense": "MIT",
+      "type": "skill",
+      "scanDir": "skills",
+      "excludePaths": []
+    },
     {
       "repo": "anthropics/skills",
       "defaultLicense": "Apache-2.0",
       "type": "skill",
       "scanDir": "skills",
-      "excludePaths": ["skills/docx", "skills/pdf", "skills/pptx", "skills/xlsx", "skills/doc-coauthoring"]
+      "excludePaths": [
+        "skills/docx",
+        "skills/pdf",
+        "skills/pptx",
+        "skills/xlsx",
+        "skills/doc-coauthoring"
+      ]
     },
     {
       "repo": "anthropics/claude-plugins-official",
@@ -30,6 +54,13 @@
       "excludePaths": []
     },
     {
+      "repo": "cloudflare/security-audit-skill",
+      "defaultLicense": "MIT",
+      "type": "skill",
+      "scanDir": "skills",
+      "excludePaths": []
+    },
+    {
       "repo": "obra/superpowers",
       "defaultLicense": "MIT",
       "type": "skill",
@@ -44,11 +75,102 @@
       "excludePaths": []
     },
     {
+      "repo": "vercel-labs/agent-skills",
+      "defaultLicense": "MIT",
+      "type": "skill",
+      "scanDir": "skills",
+      "excludePaths": []
+    },
+    {
       "repo": "modelcontextprotocol/servers",
       "defaultLicense": "MIT",
       "type": "mcp",
       "scanDir": "src",
       "excludePaths": ["src/everything"]
+    },
+    {
+      "repo": "t3dotgg/tstack",
+      "defaultLicense": "MIT",
+      "type": "skill",
+      "scanDir": "skills",
+      "excludePaths": []
+    },
+    {
+      "repo": "off-grid-ai/skills",
+      "defaultLicense": "MIT",
+      "type": "skill",
+      "scanDir": "testing",
+      "excludePaths": []
+    },
+    {
+      "repo": "off-grid-ai/skills",
+      "defaultLicense": "MIT",
+      "type": "skill",
+      "scanDir": "review",
+      "excludePaths": []
+    },
+    {
+      "repo": "rohitg00/agentmemory",
+      "defaultLicense": "Apache-2.0",
+      "type": "skill",
+      "scanDir": "plugin/skills",
+      "excludePaths": []
+    },
+    {
+      "repo": "aimlapi/skills",
+      "defaultLicense": "Apache-2.0",
+      "type": "skill",
+      "scanDir": "skills",
+      "excludePaths": []
+    },
+    {
+      "repo": "IvanRublev/qa-signoff",
+      "defaultLicense": "Apache-2.0",
+      "type": "skill",
+      "scanDir": "skills",
+      "excludePaths": []
+    },
+    {
+      "repo": "el-frontend/software-engineering-skills",
+      "defaultLicense": "MIT",
+      "type": "skill",
+      "scanDir": "skills",
+      "excludePaths": []
+    },
+    {
+      "repo": "openclips/skills",
+      "defaultLicense": "MIT",
+      "type": "plugin",
+      "scanDir": "plugins",
+      "excludePaths": []
+    },
+    {
+      "repo": "navedux/illos-skills",
+      "defaultLicense": "MIT",
+      "type": "skill",
+      "scanDir": "skills",
+      "excludePaths": []
+    },
+    {
+      "repo": "hinty-eu/smart-glasses-skills",
+      "defaultLicense": "Apache-2.0",
+      "type": "skill",
+      "scanDir": "skills",
+      "excludePaths": []
+    },
+    {
+      "repo": "sports-data-hq/sportsdatahq-skills",
+      "defaultLicense": "MIT",
+      "type": "plugin",
+      "scanDir": "plugins",
+      "excludePaths": []
+    },
+    {
+      "repo": "inhotel-io/govisit-toolkit",
+      "defaultLicense": "MIT",
+      "type": "skill",
+      "scanDir": "skills",
+      "excludePaths": []
     }
   ]
 }

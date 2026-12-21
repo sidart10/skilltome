@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   CLI_VERSION,
   addAbilities,
@@ -259,10 +262,15 @@ export async function runCli(argv, options = {}) {
   }
 }
 
-// Direct CLI execution guard
-const isMain =
-  process.argv[1] &&
-  import.meta.url === `file://${process.argv[1]}`;
+// Direct CLI execution guard (handles symlinks like /tmp -> /private/tmp and relative paths)
+const isMain = (() => {
+  if (!process.argv[1]) return false;
+  try {
+    return fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+  }
+})();
 
 if (isMain) {
   runCli(process.argv.slice(2)).then(({ exitCode, stdout, stderr }) => {

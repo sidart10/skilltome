@@ -1,0 +1,45 @@
+{
+  "id": "ai-search-readiness",
+  "type": "skill",
+  "source": {
+    "repo": "humanai-news/humanai-skills",
+    "path": "skills/ai-search-check",
+    "commit": "cc4f1b18c5915709859aa33f6002a287fc9a7d1d",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "AI Search Checkup",
+    "category": "product",
+    "tags": [
+      "ai-search",
+      "discoverability",
+      "content-audit",
+      "growth"
+    ],
+    "tagline": "Scores how clearly your site answers questions for readers and AI tools.",
+    "plainSummary": "Spots missing metadata, vague headings, and thin answer blocks with a straightforward prioritized improvement list.",
+    "highlights": [
+      "Actionable audit",
+      "Prioritized fixes",
+      "MIT licensed"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "8538b581c1ed920b65072fffb0f1f37592c00bdfc108c06c41dea20f76a4c1c3",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

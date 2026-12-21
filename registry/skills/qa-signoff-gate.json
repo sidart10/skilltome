@@ -1,0 +1,45 @@
+{
+  "id": "qa-signoff-gate",
+  "type": "skill",
+  "source": {
+    "repo": "IvanRublev/qa-signoff",
+    "path": "skills/qa-signoff",
+    "commit": "f78662282c9abbd43b98c60a976258a5edf089a8",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Release Sign-Off Guide",
+    "category": "product",
+    "tags": [
+      "release-qa",
+      "sign-off",
+      "launch-check",
+      "quality-checks"
+    ],
+    "tagline": "Runs a calm go/no-go readiness checklist before releasing updates.",
+    "plainSummary": "Collects test results, open risks, and unresolved bugs into one crisp sign-off summary for teams.",
+    "highlights": [
+      "Go/no-go brief",
+      "Risk summary",
+      "Apache-2.0 open"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "5b65844da481431583e60af243ccf2af2f13dc587c64ed5f1ddb1e8285e3d1df",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 35,
+    "securityVerdict": "reviewed",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

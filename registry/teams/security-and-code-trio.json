@@ -1,0 +1,46 @@
+{
+  "id": "security-and-code-trio",
+  "type": "team",
+  "source": {
+    "repo": "sidart10/skilltome-originals",
+    "path": "teams/security-and-code-trio",
+    "commit": "5c132ccf45d9ffc5277e91c4872dbad3a0bcc291",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Security & Code Trio",
+    "category": "security",
+    "tags": [
+      "security-team",
+      "code-review",
+      "threat-modeling",
+      "multi-agent"
+    ],
+    "experimental": true,
+    "tagline": "Pairs threat modeling, diff auditing, and fix verification before release.",
+    "plainSummary": "Reviews auth, workflows, uploads, and third-party code by mapping abuse paths first and requiring targeted regression tests.",
+    "highlights": [
+      "Threat modeling",
+      "Ranked findings",
+      "Fix verification"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "eec5638587ee39688764fa98f448b4037ea2edb8ffddac587e6cc42a936809c0",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 88,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "adapted",
+      "opencode": "native",
+      "gemini-cli": "adapted",
+      "copilot-cli": "native",
+      "grokbot": "adapted"
+    }
+  }
+}

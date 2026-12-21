@@ -1,0 +1,45 @@
+{
+  "id": "sentry-error-triage",
+  "type": "skill",
+  "source": {
+    "repo": "openai/skills",
+    "path": "skills/.curated/sentry",
+    "commit": "49f948faa9258a0c61caceaf225e179651397431",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Sentry Error Triage",
+    "category": "engineering",
+    "tags": [
+      "sentry",
+      "debugging",
+      "monitoring",
+      "incidents"
+    ],
+    "tagline": "Reads Sentry crash reports and narrows bugs down to actionable fixes.",
+    "plainSummary": "Structures incident investigation from stack traces and release context into clean root-cause hypotheses and fix plans.",
+    "highlights": [
+      "Crash triage",
+      "Release context",
+      "Official OpenAI"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "2c7fb82f2e8c915ac4bb9e6acca7b6e82350204bd8aacb4a44df85956d06e400",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 30,
+    "securityVerdict": "reviewed",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

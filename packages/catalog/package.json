@@ -8,7 +8,8 @@
     ".": "./src/index.js",
     "./fetch-upstream": "./src/fetch-upstream.js",
     "./compile": "./src/compile.js",
-    "./pr-inspect": "./src/pr-inspect.js"
+    "./pr-inspect": "./src/pr-inspect.js",
+    "./ingest-issue": "./src/ingest-issue.js"
   },
   "scripts": {
     "build:catalog": "node ./src/cli.js",

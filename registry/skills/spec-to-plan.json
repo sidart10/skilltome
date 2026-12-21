@@ -10,6 +10,13 @@
   "storefront": {
     "displayName": "Spec to Action Plan",
     "category": "product",
+    "tags": [
+      "product",
+      "planning",
+      "milestones",
+      "execution",
+      "notion"
+    ],
     "tagline": "Breaks big product specs into clear, sequenced milestones and tasks.",
     "plainSummary": "Reads a product specification and turns it into realistic phases, clear deliverables, and trackable next steps.",
     "highlights": [
@@ -18,19 +25,12 @@
       "Tracks progress",
       "Reduces ambiguity"
     ],
-    "artifactSeed": "translucent-hex-prism",
-    "tags": [
-      "product",
-      "planning",
-      "milestones",
-      "execution",
-      "notion"
-    ]
+    "artifactSeed": "translucent-hex-prism"
   },
   "audit": {
     "contentHash": "9c0146688c89c51ea46be4f42c2c36a286af41b588307a6584d6be52318de208",
     "rubricVersion": "1.0",
-    "skillspectorRisk": 0,
+    "skillspectorRisk": 3,
     "securityVerdict": "pass",
     "craftScore": 95,
     "tier": "featured",
@@ -40,7 +40,8 @@
       "cursor": "native",
       "opencode": "native",
       "gemini-cli": "native",
-      "copilot-cli": "native"
+      "copilot-cli": "native",
+      "grokbot": "native"
     }
   }
 }

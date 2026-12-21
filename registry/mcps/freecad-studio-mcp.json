@@ -1,0 +1,45 @@
+{
+  "id": "freecad-studio-mcp",
+  "type": "mcp",
+  "source": {
+    "repo": "neka-nat/freecad-mcp",
+    "path": "",
+    "commit": "987dfb4b929535db18e69bd5b714b905e94e9af4",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "FreeCAD MCP",
+    "category": "3d-printing",
+    "tags": [
+      "freecad",
+      "parametric-cad",
+      "3d-printing",
+      "engineering"
+    ],
+    "tagline": "Links your assistant to FreeCAD for parametric mechanical modeling.",
+    "plainSummary": "Lets AI inspect documents, create solid parts, and adjust dimensions directly inside FreeCAD for printable engineering projects.",
+    "highlights": [
+      "Parametric solids",
+      "FreeCAD control",
+      "MIT open source"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "56a8e4a60b242d2550698f05dc3272893688c31fa59609571b6709c2533df062",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 8,
+    "securityVerdict": "pass",
+    "craftScore": 86,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

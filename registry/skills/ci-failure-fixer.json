@@ -1,0 +1,45 @@
+{
+  "id": "ci-failure-fixer",
+  "type": "skill",
+  "source": {
+    "repo": "openai/skills",
+    "path": "skills/.curated/gh-fix-ci",
+    "commit": "49f948faa9258a0c61caceaf225e179651397431",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "CI Failure Fixer",
+    "category": "engineering",
+    "tags": [
+      "github-actions",
+      "ci-checks",
+      "debugging",
+      "engineering"
+    ],
+    "tagline": "Inspects failing GitHub Actions logs and targets the real root cause.",
+    "plainSummary": "Pulls failing check logs systematically, separates flaky steps from code bugs, and proposes minimal verified fixes.",
+    "highlights": [
+      "Log inspection",
+      "Root-cause focus",
+      "Official OpenAI"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "a02c72003e0796f7dd262d7966150c18fc01b8ac11b4d2474e85d0296b2604fb",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 22,
+    "securityVerdict": "reviewed",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

@@ -12,6 +12,7 @@ import {
   isBlockedProprietarySource,
   validateManifest,
 } from '@skilltome/schema';
+import { fetchOfficialMcpRegistryCandidates } from './mcp-registry.js';
 
 const TYPE_SUBDIRS = {
   skill: 'skills',
@@ -50,7 +51,10 @@ export function createGitHubClient({ fetchImpl = globalThis.fetch, token = getGi
       Accept: 'application/vnd.github+json',
     };
     if (token) headers.Authorization = `Bearer ${token}`;
-    const res = await fetchImpl(`https://api.github.com/${endpoint}`, { headers });
+    const res = await fetchImpl(`https://api.github.com/${endpoint}`, {
+      headers,
+      signal: AbortSignal.timeout(20_000),
+    });
     if (!res.ok) {
       throw new Error(`GitHub API ${endpoint} failed with HTTP ${res.status}`);
     }
@@ -61,7 +65,7 @@ export function createGitHubClient({ fetchImpl = globalThis.fetch, token = getGi
     async getHeadCommit(repo) {
       const info = await api(`repos/${repo}`);
       const branch = info.default_branch || 'main';
-      const commit = await api(`repos/${repo}/commits/${branch}`);
+      const commit = await api(`repos/${repo}/commits/${encodeURIComponent(branch)}`);
       return {
         sha: commit.sha,
         branch,
@@ -81,12 +85,21 @@ export function createGitHubClient({ fetchImpl = globalThis.fetch, token = getGi
 }
 
 function toSlug(raw) {
-  return raw
+  return String(raw ?? '')
     .toLowerCase()
     .replace(/[^a-z0-9-]+/g, '-')
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '')
-    .slice(0, 60);
+    .slice(0, 60)
+    .replace(/-+$/, '');
+}
+
+function escapeCell(value) {
+  return String(value ?? '')
+    .replace(/\r?\n/g, ' ')
+    .replace(/\|/g, '\\|')
+    .replace(/`/g, '\\`')
+    .trim();
 }
 
 function toDisplayName(slug) {
@@ -120,8 +133,9 @@ export async function runDiscovery({
   preferExternalCli = true,
   requireExternalCli = false,
   rubricVersion = undefined,
+  mcpRegistryFetcher = fetchOfficialMcpRegistryCandidates,
   dryRun = true,
-  maxNewPerRun = 10,
+  maxNewPerRun = 15,
 } = {}) {
   const existingEntries = loadRegistryManifests(registryDir);
   const existingIds = new Set(existingEntries.map((e) => e.manifest.id));
@@ -156,6 +170,19 @@ export async function runDiscovery({
     }
 
     if (!head?.sha || head.sha === m.source.commit) continue;
+
+    if (isBlockedProprietarySource(m.source.repo, m.source.path || '')) {
+      skipped.push({ id: m.id, kind: 'update', reason: 'Blocked proprietary source path' });
+      continue;
+    }
+    if (head.license && head.license !== 'NOASSERTION' && !isAllowedLicense(head.license)) {
+      skipped.push({
+        id: m.id,
+        kind: 'update',
+        reason: `Upstream license changed to disallowed SPDX "${head.license}"`,
+      });
+      continue;
+    }
 
     const candidate = {
       ...m,
@@ -238,11 +265,18 @@ export async function runDiscovery({
     }
 
     const excluded = new Set(src.excludePaths ?? []);
-    const license = isAllowedLicense(src.defaultLicense)
-      ? src.defaultLicense
+    const hasExplicitNonPermissiveSpdx =
+      typeof head.license === 'string' &&
+      head.license.trim() !== '' &&
+      head.license !== 'NOASSERTION' &&
+      !isAllowedLicense(head.license);
+    const license = hasExplicitNonPermissiveSpdx
+      ? null
       : isAllowedLicense(head.license)
         ? head.license
-        : null;
+        : isAllowedLicense(src.defaultLicense)
+          ? src.defaultLicense
+          : null;
 
     for (const subPath of subdirs) {
       if (additions.length >= maxNewPerRun) break;
@@ -337,6 +371,117 @@ export async function runDiscovery({
     }
   }
 
+  // 3. Optional Official MCP Registry API discovery channel
+  if (sourcesConfig?.mcpRegistry?.enabled && additions.length < maxNewPerRun) {
+    let mcpCandidates = [];
+    try {
+      mcpCandidates = await mcpRegistryFetcher({
+        maxCandidates: sourcesConfig.mcpRegistry.maxCandidates ?? 20,
+      });
+    } catch (err) {
+      skipped.push({ id: 'official-mcp-registry', kind: 'source', reason: err.message });
+    }
+
+    for (const mc of mcpCandidates) {
+      if (additions.length >= maxNewPerRun) break;
+      if (existingBySource.has(sourceKey(mc.repo, mc.path || ''))) continue;
+      if (existingIds.has(mc.id)) continue;
+      if (isBlockedProprietarySource(mc.repo, mc.path || '')) {
+        skipped.push({ id: mc.id, kind: 'addition', reason: 'Blocked proprietary source path' });
+        continue;
+      }
+
+      let head;
+      try {
+        head = await getRepoHead(mc.repo);
+      } catch (err) {
+        skipped.push({ id: mc.id, kind: 'addition', reason: err.message });
+        continue;
+      }
+
+      if (!isAllowedLicense(head.license)) {
+        skipped.push({ id: mc.id, kind: 'addition', reason: `No verified permissive license (${head.license ?? 'none'})` });
+        continue;
+      }
+
+      const candidate = {
+        id: mc.id,
+        type: 'mcp',
+        source: {
+          repo: mc.repo,
+          path: mc.path || '',
+          commit: head.sha,
+          license: head.license,
+        },
+        storefront: {
+          displayName: mc.displayName,
+          category: mc.category || 'automation',
+          tags: mc.tags || ['mcp-server', 'official-registry', 'integration'],
+          tagline: mc.tagline,
+          plainSummary: `Discovered from the Official MCP Registry (${mc.repo}) and verified through Skilltome Stage 1 & Stage 2 checks.`,
+          highlights: ['Official registry', 'Safety verified', 'Pinned source'],
+          artifactSeed: ARTIFACT_SEEDS[(existingIds.size + additions.length) % ARTIFACT_SEEDS.length],
+        },
+      };
+
+      try {
+        const { dirPath } = await materialize(candidate, { cacheRoot });
+        const result = await inspectComponent({
+          dirPath,
+          manifest: candidate,
+          cache,
+          judge,
+          preferExternalCli,
+          requireExternalCli,
+          ...(rubricVersion ? { rubricVersion } : {}),
+        });
+
+        if (result.decision === 'publish') {
+          const check = validateManifest(result.compiledManifest);
+          if (!check.valid) {
+            skipped.push({
+              id: candidate.id,
+              kind: 'addition',
+              reason: `Schema validation failed: ${check.errors.join('; ')}`,
+            });
+            continue;
+          }
+          const outPath = path.join(registryDir, TYPE_SUBDIRS.mcp, `${candidate.id}.json`);
+          existingIds.add(candidate.id);
+          existingBySource.set(sourceKey(mc.repo, mc.path || ''), {
+            filePath: outPath,
+            manifest: result.compiledManifest,
+          });
+          additions.push({
+            id: candidate.id,
+            filePath: outPath,
+            repo: mc.repo,
+            path: mc.path || '',
+            commit: head.sha,
+            craftScore: result.compiledManifest.audit.craftScore,
+            manifest: result.compiledManifest,
+          });
+          if (!dryRun) {
+            fs.mkdirSync(path.dirname(outPath), { recursive: true });
+            fs.writeFileSync(
+              outPath,
+              JSON.stringify(result.compiledManifest, null, 2) + '\n',
+              'utf8'
+            );
+          }
+        } else {
+          skipped.push({
+            id: candidate.id,
+            kind: 'addition',
+            reason: `${result.decision}: ${result.reason}`,
+          });
+        }
+      } catch (err) {
+        skipped.push({ id: mc.id, kind: 'addition', reason: err.message });
+      }
+    }
+  }
+
   return {
     dryRun,
     updates,
@@ -359,7 +504,7 @@ export function formatDiscoveryPrBody(report) {
   if (report.updates.length > 0) {
     lines.push('### Verified Upstream SHA Updates', '| Ability | Previous SHA | New SHA | Craft Score |', '|---|---|---|---:|');
     for (const u of report.updates) {
-      lines.push(`| \`${u.id}\` | \`${u.previousCommit.slice(0, 10)}\` | \`${u.nextCommit.slice(0, 10)}\` | ${u.craftScore}/100 |`);
+      lines.push(`| \`${escapeCell(u.id)}\` | \`${escapeCell(u.previousCommit.slice(0, 10))}\` | \`${escapeCell(u.nextCommit.slice(0, 10))}\` | ${escapeCell(u.craftScore)}/100 |`);
     }
     lines.push('');
   }
@@ -367,7 +512,7 @@ export function formatDiscoveryPrBody(report) {
   if (report.additions.length > 0) {
     lines.push('### New Verified Abilities', '| Ability | Source | Commit | Craft Score |', '|---|---|---|---:|');
     for (const a of report.additions) {
-      lines.push(`| \`${a.id}\` | \`${a.repo}/${a.path}\` | \`${a.commit.slice(0, 10)}\` | ${a.craftScore}/100 |`);
+      lines.push(`| \`${escapeCell(a.id)}\` | \`${escapeCell(a.repo)}/${escapeCell(a.path)}\` | \`${escapeCell(a.commit.slice(0, 10))}\` | ${escapeCell(a.craftScore)}/100 |`);
     }
     lines.push('');
   }

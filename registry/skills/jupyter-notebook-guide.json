@@ -1,0 +1,45 @@
+{
+  "id": "jupyter-notebook-guide",
+  "type": "skill",
+  "source": {
+    "repo": "openai/skills",
+    "path": "skills/.curated/jupyter-notebook",
+    "commit": "49f948faa9258a0c61caceaf225e179651397431",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Notebook Analysis Guide",
+    "category": "research",
+    "tags": [
+      "jupyter",
+      "data-analysis",
+      "python",
+      "notebooks"
+    ],
+    "tagline": "Structures reproducible data analysis notebooks with clear outputs.",
+    "plainSummary": "Keeps exploratory analysis readable with crisp markdown explanations, reproducible cells, and tidy chart checkpoints.",
+    "highlights": [
+      "Clean notebooks",
+      "Reproducible",
+      "Apache-2.0 open"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "04880f0c0cf66117082e77ab2d2bc48c557b6fb644333941d28029a03f957f62",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 49,
+    "securityVerdict": "reviewed",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

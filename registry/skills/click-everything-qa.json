@@ -1,0 +1,45 @@
+{
+  "id": "click-everything-qa",
+  "type": "skill",
+  "source": {
+    "repo": "off-grid-ai/skills",
+    "path": "testing/click-everything",
+    "commit": "8bf93c18f393792313e8c7927d517b423d964874",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Click-Every-Control QA",
+    "category": "automation",
+    "tags": [
+      "browser-qa",
+      "ui-testing",
+      "interactive",
+      "automation"
+    ],
+    "tagline": "Checks buttons, menus, tabs, and forms to catch dead controls.",
+    "plainSummary": "Systematically tests interactive surfaces so zero broken links, silent buttons, or trapped modals reach users.",
+    "highlights": [
+      "Dead-link hunt",
+      "Modal checks",
+      "MIT licensed"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "dbd08df51bf82fcb29afb517f4b9403669b7850c05282beccbe767692c9a683a",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 76,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "id": "test-like-a-user",
+  "type": "skill",
+  "source": {
+    "repo": "off-grid-ai/skills",
+    "path": "testing/test-like-a-user",
+    "commit": "8bf93c18f393792313e8c7927d517b423d964874",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "User-Flow Tester",
+    "category": "automation",
+    "tags": [
+      "end-to-end",
+      "user-flows",
+      "quality-checks",
+      "testing"
+    ],
+    "tagline": "Tests features through real customer journeys instead of mocks alone.",
+    "plainSummary": "Checks sign-in, empty states, error handling, and mobile taps from a newcomer perspective before calling work done.",
+    "highlights": [
+      "Real journeys",
+      "Newcomer lens",
+      "MIT licensed"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "7d0c7857f14e66347aaff1acc565afb241a8f059885c487be97f89843732be5b",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 76,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

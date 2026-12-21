@@ -1,0 +1,45 @@
+{
+  "id": "zotero-library-mcp",
+  "type": "mcp",
+  "source": {
+    "repo": "54yyyu/zotero-mcp",
+    "path": "",
+    "commit": "9c67ea98631ccecb9090d048a8f91cbb1d6382b6",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Zotero Research MCP",
+    "category": "research",
+    "tags": [
+      "zotero",
+      "citations",
+      "academic-research",
+      "library"
+    ],
+    "tagline": "Connects your Zotero paper library for fast citation search and notes.",
+    "plainSummary": "Searches saved papers, collections, annotations, and BibTeX metadata so literature reviews stay tied to your real library.",
+    "highlights": [
+      "Library search",
+      "Annotation reads",
+      "Citation ready"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "732d3793aa46489d7690f2a64c3393c4a9f62cbc2f64a3f29a62c10eb0093a6d",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 11,
+    "securityVerdict": "pass",
+    "craftScore": 86,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

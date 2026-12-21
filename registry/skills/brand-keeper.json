@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Brand Keeper",
     "category": "design",
+    "tags": [
+      "branding",
+      "typography",
+      "colors",
+      "guidelines"
+    ],
     "tagline": "Keeps colors, typography, and visual tone consistent across everything.",
     "plainSummary": "Applies cohesive brand palettes, clear type hierarchy, and visual guardrails so every page, slide, or asset feels unmistakably yours.",
     "highlights": [
@@ -18,13 +24,7 @@
       "Visual guardrails",
       "Ready for teams"
     ],
-    "artifactSeed": "translucent-hex-prism",
-    "tags": [
-      "branding",
-      "typography",
-      "colors",
-      "guidelines"
-    ]
+    "artifactSeed": "translucent-hex-prism"
   },
   "audit": {
     "contentHash": "ebcc7c4ab54100e45e238424acab79caf1227adf852fe5f0aa6637cf15214ad2",
@@ -39,7 +39,8 @@
       "cursor": "native",
       "opencode": "native",
       "gemini-cli": "native",
-      "copilot-cli": "native"
+      "copilot-cli": "native",
+      "grokbot": "native"
     }
   }
 }

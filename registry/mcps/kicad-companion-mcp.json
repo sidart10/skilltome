@@ -1,0 +1,45 @@
+{
+  "id": "kicad-companion-mcp",
+  "type": "mcp",
+  "source": {
+    "repo": "lamaalrajih/kicad-mcp",
+    "path": "",
+    "commit": "98c9ea41cb393393a8bafd157a93e84431e00afb",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "KiCAD Companion MCP",
+    "category": "3d-printing",
+    "tags": [
+      "kicad",
+      "electronics",
+      "maker",
+      "cross-platform"
+    ],
+    "tagline": "Reads and analyzes KiCAD electronics projects on Mac, Windows, and Linux.",
+    "plainSummary": "Gives AI clean read access to schematics, bills of materials, and board summaries across desktop KiCAD setups.",
+    "highlights": [
+      "Cross-platform",
+      "BOM review",
+      "Project analysis"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "9e329b5b9ded19fd10d4c4a55526438b2843d2ffe40d70c9162937f2aa7673b9",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 26,
+    "securityVerdict": "reviewed",
+    "craftScore": 86,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

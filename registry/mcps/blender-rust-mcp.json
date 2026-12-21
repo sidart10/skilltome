@@ -1,0 +1,45 @@
+{
+  "id": "blender-rust-mcp",
+  "type": "mcp",
+  "source": {
+    "repo": "EL4CTEO/rust-blender-mcp",
+    "path": "",
+    "commit": "7c116152e713579f695f4a8e02b76b42de45e138",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Blender Studio MCP",
+    "category": "3d-printing",
+    "tags": [
+      "blender",
+      "3d-modeling",
+      "mcp-server",
+      "cad-workflow"
+    ],
+    "tagline": "Connects AI assistants to Blender for fast scene editing and 3D modeling.",
+    "plainSummary": "Bridges your AI to Blender with fast tool calls for creating geometry, inspecting scenes, and refining materials.",
+    "highlights": [
+      "Blender bridge",
+      "Fast scene tools",
+      "Apache-2.0 open"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "735abc7d5d3950390f61c8aa7252bfb84bc54cd920e00bb9ede463706dd18e0c",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 8,
+    "securityVerdict": "pass",
+    "craftScore": 86,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

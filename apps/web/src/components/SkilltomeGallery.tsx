@@ -58,8 +58,8 @@ const CATEGORY_LABELS: Record<string, string> = {
   automation: 'Web & Automation',
   security: 'Security',
   work: 'Work',
-  everyday: 'Everyday',
-  '3d-printing': '3D Printing',
+  everyday: 'Everyday & Personal',
+  '3d-printing': '3D Printing & Maker',
   'agent-teams': 'Agent Teams',
 };
 

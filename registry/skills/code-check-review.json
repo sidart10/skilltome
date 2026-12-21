@@ -1,0 +1,45 @@
+{
+  "id": "code-check-review",
+  "type": "skill",
+  "source": {
+    "repo": "off-grid-ai/skills",
+    "path": "review/code-check",
+    "commit": "8bf93c18f393792313e8c7927d517b423d964874",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Focused Code Check",
+    "category": "engineering",
+    "tags": [
+      "code-review",
+      "readability",
+      "bugs",
+      "engineering"
+    ],
+    "tagline": "Reviews changed code calmly for real bugs instead of style nitpicks.",
+    "plainSummary": "Prioritizes correctness, missing guards, and edge-case failures over noisy formatting preferences.",
+    "highlights": [
+      "Bug focused",
+      "Low noise",
+      "MIT licensed"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "7e15b7c23bf8793659542beafe2c4ff3a4f5da5ed21622f6267957b8f05a54d7",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 76,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

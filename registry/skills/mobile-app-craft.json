@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Mobile App Craft",
     "category": "design",
+    "tags": [
+      "mobile",
+      "ios",
+      "android",
+      "react-native"
+    ],
     "tagline": "Guides smooth, native-feeling iOS and Android app experiences.",
     "plainSummary": "Helps your AI design responsive lists, fluid navigation, and tactile mobile interactions that feel right at home on phones.",
     "highlights": [
@@ -18,19 +24,13 @@
       "iOS & Android",
       "Tactile polish"
     ],
-    "artifactSeed": "sculpted-wave-ribbon",
-    "tags": [
-      "mobile",
-      "ios",
-      "android",
-      "react-native"
-    ]
+    "artifactSeed": "sculpted-wave-ribbon"
   },
   "audit": {
     "contentHash": "a3211b295e2cf95fd85e031fdeb1aff7ebf1fc5cd24476ab9231cb52bf87838f",
     "rubricVersion": "1.0",
-    "skillspectorRisk": 0,
-    "securityVerdict": "pass",
+    "skillspectorRisk": 46,
+    "securityVerdict": "reviewed",
     "craftScore": 91,
     "tier": "featured",
     "harnessCompat": {
@@ -39,7 +39,8 @@
       "cursor": "native",
       "opencode": "native",
       "gemini-cli": "native",
-      "copilot-cli": "native"
+      "copilot-cli": "native",
+      "grokbot": "native"
     }
   }
 }

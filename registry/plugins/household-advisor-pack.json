@@ -1,0 +1,45 @@
+{
+  "id": "household-advisor-pack",
+  "type": "plugin",
+  "source": {
+    "repo": "zhujb60-eng/household-quality-advisor",
+    "path": "",
+    "commit": "b7322a1b6a1957d9ff374ff475568cf04b6a521f",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Household Advisor Pack",
+    "category": "everyday",
+    "tags": [
+      "home-life",
+      "checklists",
+      "everyday",
+      "maintenance"
+    ],
+    "tagline": "Practical checklists for household upkeep, purchases, and daily routines.",
+    "plainSummary": "Helps compare home decisions, schedule seasonal upkeep, and keep everyday family logistics structured and calm.",
+    "highlights": [
+      "Home upkeep",
+      "Decision guides",
+      "MIT licensed"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "bbaf4f02448af41af69cb78eb3a7d6e199017a14e32d9035676a32b22f0e5a18",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 8,
+    "securityVerdict": "pass",
+    "craftScore": 83,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "adapted",
+      "opencode": "adapted",
+      "gemini-cli": "adapted",
+      "copilot-cli": "native",
+      "grokbot": "adapted"
+    }
+  }
+}

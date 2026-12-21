@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Team Updates Writer",
     "category": "writing",
+    "tags": [
+      "writing",
+      "status-updates",
+      "comms",
+      "executive"
+    ],
     "tagline": "Drafts crisp status notes, leadership updates, and team announcements.",
     "plainSummary": "Turns scattered bullet points into clear, well-paced internal updates, weekly digests, and FAQ notes without corporate filler.",
     "highlights": [
@@ -18,13 +24,7 @@
       "Executive tone",
       "Fast drafts"
     ],
-    "artifactSeed": "sculpted-wave-ribbon",
-    "tags": [
-      "writing",
-      "status-updates",
-      "comms",
-      "executive"
-    ]
+    "artifactSeed": "sculpted-wave-ribbon"
   },
   "audit": {
     "contentHash": "cae673733ea42749013aaabda893bed2aa5531c5b0f2b0068c2eb046a07c4012",
@@ -39,7 +39,8 @@
       "cursor": "native",
       "opencode": "native",
       "gemini-cli": "native",
-      "copilot-cli": "native"
+      "copilot-cli": "native",
+      "grokbot": "native"
     }
   }
 }

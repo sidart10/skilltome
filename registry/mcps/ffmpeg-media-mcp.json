@@ -1,0 +1,45 @@
+{
+  "id": "ffmpeg-media-mcp",
+  "type": "mcp",
+  "source": {
+    "repo": "video-creator/ffmpeg-mcp",
+    "path": "",
+    "commit": "c2a9ab70fc82cc0b27dd31280968217f63036265",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "FFmpeg Video MCP",
+    "category": "video-film",
+    "tags": [
+      "ffmpeg",
+      "video-editing",
+      "transcoding",
+      "media-tools"
+    ],
+    "tagline": "Trims, converts, and inspects local video and audio files with FFmpeg.",
+    "plainSummary": "Wraps common FFmpeg operations so your assistant can cut clips, extract audio tracks, and resize footage through clean commands.",
+    "highlights": [
+      "Clip trimming",
+      "Format conversion",
+      "Audio extraction"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "a8893b387e32cc38d181f255ec8246b9541e5499f0702bd1584c756e9f7972e0",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 8,
+    "securityVerdict": "pass",
+    "craftScore": 86,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "id": "video-production-crew",
+  "type": "team",
+  "source": {
+    "repo": "sidart10/skilltome-originals",
+    "path": "teams/video-production-crew",
+    "commit": "5c132ccf45d9ffc5277e91c4872dbad3a0bcc291",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Video Production Crew",
+    "category": "video-film",
+    "tags": [
+      "video-team",
+      "storyboarding",
+      "editing-pipeline",
+      "multi-agent"
+    ],
+    "experimental": true,
+    "tagline": "Coordinates script, storyboard, pacing, and caption QA for tight video edits.",
+    "plainSummary": "Turns raw ideas or long recordings into beat-by-beat shot sheets, loudness targets, and readable captions before export.",
+    "highlights": [
+      "Hook-first scripts",
+      "Shot beat sheets",
+      "Caption QA checks"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "07ed270bb9566cf26b9606cfccd8ef40d2d2a254ad8831a1bc5ea3dce2548e8e",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 88,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "adapted",
+      "opencode": "native",
+      "gemini-cli": "adapted",
+      "copilot-cli": "native",
+      "grokbot": "adapted"
+    }
+  }
+}

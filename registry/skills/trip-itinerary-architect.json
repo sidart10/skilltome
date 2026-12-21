@@ -1,0 +1,45 @@
+{
+  "id": "trip-itinerary-architect",
+  "type": "skill",
+  "source": {
+    "repo": "sidart10/skilltome-originals",
+    "path": "skills/trip-itinerary-architect",
+    "commit": "5c132ccf45d9ffc5277e91c4872dbad3a0bcc291",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Trip Planner",
+    "category": "everyday",
+    "tags": [
+      "travel-planning",
+      "itinerary",
+      "budgeting",
+      "logistics"
+    ],
+    "tagline": "Creates realistic day-by-day itineraries grouped by neighborhood and transit.",
+    "plainSummary": "Balances must-see stops with transit buffers, dining options, rain backups, and booking lead times so travel stays relaxed.",
+    "highlights": [
+      "Clustered days",
+      "Rain backups",
+      "Transit buffers"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "564505ea12e93a99a46a7c31f974098105aaf7cf297da86184bcdcf35ae265b2",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

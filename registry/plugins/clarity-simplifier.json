@@ -10,6 +10,11 @@
   "storefront": {
     "displayName": "Clarity Simplifier",
     "category": "engineering",
+    "tags": [
+      "refactoring",
+      "clean-code",
+      "maintainability"
+    ],
     "tagline": "Trims complexity so projects stay readable, lean, and easy to change.",
     "plainSummary": "Refines recently written code for clarity and maintainability without altering behavior, removing unnecessary indirection along the way.",
     "highlights": [
@@ -18,27 +23,23 @@
       "Easier to read",
       "Less clutter"
     ],
-    "artifactSeed": "layered-glass-planes",
-    "tags": [
-      "refactoring",
-      "clean-code",
-      "maintainability"
-    ]
+    "artifactSeed": "layered-glass-planes"
   },
   "audit": {
     "contentHash": "c54c1e422cb918bd47a1c1da494688b424954ea20da8add9e5a4da3aae463e81",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",
-    "craftScore": 70,
+    "craftScore": 76,
     "tier": "listed",
     "harnessCompat": {
       "claude-code": "native",
-      "codex": "unsupported",
+      "codex": "adapted",
       "cursor": "unsupported",
-      "opencode": "unsupported",
+      "opencode": "adapted",
       "gemini-cli": "unsupported",
-      "copilot-cli": "unsupported"
+      "copilot-cli": "native",
+      "grokbot": "unsupported"
     }
   }
 }

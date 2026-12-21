@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Browser Pilot",
     "category": "automation",
+    "tags": [
+      "browser",
+      "playwright",
+      "automation",
+      "testing"
+    ],
     "tagline": "Automates multi-step web tasks, checks pages, and verifies forms.",
     "plainSummary": "Drives a real browser cleanly to navigate sites, inspect visual states, and confirm everyday web workflows work smoothly.",
     "highlights": [
@@ -18,19 +24,13 @@
       "Visual snapshots",
       "Reliable runs"
     ],
-    "artifactSeed": "concentric-halo-disc",
-    "tags": [
-      "browser",
-      "playwright",
-      "automation",
-      "testing"
-    ]
+    "artifactSeed": "concentric-halo-disc"
   },
   "audit": {
     "contentHash": "e624bebac2eb96d2e80e7817742c4dc56097eae464956c04711284d670d2d62d",
     "rubricVersion": "1.0",
-    "skillspectorRisk": 0,
-    "securityVerdict": "pass",
+    "skillspectorRisk": 28,
+    "securityVerdict": "reviewed",
     "craftScore": 95,
     "tier": "featured",
     "harnessCompat": {
@@ -39,7 +39,8 @@
       "cursor": "native",
       "opencode": "native",
       "gemini-cli": "native",
-      "copilot-cli": "native"
+      "copilot-cli": "native",
+      "grokbot": "native"
     }
   }
 }

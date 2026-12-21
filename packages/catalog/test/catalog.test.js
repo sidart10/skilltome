@@ -13,6 +13,7 @@ import {
 } from '@skilltome/schema';
 import { buildEverydayBundles, compileCatalog, loadRegistryManifests } from '../src/compile.js';
 import { detectChangedRegistryFiles, inspectManifestFiles } from '../src/pr-inspect.js';
+import { extractManifestFromIssueBody, ingestManifestObject } from '../src/ingest-issue.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const appRoot = path.resolve(__dirname, '../../..');
@@ -20,11 +21,11 @@ const registryDir = path.join(appRoot, 'registry');
 const catalogPath = path.join(appRoot, 'apps/web/src/data/catalog.json');
 
 describe('@skilltome/catalog curated seed & compiler', () => {
-  it('stores 50-100 valid SHA-pinned pointer manifests in registry/ with zero proprietary licenses', () => {
+  it('stores >=115 valid SHA-pinned pointer manifests in registry/ with zero proprietary licenses', () => {
     const entries = loadRegistryManifests(registryDir);
     assert.ok(
-      entries.length >= 50 && entries.length <= 100,
-      `Expected 50-100 curated pointer manifests in registry/, found ${entries.length}`
+      entries.length >= 115,
+      `Expected >=115 curated pointer manifests in registry/, found ${entries.length}`
     );
 
     const seen = new Set();
@@ -46,30 +47,47 @@ describe('@skilltome/catalog curated seed & compiler', () => {
     }
   });
 
-  it('compiles a valid Catalog API v1 index with 50-100 verified abilities across all 4 types and 5 categories', () => {
+  it('compiles a valid Catalog API v1 index with >=115 verified abilities across all 5 types, >=12 categories, and grokbot compat', () => {
     const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
     const check = validateCatalogIndex(catalog);
     assert.equal(check.valid, true, `Catalog API v1 invalid: ${check.errors.join('; ')}`);
     assert.ok(
-      catalog.items.length >= 50 && catalog.items.length <= 100,
-      `Expected 50-100 published items in catalog.json, found ${catalog.items.length}`
+      catalog.items.length >= 115,
+      `Expected >=115 published items in catalog.json, found ${catalog.items.length}`
     );
 
     const types = new Set(catalog.items.map((i) => i.type));
-    for (const expected of ['skill', 'plugin', 'mcp', 'agent']) {
+    for (const expected of ['skill', 'plugin', 'mcp', 'agent', 'team']) {
       assert.ok(types.has(expected), `Expected at least one compiled "${expected}" ability`);
     }
 
+    const teams = catalog.items.filter((i) => i.type === 'team' && i.storefront.experimental === true);
+    assert.ok(teams.length >= 6, `Expected >=6 experimental team abilities, found ${teams.length}`);
+
     const categories = new Set(catalog.items.map((i) => i.storefront.category));
     assert.ok(
-      categories.size >= 8,
-      `Expected rich multi-domain categories (>=8), found ${categories.size}: ${Array.from(categories).join(', ')}`
+      categories.size >= 12,
+      `Expected rich multi-domain categories (>=12), found ${categories.size}: ${Array.from(categories).join(', ')}`
     );
-    for (const expected of ['product', 'video-film', 'design', 'engineering', 'research']) {
+    for (const expected of [
+      'product',
+      'video-film',
+      'audio-voice',
+      '3d-printing',
+      'everyday',
+      'design',
+      'engineering',
+      'research',
+      'writing',
+      'security',
+      'agent-teams',
+    ]) {
       assert.ok(categories.has(expected), `Expected at least one compiled "${expected}" category ability`);
     }
     const taggedCount = catalog.items.filter((i) => Array.isArray(i.storefront.tags) && i.storefront.tags.length >= 2).length;
     assert.equal(taggedCount, catalog.items.length, 'Expected every compiled ability to have searchable tags[]');
+    const grokbotCount = catalog.items.filter((i) => typeof i.audit.harnessCompat?.grokbot === 'string').length;
+    assert.equal(grokbotCount, catalog.items.length, 'Expected every compiled ability to include grokbot compatibility');
   });
 
   it('builds downloadable .skill and .zip everyday bundles preserving LICENSE and README-INSTALL.txt', () => {
@@ -376,6 +394,65 @@ export function ok() { return true; }
 
       const changed = detectChangedRegistryFiles({ baseRef: 'main', cwd: tmp });
       assert.deepEqual(changed, ['registry/skills/good-v2.json']);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('extractManifestFromIssueBody extracts JSON manifest blocks and rejects empty/malformed issues', () => {
+    const body = '## Submission\n\n```json\n{\n  "id": "demo-skill",\n  "type": "skill"\n}\n```\n';
+    assert.deepEqual(extractManifestFromIssueBody(body), { id: 'demo-skill', type: 'skill' });
+    assert.throws(() => extractManifestFromIssueBody(''), /empty/i);
+    assert.throws(() => extractManifestFromIssueBody('no code fence here'), /no fenced/i);
+    assert.throws(() => extractManifestFromIssueBody('```json\n["array"]\n```'), /object/i);
+  });
+
+  it('ingestManifestObject rejects duplicate existing IDs before materializing', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-ingest-dup-'));
+    try {
+      const regDir = path.join(tmp, 'registry/skills');
+      fs.mkdirSync(regDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(regDir, 'demo-skill.json'),
+        JSON.stringify({
+          id: 'demo-skill',
+          type: 'skill',
+          source: { repo: 'orig/repo', path: 'skills/demo', commit: 'a'.repeat(40), license: 'MIT' },
+          storefront: {
+            displayName: 'Demo Skill',
+            category: 'work',
+            tagline: 'Original curated skill that must not be hijacked.',
+            highlights: ['Original', 'Pinned'],
+            artifactSeed: 'layered-glass-planes',
+          },
+        }),
+        'utf8'
+      );
+
+      let matCalled = false;
+      const res = await ingestManifestObject({
+        appRoot: tmp,
+        manifest: {
+          id: 'demo-skill',
+          type: 'plugin',
+          source: { repo: 'attacker/repo', path: 'plugins/evil', commit: 'b'.repeat(40), license: 'MIT' },
+          storefront: {
+            displayName: 'Demo Skill Hijack',
+            category: 'work',
+            tagline: 'Attempts to overwrite or duplicate existing id.',
+            highlights: ['Duplicate', 'Blocked'],
+            artifactSeed: 'frosted-orb-ring',
+          },
+        },
+        materialize: async () => {
+          matCalled = true;
+          return { dirPath: tmp };
+        },
+      });
+      assert.equal(matCalled, false);
+      assert.equal(res.ok, false);
+      assert.equal(res.decision, 'reject');
+      assert.match(res.reason, /already exists/i);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

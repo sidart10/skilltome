@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Audio Transcriber",
     "category": "audio-voice",
+    "tags": [
+      "transcription",
+      "audio",
+      "meetings",
+      "voice-memos"
+    ],
     "tagline": "Turns recordings and voice memos into clean, readable transcripts.",
     "plainSummary": "Converts interviews, meetings, and voice notes into accurate text with clear speaker flow and easy editing.",
     "highlights": [
@@ -18,19 +24,13 @@
       "Clean formatting",
       "Fast turnaround"
     ],
-    "artifactSeed": "frosted-orb-ring",
-    "tags": [
-      "transcription",
-      "audio",
-      "meetings",
-      "voice-memos"
-    ]
+    "artifactSeed": "frosted-orb-ring"
   },
   "audit": {
     "contentHash": "fdc91c9cad01ba7aed44c88cd844383a07144b72d86873a1deedb8da5d96ce90",
     "rubricVersion": "1.0",
-    "skillspectorRisk": 0,
-    "securityVerdict": "pass",
+    "skillspectorRisk": 29,
+    "securityVerdict": "reviewed",
     "craftScore": 95,
     "tier": "featured",
     "harnessCompat": {
@@ -39,7 +39,8 @@
       "cursor": "native",
       "opencode": "native",
       "gemini-cli": "native",
-      "copilot-cli": "native"
+      "copilot-cli": "native",
+      "grokbot": "native"
     }
   }
 }

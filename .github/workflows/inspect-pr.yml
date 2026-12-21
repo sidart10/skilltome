@@ -38,7 +38,7 @@ jobs:
 
       - name: Install NVIDIA SkillSpector v2.12.0 & SkillEvaluator 1.5.0
         run: |
-          pip install --quiet "git+https://github.com/NVIDIA/skillspector.git@v2.12.0" skillevaluator==1.5.0
+          pip install --quiet "git+https://github.com/NVIDIA/skillspector.git@c7958a3268d9498644b22edb75d0f051bbc8cbfc" skillevaluator==1.5.0
           skillspector --version
           skillevaluator --version
 

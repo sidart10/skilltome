@@ -1,0 +1,45 @@
+{
+  "id": "cocomem-context-helper",
+  "type": "skill",
+  "source": {
+    "repo": "cocoindex-io/cocomem",
+    "path": "skills/cocomem",
+    "commit": "1a0b7cbc8ddcd6d7feea16bb16927cdf74788831",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Project Memory Guide",
+    "category": "writing",
+    "tags": [
+      "memory",
+      "notes",
+      "continuity",
+      "knowledge-base"
+    ],
+    "tagline": "Keeps long-running project decisions indexed and easy to recall.",
+    "plainSummary": "Organizes evolving notes and past context cleanly across sessions so assistants answer with accurate project history.",
+    "highlights": [
+      "Session continuity",
+      "Indexed notes",
+      "Apache-2.0 open"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "3b61d346eb4ff8656a73d3364d60e22c6e4d62134d80962710e09553e82731ad",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 7,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

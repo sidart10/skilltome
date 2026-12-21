@@ -1,0 +1,45 @@
+{
+  "id": "openscad-render-mcp",
+  "type": "mcp",
+  "source": {
+    "repo": "RobertCoop/openscad-mcp",
+    "path": "",
+    "commit": "bde0b238c29c45408fef6f54aae7a1a14d5b64ee",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "OpenSCAD Render MCP",
+    "category": "3d-printing",
+    "tags": [
+      "openscad",
+      "stl-export",
+      "3d-printing",
+      "rendering"
+    ],
+    "tagline": "Builds and renders parametric OpenSCAD 3D models straight from prompts.",
+    "plainSummary": "Generates, previews, and exports OpenSCAD geometry so you can iterate on enclosures, brackets, and printable fixtures quickly.",
+    "highlights": [
+      "Live preview",
+      "STL ready",
+      "Parametric code"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "409f5c6ff1cf06722c173891b570437349fe22b73873b9123f652f75e29e59f4",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 25,
+    "securityVerdict": "reviewed",
+    "craftScore": 81,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "adapted",
+      "codex": "adapted",
+      "cursor": "native",
+      "opencode": "adapted",
+      "gemini-cli": "native",
+      "copilot-cli": "adapted",
+      "grokbot": "native"
+    }
+  }
+}

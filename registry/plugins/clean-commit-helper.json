@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Clean Commit Helper",
     "category": "engineering",
+    "tags": [
+      "git",
+      "commits",
+      "pull-requests",
+      "workflow"
+    ],
     "tagline": "Packages your work into clear, well-described snapshots automatically.",
     "plainSummary": "Organizes staged changes, writes concise history notes, and prepares tidy pull requests so teammates immediately understand what changed.",
     "highlights": [
@@ -18,28 +24,23 @@
       "PR ready",
       "Saves time"
     ],
-    "artifactSeed": "frosted-orb-ring",
-    "tags": [
-      "git",
-      "commits",
-      "pull-requests",
-      "workflow"
-    ]
+    "artifactSeed": "frosted-orb-ring"
   },
   "audit": {
     "contentHash": "d9ae40a6ff819b5b3340531d821e7dfe0d8a97944ad8791d2230847f90fe5f9c",
     "rubricVersion": "1.0",
-    "skillspectorRisk": 0,
-    "securityVerdict": "pass",
-    "craftScore": 74,
+    "skillspectorRisk": 17,
+    "securityVerdict": "reviewed",
+    "craftScore": 80,
     "tier": "listed",
     "harnessCompat": {
       "claude-code": "native",
-      "codex": "unsupported",
+      "codex": "adapted",
       "cursor": "unsupported",
-      "opencode": "unsupported",
+      "opencode": "adapted",
       "gemini-cli": "unsupported",
-      "copilot-cli": "unsupported"
+      "copilot-cli": "native",
+      "grokbot": "unsupported"
     }
   }
 }

@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Research Dossier",
     "category": "research",
+    "tags": [
+      "research",
+      "briefs",
+      "citations",
+      "synthesis"
+    ],
     "tagline": "Synthesizes scattered sources into structured, cited research briefs.",
     "plainSummary": "Gathers findings across documents into an executive-ready brief with clear takeaways, open questions, and source links.",
     "highlights": [
@@ -18,19 +24,13 @@
       "Structured briefs",
       "Team ready"
     ],
-    "artifactSeed": "frosted-orb-ring",
-    "tags": [
-      "research",
-      "briefs",
-      "citations",
-      "synthesis"
-    ]
+    "artifactSeed": "frosted-orb-ring"
   },
   "audit": {
     "contentHash": "d48707caf69a8011069d87b80538d3a390fd77057740e55c0411889669c610a8",
     "rubricVersion": "1.0",
-    "skillspectorRisk": 0,
-    "securityVerdict": "pass",
+    "skillspectorRisk": 28,
+    "securityVerdict": "reviewed",
     "craftScore": 95,
     "tier": "featured",
     "harnessCompat": {
@@ -39,7 +39,8 @@
       "cursor": "native",
       "opencode": "native",
       "gemini-cli": "native",
-      "copilot-cli": "native"
+      "copilot-cli": "native",
+      "grokbot": "native"
     }
   }
 }

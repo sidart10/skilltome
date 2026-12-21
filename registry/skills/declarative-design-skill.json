@@ -1,0 +1,45 @@
+{
+  "id": "declarative-design-skill",
+  "type": "skill",
+  "source": {
+    "repo": "el-frontend/software-engineering-skills",
+    "path": "skills/declarative-design",
+    "commit": "772fdb29ac782bc69e5593307967b045e8d4e199",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Declarative Design Guide",
+    "category": "design",
+    "tags": [
+      "architecture",
+      "ui-design",
+      "clarity",
+      "patterns"
+    ],
+    "tagline": "Simplifies complex screens and state flows into readable declarative designs.",
+    "plainSummary": "Favors clear single-source-of-truth structure over brittle imperative wiring across frontend and system architecture work.",
+    "highlights": [
+      "Cleaner state",
+      "Simpler structure",
+      "MIT licensed"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "b7ffe761033c92b25d53d4c88c01f3802ce21f5265267dd3321e7fc950aa4d44",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

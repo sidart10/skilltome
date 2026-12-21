@@ -1,0 +1,45 @@
+{
+  "id": "ai-batch-jobs-guide",
+  "type": "skill",
+  "source": {
+    "repo": "aimlapi/skills",
+    "path": "skills/aimlapi-batch",
+    "commit": "3832f84cb30d6f79980a9538d170c0b70f76a31c",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Batch Job Planner",
+    "category": "cloud-data",
+    "tags": [
+      "batch-jobs",
+      "pipelines",
+      "automation",
+      "cloud"
+    ],
+    "tagline": "Plans reliable async batch processing runs with cost and retry limits.",
+    "plainSummary": "Organizes bulk classification, transcription, or content jobs cleanly with checkpoints and safe concurrency.",
+    "highlights": [
+      "Safe retries",
+      "Lower cost",
+      "Apache-2.0 open"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "c47e370174f30377e006f316b4f3b73407b9978fa1773c21898833130d2efadd",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 32,
+    "securityVerdict": "reviewed",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

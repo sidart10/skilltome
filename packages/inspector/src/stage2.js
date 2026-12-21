@@ -136,7 +136,8 @@ export async function defaultDeterministicJudge({ manifest, files, stage1 }) {
   );
   const nativeCount = Object.values(stage1.harness.harnessCompat).filter((s) => s === 'native').length;
   const adaptedCount = Object.values(stage1.harness.harnessCompat).filter((s) => s === 'adapted').length;
-  const portability = Math.min(98, Math.round(((nativeCount + adaptedCount * 0.65) / 6) * 98));
+  const harnessTotal = Math.max(1, Object.keys(stage1.harness.harnessCompat).length);
+  const portability = Math.min(98, Math.round(((nativeCount + adaptedCount * 0.65) / harnessTotal) * 98));
   const completeness = Math.max(
     25,
     Math.min(96, (hasRefsOrScripts ? 84 : 62) + (hasCodeOrChecklist ? 10 : 0) - (wordCount < 60 ? 30 : 0))

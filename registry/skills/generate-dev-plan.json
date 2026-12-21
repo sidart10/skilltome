@@ -1,0 +1,45 @@
+{
+  "id": "generate-dev-plan",
+  "type": "skill",
+  "source": {
+    "repo": "el-frontend/software-engineering-skills",
+    "path": "skills/generate-dev-plan",
+    "commit": "772fdb29ac782bc69e5593307967b045e8d4e199",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Build Plan Architect",
+    "category": "product",
+    "tags": [
+      "planning",
+      "specs",
+      "milestones",
+      "architecture"
+    ],
+    "tagline": "Breaks big ideas into clear phased build plans and test criteria.",
+    "plainSummary": "Turns feature goals into sequenced tasks, assumptions, and concrete checks before implementation begins.",
+    "highlights": [
+      "Phased plans",
+      "Clear checks",
+      "MIT licensed"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "53b34e9346f0a16fc05362a58040d003156bf65e67eb271d3a9f2d8d251521b9",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 21,
+    "securityVerdict": "reviewed",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

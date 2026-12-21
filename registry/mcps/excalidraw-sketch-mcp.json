@@ -1,0 +1,45 @@
+{
+  "id": "excalidraw-sketch-mcp",
+  "type": "mcp",
+  "source": {
+    "repo": "Scofieldfree/excalidraw-mcp",
+    "path": "",
+    "commit": "295642fed8d33692d234dd24d61c704a45cbcd62",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Excalidraw Canvas MCP",
+    "category": "product",
+    "tags": [
+      "excalidraw",
+      "diagrams",
+      "whiteboard",
+      "product-flows"
+    ],
+    "tagline": "Sketches user flows, system maps, and product diagrams in Excalidraw.",
+    "plainSummary": "Lets AI generate clean editable hand-drawn style diagrams for workshops, architecture walkthroughs, and launch specs.",
+    "highlights": [
+      "Editable diagrams",
+      "User flow maps",
+      "MIT licensed"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "9352a1c7ba73db423ea015bf7e169c02ae0c917ab382738df534e5268396af75",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 25,
+    "securityVerdict": "reviewed",
+    "craftScore": 86,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

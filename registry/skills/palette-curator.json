@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Palette & Theme Curator",
     "category": "design",
+    "tags": [
+      "themes",
+      "palettes",
+      "typography",
+      "slides"
+    ],
     "tagline": "Styles decks, pages, and documents with curated color and font pairings.",
     "plainSummary": "Applies cohesive, high-contrast color and typography themes across visual deliverables with instant light and dark harmony.",
     "highlights": [
@@ -18,13 +24,7 @@
       "Accessible contrast",
       "One-step styling"
     ],
-    "artifactSeed": "translucent-hex-prism",
-    "tags": [
-      "themes",
-      "palettes",
-      "typography",
-      "slides"
-    ]
+    "artifactSeed": "translucent-hex-prism"
   },
   "audit": {
     "contentHash": "2fc8166fce743e11385e9ad1d65f89a4fa296ed2425d16ac2074e891a98a6b8a",
@@ -39,7 +39,8 @@
       "cursor": "native",
       "opencode": "native",
       "gemini-cli": "native",
-      "copilot-cli": "native"
+      "copilot-cli": "native",
+      "grokbot": "native"
     }
   }
 }

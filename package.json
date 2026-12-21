@@ -14,6 +14,7 @@
     "test:design-kit": "npm test -w @skilltome/design-kit",
     "build:catalog": "npm run build:catalog -w @skilltome/catalog",
     "inspect:pr": "node packages/catalog/src/pr-inspect.js",
+    "ingest-issue": "node packages/catalog/src/ingest-issue.js",
     "discover": "npm run discover -w @skilltome/crawler",
     "smoke-test": "node scripts/smoke-test.mjs"
   },

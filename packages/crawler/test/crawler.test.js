@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { formatDiscoveryPrBody, runDiscovery } from '../src/crawler.js';
+import { fetchOfficialMcpRegistryCandidates } from '../src/mcp-registry.js';
 
 function writeHighCraftSkill(dir, name) {
   fs.mkdirSync(path.join(dir, 'references'), { recursive: true });
@@ -161,6 +162,89 @@ describe('@skilltome/crawler discovery pipeline', () => {
       assert.match(prBody, /Skilltome Scheduled Discovery Report/);
       assert.match(prBody, /existing-studio/);
       assert.match(prBody, /fresh-video-editor/);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('discovers permissive GitHub MCP servers from Official MCP Registry while skipping non-GitHub or GPL repos', async () => {
+    const mockFetch = async () => ({
+      ok: true,
+      json: async () => ({
+        servers: [
+          {
+            server: {
+              name: 'io.example/good-mcp',
+              title: 'Good MCP',
+              description: 'Helpful read-only calendar server for everyday users.',
+              repository: { url: 'https://github.com/example/good-mcp.git' },
+            },
+            _meta: { 'io.modelcontextprotocol.registry/official': { status: 'active', isLatest: true } },
+          },
+          {
+            server: {
+              name: 'io.example/no-gh',
+              description: 'Closed remote service without GitHub source.',
+              repository: { url: 'https://gitlab.com/example/closed-mcp' },
+            },
+            _meta: { 'io.modelcontextprotocol.registry/official': { status: 'active', isLatest: true } },
+          },
+          {
+            server: {
+              name: 'io.example/gpl-mcp',
+              description: 'GPL server that must be excluded.',
+              repository: { url: 'https://github.com/example/gpl-mcp' },
+            },
+            _meta: { 'io.modelcontextprotocol.registry/official': { status: 'active', isLatest: true } },
+          },
+          {
+            server: {
+              name: 'io.example/old-good',
+              description: 'Older version should be skipped.',
+              repository: { url: 'https://github.com/example/old-mcp' },
+            },
+            _meta: { 'io.modelcontextprotocol.registry/official': { status: 'active', isLatest: false } },
+          },
+        ],
+      }),
+    });
+
+    const parsed = await fetchOfficialMcpRegistryCandidates({ fetchImpl: mockFetch, maxCandidates: 10 });
+    assert.equal(parsed.length, 2);
+    assert.deepEqual(
+      parsed.map((c) => c.repo),
+      ['example/good-mcp', 'example/gpl-mcp']
+    );
+
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-mcp-reg-'));
+    try {
+      const registryDir = path.join(tmp, 'registry');
+      const goodDir = path.join(tmp, 'good-mcp');
+      fs.mkdirSync(registryDir, { recursive: true });
+      writeHighCraftSkill(goodDir, 'good-mcp');
+
+      const report = await runDiscovery({
+        registryDir,
+        sourcesConfig: { mcpRegistry: { enabled: true, maxCandidates: 10 }, sources: [] },
+        mcpRegistryFetcher: async () => parsed,
+        github: {
+          async getHeadCommit(repo) {
+            if (repo === 'example/good-mcp') return { sha: '3'.repeat(40), branch: 'main', license: 'MIT' };
+            return { sha: '4'.repeat(40), branch: 'main', license: 'GPL-3.0' };
+          },
+          async listSubdirs() {
+            return [];
+          },
+        },
+        materialize: async () => ({ dirPath: goodDir }),
+        cacheRoot: path.join(tmp, 'cache'),
+        preferExternalCli: false,
+        dryRun: true,
+      });
+
+      assert.equal(report.additions.length, 1);
+      assert.equal(report.additions[0].repo, 'example/good-mcp');
+      assert.ok(report.skipped.some((s) => s.id === 'gpl-mcp' && /license/i.test(s.reason)));
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

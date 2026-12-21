@@ -5,7 +5,7 @@
  *
  * Usage:
  *   node scripts/smoke-test.mjs --web-url http://skilltome.localhost
- *   node scripts/smoke-test.mjs --web-url https://skilltome.dev --mcp-url https://mcp.skilltome.dev
+ *   node scripts/smoke-test.mjs --web-url https://skilltome.xyz --mcp-url https://mcp.skilltome.xyz
  */
 import assert from 'node:assert/strict';
 import { validateCatalogIndex } from '../packages/schema/src/index.js';
@@ -32,27 +32,49 @@ console.log(`Skilltome Smoke Test — Web: ${webUrl}${mcpUrl ? ` | MCP: ${mcpUrl
 
 let firstId = null;
 
+const t = () => AbortSignal.timeout(15_000);
+
 await check('GET / returns 200 HTML storefront', async () => {
-  const res = await fetch(`${webUrl}/`);
+  const res = await fetch(`${webUrl}/`, { signal: t() });
   assert.equal(res.status, 200);
   const html = await res.text();
   assert.match(html, /Give your AI new abilities/i);
 });
 
-await check('GET /submit returns 200 HTML repo submission page', async () => {
-  const res = await fetch(`${webUrl}/submit`);
-  assert.equal(res.status, 200);
-  const html = await res.text();
-  assert.match(html, /Submit/i);
+await check('GET /setup, /trust, and /submit return 200 HTML pages', async () => {
+  const [setupRes, trustRes, submitRes] = await Promise.all([
+    fetch(`${webUrl}/setup`, { signal: t() }),
+    fetch(`${webUrl}/trust`, { signal: t() }),
+    fetch(`${webUrl}/submit`, { signal: t() }),
+  ]);
+  assert.equal(setupRes.status, 200);
+  assert.equal(trustRes.status, 200);
+  assert.equal(submitRes.status, 200);
+  assert.match(await trustRes.text(), /SkillSpector/i);
+  assert.match(await submitRes.text(), /Submit/i);
 });
 
-await check('GET /api/v1/catalog.json validates strictly against @skilltome/schema (50–100 items)', async () => {
-  const res = await fetch(`${webUrl}/api/v1/catalog.json`);
+await check('GET /ability/product-launch-squad returns 200 experimental team page', async () => {
+  const res = await fetch(`${webUrl}/ability/product-launch-squad`, { signal: t() });
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.match(html, /Product Launch Squad/i);
+  assert.match(html, /Grokbot/i);
+});
+
+await check('GET /api/v1/catalog.json validates strictly against @skilltome/schema (>=115 items, 5 types, >=12 categories)', async () => {
+  const res = await fetch(`${webUrl}/api/v1/catalog.json`, { signal: t() });
   assert.equal(res.status, 200);
   const json = await res.json();
   const checkRes = validateCatalogIndex(json);
   assert.equal(checkRes.valid, true, checkRes.errors.join('; '));
-  assert.ok(json.items.length >= 50 && json.items.length <= 100, `Expected 50-100 items, got ${json.items.length}`);
+  assert.ok(json.items.length >= 115, `Expected >=115 items, got ${json.items.length}`);
+  const types = new Set(json.items.map((i) => i.type));
+  for (const t of ['skill', 'plugin', 'mcp', 'agent', 'team']) {
+    assert.ok(types.has(t), `Expected type "${t}" in catalog`);
+  }
+  const cats = new Set(json.items.map((i) => i.storefront.category));
+  assert.ok(cats.size >= 12, `Expected >=12 categories, got ${cats.size}`);
   firstId = json.items[0].id;
 });
 
@@ -84,14 +106,15 @@ await check('GET /bundles/<id>.skill returns non-empty ZIP archive', async () =>
 });
 
 if (mcpUrl) {
-  await check('MCP Worker GET /health returns 200 ok', async () => {
-    const res = await fetch(`${mcpUrl}/health`);
+  await check('MCP Worker GET /health returns 200 ok with D1 binding', async () => {
+    const res = await fetch(`${mcpUrl}/health`, { signal: t() });
     assert.equal(res.status, 200);
     const json = await res.json();
     assert.ok(json.status === 'ok' || json.ok === true, `Unexpected /health body: ${JSON.stringify(json)}`);
+    assert.equal(json.hasTelemetryDb, true, `Expected hasTelemetryDb: true, got ${JSON.stringify(json)}`);
   });
 
-  await check('MCP Worker POST /mcp handles tools/list and search_abilities', async () => {
+  await check('MCP Worker POST /mcp handles tools/list, list_categories (>=12), and team/grokbot search', async () => {
     const listRes = await fetch(`${mcpUrl}/mcp`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -101,19 +124,42 @@ if (mcpUrl) {
     const listJson = await listRes.json();
     assert.ok(Array.isArray(listJson.result?.tools) && listJson.result.tools.length >= 4);
 
-    const searchRes = await fetch(`${mcpUrl}/mcp`, {
+    const catRes = await fetch(`${mcpUrl}/mcp`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         jsonrpc: '2.0',
         id: 2,
         method: 'tools/call',
-        params: { name: 'search_abilities', arguments: { query: 'design', limit: 3 } },
+        params: { name: 'list_categories', arguments: {} },
+      }),
+    });
+    assert.equal(catRes.status, 200);
+    const catJson = await catRes.json();
+    const catPayload = JSON.parse(catJson.result?.content?.[0]?.text || '{}');
+    assert.ok(
+      Array.isArray(catPayload.categories) && catPayload.categories.length >= 12,
+      `Expected >=12 MCP categories, got ${catPayload.categories?.length}`
+    );
+
+    const searchRes = await fetch(`${mcpUrl}/mcp`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 3,
+        method: 'tools/call',
+        params: { name: 'search_abilities', arguments: { type: 'team', platform: 'grokbot', limit: 10 } },
       }),
     });
     assert.equal(searchRes.status, 200);
     const searchJson = await searchRes.json();
     assert.equal(searchJson.result?.isError, undefined);
+    const searchPayload = JSON.parse(searchJson.result?.content?.[0]?.text || '{}');
+    assert.ok(
+      Array.isArray(searchPayload.items) && searchPayload.items.length >= 6,
+      `Expected >=6 team results for grokbot, got ${searchPayload.items?.length}`
+    );
   });
 
   await check('MCP Worker GET /api/v1/telemetry/trending returns 200 JSON', async () => {

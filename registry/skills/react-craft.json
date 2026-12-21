@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Interface Performance Craft",
     "category": "design",
+    "tags": [
+      "react",
+      "performance",
+      "ui-design",
+      "frontend"
+    ],
     "tagline": "Keeps interactive web interfaces crisp, snappy, and flicker-free.",
     "plainSummary": "Applies battle-tested rendering and data-loading patterns so pages respond immediately without sluggish transitions.",
     "highlights": [
@@ -18,19 +24,13 @@
       "Lean bundles",
       "Proven patterns"
     ],
-    "artifactSeed": "translucent-hex-prism",
-    "tags": [
-      "react",
-      "performance",
-      "ui-design",
-      "frontend"
-    ]
+    "artifactSeed": "translucent-hex-prism"
   },
   "audit": {
     "contentHash": "732f1aa8c5f57cbe207c53726f410a0deef3016fc02e1b821fc0ca3fa8ecd23f",
     "rubricVersion": "1.0",
-    "skillspectorRisk": 0,
-    "securityVerdict": "pass",
+    "skillspectorRisk": 48,
+    "securityVerdict": "reviewed",
     "craftScore": 91,
     "tier": "featured",
     "harnessCompat": {
@@ -39,7 +39,8 @@
       "cursor": "native",
       "opencode": "native",
       "gemini-cli": "native",
-      "copilot-cli": "native"
+      "copilot-cli": "native",
+      "grokbot": "native"
     }
   }
 }

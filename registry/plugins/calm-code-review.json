@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Calm Code Review",
     "category": "engineering",
+    "tags": [
+      "code-review",
+      "bugs",
+      "pull-requests",
+      "quality"
+    ],
     "tagline": "Reviews changes thoughtfully and surfaces real bugs without nitpicking.",
     "plainSummary": "Checks pull requests for logic flaws, edge cases, and subtle regressions while keeping feedback focused, constructive, and easy to act on.",
     "highlights": [
@@ -18,28 +24,23 @@
       "Clear priorities",
       "Fast reviews"
     ],
-    "artifactSeed": "faceted-crystal-cube",
-    "tags": [
-      "code-review",
-      "bugs",
-      "pull-requests",
-      "quality"
-    ]
+    "artifactSeed": "faceted-crystal-cube"
   },
   "audit": {
     "contentHash": "ee93e2e2ffced03fef9d35e4ca371cad17a6f300177dcc11e96e772e77136b9a",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",
-    "craftScore": 71,
+    "craftScore": 77,
     "tier": "listed",
     "harnessCompat": {
       "claude-code": "native",
-      "codex": "unsupported",
+      "codex": "adapted",
       "cursor": "unsupported",
-      "opencode": "unsupported",
+      "opencode": "adapted",
       "gemini-cli": "unsupported",
-      "copilot-cli": "unsupported"
+      "copilot-cli": "native",
+      "grokbot": "unsupported"
     }
   }
 }

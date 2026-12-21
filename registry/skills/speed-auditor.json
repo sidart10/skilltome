@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Website Speed Auditor",
     "category": "automation",
+    "tags": [
+      "performance",
+      "web-vitals",
+      "speed",
+      "audit"
+    ],
     "tagline": "Finds what slows your website down and shows how to make it feel instant.",
     "plainSummary": "Evaluates page load timing, layout stability, and responsiveness to recommend high-impact speed improvements.",
     "highlights": [
@@ -18,13 +24,7 @@
       "Core web vitals",
       "Clear fixes"
     ],
-    "artifactSeed": "translucent-hex-prism",
-    "tags": [
-      "performance",
-      "web-vitals",
-      "speed",
-      "audit"
-    ]
+    "artifactSeed": "translucent-hex-prism"
   },
   "audit": {
     "contentHash": "33d1eb1f54c6b2a266d9db2517026345fab2738c4848f5a20322bbe53b5a7a1c",
@@ -39,7 +39,8 @@
       "cursor": "native",
       "opencode": "native",
       "gemini-cli": "native",
-      "copilot-cli": "native"
+      "copilot-cli": "native",
+      "grokbot": "native"
     }
   }
 }

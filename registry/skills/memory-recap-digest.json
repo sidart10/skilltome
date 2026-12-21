@@ -1,0 +1,45 @@
+{
+  "id": "memory-recap-digest",
+  "type": "skill",
+  "source": {
+    "repo": "rohitg00/agentmemory",
+    "path": "plugin/skills/recap",
+    "commit": "1432d20f65b7fda0bb07beec444be77e2fa44fdc",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Work Recap Digest",
+    "category": "writing",
+    "tags": [
+      "summaries",
+      "daily-log",
+      "status-update",
+      "notes"
+    ],
+    "tagline": "Summarizes recent work sessions into calm, scannable recaps.",
+    "plainSummary": "Reviews completed tasks, decisions, and open follow-ups to draft honest progress digests in minutes.",
+    "highlights": [
+      "Honest status",
+      "Quick digests",
+      "Apache-2.0 open"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "a99e199e81172ce46f757e9f0b897c182ee629b4cbb5008c195a7c97a3c65fcc",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 23,
+    "securityVerdict": "reviewed",
+    "craftScore": 88,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "adapted",
+      "cursor": "native",
+      "opencode": "adapted",
+      "gemini-cli": "native",
+      "copilot-cli": "adapted",
+      "grokbot": "native"
+    }
+  }
+}

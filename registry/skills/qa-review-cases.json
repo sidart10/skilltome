@@ -1,0 +1,45 @@
+{
+  "id": "qa-review-cases",
+  "type": "skill",
+  "source": {
+    "repo": "IvanRublev/qa-signoff",
+    "path": "skills/qa-review-test-cases",
+    "commit": "f78662282c9abbd43b98c60a976258a5edf089a8",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Test Case Reviewer",
+    "category": "product",
+    "tags": [
+      "quality-checks",
+      "test-cases",
+      "review",
+      "product"
+    ],
+    "tagline": "Spots missing edge cases and weak checks in product test plans.",
+    "plainSummary": "Audits draft test lists for blind spots, unclear pass rules, and redundant busywork before engineering starts.",
+    "highlights": [
+      "Blind-spot scan",
+      "Crisp criteria",
+      "Apache-2.0 open"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "c77c7c3d55f7f219a1b74fa257dee99f2ab8272e75333025cffd305b034da1c0",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 14,
+    "securityVerdict": "pass",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

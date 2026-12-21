@@ -19,6 +19,7 @@
     "@skilltome/inspector": "0.1.0"
   },
   "scripts": {
+    "stage:npm": "node scripts/stage-npm-package.mjs",
     "test": "node --test test/*.test.js"
   }
 }

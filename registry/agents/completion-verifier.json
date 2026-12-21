@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Completion Verifier",
     "category": "engineering",
+    "tags": [
+      "verification",
+      "quality-checks",
+      "evidence",
+      "agent"
+    ],
     "tagline": "Double-checks real evidence before calling any task finished.",
     "plainSummary": "Ensures claims are backed by fresh checks and verified outputs rather than assumptions before handing work back.",
     "highlights": [
@@ -18,18 +24,12 @@
       "Honest status",
       "Reliable handoff"
     ],
-    "artifactSeed": "sculpted-wave-ribbon",
-    "tags": [
-      "verification",
-      "quality-checks",
-      "evidence",
-      "agent"
-    ]
+    "artifactSeed": "sculpted-wave-ribbon"
   },
   "audit": {
     "contentHash": "bf756e0579c532f3435e8ab855d46fffa4ff7946676815c2ccdbf3297aae117e",
     "rubricVersion": "1.0",
-    "skillspectorRisk": 0,
+    "skillspectorRisk": 7,
     "securityVerdict": "pass",
     "craftScore": 88,
     "tier": "featured",
@@ -39,7 +39,8 @@
       "cursor": "adapted",
       "opencode": "native",
       "gemini-cli": "adapted",
-      "copilot-cli": "adapted"
+      "copilot-cli": "native",
+      "grokbot": "adapted"
     }
   }
 }

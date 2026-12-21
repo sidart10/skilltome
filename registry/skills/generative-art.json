@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Generative Art Studio",
     "category": "design",
+    "tags": [
+      "generative-art",
+      "canvas",
+      "visuals",
+      "creative"
+    ],
     "tagline": "Creates original geometric artwork and interactive visual patterns.",
     "plainSummary": "Helps your AI compose repeatable generative visuals, fluid motion sketches, and gallery-ready digital compositions from simple prompts.",
     "highlights": [
@@ -18,19 +24,13 @@
       "Interactive canvas",
       "Export friendly"
     ],
-    "artifactSeed": "frosted-orb-ring",
-    "tags": [
-      "generative-art",
-      "canvas",
-      "visuals",
-      "creative"
-    ]
+    "artifactSeed": "frosted-orb-ring"
   },
   "audit": {
     "contentHash": "e29b04f0c8e9bbcf4898553b6c31029cbb2402ac5bac9e19737f081e440d0f2d",
     "rubricVersion": "1.0",
-    "skillspectorRisk": 0,
-    "securityVerdict": "pass",
+    "skillspectorRisk": 43,
+    "securityVerdict": "reviewed",
     "craftScore": 93,
     "tier": "featured",
     "harnessCompat": {
@@ -39,7 +39,8 @@
       "cursor": "native",
       "opencode": "native",
       "gemini-cli": "native",
-      "copilot-cli": "native"
+      "copilot-cli": "native",
+      "grokbot": "native"
     }
   }
 }

@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Fast Web Hosting Guide",
     "category": "cloud-data",
+    "tags": [
+      "hosting",
+      "cloudflare",
+      "astro",
+      "deploy"
+    ],
     "tagline": "Deploys modern web apps smoothly to global edge hosting.",
     "plainSummary": "Simplifies configuring and launching Astro, React, and full-stack sites with zero-maintenance global delivery.",
     "highlights": [
@@ -18,18 +24,12 @@
       "Modern frameworks",
       "Zero-ops setup"
     ],
-    "artifactSeed": "faceted-crystal-cube",
-    "tags": [
-      "hosting",
-      "cloudflare",
-      "astro",
-      "deploy"
-    ]
+    "artifactSeed": "faceted-crystal-cube"
   },
   "audit": {
     "contentHash": "bfe710757a4d771e33fd77a01006587cb3aa0297628a878240d75c687390672d",
     "rubricVersion": "1.0",
-    "skillspectorRisk": 0,
+    "skillspectorRisk": 8,
     "securityVerdict": "pass",
     "craftScore": 93,
     "tier": "featured",
@@ -39,7 +39,8 @@
       "cursor": "native",
       "opencode": "native",
       "gemini-cli": "native",
-      "copilot-cli": "native"
+      "copilot-cli": "native",
+      "grokbot": "native"
     }
   }
 }

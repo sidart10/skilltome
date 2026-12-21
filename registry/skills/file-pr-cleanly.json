@@ -1,0 +1,45 @@
+{
+  "id": "file-pr-cleanly",
+  "type": "skill",
+  "source": {
+    "repo": "t3dotgg/tstack",
+    "path": "skills/file-pr",
+    "commit": "b4260d887cf22bd26617cdf86847138577d46414",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "PR Summary Composer",
+    "category": "writing",
+    "tags": [
+      "pull-requests",
+      "release-notes",
+      "writing",
+      "summaries"
+    ],
+    "tagline": "Drafts crisp pull-request summaries backed by real test evidence.",
+    "plainSummary": "Highlights user impact, key decisions, verification results, and open risks so reviewers scan changes in seconds.",
+    "highlights": [
+      "Clear impact",
+      "Test evidence",
+      "MIT licensed"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "a0daabd81b81697a03468ee15bc3a871f841377aa9f8afa339314c0d5346ff37",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 3,
+    "securityVerdict": "pass",
+    "craftScore": 82,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

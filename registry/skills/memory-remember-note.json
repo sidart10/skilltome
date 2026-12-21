@@ -1,0 +1,45 @@
+{
+  "id": "memory-remember-note",
+  "type": "skill",
+  "source": {
+    "repo": "rohitg00/agentmemory",
+    "path": "plugin/skills/remember",
+    "commit": "1432d20f65b7fda0bb07beec444be77e2fa44fdc",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Smart Note Capture",
+    "category": "everyday",
+    "tags": [
+      "notes",
+      "preferences",
+      "recall",
+      "everyday"
+    ],
+    "tagline": "Saves preferences and key project facts cleanly for future chats.",
+    "plainSummary": "Stores concise structured notes with tags and context so assistants pick up right where you left off.",
+    "highlights": [
+      "Tagged notes",
+      "Fast recall",
+      "Apache-2.0 open"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "0b1193c9994db99e4695bfbc54b70e95e7ee38d74e39e0eb269e1db967f5b688",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 23,
+    "securityVerdict": "reviewed",
+    "craftScore": 88,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "adapted",
+      "cursor": "native",
+      "opencode": "adapted",
+      "gemini-cli": "native",
+      "copilot-cli": "adapted",
+      "grokbot": "native"
+    }
+  }
+}

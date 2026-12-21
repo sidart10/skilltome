@@ -1,0 +1,45 @@
+{
+  "id": "never-twice-lessons",
+  "type": "skill",
+  "source": {
+    "repo": "off-grid-ai/skills",
+    "path": "review/never-twice",
+    "commit": "8bf93c18f393792313e8c7927d517b423d964874",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Never-Twice Guard",
+    "category": "engineering",
+    "tags": [
+      "prevention",
+      "checklists",
+      "lessons",
+      "quality-checks"
+    ],
+    "tagline": "Turns repeat team mistakes into clear guardrails for future work.",
+    "plainSummary": "Extracts the smallest rule or check that stops the same defect from resurfacing in future pull requests.",
+    "highlights": [
+      "Repeat-bug stop",
+      "Minimal rules",
+      "MIT licensed"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "9786c21b8f3e896b529793a457e56d0a95800c64f720392b5173fdb467a5aeed",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 76,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

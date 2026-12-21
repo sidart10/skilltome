@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Threat Model Review",
     "category": "security",
+    "tags": [
+      "security",
+      "threat-modeling",
+      "architecture",
+      "audit"
+    ],
     "tagline": "Maps trust boundaries and spots practical security risks early.",
     "plainSummary": "Walks through your app architecture to highlight realistic abuse paths, data exposure risks, and prioritized mitigations.",
     "highlights": [
@@ -18,13 +24,7 @@
       "Clear priorities",
       "Plain language"
     ],
-    "artifactSeed": "faceted-crystal-cube",
-    "tags": [
-      "security",
-      "threat-modeling",
-      "architecture",
-      "audit"
-    ]
+    "artifactSeed": "faceted-crystal-cube"
   },
   "audit": {
     "contentHash": "80ce10846939c2dbbc436f7b8e9311bc7d51c7301d7c6b1eb10b31c8418df03a",
@@ -39,7 +39,8 @@
       "cursor": "native",
       "opencode": "native",
       "gemini-cli": "native",
-      "copilot-cli": "native"
+      "copilot-cli": "native",
+      "grokbot": "native"
     }
   }
 }

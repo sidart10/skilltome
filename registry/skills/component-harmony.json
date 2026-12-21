@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Component Harmony",
     "category": "design",
+    "tags": [
+      "components",
+      "react",
+      "architecture",
+      "ui-design"
+    ],
     "tagline": "Organizes reusable UI building blocks so designs scale cleanly.",
     "plainSummary": "Replaces tangled one-off variants with flexible, composable interface primitives that stay easy to customize.",
     "highlights": [
@@ -18,19 +24,13 @@
       "Less duplication",
       "Scales cleanly"
     ],
-    "artifactSeed": "concentric-halo-disc",
-    "tags": [
-      "components",
-      "react",
-      "architecture",
-      "ui-design"
-    ]
+    "artifactSeed": "concentric-halo-disc"
   },
   "audit": {
     "contentHash": "bf18d7deafdbd691ec1162771b17e4b20236ee9ff7eca54a85944e361d884464",
     "rubricVersion": "1.0",
-    "skillspectorRisk": 0,
-    "securityVerdict": "pass",
+    "skillspectorRisk": 20,
+    "securityVerdict": "reviewed",
     "craftScore": 91,
     "tier": "featured",
     "harnessCompat": {
@@ -39,7 +39,8 @@
       "cursor": "native",
       "opencode": "native",
       "gemini-cli": "native",
-      "copilot-cli": "native"
+      "copilot-cli": "native",
+      "grokbot": "native"
     }
   }
 }

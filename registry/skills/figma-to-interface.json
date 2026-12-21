@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Figma to Interface",
     "category": "design",
+    "tags": [
+      "figma",
+      "ui-design",
+      "frontend",
+      "responsive"
+    ],
     "tagline": "Turns Figma mockups into faithful, responsive working screens.",
     "plainSummary": "Reads layout details, spacing, and visual hierarchy from your design frames and translates them into clean, accurate interfaces.",
     "highlights": [
@@ -18,19 +24,13 @@
       "Clean styling",
       "Fast handoff"
     ],
-    "artifactSeed": "sculpted-wave-ribbon",
-    "tags": [
-      "figma",
-      "ui-design",
-      "frontend",
-      "responsive"
-    ]
+    "artifactSeed": "sculpted-wave-ribbon"
   },
   "audit": {
     "contentHash": "7365d1dee9d705801ba3649c4e925ca0ccd85f28cf22fcfc2f20e7c8221a604b",
     "rubricVersion": "1.0",
-    "skillspectorRisk": 0,
-    "securityVerdict": "pass",
+    "skillspectorRisk": 18,
+    "securityVerdict": "reviewed",
     "craftScore": 91,
     "tier": "featured",
     "harnessCompat": {
@@ -39,7 +39,8 @@
       "cursor": "native",
       "opencode": "native",
       "gemini-cli": "native",
-      "copilot-cli": "native"
+      "copilot-cli": "native",
+      "grokbot": "native"
     }
   }
 }

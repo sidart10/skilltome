@@ -1,0 +1,45 @@
+{
+  "id": "octoeverywhere-3d-mcp",
+  "type": "mcp",
+  "source": {
+    "repo": "OctoEverywhere/mcp",
+    "path": "",
+    "commit": "6db5e68d1acf72a42600a68f665a832fa5181479",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "OctoEverywhere Printer MCP",
+    "category": "3d-printing",
+    "tags": [
+      "3d-printing",
+      "printer-monitor",
+      "octoprint",
+      "bambu-lab"
+    ],
+    "tagline": "Checks live 3D printer status, progress, and camera views from chat.",
+    "plainSummary": "Connects OctoEverywhere-linked printers so you can inspect temperatures, print progress, and webcam snapshots cleanly.",
+    "highlights": [
+      "Live print state",
+      "Camera checks",
+      "Apache-2.0 open"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "305d278b7d8f50e5a5745d13f0b8eeaad3c18f29b0ad04d313fef1dffc73e200",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 30,
+    "securityVerdict": "reviewed",
+    "craftScore": 85,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

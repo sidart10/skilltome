@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Test-First Builder",
     "category": "engineering",
+    "tags": [
+      "testing",
+      "tdd",
+      "quality",
+      "verification"
+    ],
     "tagline": "Verifies every behavior with small checks before writing the solution.",
     "plainSummary": "Builds confidence into every change by defining expected outcomes up front and proving they pass cleanly.",
     "highlights": [
@@ -18,13 +24,7 @@
       "Small safe steps",
       "High confidence"
     ],
-    "artifactSeed": "frosted-orb-ring",
-    "tags": [
-      "testing",
-      "tdd",
-      "quality",
-      "verification"
-    ]
+    "artifactSeed": "frosted-orb-ring"
   },
   "audit": {
     "contentHash": "6878c9f40f5ccf3339970a30ea95bc729bc95175dced2de17ec94aa75bc6cb6a",
@@ -39,7 +39,8 @@
       "cursor": "native",
       "opencode": "native",
       "gemini-cli": "native",
-      "copilot-cli": "native"
+      "copilot-cli": "native",
+      "grokbot": "native"
     }
   }
 }

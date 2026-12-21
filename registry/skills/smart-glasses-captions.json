@@ -1,0 +1,45 @@
+{
+  "id": "smart-glasses-captions",
+  "type": "skill",
+  "source": {
+    "repo": "hinty-eu/smart-glasses-skills",
+    "path": "skills/smart-glasses-live-captions",
+    "commit": "edb507018d45014b7441a4a0d38491f31a3f7177",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Live Captions Helper",
+    "category": "video-film",
+    "tags": [
+      "live-captions",
+      "accessibility",
+      "smart-glasses",
+      "subtitles"
+    ],
+    "tagline": "Designs crisp real-time caption flows for wearables and live video.",
+    "plainSummary": "Provides practical layout, latency, and line-length guidance for readable live subtitles on compact displays.",
+    "highlights": [
+      "Readable lines",
+      "Low latency",
+      "Accessibility first"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "d0f4438c06ee629183781ad97dbfa4e433b6a0bb9c95f56d6c6b5138d9b7b915",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 93,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

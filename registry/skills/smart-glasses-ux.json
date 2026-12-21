@@ -1,0 +1,45 @@
+{
+  "id": "smart-glasses-ux",
+  "type": "skill",
+  "source": {
+    "repo": "hinty-eu/smart-glasses-skills",
+    "path": "skills/smart-glasses",
+    "commit": "edb507018d45014b7441a4a0d38491f31a3f7177",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Smart Glasses UX",
+    "category": "design",
+    "tags": [
+      "wearables",
+      "smart-glasses",
+      "minimal-ui",
+      "design"
+    ],
+    "tagline": "Designs calm glanceable interfaces tailored for smart-glasses displays.",
+    "plainSummary": "Applies contrast, FOV, and short-copy principles so wearable notifications stay readable without overwhelming vision.",
+    "highlights": [
+      "Glanceable UI",
+      "High contrast",
+      "Apache-2.0 open"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "f44865cf23336d8d79ea68bf854ed4828364eb325e43e00a2d7c3cdba67a3d35",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 23,
+    "securityVerdict": "reviewed",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

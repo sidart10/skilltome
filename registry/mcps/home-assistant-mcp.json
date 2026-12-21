@@ -1,0 +1,45 @@
+{
+  "id": "home-assistant-mcp",
+  "type": "mcp",
+  "source": {
+    "repo": "robbrad/homeassistant-mcp",
+    "path": "",
+    "commit": "62f9b240f8a74ad49188cb1f87d8f4671031eb01",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Home Assistant MCP",
+    "category": "everyday",
+    "tags": [
+      "smart-home",
+      "home-assistant",
+      "automation",
+      "everyday"
+    ],
+    "tagline": "Checks smart-home sensors and triggers safe Home Assistant routines.",
+    "plainSummary": "Links your local Home Assistant hub so you can check lights, thermostats, and home states with straightforward commands.",
+    "highlights": [
+      "Local smart home",
+      "Sensor status",
+      "Routine control"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "1c187e433b1fcf0ed0972a4bc8a6fa244d3adc2bf94a7ff8cefbc7ffcd1f9daf",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 29,
+    "securityVerdict": "reviewed",
+    "craftScore": 86,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

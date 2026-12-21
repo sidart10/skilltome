@@ -1,0 +1,45 @@
+{
+  "id": "claude-agents-view-pack",
+  "type": "plugin",
+  "source": {
+    "repo": "qaokss/claude-agents-view",
+    "path": "",
+    "commit": "f00ed0e114b2fde53f872cb3bc2e1419ee6096e9",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Subagents Viewer Pack",
+    "category": "engineering",
+    "tags": [
+      "subagents",
+      "visibility",
+      "multi-agent",
+      "dashboard"
+    ],
+    "tagline": "Gives clear visibility into active helper agents and their tasks.",
+    "plainSummary": "Helps developers inspect parallel subagent progress and handoffs cleanly when running multi-agent sessions.",
+    "highlights": [
+      "Agent status",
+      "Clean overview",
+      "MIT licensed"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "ec01bfa4e0ee35c74aa2b113e0033ca46db4bde578f5480ece12c0bf73f62045",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 10,
+    "securityVerdict": "pass",
+    "craftScore": 77,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "unsupported",
+      "opencode": "adapted",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "native",
+      "grokbot": "unsupported"
+    }
+  }
+}

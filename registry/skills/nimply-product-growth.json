@@ -1,0 +1,45 @@
+{
+  "id": "nimply-product-growth",
+  "type": "skill",
+  "source": {
+    "repo": "nimply/skills",
+    "path": "skills/nimply",
+    "commit": "0bcd7157ddd6d2df7689c611d805ba5e62652c1c",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Nimply Growth Helper",
+    "category": "product",
+    "tags": [
+      "growth",
+      "analytics",
+      "marketing",
+      "product"
+    ],
+    "tagline": "Supports lightweight product positioning and campaign review tasks.",
+    "plainSummary": "Provides structured checklists to turn user insights into sharper messaging, experiments, and measurable launch notes.",
+    "highlights": [
+      "Focused briefs",
+      "Experiment logs",
+      "MIT licensed"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "db9842ed160f115e32c2746ea395bf9e8b54266ac831f31ee4ca7add81b5e5aa",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 43,
+    "securityVerdict": "reviewed",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

@@ -306,6 +306,15 @@ function computeBuiltinHarnessCompat(manifest, files) {
       compat[id] = 'native';
     }
   }
+  if (manifest.type === 'mcp') {
+    compat.grokbot = 'native';
+  } else if (manifest.type === 'plugin' || hasPluginManifest) {
+    compat.grokbot = hasSkillMd ? 'adapted' : 'unsupported';
+  } else if (hasHooks || manifest.type === 'agent' || manifest.type === 'team') {
+    compat.grokbot = 'adapted';
+  } else {
+    compat.grokbot = 'native';
+  }
   return compat;
 }
 

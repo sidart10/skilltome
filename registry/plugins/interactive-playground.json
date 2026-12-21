@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Interactive Playground",
     "category": "design",
+    "tags": [
+      "playground",
+      "interactive",
+      "sandbox",
+      "visual"
+    ],
     "tagline": "Turns ideas into live visual sandboxes with sliders and instant previews.",
     "plainSummary": "Creates single-file interactive explorers so you can tweak layouts, concepts, or parameters visually and copy the result.",
     "highlights": [
@@ -18,28 +24,23 @@
       "Single-file output",
       "Visual exploration"
     ],
-    "artifactSeed": "frosted-orb-ring",
-    "tags": [
-      "playground",
-      "interactive",
-      "sandbox",
-      "visual"
-    ]
+    "artifactSeed": "frosted-orb-ring"
   },
   "audit": {
     "contentHash": "b9d22e7a3f0733fd54fef4344146d5b56ba8d994d7fff07ce55b760670dcf982",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",
-    "craftScore": 89,
+    "craftScore": 91,
     "tier": "featured",
     "harnessCompat": {
       "claude-code": "native",
-      "codex": "adapted",
+      "codex": "native",
       "cursor": "adapted",
       "opencode": "adapted",
       "gemini-cli": "adapted",
-      "copilot-cli": "adapted"
+      "copilot-cli": "native",
+      "grokbot": "adapted"
     }
   }
 }

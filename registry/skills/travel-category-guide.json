@@ -1,0 +1,45 @@
+{
+  "id": "travel-category-guide",
+  "type": "skill",
+  "source": {
+    "repo": "inhotel-io/govisit-toolkit",
+    "path": "skills/govisit-get-category-overview",
+    "commit": "1163389de25f46366231f1b23e0f26b1b51f18a5",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "City Guide Researcher",
+    "category": "everyday",
+    "tags": [
+      "travel",
+      "city-guides",
+      "destinations",
+      "planning"
+    ],
+    "tagline": "Organizes local stays, dining, and neighborhood highlights cleanly.",
+    "plainSummary": "Structures destination research into clear category comparisons so planning weekend trips or longer stays takes minutes.",
+    "highlights": [
+      "Local picks",
+      "Clean overview",
+      "MIT licensed"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "3881b1310f504d8d46da9d3f837643a2436f513a1accfe15c4622e567e11ae4a",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 12,
+    "securityVerdict": "pass",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

@@ -19,6 +19,10 @@ permissions:
   contents: write
   pull-requests: write
 
+concurrency:
+  group: skilltome-discovery
+  cancel-in-progress: false
+
 jobs:
   discover:
     runs-on: ubuntu-latest
@@ -26,25 +30,40 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
 
       - name: Install dependencies
         run: npm ci
 
+      - name: Install NVIDIA SkillSpector v2.12.0 & SkillEvaluator 1.5.0
+        run: |
+          pip install --quiet "git+https://github.com/NVIDIA/skillspector.git@c7958a3268d9498644b22edb75d0f051bbc8cbfc" skillevaluator==1.5.0
+          skillspector --version
+          skillevaluator --version
+
       - name: Run discovery crawler
         env:
+          DRY_RUN: ${{ github.event.inputs.dry_run }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
-            node packages/crawler/src/cli.js --dry-run --pr-body /tmp/skilltome-discovery-pr.md
+          if [ "$DRY_RUN" = "true" ]; then
+            node packages/crawler/src/cli.js --dry-run --require-external-cli --pr-body /tmp/skilltome-discovery-pr.md
           else
-            node packages/crawler/src/cli.js --apply --pr-body /tmp/skilltome-discovery-pr.md
-            node packages/catalog/src/cli.js --no-bundles
+            node packages/crawler/src/cli.js --apply --require-external-cli --pr-body /tmp/skilltome-discovery-pr.md
+            node packages/catalog/src/cli.js --no-bundles --require-external-cli
+          fi
+          if [ -f /tmp/skilltome-discovery-pr.md ]; then
+            cat /tmp/skilltome-discovery-pr.md >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Open staged discovery PR if changes exist
@@ -60,11 +79,16 @@ jobs:
             git add registry/ apps/web/src/data/catalog.json
             git commit -m "chore(catalog): stage verified discovery updates ($(date -u +%Y-%m-%d))"
             git push --force origin "$BRANCH"
-            gh pr create \
-              --title "chore(catalog): scheduled discovery updates ($(date -u +%Y-%m-%d))" \
-              --body-file /tmp/skilltome-discovery-pr.md \
-              --head "$BRANCH" \
-              --base main || true
+            OPEN_PRS=$(gh pr list --head "$BRANCH" --state open --json number --jq 'length')
+            if [ "$OPEN_PRS" = "0" ]; then
+              gh pr create \
+                --title "chore(catalog): scheduled discovery updates ($(date -u +%Y-%m-%d))" \
+                --body-file /tmp/skilltome-discovery-pr.md \
+                --head "$BRANCH" \
+                --base main
+            else
+              echo "Open discovery PR already exists for $BRANCH ($OPEN_PRS)."
+            fi
           else
             echo "No verified updates or additions found."
           fi

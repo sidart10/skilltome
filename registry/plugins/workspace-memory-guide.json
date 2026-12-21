@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Workspace Memory Guide",
     "category": "engineering",
+    "tags": [
+      "memory",
+      "context",
+      "claude-md",
+      "instructions"
+    ],
     "tagline": "Keeps your project instructions sharp, current, and easy for AI to follow.",
     "plainSummary": "Audits and refreshes your workspace guide so your AI remembers your preferences, conventions, and key decisions accurately.",
     "highlights": [
@@ -18,20 +24,14 @@
       "Better AI recall",
       "Fast upkeep"
     ],
-    "artifactSeed": "layered-glass-planes",
-    "tags": [
-      "memory",
-      "context",
-      "claude-md",
-      "instructions"
-    ]
+    "artifactSeed": "layered-glass-planes"
   },
   "audit": {
     "contentHash": "0ab4d059ba6e24cec6ae169bdd09d9ec41ec48b908c106e1b8d857028d426aec",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",
-    "craftScore": 89,
+    "craftScore": 90,
     "tier": "featured",
     "harnessCompat": {
       "claude-code": "native",
@@ -39,7 +39,8 @@
       "cursor": "adapted",
       "opencode": "adapted",
       "gemini-cli": "adapted",
-      "copilot-cli": "adapted"
+      "copilot-cli": "native",
+      "grokbot": "adapted"
     }
   }
 }

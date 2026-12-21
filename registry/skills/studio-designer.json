@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Studio Designer",
     "category": "design",
+    "tags": [
+      "ui-design",
+      "websites",
+      "frontend",
+      "layouts"
+    ],
     "tagline": "Turns rough ideas into clean, gallery-grade websites and pages.",
     "plainSummary": "Guides your AI to craft balanced layouts, calm typography, and responsive pages that feel intentionally designed rather than generic.",
     "highlights": [
@@ -18,18 +24,12 @@
       "Mobile friendly",
       "No code required"
     ],
-    "artifactSeed": "layered-glass-planes",
-    "tags": [
-      "ui-design",
-      "websites",
-      "frontend",
-      "layouts"
-    ]
+    "artifactSeed": "layered-glass-planes"
   },
   "audit": {
     "contentHash": "b6bf932c7184b8a28827f699d1eb49b2d89270a2215e022e68e53600ed41c904",
     "rubricVersion": "1.0",
-    "skillspectorRisk": 0,
+    "skillspectorRisk": 13,
     "securityVerdict": "pass",
     "craftScore": 91,
     "tier": "featured",
@@ -39,7 +39,8 @@
       "cursor": "native",
       "opencode": "native",
       "gemini-cli": "native",
-      "copilot-cli": "native"
+      "copilot-cli": "native",
+      "grokbot": "native"
     }
   }
 }

@@ -1,0 +1,45 @@
+{
+  "id": "agent-memory-handoff",
+  "type": "skill",
+  "source": {
+    "repo": "rohitg00/agentmemory",
+    "path": "plugin/skills/handoff",
+    "commit": "1432d20f65b7fda0bb07beec444be77e2fa44fdc",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Session Handoff Writer",
+    "category": "writing",
+    "tags": [
+      "handoff",
+      "context-notes",
+      "continuity",
+      "sessions"
+    ],
+    "tagline": "Compacts long work sessions into crisp handoff notes for the next chat.",
+    "plainSummary": "Captures decisions, verified progress, open blockers, and exact next moves so switching tools or sessions loses zero momentum.",
+    "highlights": [
+      "Crisp summaries",
+      "Zero lost context",
+      "Apache-2.0 open"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "808cba5e2ed6d007e1dfc871c6c4475d715e1b63d621cac8323aa01a75f006e8",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 23,
+    "securityVerdict": "reviewed",
+    "craftScore": 88,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "adapted",
+      "cursor": "native",
+      "opencode": "adapted",
+      "gemini-cli": "native",
+      "copilot-cli": "adapted",
+      "grokbot": "native"
+    }
+  }
+}

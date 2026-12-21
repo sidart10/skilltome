@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Career Application Coach",
     "category": "automation",
+    "tags": [
+      "career",
+      "resumes",
+      "interviews",
+      "everyday"
+    ],
     "tagline": "Tailors resumes and cover notes honestly to roles you care about.",
     "plainSummary": "Highlights your real achievements clearly against job descriptions while keeping your natural voice intact.",
     "highlights": [
@@ -18,13 +24,7 @@
       "Role matching",
       "Interview prep"
     ],
-    "artifactSeed": "translucent-hex-prism",
-    "tags": [
-      "career",
-      "resumes",
-      "interviews",
-      "everyday"
-    ]
+    "artifactSeed": "translucent-hex-prism"
   },
   "audit": {
     "contentHash": "9194732d3c0d8d5a8c1466d08b6bdb0777d52abf590321fc00ffc5ab41e78e9c",
@@ -39,7 +39,8 @@
       "cursor": "native",
       "opencode": "native",
       "gemini-cli": "native",
-      "copilot-cli": "native"
+      "copilot-cli": "native",
+      "grokbot": "native"
     }
   }
 }

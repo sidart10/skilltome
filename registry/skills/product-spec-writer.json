@@ -10,6 +10,13 @@
   "storefront": {
     "displayName": "Product Spec Writer",
     "category": "product",
+    "tags": [
+      "product",
+      "prd",
+      "specs",
+      "roadmap",
+      "requirements"
+    ],
     "tagline": "Shapes product ideas into clear, alignment-ready specifications.",
     "plainSummary": "Guides you through problem framing, user stories, scope boundaries, and success criteria without bloated templates.",
     "highlights": [
@@ -18,20 +25,13 @@
       "Alignment ready",
       "Zero fluff"
     ],
-    "artifactSeed": "frosted-orb-ring",
-    "tags": [
-      "product",
-      "prd",
-      "specs",
-      "roadmap",
-      "requirements"
-    ]
+    "artifactSeed": "frosted-orb-ring"
   },
   "audit": {
     "contentHash": "775498ff604b00e40cacad99b301fb31d7ed6ce0d961125a3e79a94b25ce5b2c",
     "rubricVersion": "1.0",
-    "skillspectorRisk": 0,
-    "securityVerdict": "pass",
+    "skillspectorRisk": 24,
+    "securityVerdict": "reviewed",
     "craftScore": 95,
     "tier": "featured",
     "harnessCompat": {
@@ -40,7 +40,8 @@
       "cursor": "native",
       "opencode": "native",
       "gemini-cli": "native",
-      "copilot-cli": "native"
+      "copilot-cli": "native",
+      "grokbot": "native"
     }
   }
 }

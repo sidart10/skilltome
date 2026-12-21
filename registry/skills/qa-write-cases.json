@@ -1,0 +1,45 @@
+{
+  "id": "qa-write-cases",
+  "type": "skill",
+  "source": {
+    "repo": "IvanRublev/qa-signoff",
+    "path": "skills/qa-write-test-cases",
+    "commit": "f78662282c9abbd43b98c60a976258a5edf089a8",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Test Case Writer",
+    "category": "product",
+    "tags": [
+      "test-cases",
+      "acceptance-criteria",
+      "quality-checks",
+      "specs"
+    ],
+    "tagline": "Drafts clear pass/fail user scenarios from plain product specs.",
+    "plainSummary": "Converts feature descriptions into concise step-by-step verification checks covering happy paths and edge states.",
+    "highlights": [
+      "Clear pass/fail",
+      "Edge states",
+      "Apache-2.0 open"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "4e6826410e2fb95c40166e3af68abf47b597461d24420e6352e7b539bb480bb6",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 16,
+    "securityVerdict": "reviewed",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "id": "champion-kit-pack",
+  "type": "plugin",
+  "source": {
+    "repo": "anthropics/claude-plugins-official",
+    "path": "plugins/champion-kit",
+    "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Team Champion Kit",
+    "category": "engineering",
+    "tags": [
+      "onboarding",
+      "team-adoption",
+      "playbooks",
+      "official"
+    ],
+    "tagline": "Official Anthropic plugin kit for rolling out AI workflows to teams.",
+    "plainSummary": "Includes practical onboarding playbooks, starter patterns, and rollout checklists to help teammates adopt AI tools smoothly.",
+    "highlights": [
+      "Official Anthropic",
+      "Rollout guides",
+      "Apache-2.0 open"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "601a1944fabe740d64324752d47208ddf47b17e4ed554a370ac3b2fa2153916c",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 31,
+    "securityVerdict": "reviewed",
+    "craftScore": 84,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "adapted",
+      "cursor": "adapted",
+      "opencode": "adapted",
+      "gemini-cli": "adapted",
+      "copilot-cli": "native",
+      "grokbot": "adapted"
+    }
+  }
+}

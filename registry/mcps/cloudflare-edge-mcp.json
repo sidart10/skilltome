@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Cloudflare Workspace",
     "category": "cloud-data",
+    "tags": [
+      "cloudflare",
+      "mcp",
+      "edge",
+      "deployments"
+    ],
     "tagline": "Manages your sites, domains, and cloud apps through plain conversation.",
     "plainSummary": "Connects your AI to Cloudflare services so you can check deployments, inspect logs, and review site health easily.",
     "highlights": [
@@ -18,19 +24,13 @@
       "Official connector",
       "Fast checks"
     ],
-    "artifactSeed": "layered-glass-planes",
-    "tags": [
-      "cloudflare",
-      "mcp",
-      "edge",
-      "deployments"
-    ]
+    "artifactSeed": "layered-glass-planes"
   },
   "audit": {
     "contentHash": "e1a78b8f7a506df85a288947206cad81c1ff7289365237c17921b3a6a9b4fd63",
     "rubricVersion": "1.0",
-    "skillspectorRisk": 0,
-    "securityVerdict": "pass",
+    "skillspectorRisk": 17,
+    "securityVerdict": "reviewed",
     "craftScore": 81,
     "tier": "listed",
     "harnessCompat": {
@@ -39,7 +39,8 @@
       "cursor": "native",
       "opencode": "native",
       "gemini-cli": "native",
-      "copilot-cli": "native"
+      "copilot-cli": "native",
+      "grokbot": "native"
     }
   }
 }

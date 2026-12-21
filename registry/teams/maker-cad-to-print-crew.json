@@ -1,0 +1,46 @@
+{
+  "id": "maker-cad-to-print-crew",
+  "type": "team",
+  "source": {
+    "repo": "sidart10/skilltome-originals",
+    "path": "teams/maker-cad-to-print-crew",
+    "commit": "5c132ccf45d9ffc5277e91c4872dbad3a0bcc291",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "CAD to Print Crew",
+    "category": "3d-printing",
+    "tags": [
+      "3d-printing",
+      "cad-workflow",
+      "slicer-prep",
+      "multi-agent"
+    ],
+    "experimental": true,
+    "tagline": "Guides 3D parts from dimensional spec through CAD, audit, and slicer prep.",
+    "plainSummary": "Coordinates spec, parametric CAD, printability checks, and test-coupon slicer profiles for fewer failed FDM and resin prints.",
+    "highlights": [
+      "Tolerance tables",
+      "Overhang checks",
+      "Test coupon flow"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "956eeb5d398b4696a467989d10b9a5c2a435c2353cffbee3ff0143e5a8a422d3",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 88,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "adapted",
+      "opencode": "native",
+      "gemini-cli": "adapted",
+      "copilot-cli": "native",
+      "grokbot": "adapted"
+    }
+  }
+}

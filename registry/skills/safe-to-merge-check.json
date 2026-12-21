@@ -1,0 +1,45 @@
+{
+  "id": "safe-to-merge-check",
+  "type": "skill",
+  "source": {
+    "repo": "off-grid-ai/skills",
+    "path": "review/safe-to-merge",
+    "commit": "8bf93c18f393792313e8c7927d517b423d964874",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Merge Readiness Gate",
+    "category": "engineering",
+    "tags": [
+      "code-review",
+      "release-gate",
+      "quality-checks",
+      "safety"
+    ],
+    "tagline": "Verifies tests, scope, and risk spots before merging any branch.",
+    "plainSummary": "Runs a crisp pre-merge checklist covering diffs, stray edits, migration safety, and rollback confidence.",
+    "highlights": [
+      "Scope check",
+      "Rollback note",
+      "MIT licensed"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "1bcf20a54a03e8d5970d4d79e2291ad7df6b5e208f17668d0d846f53b284ef2b",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 76,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native"
+    }
+  }
+}

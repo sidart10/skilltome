@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Supabase Data Studio",
     "category": "cloud-data",
+    "tags": [
+      "supabase",
+      "database",
+      "mcp",
+      "postgres"
+    ],
     "tagline": "Inspects tables, schemas, and project health through calm plain language.",
     "plainSummary": "Connects your AI to Supabase projects to explore data models, review safety rules, and troubleshoot issues cleanly.",
     "highlights": [
@@ -18,18 +24,12 @@
       "Safe queries",
       "Team friendly"
     ],
-    "artifactSeed": "sculpted-wave-ribbon",
-    "tags": [
-      "supabase",
-      "database",
-      "mcp",
-      "postgres"
-    ]
+    "artifactSeed": "sculpted-wave-ribbon"
   },
   "audit": {
     "contentHash": "70259f6e27bce12e26c704da4b346f5f13e338374f17063d5d532986964a26cc",
     "rubricVersion": "1.0",
-    "skillspectorRisk": 0,
+    "skillspectorRisk": 5,
     "securityVerdict": "pass",
     "craftScore": 86,
     "tier": "featured",
@@ -39,7 +39,8 @@
       "cursor": "native",
       "opencode": "native",
       "gemini-cli": "native",
-      "copilot-cli": "native"
+      "copilot-cli": "native",
+      "grokbot": "native"
     }
   }
 }

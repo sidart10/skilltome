@@ -10,6 +10,12 @@
   "storefront": {
     "displayName": "Poster & Print Studio",
     "category": "design",
+    "tags": [
+      "posters",
+      "print",
+      "editorial",
+      "graphic-design"
+    ],
     "tagline": "Composes crisp editorial posters, visual cards, and print layouts.",
     "plainSummary": "Directs your AI to build balanced editorial compositions with generous whitespace, clear focal points, and high-resolution visual craft.",
     "highlights": [
@@ -18,18 +24,12 @@
       "Visual hierarchy",
       "Print ready"
     ],
-    "artifactSeed": "concentric-halo-disc",
-    "tags": [
-      "posters",
-      "print",
-      "editorial",
-      "graphic-design"
-    ]
+    "artifactSeed": "concentric-halo-disc"
   },
   "audit": {
     "contentHash": "aa85af9236fc5635c035e840ea7ac610b8f196a91380bffb9041775463084170",
     "rubricVersion": "1.0",
-    "skillspectorRisk": 0,
+    "skillspectorRisk": 6,
     "securityVerdict": "pass",
     "craftScore": 91,
     "tier": "featured",
@@ -39,7 +39,8 @@
       "cursor": "native",
       "opencode": "native",
       "gemini-cli": "native",
-      "copilot-cli": "native"
+      "copilot-cli": "native",
+      "grokbot": "native"
     }
   }
 }
