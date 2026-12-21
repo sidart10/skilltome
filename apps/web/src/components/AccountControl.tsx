@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { LEGAL_LAST_UPDATED_ISO } from '../lib/legal';
 import {
   fetchMe,
   fetchProviders,
   notifyAuthChanged,
+  recordLegalConsent,
   signInEmail,
   signOut,
   signUpEmail,
@@ -33,7 +35,7 @@ export function AuthModal({
 }) {
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [providers, setProviders] = useState<AuthProviders>({
-    emailPassword: true,
+    emailPassword: false,
     github: false,
     google: false,
   });
@@ -98,9 +100,16 @@ export function AuthModal({
   if (!open) return null;
 
   async function handleSocial(provider: 'github' | 'google') {
-    setBusy(true);
     setError('');
+    if (!acceptedLegal) {
+      setError('Please confirm you are at least 13 years old and agree to the Terms of Service and Privacy Policy to continue.');
+      return;
+    }
+    setBusy(true);
     try {
+      try {
+        sessionStorage.setItem('skilltome-consent-pending', LEGAL_LAST_UPDATED_ISO);
+      } catch {}
       await startSocialSignIn(provider);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to start social sign-in');
@@ -151,7 +160,11 @@ export function AuthModal({
 
         <div className="fm-sheet-title-stack" style={{ paddingRight: '40px' }}>
           <h2 id="fm-auth-title" className="fm-sheet-title">
-            {mode === 'signin' ? 'Sign in to Skilltome' : 'Create your Skilltome account'}
+            {providers.emailPassword
+              ? mode === 'signin'
+                ? 'Sign in to Skilltome'
+                : 'Create your Skilltome account'
+              : 'Sign in to Skilltome'}
           </h2>
           <p className="fm-sheet-by">
             Browsing &amp; downloads never require an account. Sign in to sync My Kit across devices and unlock personal MCP tools.
@@ -159,31 +172,54 @@ export function AuthModal({
         </div>
 
         {(providers.github || providers.google) && (
-          <div className="fm-auth-social">
-            {providers.github && (
-              <button
-                type="button"
-                className="fm-btn-glass"
-                disabled={busy}
-                onClick={() => handleSocial('github')}
-              >
-                Continue with GitHub
-              </button>
-            )}
-            {providers.google && (
-              <button
-                type="button"
-                className="fm-btn-glass"
-                disabled={busy}
-                onClick={() => handleSocial('google')}
-              >
-                Continue with Google
-              </button>
-            )}
-          </div>
+          <>
+            <label className="fm-consent-check" htmlFor="fm-auth-legal-oauth">
+              <input
+                id="fm-auth-legal-oauth"
+                type="checkbox"
+                checked={acceptedLegal}
+                onChange={(e) => setAcceptedLegal(e.target.checked)}
+              />
+              <span>
+                I confirm I am at least 13 years old (or the minimum digital consent age in my country) and agree to the{' '}
+                <a href="/terms" target="_blank" rel="noreferrer" className="fm-link-subtle">
+                  Terms of Service
+                </a>{' '}
+                and{' '}
+                <a href="/privacy" target="_blank" rel="noreferrer" className="fm-link-subtle">
+                  Privacy Policy
+                </a>
+                .
+              </span>
+            </label>
+
+            <div className="fm-auth-social">
+              {providers.github && (
+                <button
+                  type="button"
+                  className="fm-btn-glass"
+                  disabled={busy}
+                  onClick={() => handleSocial('github')}
+                >
+                  Continue with GitHub
+                </button>
+              )}
+              {providers.google && (
+                <button
+                  type="button"
+                  className="fm-btn-glass"
+                  disabled={busy}
+                  onClick={() => handleSocial('google')}
+                >
+                  Continue with Google
+                </button>
+              )}
+            </div>
+          </>
         )}
 
-        <form className="fm-submit-form" onSubmit={handleSubmit}>
+        {providers.emailPassword ? (
+          <form className="fm-submit-form" onSubmit={handleSubmit}>
           {mode === 'signup' && (
             <div className="fm-field">
               <label className="fm-label" htmlFor="fm-auth-name">Name</label>
@@ -281,6 +317,9 @@ export function AuthModal({
             .
           </p>
         </form>
+        ) : (
+          error && <div className="fm-auth-error" role="alert">{error}</div>
+        )}
       </section>
     </div>
   );
@@ -294,7 +333,19 @@ export default function AccountControl() {
 
   useEffect(() => {
     let cancelled = false;
-    fetchMe().then((me) => {
+    fetchMe().then(async (me) => {
+      if (cancelled || authEventSeenRef.current) return;
+      if (me.user && !me.user.termsAcceptedAt) {
+        try {
+          const pending = sessionStorage.getItem('skilltome-consent-pending');
+          if (pending) {
+            const saved = await recordLegalConsent(pending);
+            sessionStorage.removeItem('skilltome-consent-pending');
+            me.user.termsAcceptedAt = saved.termsAcceptedAt;
+            me.user.legalVersion = saved.legalVersion;
+          }
+        } catch {}
+      }
       if (cancelled || authEventSeenRef.current) return;
       setUser(me.user);
       setLoaded(true);

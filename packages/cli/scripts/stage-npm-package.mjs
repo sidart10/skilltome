@@ -16,10 +16,23 @@ const cliRoot = path.resolve(__dirname, '..');
 const appRoot = path.resolve(cliRoot, '../..');
 
 const outIdx = process.argv.indexOf('--out');
+if (outIdx !== -1 && (!process.argv[outIdx + 1] || process.argv[outIdx + 1].startsWith('-'))) {
+  throw new Error('Missing path argument for --out');
+}
 const outDir =
-  outIdx !== -1 && process.argv[outIdx + 1]
+  outIdx !== -1
     ? path.resolve(process.argv[outIdx + 1])
     : path.join(appRoot, '.cache/npm-stage/skilltome');
+
+const forbiddenDirs = new Set([
+  path.parse(outDir).root,
+  appRoot,
+  cliRoot,
+  process.cwd(),
+]);
+if (forbiddenDirs.has(outDir)) {
+  throw new Error(`Refusing to wipe unsafe --out directory: ${outDir}`);
+}
 
 fs.rmSync(outDir, { recursive: true, force: true });
 fs.mkdirSync(path.join(outDir, 'src/vendor/schema'), { recursive: true });
@@ -31,6 +44,15 @@ for (const entry of fs.readdirSync(path.join(cliRoot, 'src'))) {
   let code = fs.readFileSync(path.join(cliRoot, 'src', entry), 'utf8');
   code = code.replaceAll("'@skilltome/schema'", "'./vendor/schema/index.js'");
   code = code.replaceAll("'@skilltome/inspector'", "'./vendor/inspector/index.js'");
+  if (entry === 'catalog.js') {
+    if (!code.includes('const ALLOW_MONOREPO_AUTO_CATALOG = true;')) {
+      throw new Error('Expected ALLOW_MONOREPO_AUTO_CATALOG flag in catalog.js');
+    }
+    code = code.replace(
+      'const ALLOW_MONOREPO_AUTO_CATALOG = true;',
+      'const ALLOW_MONOREPO_AUTO_CATALOG = false;'
+    );
+  }
   const outPath = path.join(outDir, 'src', entry);
   fs.writeFileSync(outPath, code, 'utf8');
   if (entry === 'cli.js') fs.chmodSync(outPath, 0o755);

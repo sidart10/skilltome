@@ -12,71 +12,211 @@ on:
       - 'package-lock.json'
       - '.github/workflows/inspect-pr.yml'
 
-permissions:
-  contents: read
-  pull-requests: write
+permissions: {}
 
 jobs:
-  inspect:
+  # Job 1: Run PR code test suite with zero secrets and zero write tokens
+  test_pr:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout PR head (no persisted credentials)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          fetch-depth: 0
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - name: Setup Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
           cache: 'npm'
 
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.12'
-
       - name: Install Node workspaces
         run: npm ci
 
+      - name: Run full workspace test suite
+        run: npm test
+
+  # Job 2: Run TRUSTED base-branch inspector against ONLY extracted PR registry JSON files
+  inspect_manifests:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      report_ready: ${{ steps.pr_inspect.outputs.report_ready }}
+      inspect_passed: ${{ steps.pr_inspect.outputs.inspect_passed }}
+    steps:
+      - name: Checkout trusted base branch (no persisted credentials)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.base_ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Extract changed registry manifests from PR head
+        id: extract
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if ! [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+            echo "Invalid PR number." >&2
+            exit 1
+          fi
+          AUTH_B64=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic ${AUTH_B64}"
+          git fetch --no-tags origin "refs/pull/${PR_NUMBER}/head"
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 AUTH_B64
+
+          ALL_CHANGED=$(git diff --name-only --no-renames HEAD...FETCH_HEAD)
+          HAS_REGISTRY="false"
+          HAS_TRUSTED_CODE="false"
+          while IFS= read -r rel; do
+            [ -z "$rel" ] && continue
+            case "$rel" in
+              registry/*) HAS_REGISTRY="true" ;;
+              packages/schema/*|packages/inspector/*|packages/catalog/*) HAS_TRUSTED_CODE="true" ;;
+            esac
+          done <<< "$ALL_CHANGED"
+
+          if [ "$HAS_REGISTRY" = "true" ] && [ "$HAS_TRUSTED_CODE" = "true" ]; then
+            echo "PR cannot mix registry/** manifest changes with packages/{schema,inspector,catalog}/** code changes." >&2
+            exit 1
+          fi
+
+          DEST_ROOT="$RUNNER_TEMP/pr-manifests"
+          rm -rf "$DEST_ROOT"
+          mkdir -p "$DEST_ROOT"
+          AM_CHANGED=$(git diff --name-only --no-renames --diff-filter=AM HEAD...FETCH_HEAD)
+          FILES_CSV=""
+          while IFS= read -r rel; do
+            [ -z "$rel" ] && continue
+            if ! [[ "$rel" =~ ^registry/(skills|plugins|mcps|agents|teams)/[a-z0-9-]+\.json$ ]]; then
+              continue
+            fi
+            MODE=$(git ls-tree FETCH_HEAD -- "$rel" | awk '{print $1}')
+            if [ "$MODE" != "100644" ]; then
+              echo "Refusing non-regular file mode (${MODE:-missing}) for ${rel}." >&2
+              exit 1
+            fi
+            OUT_FILE="${DEST_ROOT}/${rel}"
+            mkdir -p "$(dirname "$OUT_FILE")"
+            git show "FETCH_HEAD:${rel}" > "$OUT_FILE"
+            if [ -z "$FILES_CSV" ]; then
+              FILES_CSV="$OUT_FILE"
+            else
+              FILES_CSV="${FILES_CSV},${OUT_FILE}"
+            fi
+          done <<< "$AM_CHANGED"
+
+          if [ -n "$FILES_CSV" ]; then
+            echo "has_manifests=true" >> "$GITHUB_OUTPUT"
+            echo "files_csv=${FILES_CSV}" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_manifests=false" >> "$GITHUB_OUTPUT"
+            echo "files_csv=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Node.js 22
+        if: steps.extract.outputs.has_manifests == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Python 3.12
+        if: steps.extract.outputs.has_manifests == 'true'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+
+      - name: Install Node workspaces (trusted base)
+        if: steps.extract.outputs.has_manifests == 'true'
+        run: npm ci
+
       - name: Install NVIDIA SkillSpector v2.12.0 & SkillEvaluator 1.5.0
+        if: steps.extract.outputs.has_manifests == 'true'
         run: |
           pip install --quiet "git+https://github.com/NVIDIA/skillspector.git@c7958a3268d9498644b22edb75d0f051bbc8cbfc" skillevaluator==1.5.0
           skillspector --version
           skillevaluator --version
 
-      - name: Run full workspace test suite
-        run: npm test
-
-      - name: Inspect changed registry manifests
+      - name: Inspect extracted registry manifests with trusted base inspector
         id: pr_inspect
-        continue-on-error: true
+        if: steps.extract.outputs.has_manifests == 'true'
         env:
-          BASE_REF: origin/${{ github.base_ref }}
+          FILES_CSV: ${{ steps.extract.outputs.files_csv }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
+          REPORT="$RUNNER_TEMP/skilltome-inspect-report.md"
           status=0
           node packages/catalog/src/pr-inspect.js \
-            --base "$BASE_REF" \
+            --files "$FILES_CSV" \
             --require-external-cli \
-            --comment-out /tmp/skilltome-inspect-report.md || status=$?
-          if [ -f /tmp/skilltome-inspect-report.md ]; then
-            cat /tmp/skilltome-inspect-report.md >> "$GITHUB_STEP_SUMMARY"
+            --comment-out "$REPORT" || status=$?
+          if [ -f "$REPORT" ]; then
+            cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+            echo "report_ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "report_ready=false" >> "$GITHUB_OUTPUT"
           fi
-          exit "$status"
+          if [ "$status" -eq 0 ]; then
+            echo "inspect_passed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "inspect_passed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload PR inspection report artifact
+        if: steps.pr_inspect.outputs.report_ready == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: pr-inspect-report-${{ github.run_id }}
+          path: ${{ runner.temp }}/skilltome-inspect-report.md
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Fail job if inspection rejected or withheld any manifest
+        if: steps.extract.outputs.has_manifests == 'true' && steps.pr_inspect.outputs.inspect_passed != 'true'
+        run: exit 1
+
+  # Job 3: Post sanitized inspection report comment from a separate job with pull-requests: write only
+  comment:
+    needs: inspect_manifests
+    if: always() && github.event_name == 'pull_request' && needs.inspect_manifests.outputs.report_ready == 'true'
+    permissions:
+      pull-requests: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Download PR inspection report artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: pr-inspect-report-${{ github.run_id }}
+          path: ${{ runner.temp }}/pr-inspect
 
       - name: Post or update PR inspection comment
-        if: github.event_name == 'pull_request' && always()
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
           script: |
             const fs = require('fs');
-            const reportPath = '/tmp/skilltome-inspect-report.md';
+            const path = require('path');
+            const reportPath = path.join(process.env.RUNNER_TEMP, 'pr-inspect', 'skilltome-inspect-report.md');
             if (!fs.existsSync(reportPath)) {
               core.warning('Inspection report file was not generated.');
               return;
             }
             const body = fs.readFileSync(reportPath, 'utf8');
             const marker = '<!-- skilltome-inspect-report:v1 -->';
+            if (!body.startsWith(marker)) {
+              core.warning('Inspection report missing expected marker; refusing to post comment.');
+              return;
+            }
             try {
               const comments = await github.paginate(github.rest.issues.listComments, {
                 owner: context.repo.owner,
@@ -88,7 +228,7 @@ jobs:
                   c.user?.type === 'Bot' &&
                   c.user?.login === 'github-actions[bot]' &&
                   typeof c.body === 'string' &&
-                  c.body.includes(marker)
+                  c.body.startsWith(marker)
               );
               if (existing) {
                 await github.rest.issues.updateComment({
@@ -108,7 +248,3 @@ jobs:
             } catch (err) {
               core.warning(`Could not post PR comment (expected for read-only fork PRs): ${err.message}`);
             }
-
-      - name: Fail job if inspection rejected or withheld any manifest
-        if: steps.pr_inspect.outcome != 'success'
-        run: exit 1

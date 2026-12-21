@@ -1,13 +1,29 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { COMPONENT_TYPES, isSafeRelativePath } from '@skilltome/schema';
 import { computeGitBlobSha } from '@skilltome/inspector';
-import { HARNESSES, detectInstalledHarnesses, resolveScopeRoot, resolveTargetHarnesses } from './harnesses.js';
-import { SecurityError, assertSafeAbilityId, assertSafeTargetPath, verifyBundlePreflight } from './security.js';
+import { HARNESSES, detectInstalledHarnesses, getHarnessMcpConfigRelPath, resolveScopeRoot, resolveTargetHarnesses } from './harnesses.js';
+import {
+  SecurityError,
+  assertNoSymlinkEscape,
+  assertSafeAbilityId,
+  assertSafeTargetPath,
+  verifyBundlePreflight,
+} from './security.js';
 import { getLockfilePath, readLockfile, writeLockfile } from './lockfile.js';
-import { extractMcpServerSpec, mergeHarnessMcpConfig, removeHarnessMcpConfig } from './mcp-config.js';
+import {
+  extractMcpServerSpec,
+  mergeHarnessMcpConfig,
+  preflightHarnessMcpConfig,
+  removeHarnessMcpConfig,
+} from './mcp-config.js';
 import { fetchUpstreamAbilityFiles, findCatalogItem, loadCatalog } from './catalog.js';
 
 const CLAUDE_HOOK_FILE_RE = /(^|\/)(hooks\/|hooks\.json$|\.claude-plugin\/hooks\.json$|\.claude\/settings\.json$)/i;
+const GITHUB_REPO_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}$/;
+const SHA40_RE = /^[0-9a-f]{40}$/;
+const PLACEHOLDER_SHA40 = '0'.repeat(40);
 
 /**
  * Validates untrusted `scope` and `targets[]` read from `skilltome.lock.json`.
@@ -40,6 +56,29 @@ function validateLockEntryScopeAndTargets(entry, fallbackScope) {
   return { scope, targets };
 }
 
+function validateLockEntryProvenance(entry) {
+  if (!COMPONENT_TYPES.includes(entry?.type)) {
+    throw new SecurityError('INVALID_LOCKFILE', `Invalid component type "${String(entry?.type)}" for "${entry?.id}".`);
+  }
+  if (typeof entry?.repo !== 'string' || !GITHUB_REPO_RE.test(entry.repo)) {
+    throw new SecurityError('INVALID_LOCKFILE', `Invalid repo "${String(entry?.repo)}" in lockfile for "${entry?.id}".`);
+  }
+  if (typeof entry?.commit !== 'string' || !SHA40_RE.test(entry.commit) || entry.commit === PLACEHOLDER_SHA40) {
+    throw new SecurityError('INVALID_LOCKFILE', `Invalid commit SHA "${String(entry?.commit)}" in lockfile for "${entry?.id}".`);
+  }
+  if (!isSafeRelativePath(entry?.path ?? '')) {
+    throw new SecurityError('INVALID_LOCKFILE', `Unsafe path "${String(entry?.path)}" in lockfile for "${entry?.id}".`);
+  }
+  if (!entry?.blobs || typeof entry.blobs !== 'object' || Array.isArray(entry.blobs) || Object.keys(entry.blobs).length === 0) {
+    throw new SecurityError('INVALID_LOCKFILE', `Missing or empty blobs map in lockfile for "${entry?.id}".`);
+  }
+  for (const [rel, sha] of Object.entries(entry.blobs)) {
+    if (!isSafeRelativePath(rel) || typeof sha !== 'string' || !SHA40_RE.test(sha)) {
+      throw new SecurityError('INVALID_LOCKFILE', `Invalid blob entry "${rel}" in lockfile for "${entry?.id}".`);
+    }
+  }
+}
+
 /**
  * Checks whether a relative file path is a Claude-specific hook/settings artifact
  * that cannot be natively executed by non-Claude harnesses.
@@ -50,39 +89,149 @@ function isClaudeOnlyHookFile(relPath) {
 }
 
 /**
- * Atomically writes pre-verified files into `targetDir`.
- * @param {string} targetDir
- * @param {Array<{ path: string, buffer: Buffer }>} verifiedFiles
+ * Atomically replaces `targetRel` under `scopeRoot` using a fresh staging dir so
+ * stale files deleted in newer upstream versions never remain on disk and intermediate
+ * symlinks can never escape `scopeRoot`.
  */
-function writeVerifiedFiles(targetDir, verifiedFiles) {
-  fs.mkdirSync(targetDir, { recursive: true });
-  for (const file of verifiedFiles) {
-    const dest = path.join(targetDir, file.path);
-    fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.writeFileSync(dest, file.buffer);
+function writeVerifiedFilesAtomic(
+  scopeRoot,
+  targetRel,
+  verifiedFiles,
+  { isManaged = true, force = false, backupLabel = 'item' } = {}
+) {
+  assertNoSymlinkEscape(scopeRoot, targetRel, { allowFinalSymlink: true });
+  const parentRel = path.posix.dirname(targetRel);
+  const targetName = path.posix.basename(targetRel);
+  const parentAbs = path.join(path.resolve(scopeRoot), parentRel);
+  fs.mkdirSync(parentAbs, { recursive: true });
+  assertNoSymlinkEscape(scopeRoot, parentRel);
+
+  const stageDir = fs.mkdtempSync(path.join(parentAbs, `.tmp-${targetName}-`));
+  const backupDir = path.join(parentAbs, `.bak-${targetName}-${process.pid}-${Date.now()}`);
+  const finalAbs = path.join(parentAbs, targetName);
+  let movedOld = false;
+  let movedToUserBackup = null;
+
+  try {
+    for (const file of verifiedFiles) {
+      const dest = assertSafeTargetPath(stageDir, file.path);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.writeFileSync(dest, file.buffer);
+    }
+
+    let existingStat = null;
+    try {
+      existingStat = fs.lstatSync(finalAbs);
+    } catch (err) {
+      if (err && err.code !== 'ENOENT') throw err;
+    }
+
+    if (existingStat) {
+      if (existingStat.isSymbolicLink() || existingStat.isFile()) {
+        fs.unlinkSync(finalAbs);
+      } else if (existingStat.isDirectory()) {
+        if (!isManaged && !force) {
+          throw new Error(
+            `Refusing to replace existing unmanaged directory at "${targetRel}". Move it or pass --force (will back up to .skilltome/backup/).`
+          );
+        }
+        if (!isManaged) {
+          const userBackupRel = `.skilltome/backup/${Date.now()}-${backupLabel}`;
+          movedToUserBackup = assertNoSymlinkEscape(scopeRoot, userBackupRel);
+          fs.mkdirSync(path.dirname(movedToUserBackup), { recursive: true });
+          fs.renameSync(finalAbs, movedToUserBackup);
+        } else {
+          fs.renameSync(finalAbs, backupDir);
+          movedOld = true;
+        }
+      }
+    }
+    fs.renameSync(stageDir, finalAbs);
+    if (movedOld) {
+      fs.rmSync(backupDir, { recursive: true, force: true });
+    }
+  } catch (err) {
+    if (movedOld && fs.existsSync(backupDir)) {
+      try {
+        fs.renameSync(backupDir, finalAbs);
+      } catch {}
+    } else if (movedToUserBackup && fs.existsSync(movedToUserBackup)) {
+      try {
+        fs.renameSync(movedToUserBackup, finalAbs);
+      } catch {}
+    }
+    if (fs.existsSync(stageDir)) {
+      fs.rmSync(stageDir, { recursive: true, force: true });
+    }
+    throw err;
   }
 }
 
 /**
- * Creates or replaces a relative symlink at `linkPath` pointing to `targetAbsPath`.
- * @param {string} linkPath
- * @param {string} targetAbsPath
+ * Creates or replaces a relative symlink at `linkRel` pointing to `targetAbsPath`.
+ * Refuses to delete an unmanaged real directory unless `force: true` (and moves it to backup).
  */
-function ensureRelativeSymlink(linkPath, targetAbsPath) {
+function ensureRelativeSymlink(
+  scopeRoot,
+  linkRel,
+  targetAbsPath,
+  { isManaged = false, force = false, backupLabel = 'skill' } = {}
+) {
+  const linkPath = assertNoSymlinkEscape(scopeRoot, linkRel, { allowFinalSymlink: true });
   fs.mkdirSync(path.dirname(linkPath), { recursive: true });
   try {
     const stat = fs.lstatSync(linkPath);
     if (stat.isSymbolicLink() || stat.isFile()) {
       fs.unlinkSync(linkPath);
     } else if (stat.isDirectory()) {
-      fs.rmSync(linkPath, { recursive: true, force: true });
+      if (!isManaged && !force) {
+        throw new Error(
+          `Refusing to replace existing unmanaged directory at "${linkRel}". Move it or pass --force (will back up to .skilltome/backup/).`
+        );
+      }
+      if (!isManaged) {
+        const userBackupRel = `.skilltome/backup/${Date.now()}-${backupLabel}`;
+        const backupDir = assertNoSymlinkEscape(scopeRoot, userBackupRel);
+        fs.mkdirSync(path.dirname(backupDir), { recursive: true });
+        fs.renameSync(linkPath, backupDir);
+      } else {
+        fs.rmSync(linkPath, { recursive: true, force: true });
+      }
     }
-  } catch {
-    // Path does not exist yet
+  } catch (err) {
+    if (err && err.code !== 'ENOENT') throw err;
   }
   const relTarget = path.relative(path.dirname(linkPath), targetAbsPath);
   const linkType = process.platform === 'win32' ? 'junction' : 'dir';
   fs.symlinkSync(relTarget, linkPath, linkType);
+}
+
+function isAllowedManagedPath(id, rel, kind) {
+  if (kind === 'canonical') {
+    return rel === `.agents/skills/${id}` || rel === `.agents/mcp/${id}`;
+  }
+  if (kind === 'native') {
+    return rel === `.claude/plugins/${id}` || rel === `.claude/agents/${id}`;
+  }
+  if (kind === 'bridge') {
+    return Object.values(HARNESSES).some((h) => rel === `${h.skillsDir}/${id}`);
+  }
+  return false;
+}
+
+function collectRelativeFiles(rootDir, baseDir = rootDir, out = []) {
+  for (const entry of fs.readdirSync(rootDir, { withFileTypes: true })) {
+    const abs = path.join(rootDir, entry.name);
+    const rel = path.relative(baseDir, abs).replace(/\\/g, '/');
+    if (entry.isSymbolicLink()) {
+      out.push({ rel, isSymlink: true });
+    } else if (entry.isDirectory()) {
+      collectRelativeFiles(abs, baseDir, out);
+    } else if (entry.isFile()) {
+      out.push({ rel, isSymlink: false });
+    }
+  }
+  return out;
 }
 
 /**
@@ -94,6 +243,8 @@ async function installSingleAbility({
   scope,
   targets,
   dryRun,
+  force = false,
+  previousEntry = null,
   fetchFiles,
   expectedShasOverride = null,
 }) {
@@ -108,7 +259,7 @@ async function installSingleAbility({
     item.type === 'mcp' ? `.agents/mcp/${item.id}` : `.agents/skills/${item.id}`;
   const canonicalAbs = path.join(scopeRoot, canonicalRel);
 
-  // Pre-flight security check: validates ALL paths & blob SHAs BEFORE touching disk
+  // Pre-flight security check: validates ALL paths, case collisions & blob SHAs BEFORE touching disk
   const { verifiedFiles, blobs } = verifyBundlePreflight({
     targetRoot: canonicalAbs,
     files: rawFiles,
@@ -127,15 +278,38 @@ async function installSingleAbility({
 
   if (item.type === 'skill') {
     usedCanonical = true;
+    // Preflight bridge collisions before touching canonical files
     if (!dryRun) {
-      writeVerifiedFiles(canonicalAbs, verifiedFiles);
+      for (const harnessId of targets) {
+        const h = HARNESSES[harnessId];
+        const bridgeRel = `${h.skillsDir}/${item.id}`;
+        const bridgeAbs = assertNoSymlinkEscape(scopeRoot, bridgeRel, { allowFinalSymlink: true });
+        const wasManaged = Boolean(previousEntry?.bridges?.includes(bridgeRel));
+        if (!wasManaged && !force && fs.existsSync(bridgeAbs)) {
+          const stat = fs.lstatSync(bridgeAbs);
+          if (stat.isDirectory() && !stat.isSymbolicLink()) {
+            throw new Error(
+              `Refusing to replace existing unmanaged directory at "${bridgeRel}". Move it or pass --force (will back up to .skilltome/backup/).`
+            );
+          }
+        }
+      }
+      writeVerifiedFilesAtomic(scopeRoot, canonicalRel, verifiedFiles, {
+        isManaged: Boolean(previousEntry?.canonicalPath === canonicalRel),
+        force,
+        backupLabel: `canonical-${item.id}`,
+      });
     }
     for (const harnessId of targets) {
       const h = HARNESSES[harnessId];
       const bridgeRel = `${h.skillsDir}/${item.id}`;
-      const bridgeAbs = path.join(scopeRoot, bridgeRel);
+      const wasManaged = Boolean(previousEntry?.bridges?.includes(bridgeRel));
       if (!dryRun) {
-        ensureRelativeSymlink(bridgeAbs, canonicalAbs);
+        ensureRelativeSymlink(scopeRoot, bridgeRel, canonicalAbs, {
+          isManaged: wasManaged,
+          force,
+          backupLabel: `${harnessId}-${item.id}`,
+        });
       }
       bridges.push(bridgeRel);
     }
@@ -143,8 +317,26 @@ async function installSingleAbility({
     usedCanonical = true;
     const spec = extractMcpServerSpec(item, verifiedFiles);
 
+    // Preflight ALL harness MCP configs BEFORE writing any files to disk
+    if (spec) {
+      for (const harnessId of targets) {
+        preflightHarnessMcpConfig({
+          scopeRoot,
+          scope,
+          harnessId,
+          serverKey: spec.serverKey,
+          ownedServerKey: previousEntry?.mcpServerKey ?? null,
+          force,
+        });
+      }
+    }
+
     if (!dryRun) {
-      writeVerifiedFiles(canonicalAbs, verifiedFiles);
+      writeVerifiedFilesAtomic(scopeRoot, canonicalRel, verifiedFiles, {
+        isManaged: Boolean(previousEntry?.canonicalPath === canonicalRel),
+        force,
+        backupLabel: `mcp-${item.id}`,
+      });
     }
 
     if (spec) {
@@ -157,6 +349,8 @@ async function installSingleAbility({
           harnessId,
           serverKey: spec.serverKey,
           serverConfig: spec.serverConfig,
+          ownedServerKey: previousEntry?.mcpServerKey ?? null,
+          force,
           dryRun,
         });
         mcpConfigs.push(mergeResult.relConfigPath);
@@ -164,7 +358,7 @@ async function installSingleAbility({
       }
     } else {
       warnings.push(
-        'No machine-readable mcp.json/server.json launch spec in upstream repo; see installed files for server startup instructions.'
+        'No version-pinned machine-readable mcp.json/server.json launch spec in upstream repo; see installed files for server startup instructions.'
       );
     }
   } else {
@@ -175,9 +369,12 @@ async function installSingleAbility({
     if (hasClaude) {
       const nativeBase = item.type === 'plugin' ? HARNESSES.claude.pluginsDir : HARNESSES.claude.agentsDir;
       const nativeRel = `${nativeBase}/${item.id}`;
-      const nativeAbs = path.join(scopeRoot, nativeRel);
       if (!dryRun) {
-        writeVerifiedFiles(nativeAbs, verifiedFiles);
+        writeVerifiedFilesAtomic(scopeRoot, nativeRel, verifiedFiles, {
+          isManaged: Boolean(previousEntry?.nativePaths?.includes(nativeRel)),
+          force,
+          backupLabel: `claude-${item.id}`,
+        });
       }
       nativePaths.push(nativeRel);
     }
@@ -195,16 +392,68 @@ async function installSingleAbility({
       if (portableFiles.length > 0) {
         usedCanonical = true;
         if (!dryRun) {
-          writeVerifiedFiles(canonicalAbs, portableFiles);
+          for (const harnessId of nonClaudeTargets) {
+            const h = HARNESSES[harnessId];
+            const bridgeRel = `${h.skillsDir}/${item.id}`;
+            const bridgeAbs = assertNoSymlinkEscape(scopeRoot, bridgeRel, { allowFinalSymlink: true });
+            const wasManaged = Boolean(previousEntry?.bridges?.includes(bridgeRel));
+            if (!wasManaged && !force && fs.existsSync(bridgeAbs)) {
+              const stat = fs.lstatSync(bridgeAbs);
+              if (stat.isDirectory() && !stat.isSymbolicLink()) {
+                throw new Error(
+                  `Refusing to replace existing unmanaged directory at "${bridgeRel}". Move it or pass --force (will back up to .skilltome/backup/).`
+                );
+              }
+            }
+          }
+          writeVerifiedFilesAtomic(scopeRoot, canonicalRel, portableFiles, {
+            isManaged: Boolean(previousEntry?.canonicalPath === canonicalRel),
+            force,
+            backupLabel: `portable-${item.id}`,
+          });
         }
         for (const harnessId of nonClaudeTargets) {
           const h = HARNESSES[harnessId];
           const bridgeRel = `${h.skillsDir}/${item.id}`;
-          const bridgeAbs = path.join(scopeRoot, bridgeRel);
+          const wasManaged = Boolean(previousEntry?.bridges?.includes(bridgeRel));
           if (!dryRun) {
-            ensureRelativeSymlink(bridgeAbs, canonicalAbs);
+            ensureRelativeSymlink(scopeRoot, bridgeRel, canonicalAbs, {
+              isManaged: wasManaged,
+              force,
+              backupLabel: `${harnessId}-${item.id}`,
+            });
           }
           bridges.push(bridgeRel);
+        }
+      }
+    }
+  }
+
+  // Clean up orphaned bridges/MCP configs if re-installed with fewer targets
+  if (!dryRun && previousEntry) {
+    for (const oldBridge of previousEntry.bridges || []) {
+      if (!bridges.includes(oldBridge) && isAllowedManagedPath(item.id, oldBridge, 'bridge')) {
+        try {
+          const abs = assertNoSymlinkEscape(scopeRoot, oldBridge, { allowFinalSymlink: true });
+          const stat = fs.lstatSync(abs);
+          if (stat.isSymbolicLink() || stat.isFile()) fs.unlinkSync(abs);
+        } catch {}
+      }
+    }
+    if (previousEntry.mcpServerKey && Array.isArray(previousEntry.mcpConfigs)) {
+      for (const oldTarget of previousEntry.targets || []) {
+        if (!targets.includes(oldTarget) && Object.prototype.hasOwnProperty.call(HARNESSES, oldTarget)) {
+          const relCfg = getHarnessMcpConfigRelPath(oldTarget, previousEntry.scope || scope);
+          if (previousEntry.mcpConfigs.includes(relCfg)) {
+            try {
+              removeHarnessMcpConfig({
+                scopeRoot,
+                relConfigPath: relCfg,
+                harnessId: oldTarget,
+                serverKey: previousEntry.mcpServerKey,
+              });
+            } catch {}
+          }
         }
       }
     }
@@ -220,6 +469,9 @@ async function installSingleAbility({
     license: item.source.license,
     blobs,
     targets: [...targets].sort(),
+    ...(Array.isArray(item.source.include) && item.source.include.length > 0
+      ? { include: [...item.source.include].sort() }
+      : {}),
     ...(usedCanonical ? { canonicalPath: canonicalRel } : {}),
     ...(bridges.length > 0 ? { bridges: [...bridges].sort() } : {}),
     ...(nativePaths.length > 0 ? { nativePaths: [...nativePaths].sort() } : {}),
@@ -255,8 +507,9 @@ export async function addAbilities({
   agent,
   scope = 'project',
   cwd = process.cwd(),
-  homeDir = process.env.HOME || '',
+  homeDir = os.homedir(),
   dryRun = false,
+  force = false,
   catalog,
   catalogPath,
   fetchFiles = fetchUpstreamAbilityFiles,
@@ -275,6 +528,7 @@ export async function addAbilities({
   const lock = readLockfile(scopeRoot);
 
   const results = [];
+  let lockfilePath = null;
   for (const id of ids) {
     const item = findCatalogItem(loadedCatalog, id);
     if (!item) {
@@ -286,15 +540,16 @@ export async function addAbilities({
       scope,
       targets,
       dryRun,
+      force,
+      previousEntry: lock.abilities[item.id] ?? null,
       fetchFiles,
     });
     results.push(res);
     lock.abilities[item.id] = res.lockEntry;
-  }
-
-  let lockfilePath = null;
-  if (!dryRun) {
-    lockfilePath = writeLockfile(scopeRoot, lock);
+    if (!dryRun) {
+      // Persist per completed ability so mid-batch failures never leave untracked files
+      lockfilePath = writeLockfile(scopeRoot, lock);
+    }
   }
 
   return {
@@ -314,8 +569,9 @@ export async function addAbilities({
 export async function syncAbilities({
   scope = 'project',
   cwd = process.cwd(),
-  homeDir = process.env.HOME || '',
+  homeDir = os.homedir(),
   dryRun = false,
+  force = false,
   fetchFiles = fetchUpstreamAbilityFiles,
 }) {
   const scopeRoot = resolveScopeRoot({ scope, cwd, homeDir });
@@ -331,6 +587,13 @@ export async function syncAbilities({
   for (const entry of entries) {
     assertSafeAbilityId(entry.id);
     const { scope: entryScope, targets: entryTargets } = validateLockEntryScopeAndTargets(entry, scope);
+    if (entryScope !== scope) {
+      throw new SecurityError(
+        'SCOPE_MISMATCH',
+        `Lockfile entry "${entry.id}" has scope "${entryScope}", which does not match --scope "${scope}".`
+      );
+    }
+    validateLockEntryProvenance(entry);
     const syntheticItem = {
       id: entry.id,
       type: entry.type,
@@ -339,6 +602,7 @@ export async function syncAbilities({
         path: entry.path,
         commit: entry.commit,
         license: entry.license,
+        ...(Array.isArray(entry.include) && entry.include.length > 0 ? { include: entry.include } : {}),
       },
     };
     const res = await installSingleAbility({
@@ -347,6 +611,8 @@ export async function syncAbilities({
       scope: entryScope,
       targets: entryTargets,
       dryRun,
+      force,
+      previousEntry: entry,
       fetchFiles,
       expectedShasOverride: entry.blobs,
     });
@@ -369,8 +635,9 @@ export async function updateAbilities({
   id = null,
   scope = 'project',
   cwd = process.cwd(),
-  homeDir = process.env.HOME || '',
+  homeDir = os.homedir(),
   dryRun = false,
+  force = false,
   catalog,
   catalogPath,
   fetchFiles = fetchUpstreamAbilityFiles,
@@ -397,6 +664,12 @@ export async function updateAbilities({
       throw new Error(`Ability "${targetId}" is not installed in ${path.basename(lockPath)}.`);
     }
     const { scope: entryScope, targets: entryTargets } = validateLockEntryScopeAndTargets(existing, scope);
+    if (entryScope !== scope) {
+      throw new SecurityError(
+        'SCOPE_MISMATCH',
+        `Lockfile entry "${targetId}" has scope "${entryScope}", which does not match --scope "${scope}".`
+      );
+    }
     const item = findCatalogItem(loadedCatalog, targetId);
     if (!item) {
       throw new Error(`Ability "${targetId}" is no longer present in the Skilltome catalog.`);
@@ -408,6 +681,8 @@ export async function updateAbilities({
       scope: entryScope,
       targets: entryTargets,
       dryRun,
+      force,
+      previousEntry: existing,
       fetchFiles,
     });
 
@@ -416,6 +691,9 @@ export async function updateAbilities({
       JSON.stringify(existing.blobs) !== JSON.stringify(res.lockEntry.blobs);
 
     lock.abilities[targetId] = res.lockEntry;
+    if (!dryRun) {
+      writeLockfile(scopeRoot, lock);
+    }
     updated.push({
       id: targetId,
       previousCommit: existing.commit,
@@ -423,10 +701,6 @@ export async function updateAbilities({
       changed,
       dryRun,
     });
-  }
-
-  if (!dryRun) {
-    writeLockfile(scopeRoot, lock);
   }
 
   return {
@@ -445,7 +719,7 @@ export async function removeAbility({
   id,
   scope = 'project',
   cwd = process.cwd(),
-  homeDir = process.env.HOME || '',
+  homeDir = os.homedir(),
 }) {
   assertSafeAbilityId(id);
   const scopeRoot = resolveScopeRoot({ scope, cwd, homeDir });
@@ -460,25 +734,51 @@ export async function removeAbility({
 
   for (const bridgeRel of entry.bridges || []) {
     const abs = assertSafeTargetPath(scopeRoot, bridgeRel);
+    if (!isAllowedManagedPath(id, bridgeRel, 'bridge')) {
+      throw new SecurityError(
+        'INVALID_LOCKFILE',
+        `Refusing to delete unmanaged bridge path "${bridgeRel}" for "${id}".`
+      );
+    }
+    const safeAbs = assertNoSymlinkEscape(scopeRoot, bridgeRel, { allowFinalSymlink: true });
     try {
-      fs.lstatSync(abs);
-      fs.rmSync(abs, { recursive: true, force: true });
-      removedPaths.push(bridgeRel);
-    } catch {
-      // Already gone
+      const stat = fs.lstatSync(safeAbs);
+      if (stat.isSymbolicLink() || stat.isFile()) {
+        fs.unlinkSync(safeAbs);
+        removedPaths.push(bridgeRel);
+      } else if (stat.isDirectory()) {
+        fs.rmSync(safeAbs, { recursive: true, force: true });
+        removedPaths.push(bridgeRel);
+      }
+    } catch (err) {
+      if (err && err.code !== 'ENOENT') throw err;
     }
   }
 
   for (const nativeRel of entry.nativePaths || []) {
-    const abs = assertSafeTargetPath(scopeRoot, nativeRel);
-    if (fs.existsSync(abs)) {
-      fs.rmSync(abs, { recursive: true, force: true });
+    assertSafeTargetPath(scopeRoot, nativeRel);
+    if (!isAllowedManagedPath(id, nativeRel, 'native')) {
+      throw new SecurityError(
+        'INVALID_LOCKFILE',
+        `Refusing to delete unmanaged native path "${nativeRel}" for "${id}".`
+      );
+    }
+    const safeAbs = assertNoSymlinkEscape(scopeRoot, nativeRel);
+    if (fs.existsSync(safeAbs)) {
+      fs.rmSync(safeAbs, { recursive: true, force: true });
       removedPaths.push(nativeRel);
     }
   }
 
   if (entry.canonicalPath) {
-    const canonicalAbs = assertSafeTargetPath(scopeRoot, entry.canonicalPath);
+    assertSafeTargetPath(scopeRoot, entry.canonicalPath);
+    if (!isAllowedManagedPath(id, entry.canonicalPath, 'canonical')) {
+      throw new SecurityError(
+        'INVALID_LOCKFILE',
+        `Refusing to delete unmanaged canonical path "${entry.canonicalPath}" for "${id}".`
+      );
+    }
+    const canonicalAbs = assertNoSymlinkEscape(scopeRoot, entry.canonicalPath);
     if (fs.existsSync(canonicalAbs)) {
       fs.rmSync(canonicalAbs, { recursive: true, force: true });
       removedPaths.push(entry.canonicalPath);
@@ -491,8 +791,7 @@ export async function removeAbility({
       if (typeof harnessId !== 'string' || !Object.prototype.hasOwnProperty.call(HARNESSES, harnessId)) {
         continue;
       }
-      const h = HARNESSES[harnessId];
-      const relConfigPath = entryScope === 'user' ? h.mcpConfigUser : h.mcpConfigProject;
+      const relConfigPath = getHarnessMcpConfigRelPath(harnessId, entryScope);
       assertSafeTargetPath(scopeRoot, relConfigPath);
       if (entry.mcpConfigs.includes(relConfigPath)) {
         const res = removeHarnessMcpConfig({
@@ -523,14 +822,14 @@ export async function removeAbility({
 /**
  * Runs environment & integrity diagnostics:
  * - Detected harness directories
- * - Lockfile integrity & blob SHA verification on disk
+ * - Lockfile integrity, blob SHA verification, and unexpected extra files on disk
  * - Broken symlinks across harness skills directories
  * - Missing required environment variables for installed MCP servers
  */
 export async function runDoctor({
   scope = 'project',
   cwd = process.cwd(),
-  homeDir = process.env.HOME || '',
+  homeDir = os.homedir(),
   env = process.env,
 } = {}) {
   const scopeRoot = resolveScopeRoot({ scope, cwd, homeDir });
@@ -558,13 +857,15 @@ export async function runDoctor({
     for (const entry of Object.values(lock.abilities)) {
       checkedAbilities++;
 
-      // Verify blob SHAs on disk for canonical or native installation
       const verifyRoots = [];
       if (entry.canonicalPath) {
         try {
+          if (!isAllowedManagedPath(entry.id, entry.canonicalPath, 'canonical')) {
+            throw new SecurityError('INVALID_LOCKFILE', `Unexpected canonical path "${entry.canonicalPath}" for "${entry.id}".`);
+          }
           verifyRoots.push({
             rel: entry.canonicalPath,
-            abs: assertSafeTargetPath(scopeRoot, entry.canonicalPath),
+            abs: assertNoSymlinkEscape(scopeRoot, entry.canonicalPath),
             isCanonical: true,
           });
         } catch (err) {
@@ -577,9 +878,12 @@ export async function runDoctor({
       }
       for (const np of entry.nativePaths || []) {
         try {
+          if (!isAllowedManagedPath(entry.id, np, 'native')) {
+            throw new SecurityError('INVALID_LOCKFILE', `Unexpected native path "${np}" for "${entry.id}".`);
+          }
           verifyRoots.push({
             rel: np,
-            abs: assertSafeTargetPath(scopeRoot, np),
+            abs: assertNoSymlinkEscape(scopeRoot, np),
             isCanonical: false,
           });
         } catch (err) {
@@ -601,12 +905,14 @@ export async function runDoctor({
           continue;
         }
         const isCanonicalAdapted = isCanonical && entry.skippedHooks?.length > 0;
+        const expectedSet = new Set();
 
         for (const [relPath, expectedSha] of Object.entries(entry.blobs || {})) {
           if (isCanonicalAdapted && entry.skippedHooks.includes(relPath)) continue;
+          expectedSet.add(relPath);
           let fileAbs;
           try {
-            fileAbs = assertSafeTargetPath(rootDir, relPath);
+            fileAbs = assertNoSymlinkEscape(rootDir, relPath);
           } catch (err) {
             issues.push({
               kind: 'lockfile-invalid',
@@ -635,13 +941,35 @@ export async function runDoctor({
             });
           }
         }
+
+        // Flag unexpected/untracked files or symlinks inside managed dirs
+        for (const onDisk of collectRelativeFiles(rootDir)) {
+          if (onDisk.isSymlink) {
+            issues.push({
+              kind: 'unexpected-symlink',
+              ability: entry.id,
+              path: onDisk.rel,
+              message: `Unexpected symlink "${onDisk.rel}" inside "${entry.id}"`,
+            });
+          } else if (!expectedSet.has(onDisk.rel)) {
+            issues.push({
+              kind: 'unexpected-file',
+              ability: entry.id,
+              path: onDisk.rel,
+              message: `Untracked extra file "${onDisk.rel}" inside "${entry.id}"`,
+            });
+          }
+        }
       }
 
       // Check harness symlinks/bridges
       for (const bridgeRel of entry.bridges || []) {
         let bridgeAbs;
         try {
-          bridgeAbs = assertSafeTargetPath(scopeRoot, bridgeRel);
+          if (!isAllowedManagedPath(entry.id, bridgeRel, 'bridge')) {
+            throw new SecurityError('INVALID_LOCKFILE', `Unexpected bridge path "${bridgeRel}" for "${entry.id}".`);
+          }
+          bridgeAbs = assertNoSymlinkEscape(scopeRoot, bridgeRel, { allowFinalSymlink: true });
         } catch (err) {
           issues.push({
             kind: 'lockfile-invalid',
@@ -686,7 +1014,7 @@ export async function runDoctor({
     if (!fs.existsSync(skillsAbs)) continue;
     for (const dirent of fs.readdirSync(skillsAbs, { withFileTypes: true })) {
       const full = path.join(skillsAbs, dirent.name);
-      const rel = path.relative(scopeRoot, full);
+      const rel = path.relative(scopeRoot, full).replace(/\\/g, '/');
       try {
         const lstat = fs.lstatSync(full);
         if (lstat.isSymbolicLink() && !fs.existsSync(full)) {

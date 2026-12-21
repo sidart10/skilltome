@@ -42,12 +42,21 @@ export function isProductionBaseUrl(baseURL) {
   }
 }
 
+export function isEmailPasswordEnabled(env = {}) {
+  return env?.ALLOW_EMAIL_PASSWORD === 'true';
+}
+
 export function getEnabledProviders(env = {}) {
   return {
-    emailPassword: true,
+    emailPassword: isEmailPasswordEnabled(env),
     github: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET),
     google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
   };
+}
+
+export function hasBetterAuthSessionCookie(cookieHeader) {
+  if (!cookieHeader || typeof cookieHeader !== 'string') return false;
+  return /(?:^|;\s*)(?:__Secure-)?better-auth\.session_token=/.test(cookieHeader);
 }
 
 /**
@@ -79,7 +88,7 @@ export async function hashToken(rawToken) {
  * Per-request Better Auth factory scoped to the Cloudflare D1 binding.
  * Never hoist Better Auth or Drizzle to module scope in Workers.
  */
-export function createAuth(env) {
+export function createAuth(env, ctx = null) {
   if (!env?.TELEMETRY_DB) {
     throw new Error('TELEMETRY_DB binding is required for Better Auth');
   }
@@ -91,6 +100,7 @@ export function createAuth(env) {
     /\/+$/,
     ''
   );
+  const publicBaseUrl = String(env.PUBLIC_BASE_URL || 'https://skilltome.xyz').replace(/\/+$/, '');
   const isProd = isProductionBaseUrl(baseURL);
   const devOriginsAllowed = allowDevOrigins(env);
 
@@ -128,8 +138,14 @@ export function createAuth(env) {
     secret: env.BETTER_AUTH_SECRET,
     baseURL,
     emailAndPassword: {
-      enabled: true,
+      enabled: isEmailPasswordEnabled(env),
       minPasswordLength: 8,
+    },
+    account: {
+      encryptOAuthTokens: true,
+    },
+    onAPIError: {
+      errorURL: `${publicBaseUrl}/account`,
     },
     ...(Object.keys(socialProviders).length > 0 ? { socialProviders } : {}),
     rateLimit: {
@@ -140,6 +156,15 @@ export function createAuth(env) {
     },
     trustedOrigins,
     advanced: {
+      ...(ctx?.waitUntil
+        ? {
+            backgroundTasks: {
+              handler: (promise) => {
+                ctx.waitUntil(promise);
+              },
+            },
+          }
+        : {}),
       ipAddress: {
         ipAddressHeaders: ['cf-connecting-ip'],
       },
@@ -183,21 +208,35 @@ export async function resolveAuthenticatedUser(request, env, options = {}) {
   if (authHeader.present) {
     if (!authHeader.token || !db) return null;
     const tokenHash = await hashToken(authHeader.token);
-    const row = await db
-      .prepare(
-        'SELECT t.id AS token_id, u.id, u.name, u.email, u.image FROM mcp_tokens t JOIN user u ON u.id = t.user_id WHERE t.token_hash = ? AND t.revoked_at IS NULL'
-      )
-      .bind(tokenHash)
-      .first();
+    let row = null;
+    try {
+      row = await db
+        .prepare(
+          'SELECT t.id AS token_id, t.last_used_at, u.id, u.name, u.email, u.image, u.terms_accepted_at, u.legal_version FROM mcp_tokens t JOIN user u ON u.id = t.user_id WHERE t.token_hash = ? AND t.revoked_at IS NULL'
+        )
+        .bind(tokenHash)
+        .first();
+    } catch (err) {
+      if (!/no such column/i.test(String(err?.message || ''))) throw err;
+      row = await db
+        .prepare(
+          'SELECT t.id AS token_id, t.last_used_at, u.id, u.name, u.email, u.image FROM mcp_tokens t JOIN user u ON u.id = t.user_id WHERE t.token_hash = ? AND t.revoked_at IS NULL'
+        )
+        .bind(tokenHash)
+        .first();
+    }
     if (!row) return null;
 
-    const touch = db
-      .prepare('UPDATE mcp_tokens SET last_used_at = ? WHERE id = ?')
-      .bind(Date.now(), row.token_id)
-      .run()
-      .catch(() => {});
-    if (options.ctx?.waitUntil) {
-      options.ctx.waitUntil(touch);
+    const nowMs = Date.now();
+    if (row.last_used_at == null || nowMs - Number(row.last_used_at) > 300_000) {
+      const touch = db
+        .prepare('UPDATE mcp_tokens SET last_used_at = ? WHERE id = ?')
+        .bind(nowMs, row.token_id)
+        .run()
+        .catch(() => {});
+      if (options.ctx?.waitUntil) {
+        options.ctx.waitUntil(touch);
+      }
     }
 
     return {
@@ -206,28 +245,48 @@ export async function resolveAuthenticatedUser(request, env, options = {}) {
         name: row.name,
         email: row.email,
         image: row.image ?? null,
+        termsAcceptedAt: row.terms_accepted_at ?? null,
+        legalVersion: row.legal_version ?? null,
       },
       authMethod: 'token',
       tokenId: row.token_id,
     };
   }
 
-  if (db && env?.BETTER_AUTH_SECRET && request.headers.get('cookie')) {
+  const cookieHeader = request.headers.get('cookie');
+  if (db && env?.BETTER_AUTH_SECRET && hasBetterAuthSessionCookie(cookieHeader)) {
     try {
-      const auth = createAuth(env);
+      const auth = createAuth(env, options.ctx ?? null);
       const sess = await auth.api.getSession({ headers: request.headers });
       if (sess?.user) {
+        let termsAcceptedAt = null;
+        let legalVersion = null;
+        try {
+          const extra = await db
+            .prepare('SELECT terms_accepted_at, legal_version FROM user WHERE id = ?')
+            .bind(sess.user.id)
+            .first();
+          if (extra) {
+            termsAcceptedAt = extra.terms_accepted_at ?? null;
+            legalVersion = extra.legal_version ?? null;
+          }
+        } catch (err) {
+          console.error('Failed to load user consent metadata:', err);
+        }
         return {
           user: {
             id: sess.user.id,
             name: sess.user.name,
             email: sess.user.email,
             image: sess.user.image ?? null,
+            termsAcceptedAt,
+            legalVersion,
           },
           authMethod: 'session',
         };
       }
-    } catch {
+    } catch (err) {
+      console.error('Session verification error:', err);
       return null;
     }
   }

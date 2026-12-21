@@ -18,6 +18,7 @@ import {
   resolveStage2Judge,
   runHarnessCheck,
   runSkillSpectorStatic,
+  runStage2,
   sanitizeStage2Output,
   verifyTreeBlobShas,
 } from '../src/index.js';
@@ -384,7 +385,7 @@ description: Design and build distinctive, accessible web interfaces with discip
       assert.equal(validateManifest(resHaiku.compiledManifest).valid, true);
       assert.equal(resHaiku.compiledManifest.audit.rubricVersion, '1.1');
       assert.ok(capturedBody.system.includes('video-film'));
-      assert.ok(capturedBody.messages[0].content.includes('<untrusted_submission>'));
+      assert.match(capturedBody.messages[0].content, /<untrusted_submission_[0-9a-f]{12}>/);
 
       // Deterministic 1.0 cache must NOT collide with Haiku 1.1 cache on the same directory
       const det = resolveStage2Judge({ useLlm: false, apiKey: 'ignored' });
@@ -581,7 +582,63 @@ description: Design and build distinctive, accessible web interfaces with discip
 
     assert.ok(promptSent.indexOf('scripts/run.sh') !== -1);
     assert.ok(promptSent.indexOf('scripts/run.sh') < promptSent.indexOf('docs/note-00.md'));
-    assert.equal(out.securityVerdict, 'reviewed');
-    assert.ok(out.securityNotes.some((n) => /capped at reviewed/i.test(n)));
+    assert.equal(out.securityVerdict, 'reject');
+    assert.ok(out.securityNotes.some((n) => /failing closed to reject/i.test(n)));
+  });
+
+  it('strips ANSI escapes and bidi control chars from Stage 2 output and invalidates cache on Stage 1 changes', async () => {
+    const cleaned = sanitizeStage2Output(
+      {
+        securityVerdict: 'pass',
+        rubric: { specificity: 90, structure: 90, portability: 90, completeness: 90, provenance: 90 },
+        storefront: {
+          displayName: '\x1b[31mSafe\u202e Name\x1b[0m',
+          category: 'engineering',
+          tagline: 'Checks \x1b[32mANSI\x1b[0m and bidi stripping cleanly.',
+          plainSummary: 'Ensures terminal escapes and \u202eoverride chars are removed before display.',
+          highlights: ['Clean \x1b[1mcopy\x1b[0m', 'No bidi\u2066'],
+          artifactSeed: 'layered-glass-planes',
+        },
+      },
+      baseManifest({ id: 'ansi-test' })
+    );
+    assert.equal(cleaned.storefront.displayName, 'Safe Name');
+    assert.ok(!cleaned.storefront.tagline.includes('\x1b'));
+    assert.ok(!cleaned.storefront.plainSummary.includes('\u202e'));
+    assert.deepEqual(cleaned.storefront.highlights, ['Clean copy', 'No bidi']);
+
+    const dir = createTempFixture({ 'SKILL.md': '---\nname: cache-test\n---\n# Cache Test\n' });
+    try {
+      const cache = new InspectionCache(path.join(dir, 'cache.json'));
+      const manifest = baseManifest({ id: 'cache-test' });
+      const files = [{ path: 'SKILL.md', text: '---\nname: cache-test\n---\n# Cache Test\n' }];
+      const r1 = await runStage2({
+        manifest,
+        files,
+        contentHash: 'f'.repeat(64),
+        stage1: {
+          needsAgenticSecurityAudit: false,
+          security: { engine: 'builtin-static', riskScore: 0, findings: [] },
+          harness: { harnessCompat: { 'claude-code': 'native' } },
+        },
+        cache,
+      });
+      assert.equal(r1.cacheHit, false);
+
+      const r2 = await runStage2({
+        manifest,
+        files,
+        contentHash: 'f'.repeat(64),
+        stage1: {
+          needsAgenticSecurityAudit: false,
+          security: { engine: 'nvidia-skillspector', riskScore: 25, findings: [{ ruleId: 'X1' }] },
+          harness: { harnessCompat: { 'claude-code': 'native' } },
+        },
+        cache,
+      });
+      assert.equal(r2.cacheHit, false);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

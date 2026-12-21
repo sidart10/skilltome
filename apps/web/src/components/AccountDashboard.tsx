@@ -1,11 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   createToken,
+  deleteAccount,
   fetchCloudKit,
   fetchMe,
   listMySubmissions,
   listTokens,
   notifyAuthChanged,
+  recordLegalConsent,
   removeCloudKitItem,
   revokeToken,
   safeIssueUrl,
@@ -16,6 +18,7 @@ import {
   type McpTokenInfo,
   type SubmissionRecord,
 } from '../lib/api';
+import { LEGAL_LAST_UPDATED_ISO } from '../lib/legal';
 import { AuthModal } from './AccountControl';
 
 const MCP_URL = 'https://mcp.skilltome.xyz/mcp';
@@ -29,7 +32,11 @@ export default function AccountDashboard() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
   const [tokenName, setTokenName] = useState('Claude / Antigravity MCP');
+  const [creatingToken, setCreatingToken] = useState(false);
   const [newToken, setNewToken] = useState<McpTokenInfo | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [consentChecked, setConsentChecked] = useState(false);
   const [copiedKey, setCopiedKey] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
   const hydrateGenRef = useRef(0);
@@ -40,6 +47,17 @@ export default function AccountDashboard() {
     try {
       const me = await fetchMe();
       if (gen !== hydrateGenRef.current) return;
+      if (me.user && !me.user.termsAcceptedAt) {
+        try {
+          const pending = sessionStorage.getItem('skilltome-consent-pending');
+          if (pending) {
+            const saved = await recordLegalConsent(pending);
+            sessionStorage.removeItem('skilltome-consent-pending');
+            me.user.termsAcceptedAt = saved.termsAcceptedAt;
+            me.user.legalVersion = saved.legalVersion;
+          }
+        } catch {}
+      }
       setUser(me.user);
       if (me.user) {
         const [k, t, s] = await Promise.all([
@@ -104,6 +122,8 @@ export default function AccountDashboard() {
 
   async function handleCreateToken(e: React.FormEvent) {
     e.preventDefault();
+    if (creatingToken) return;
+    setCreatingToken(true);
     setStatusMsg('');
     try {
       const created = await createToken(tokenName.trim() || 'Personal MCP');
@@ -111,6 +131,43 @@ export default function AccountDashboard() {
       setTokens(await listTokens());
     } catch (err) {
       setStatusMsg(err instanceof Error ? err.message : 'Could not create token');
+    } finally {
+      setCreatingToken(false);
+    }
+  }
+
+  async function handleAcceptConsent() {
+    if (!consentChecked) return;
+    setStatusMsg('');
+    try {
+      const saved = await recordLegalConsent(LEGAL_LAST_UPDATED_ISO);
+      setUser((prev) =>
+        prev ? { ...prev, termsAcceptedAt: saved.termsAcceptedAt, legalVersion: saved.legalVersion } : prev
+      );
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : 'Could not record consent');
+    }
+  }
+
+  async function handleDeleteAccount(e: React.FormEvent) {
+    e.preventDefault();
+    if (deleteConfirm !== 'DELETE' || deleting) return;
+    setDeleting(true);
+    setStatusMsg('');
+    try {
+      await deleteAccount();
+      hydrateGenRef.current += 1;
+      setUser(null);
+      setKit(null);
+      setTokens([]);
+      setSubmissions([]);
+      setNewToken(null);
+      setDeleteConfirm('');
+      notifyAuthChanged(null);
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : 'Could not delete account');
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -174,7 +231,7 @@ export default function AccountDashboard() {
           </button>
           <a href="/" className="fm-btn-glass">← Back to gallery</a>
         </div>
-        <AuthModal open={authModalOpen} onClose={() => setAuthModalOpen(false)} onSuccess={() => hydrate()} />
+        <AuthModal open={authModalOpen} onClose={() => setAuthModalOpen(false)} onSuccess={() => {}} />
       </section>
     );
   }
@@ -194,6 +251,36 @@ export default function AccountDashboard() {
         {statusMsg && <div className="fm-auth-error">{statusMsg}</div>}
       </section>
 
+      {!user.termsAcceptedAt && (
+        <section className="fm-sheet fm-setup-card" aria-label="Confirm terms and privacy">
+          <h2 className="fm-sheet-title">Confirm Terms &amp; Privacy Policy</h2>
+          <p className="fm-sheet-desc">
+            Please confirm you are at least 13 years old (or the minimum digital consent age in your country) and agree to our updated{' '}
+            <a href="/terms" className="fm-link-subtle">Terms of Service</a> and{' '}
+            <a href="/privacy" className="fm-link-subtle">Privacy Policy</a>.
+          </p>
+          <label className="fm-consent-check" htmlFor="fm-dash-consent">
+            <input
+              id="fm-dash-consent"
+              type="checkbox"
+              checked={consentChecked}
+              onChange={(e) => setConsentChecked(e.target.checked)}
+            />
+            <span>I confirm and agree to the Terms of Service and Privacy Policy.</span>
+          </label>
+          <div className="fm-sheet-actions">
+            <button
+              type="button"
+              className="fm-btn-primary"
+              disabled={!consentChecked}
+              onClick={handleAcceptConsent}
+            >
+              Save acceptance
+            </button>
+          </div>
+        </section>
+      )}
+
       {/* 1. Cloud My Kit */}
       <section className="fm-sheet fm-setup-card">
         <div className="fm-sheet-top">
@@ -211,9 +298,15 @@ export default function AccountDashboard() {
               <button
                 type="button"
                 className="fm-btn-glass"
-                onClick={() => copy(kit.shareUrl, 'kit-url')}
+                disabled={!kit.isPublic || !kit.shareUrl}
+                title={kit.isPublic ? 'Copy public share URL' : 'Switch to Public to share this link'}
+                onClick={() => kit.shareUrl && copy(kit.shareUrl, 'kit-url')}
               >
-                {copiedKey === 'kit-url' ? 'Copied link ✓' : 'Copy share link'}
+                {copiedKey === 'kit-url'
+                  ? 'Copied link ✓'
+                  : kit.isPublic
+                    ? 'Copy share link'
+                    : 'Private (not shared)'}
               </button>
             </div>
           )}
@@ -288,8 +381,8 @@ export default function AccountDashboard() {
             placeholder="Token name (e.g. Antigravity laptop)"
             aria-label="MCP token name"
           />
-          <button type="submit" className="fm-btn-primary">
-            Generate token
+          <button type="submit" className="fm-btn-primary" disabled={creatingToken}>
+            {creatingToken ? 'Generating…' : 'Generate token'}
           </button>
         </form>
 
@@ -371,6 +464,33 @@ export default function AccountDashboard() {
         ) : (
           <p className="fm-sheet-by">No submissions yet.</p>
         )}
+      </section>
+
+      {/* 4. Delete Account (GDPR Art. 17 self-serve erasure) */}
+      <section className="fm-sheet fm-setup-card" aria-label="Delete account">
+        <div>
+          <h2 className="fm-sheet-title">Delete account &amp; data</h2>
+          <p className="fm-sheet-desc" style={{ marginTop: 'var(--fm-space-1)' }}>
+            Permanently deletes your account, sessions, Cloud Kit, active MCP tokens, and submission records from Cloudflare D1.
+          </p>
+        </div>
+        <form className="fm-token-form" onSubmit={handleDeleteAccount}>
+          <input
+            className="fm-submit-input"
+            type="text"
+            value={deleteConfirm}
+            onChange={(e) => setDeleteConfirm(e.target.value)}
+            placeholder="Type DELETE to confirm"
+            aria-label="Type DELETE to confirm account deletion"
+          />
+          <button
+            type="submit"
+            className="fm-btn-glass"
+            disabled={deleteConfirm !== 'DELETE' || deleting}
+          >
+            {deleting ? 'Deleting…' : 'Delete account'}
+          </button>
+        </form>
       </section>
     </div>
   );

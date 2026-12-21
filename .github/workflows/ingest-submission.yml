@@ -76,20 +76,20 @@ jobs:
           echo "DRY_RUN=${DRY}" >> "$GITHUB_ENV"
 
       - name: Checkout repository (read-only, no persisted credentials)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: main
           fetch-depth: 1
           persist-credentials: false
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
           cache: 'npm'
 
       - name: Setup Python 3.12
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
 
@@ -106,6 +106,9 @@ jobs:
         id: ingest
         continue-on-error: true
         env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_ISSUE_BODY: ${{ github.event.issue.body }}
+          EVENT_ISSUE_UPDATED_AT: ${{ github.event.issue.updated_at }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -114,14 +117,31 @@ jobs:
           if [ "$DRY_RUN" != "true" ]; then
             EXTRA_ARGS+=(--pr-pending)
           fi
-          node packages/catalog/src/ingest-issue.js \
-            --issue "$ISSUE_NUMBER" \
-            --repo "$GITHUB_REPOSITORY" \
-            --require-external-cli \
-            "${EXTRA_ARGS[@]}" \
-            --json-out "$RUNNER_TEMP/ingest-result.json" \
-            --comment-out "$RUNNER_TEMP/ingest-comment.md" \
-            --pr-body "$RUNNER_TEMP/ingest-pr.md"
+          if [ "$EVENT_NAME" = "issues" ]; then
+            node -e '
+              const fs = require("node:fs");
+              const path = require("node:path");
+              fs.writeFileSync(path.join(process.env.RUNNER_TEMP, "issue-body.md"), process.env.EVENT_ISSUE_BODY || "", "utf8");
+            '
+            node packages/catalog/src/ingest-issue.js \
+              --file "$RUNNER_TEMP/issue-body.md" \
+              --issue "$ISSUE_NUMBER" \
+              --snapshot-at "$EVENT_ISSUE_UPDATED_AT" \
+              --require-external-cli \
+              "${EXTRA_ARGS[@]}" \
+              --json-out "$RUNNER_TEMP/ingest-result.json" \
+              --comment-out "$RUNNER_TEMP/ingest-comment.md" \
+              --pr-body "$RUNNER_TEMP/ingest-pr.md"
+          else
+            node packages/catalog/src/ingest-issue.js \
+              --issue "$ISSUE_NUMBER" \
+              --repo "$GITHUB_REPOSITORY" \
+              --require-external-cli \
+              "${EXTRA_ARGS[@]}" \
+              --json-out "$RUNNER_TEMP/ingest-result.json" \
+              --comment-out "$RUNNER_TEMP/ingest-comment.md" \
+              --pr-body "$RUNNER_TEMP/ingest-pr.md"
+          fi
           if [ -f "$RUNNER_TEMP/ingest-comment.md" ]; then
             cat "$RUNNER_TEMP/ingest-comment.md" >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -178,7 +198,7 @@ jobs:
 
       - name: Upload inspection result bundle
         if: always() && steps.parse_result.outcome == 'success'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ingest-bundle-${{ github.run_id }}
           retention-days: 1
@@ -211,19 +231,19 @@ jobs:
       DISPLAY_NAME: ${{ needs.inspect.outputs.display_name }}
     steps:
       - name: Checkout main (no persisted credentials)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: main
           fetch-depth: 1
           persist-credentials: false
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
 
       - name: Download inspection result bundle
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: ingest-bundle-${{ github.run_id }}
           path: ${{ runner.temp }}/ingest
@@ -235,9 +255,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BUNDLE_DIR: ${{ runner.temp }}/ingest
         run: |
-          node -e '
-          const fs = require("node:fs");
-          const path = require("node:path");
+          node --input-type=module -e '
+          import fs from "node:fs";
+          import path from "node:path";
+          import { validateManifest } from "./packages/schema/src/index.js";
+
           const TYPE_SUBDIRS = {
             skill: "skills",
             plugin: "plugins",
@@ -246,6 +268,14 @@ jobs:
             team: "teams",
           };
           const res = JSON.parse(fs.readFileSync(path.join(process.env.BUNDLE_DIR, "ingest-result.json"), "utf8"));
+          const commentMd = fs.readFileSync(path.join(process.env.BUNDLE_DIR, "ingest-comment.md"), "utf8");
+          const prMd = fs.readFileSync(path.join(process.env.BUNDLE_DIR, "ingest-pr.md"), "utf8");
+          if (!commentMd.startsWith("<!-- skilltome-ingest-report:v1 -->")) {
+            throw new Error("ingest-comment.md missing required report marker");
+          }
+          if (!prMd.includes("<!-- skilltome-inspect-report:v1 -->")) {
+            throw new Error("ingest-pr.md missing required inspect marker");
+          }
           const abilityId = process.env.ABILITY_ID;
           const relPath = process.env.REL_PATH;
           if (
@@ -256,6 +286,10 @@ jobs:
             Array.isArray(res.manifest)
           ) {
             throw new Error("Result bundle is not a valid publish payload");
+          }
+          const schemaCheck = validateManifest(res.manifest);
+          if (!schemaCheck.valid) {
+            throw new Error(`Manifest failed schema re-validation: ${schemaCheck.errors.join("; ")}`);
           }
           const subdir = Object.prototype.hasOwnProperty.call(TYPE_SUBDIRS, res.manifest.type)
             ? TYPE_SUBDIRS[res.manifest.type]
@@ -382,7 +416,7 @@ jobs:
 
       - name: Post or update issue report comment and swap labels
         if: always()
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         env:
           PR_URL: ${{ steps.open_pr.outputs.pr_url || '' }}
           OPEN_PR_OUTCOME: ${{ steps.open_pr.outcome }}

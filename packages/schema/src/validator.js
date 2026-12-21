@@ -1,4 +1,9 @@
-import { ALLOWED_SPDX_LICENSES, isAllowedLicense, isBlockedProprietarySource } from './licenses.js';
+import {
+  ALLOWED_SPDX_LICENSES,
+  isAllowedLicense,
+  isBlockedProprietarySource,
+  isParentOfBlockedProprietarySource,
+} from './licenses.js';
 
 export const COMPONENT_TYPES = Object.freeze(['skill', 'plugin', 'mcp', 'agent', 'team']);
 
@@ -60,7 +65,13 @@ const SEMVER_SHORT_RE = /^\d+\.\d+(?:\.\d+)?$/;
 export function isSafeRelativePath(p) {
   if (typeof p !== 'string') return false;
   if (p === '') return true;
-  if (p.includes('\0') || p.includes('\\') || p.startsWith('/') || p.endsWith('/')) {
+  if (
+    /[\x00-\x1f\x7f`?#]/.test(p) ||
+    /^[a-zA-Z]:/.test(p) ||
+    p.includes('\\') ||
+    p.startsWith('/') ||
+    p.endsWith('/')
+  ) {
     return false;
   }
   const segments = p.split('/');
@@ -115,7 +126,17 @@ export function validateManifest(manifest, options = {}) {
         errors.push('source.include, when provided, must be a non-empty array of safe relative paths');
       } else if (!src.include.every((item) => typeof item === 'string' && item.length > 0 && isSafeRelativePath(item))) {
         errors.push('source.include entries must be non-empty safe relative paths');
+      } else if (typeof src.repo === 'string') {
+        const basePath = typeof src.path === 'string' ? src.path : '';
+        for (const inc of src.include) {
+          const joined = basePath ? `${basePath}/${inc}` : inc;
+          if (isBlockedProprietarySource(src.repo, joined)) {
+            errors.push(`source.include entry "${inc}" points to a blocked proprietary skill path`);
+          }
+        }
       }
+    } else if (typeof src.repo === 'string' && isParentOfBlockedProprietarySource(src.repo, src.path ?? '')) {
+      errors.push('source.path encompasses blocked proprietary skill directories without an explicit safe source.include list');
     }
     if (src.requires !== undefined) {
       if (!Array.isArray(src.requires) || !src.requires.every((r) => typeof r === 'string' && SLUG_RE.test(r))) {

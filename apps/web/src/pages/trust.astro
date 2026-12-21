@@ -18,6 +18,16 @@ const observedPct = 100 - cleanPct;
 const topCategories = (securityData?.categoryTotals ?? []).slice(0, 6);
 
 const reports = (securityData?.reports ?? {}) as Record<string, SecurityReport>;
+const allReports = Object.values(reports);
+const criticalOverallCount = allReports.filter((r) => String(r?.severity).toUpperCase() === 'CRITICAL').length;
+const highOverallCount = allReports.filter((r) => String(r?.severity).toUpperCase() === 'HIGH').length;
+const highObsCount = allReports.reduce(
+  (sum, r) => sum + (r?.observations ?? []).filter((o) => String(o?.severity).toLowerCase() === 'high').length,
+  0
+);
+const abilitiesWithHighObs = allReports.filter((r) =>
+  (r?.observations ?? []).some((o) => String(o?.severity).toLowerCase() === 'high')
+).length;
 const sampleItem =
   catalogData.items.find((i) => (reports[i.id]?.observationCount ?? 0) > 0 && (reports[i.id]?.observations?.[0]?.snippet?.length ?? 0) > 0) ??
   catalogData.items.find((i) => (reports[i.id]?.observationCount ?? 0) > 0) ??
@@ -47,11 +57,12 @@ const sampleSourceUrl = sampleItem
     </nav>
 
     <div class="fm-nav-right">
-      <AccountControl client:load />
+      <AccountControl client:idle />
       <a href="/submit" class="fm-btn-glass">Submit a repo</a>
     </div>
   </header>
 
+  <main>
   <section class="fm-hero">
     <h1 class="fm-h1">How every ability is verified.</h1>
     <p class="fm-sub">
@@ -71,7 +82,9 @@ const sampleSourceUrl = sampleItem
             <div class="fm-sheet-by">Computed directly from our compiled production catalog</div>
           </div>
         </div>
-        <span class="fm-scan-pill is-safe">0 Critical · 0 High</span>
+        <span class={`fm-scan-pill ${criticalOverallCount === 0 && highOverallCount === 0 ? 'is-safe' : 'is-warn'}`}>
+          {criticalOverallCount} Critical · {highOverallCount} High overall risk
+        </span>
       </div>
 
       <div class="fm-tool-grid">
@@ -88,7 +101,9 @@ const sampleSourceUrl = sampleItem
         <div class="fm-sub-card">
           <div class="fm-sheet-by">Reviewed Observations</div>
           <div class="fm-item-title">{observedCount} Reviewed (max {maxRisk}/100)</div>
-          <p class="fm-item-tagline">Open the Security scan tab on any ability to inspect flagged lines.</p>
+          <p class="fm-item-tagline">
+            Includes {highObsCount} high-severity rule hits across {abilitiesWithHighObs} listings — inspect flagged lines on each ability&rsquo;s Security scan tab.
+          </p>
         </div>
         <div class="fm-sub-card">
           <div class="fm-sheet-by">Blocked / Quarantined</div>
@@ -169,13 +184,21 @@ const sampleSourceUrl = sampleItem
     )}
 
     <section class="fm-sheet fm-setup-card">
-      <h2 class="fm-sheet-title">Privacy-First Cloudflare D1 Telemetry</h2>
+      <h2 class="fm-sheet-title">MCP Runtime Provenance</h2>
       <p class="fm-sheet-desc">
-        Skilltome runs on Cloudflare Pages + Cloudflare Workers + Cloudflare D1 (SQLite at the edge). Our D1 tables store only aggregate counts by <code>ability_id</code>, <code>event_type</code>, <code>platform</code>, and <code>day</code> — zero IP addresses, zero cookies, zero user IDs, and strict opt-out via <code>X-Skilltome-Do-Not-Track: 1</code> or browser <code>DNT: 1</code>.
+        For skills, plugins, agents, and experimental teams, every file in your download is SHA-pinned to a 40-char Git commit and scanned directly. For MCP servers, GitHub repository metadata and <code>server.json</code> manifests are SHA-pinned and checked, while local MCP runtimes execute the <strong>version-pinned npm or PyPI package</strong> declared in <code>server.json</code> (unversioned packages are refused by the CLI).
+      </p>
+    </section>
+
+    <section class="fm-sheet fm-setup-card">
+      <h2 class="fm-sheet-title">Privacy-First Anonymous Telemetry</h2>
+      <p class="fm-sheet-desc">
+        Skilltome runs on Cloudflare Pages + Cloudflare Workers + Cloudflare D1 (SQLite at the edge). Our <strong>anonymous telemetry table</strong> (<code>telemetry_daily</code>) stores only aggregate counts by <code>ability_id</code>, <code>event_type</code>, <code>platform</code>, and <code>day</code> — zero IP addresses, zero cookies, zero user IDs, and strict opt-out via <code>X-Skilltome-Do-Not-Track: 1</code> or browser <code>DNT: 1</code>. Optional signed-in accounts, Cloud Kits, MCP token hashes, and repo submissions use separate D1 tables documented in full on our <a href="/privacy" class="fm-link-subtle">Privacy Policy</a>.
       </p>
       <p class="fm-sheet-desc">
         Every downloadable <code>.skill</code> and <code>.zip</code> bundle preserves its upstream <code>LICENSE</code> and <code>NOTICE</code> files verbatim alongside a pinned source commit link. To request removal or report a security issue, open a report on <a href="https://github.com/sidart10/skilltome/issues" class="fm-link-subtle">github.com/sidart10/skilltome</a>.
       </p>
     </section>
   </div>
+  </main>
 </Layout>

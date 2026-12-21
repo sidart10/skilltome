@@ -2,22 +2,17 @@ import { generateMcpToken, hashToken } from './auth.js';
 
 const MAX_ACTIVE_TOKENS = 10;
 
+function stripControlChars(str) {
+  return String(str).replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
 export async function createPersonalMcpToken(db, user, rawName, nowMs = Date.now()) {
-  const name = String(rawName ?? 'Personal MCP').trim();
+  if (rawName !== undefined && rawName !== null && typeof rawName !== 'string') {
+    return { ok: false, status: 400, error: 'Token name must be a string' };
+  }
+  const name = stripControlChars(rawName ?? 'Personal MCP') || 'Personal MCP';
   if (name.length < 2 || name.length > 48) {
     return { ok: false, status: 400, error: 'Token name must be 2-48 characters' };
-  }
-
-  const { results } = await db
-    .prepare('SELECT id FROM mcp_tokens WHERE user_id = ? AND revoked_at IS NULL')
-    .bind(user.id)
-    .all();
-  if ((results || []).length >= MAX_ACTIVE_TOKENS) {
-    return {
-      ok: false,
-      status: 400,
-      error: `Maximum ${MAX_ACTIVE_TOKENS} active MCP tokens reached. Revoke an unused token first.`,
-    };
   }
 
   const id = crypto.randomUUID();
@@ -25,12 +20,21 @@ export async function createPersonalMcpToken(db, user, rawName, nowMs = Date.now
   const tokenPrefix = token.slice(0, 12);
   const tokenHash = await hashToken(token);
 
-  await db
+  // Atomic guarded INSERT enforces MAX_ACTIVE_TOKENS without read-then-write races
+  const res = await db
     .prepare(
-      'INSERT INTO mcp_tokens (id, user_id, name, token_prefix, token_hash, last_used_at, revoked_at, created_at) VALUES (?, ?, ?, ?, ?, NULL, NULL, ?)'
+      'INSERT INTO mcp_tokens (id, user_id, name, token_prefix, token_hash, last_used_at, revoked_at, created_at) SELECT ?, ?, ?, ?, ?, NULL, NULL, ? WHERE (SELECT COUNT(*) FROM mcp_tokens WHERE user_id = ? AND revoked_at IS NULL) < ?'
     )
-    .bind(id, user.id, name, tokenPrefix, tokenHash, nowMs)
+    .bind(id, user.id, name, tokenPrefix, tokenHash, nowMs, user.id, MAX_ACTIVE_TOKENS)
     .run();
+
+  if (res?.meta?.changes === 0) {
+    return {
+      ok: false,
+      status: 400,
+      error: `Maximum ${MAX_ACTIVE_TOKENS} active MCP tokens reached. Revoke an unused token first.`,
+    };
+  }
 
   // Raw token is returned ONCE here and never stored or readable again.
   return {

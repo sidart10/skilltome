@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -33,6 +34,7 @@ Options:
   --allow-custom-mcp-host  Allow sending SKILLTOME_TOKEN to a non-default HTTPS --mcp-url host
   --scope <scope>    "project" (default) or "user"
   --dry-run          Preview changes without writing to disk
+  --force            Replace unmanaged dirs (backed up to .skilltome/backup/) or existing MCP keys
   --catalog <path>   Path or URL to a Catalog API v1 JSON file
   -h, --help         Show this help message
   -v, --version      Show version
@@ -48,6 +50,7 @@ export function parseArgs(argv) {
     agent: undefined,
     scope: 'project',
     dryRun: false,
+    force: false,
     category: '',
     type: '',
     catalogPath: undefined,
@@ -66,6 +69,8 @@ export function parseArgs(argv) {
       flags.version = true;
     } else if (arg === '--dry-run') {
       flags.dryRun = true;
+    } else if (arg === '--force') {
+      flags.force = true;
     } else if (arg === '--allow-custom-mcp-host') {
       flags.allowCustomMcpHost = true;
     } else if (arg === '--agent') {
@@ -159,8 +164,9 @@ export async function runCli(argv, options = {}) {
     const common = {
       scope: flags.scope,
       cwd: options.cwd || process.cwd(),
-      homeDir: options.homeDir || process.env.HOME || '',
+      homeDir: options.homeDir || os.homedir(),
       dryRun: flags.dryRun,
+      force: flags.force,
       catalog: options.catalog,
       catalogPath: flags.catalogPath,
       fetchFiles: options.fetchFiles,

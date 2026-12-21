@@ -3,7 +3,33 @@ import Layout from '../layouts/Layout.astro';
 import SkilltomeGallery, { type CatalogItem } from '../components/SkilltomeGallery';
 import catalogData from '../data/catalog.json';
 
-const items = catalogData.items as CatalogItem[];
+// Project only gallery-needed fields so serialized astro-island props stay lean as catalog grows
+const items = catalogData.items.map((i) => ({
+  id: i.id,
+  type: i.type,
+  source: {
+    repo: i.source.repo,
+    path: i.source.path,
+    commit: i.source.commit,
+    license: i.source.license,
+  },
+  storefront: {
+    displayName: i.storefront.displayName,
+    category: i.storefront.category,
+    ...(i.storefront.tags ? { tags: i.storefront.tags } : {}),
+    ...(i.storefront.experimental ? { experimental: i.storefront.experimental } : {}),
+    tagline: i.storefront.tagline,
+    ...(i.storefront.plainSummary ? { plainSummary: i.storefront.plainSummary } : {}),
+    highlights: i.storefront.highlights,
+    artifactSeed: i.storefront.artifactSeed,
+  },
+  audit: {
+    tier: i.audit.tier,
+    craftScore: i.audit.craftScore,
+    securityVerdict: i.audit.securityVerdict,
+    ...(i.audit.harnessCompat ? { harnessCompat: i.audit.harnessCompat } : {}),
+  },
+})) as CatalogItem[];
 ---
 
 <Layout>

@@ -11,3 +11,5 @@ apps/web/public/bundles/
 .DS_Store
 *.log
 coverage/
+.claude/settings.local.json
+.codex/

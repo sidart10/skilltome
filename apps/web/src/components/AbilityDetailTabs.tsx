@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { InstallPopover } from './InstallPopover';
 import { PlatformLogo } from './PlatformLogo';
 import { SecurityScanPanel, type SecurityReport } from './SecurityScanPanel';
@@ -19,32 +19,60 @@ type TabId = 'overview' | 'security' | 'compat';
 
 export function AbilityDetailTabs({
   item,
-  securityReport,
+  securityReport = null,
+  observationCount = 0,
   sourceUrl,
   tags = [],
 }: {
   item: CatalogItem;
-  securityReport: SecurityReport | null;
+  securityReport?: SecurityReport | null;
+  observationCount?: number;
   sourceUrl: string;
   tags?: string[];
 }) {
   const [tab, setTab] = useState<TabId>('overview');
+  const [lazyReport, setLazyReport] = useState<SecurityReport | null>(securityReport);
+  const [reportLoading, setReportLoading] = useState(false);
 
   const compatEntries = Object.entries(item.audit.harnessCompat ?? {});
   const supportedEntries = compatEntries.filter(
     ([, state]) => state === 'native' || state === 'adapted'
   );
-  const obsCount = securityReport?.observationCount ?? 0;
+  const obsCount = lazyReport?.observationCount ?? observationCount;
+
+  useEffect(() => {
+    if (tab !== 'security' || lazyReport) return;
+    let cancelled = false;
+    setReportLoading(true);
+    fetch(`/api/v1/abilities/${encodeURIComponent(item.id)}.json`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.securityReport) {
+          setLazyReport(data.securityReport as SecurityReport);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setReportLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [tab, lazyReport, item.id]);
 
   const tabOrder: TabId[] = ['overview', 'security', 'compat'];
   const onTabKeyDown = (e: React.KeyboardEvent) => {
     const idx = tabOrder.indexOf(tab);
     if (e.key === 'ArrowRight') {
       e.preventDefault();
-      setTab(tabOrder[(idx + 1) % tabOrder.length]);
+      const next = tabOrder[(idx + 1) % tabOrder.length];
+      setTab(next);
+      document.getElementById(`fm-tab-${next}`)?.focus();
     } else if (e.key === 'ArrowLeft') {
       e.preventDefault();
-      setTab(tabOrder[(idx - 1 + tabOrder.length) % tabOrder.length]);
+      const next = tabOrder[(idx - 1 + tabOrder.length) % tabOrder.length];
+      setTab(next);
+      document.getElementById(`fm-tab-${next}`)?.focus();
     }
   };
 
@@ -55,6 +83,7 @@ export function AbilityDetailTabs({
           id="fm-tab-overview"
           type="button"
           role="tab"
+          tabIndex={tab === 'overview' ? 0 : -1}
           aria-selected={tab === 'overview'}
           aria-controls="fm-panel-overview"
           className={`fm-detail-tab${tab === 'overview' ? ' is-active' : ''}`}
@@ -66,6 +95,7 @@ export function AbilityDetailTabs({
           id="fm-tab-security"
           type="button"
           role="tab"
+          tabIndex={tab === 'security' ? 0 : -1}
           aria-selected={tab === 'security'}
           aria-controls="fm-panel-security"
           className={`fm-detail-tab${tab === 'security' ? ' is-active' : ''}`}
@@ -78,6 +108,7 @@ export function AbilityDetailTabs({
           id="fm-tab-compat"
           type="button"
           role="tab"
+          tabIndex={tab === 'compat' ? 0 : -1}
           aria-selected={tab === 'compat'}
           aria-controls="fm-panel-compat"
           className={`fm-detail-tab${tab === 'compat' ? ' is-active' : ''}`}
@@ -127,7 +158,13 @@ export function AbilityDetailTabs({
 
       {tab === 'security' && (
         <div id="fm-panel-security" className="fm-tab-panel" role="tabpanel" aria-labelledby="fm-tab-security">
-          <SecurityScanPanel report={securityReport} sourceUrl={sourceUrl} />
+          {reportLoading && !lazyReport ? (
+            <div className="fm-scan-card">
+              <div className="fm-sheet-by">Loading NVIDIA SkillSpector report…</div>
+            </div>
+          ) : (
+            <SecurityScanPanel report={lazyReport} sourceUrl={sourceUrl} />
+          )}
         </div>
       )}
 

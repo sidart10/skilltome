@@ -185,8 +185,11 @@
   color: var(--fm-ink-muted);
 }
 
-.fm-search:focus {
+.fm-search:focus:not(:focus-visible) {
   outline: none;
+}
+
+.fm-search:focus {
   background: var(--fm-glass-hover);
   box-shadow: var(--fm-shadow-plinth-hover);
 }

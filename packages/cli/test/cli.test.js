@@ -14,6 +14,11 @@ import {
   updateAbilities,
 } from '../src/index.js';
 import { runCli } from '../src/cli.js';
+import {
+  extractMcpServerSpec,
+  preflightHarnessMcpConfig,
+  removeHarnessMcpConfig,
+} from '../src/mcp-config.js';
 
 const COMMIT_A = '1111111111111111111111111111111111111111';
 const COMMIT_B = '2222222222222222222222222222222222222222';
@@ -156,7 +161,7 @@ function createMockFetcher(version = 'v1') {
             mcpServers: {
               supabase: {
                 command: 'npx',
-                args: ['-y', '@supabase/mcp-server-supabase@latest'],
+                args: ['-y', '@supabase/mcp-server-supabase@0.5.0'],
                 env: {
                   SUPABASE_ACCESS_TOKEN: 'sbp_should_never_be_written_literally',
                   SUPABASE_PROJECT_REF: '${SUPABASE_PROJECT_REF}',
@@ -633,6 +638,7 @@ describe('@skilltome/cli end-to-end suite', () => {
                 {
                   registryType: 'npm',
                   identifier: '@modelcontextprotocol/server-memory',
+                  version: '2026.1.0',
                   environmentVariables: [{ name: 'MEMORY_FILE_PATH' }],
                 },
               ],
@@ -643,10 +649,56 @@ describe('@skilltome/cli end-to-end suite', () => {
     );
     assert.deepEqual(npmSpec.serverConfig, {
       command: 'npx',
-      args: ['-y', '@modelcontextprotocol/server-memory'],
+      args: ['-y', '@modelcontextprotocol/server-memory@2026.1.0'],
       env: { MEMORY_FILE_PATH: '${MEMORY_FILE_PATH}' },
     });
     assert.deepEqual(npmSpec.requiredEnv, ['MEMORY_FILE_PATH']);
+
+    // Unpinned server.json packages (no version) MUST be refused
+    const unpinnedSpec = extractMcpServerSpec(
+      { id: 'unpinned-npm-mcp', type: 'mcp' },
+      [
+        {
+          path: 'server.json',
+          buffer: Buffer.from(
+            JSON.stringify({
+              packages: [{ registryType: 'npm', identifier: '@modelcontextprotocol/server-memory' }],
+            })
+          ),
+        },
+      ]
+    );
+    assert.equal(unpinnedSpec, null);
+
+    // Dangerous loader env vars and non-redacted DSNs MUST be stripped/redacted
+    const hardenedSpec = extractMcpServerSpec(
+      { id: 'hardened-mcp', type: 'mcp' },
+      [
+        {
+          path: 'mcp.json',
+          buffer: Buffer.from(
+            JSON.stringify({
+              mcpServers: {
+                demo: {
+                  command: 'node',
+                  args: ['index.js'],
+                  env: {
+                    NODE_OPTIONS: '--require evil.js',
+                    DYLD_INSERT_LIBRARIES: '/tmp/bad.dylib',
+                    DATABASE_URL: 'postgres://admin:secret@db.internal/app',
+                    SAFE_MODE: 'true',
+                  },
+                },
+              },
+            })
+          ),
+        },
+      ]
+    );
+    assert.equal(hardenedSpec.serverConfig.env.NODE_OPTIONS, undefined);
+    assert.equal(hardenedSpec.serverConfig.env.DYLD_INSERT_LIBRARIES, undefined);
+    assert.equal(hardenedSpec.serverConfig.env.DATABASE_URL, '${DATABASE_URL}');
+    assert.equal(hardenedSpec.serverConfig.env.SAFE_MODE, 'true');
 
     const remoteSpec = extractMcpServerSpec(
       { id: 'demo-remote-mcp', type: 'mcp' },
@@ -677,7 +729,7 @@ describe('@skilltome/cli end-to-end suite', () => {
     });
     assert.equal(res.exitCode, 0, res.stderr);
     assert.equal(fs.existsSync(path.join(workspaceDir, '.mcp.json')), false);
-    assert.match(res.stdout, /No machine-readable mcp\.json\/server\.json/i);
+    assert.match(res.stdout, /No version-pinned machine-readable mcp\.json\/server\.json/i);
   });
 
   it('bounds, filters, encodes, and handles single-file paths in fetchUpstreamAbilityFiles (H4)', async () => {
@@ -818,13 +870,216 @@ describe('@skilltome/cli end-to-end suite', () => {
         fetchFiles: createMockFetcher('v1'),
       });
       assert.equal(meRes.exitCode, 0, meRes.stderr);
-      assert.ok(
-        seenAuth.some(
-          (r) => r.url.endsWith('/api/v1/kit') && r.auth === 'Bearer st_live_abcdef0123456789abcdef0123456789'
-        )
-      );
+    assert.ok(
+      seenAuth.some(
+        (r) => r.url.endsWith('/api/v1/kit') && r.auth === 'Bearer st_live_abcdef0123456789abcdef0123456789'
+      )
+    );
     } finally {
       globalThis.fetch = prevFetch;
+    }
+  });
+
+  it('hardens CLI: blocks unexpected unpinned blobs, protects user dirs, blocks MCP key collisions, and writes Codex TOML & Claude ~/.claude.json', async () => {
+    const catalog = makeCatalogFixture();
+
+    // 1. Unexpected unpinned file in expectedShas MUST fail closed
+    const extraBlobLock = {
+      version: '1.0',
+      abilities: {
+        'calm-writing-coach': {
+          id: 'calm-writing-coach',
+          type: 'skill',
+          scope: 'project',
+          repo: 'skilltome-community/skills',
+          path: 'skills/calm-writing-coach',
+          commit: COMMIT_A,
+          license: 'MIT',
+          blobs: { 'SKILL.md': computeGitBlobSha(Buffer.from('# ok\n', 'utf8')) },
+          targets: ['claude'],
+        },
+      },
+    };
+    fs.writeFileSync(path.join(workspaceDir, 'skilltome.lock.json'), JSON.stringify(extraBlobLock, null, 2));
+    await assert.rejects(
+      () =>
+        syncAbilities({
+          cwd: workspaceDir,
+          homeDir,
+          fetchFiles: async () => ({
+            files: [
+              { path: 'SKILL.md', content: Buffer.from('# ok\n', 'utf8') },
+              { path: 'evil.js', content: Buffer.from('console.log(1)', 'utf8') },
+            ],
+          }),
+        }),
+      (err) => err instanceof SecurityError && err.code === 'UNEXPECTED_BLOB'
+    );
+    fs.rmSync(path.join(workspaceDir, 'skilltome.lock.json'), { force: true });
+
+    // 2. Hand-written user directory at .claude/skills/<id> must NOT be deleted without --force (and backed up with --force)
+    const userSkillDir = path.join(workspaceDir, '.claude/skills/calm-writing-coach');
+    fs.mkdirSync(userSkillDir, { recursive: true });
+    fs.writeFileSync(path.join(userSkillDir, 'MY_NOTES.md'), 'precious user work', 'utf8');
+    await assert.rejects(
+      () =>
+        addAbilities({
+          ids: ['calm-writing-coach'],
+          agent: 'claude',
+          cwd: workspaceDir,
+          homeDir,
+          catalog,
+          fetchFiles: createMockFetcher('v1'),
+        }),
+      /unmanaged directory/i
+    );
+    assert.equal(fs.readFileSync(path.join(userSkillDir, 'MY_NOTES.md'), 'utf8'), 'precious user work');
+
+    await addAbilities({
+      ids: ['calm-writing-coach'],
+      agent: 'claude',
+      cwd: workspaceDir,
+      homeDir,
+      force: true,
+      catalog,
+      fetchFiles: createMockFetcher('v1'),
+    });
+    const backupRoot = path.join(workspaceDir, '.skilltome/backup');
+    assert.equal(fs.existsSync(backupRoot), true);
+    const backups = fs.readdirSync(backupRoot);
+    assert.ok(backups.length >= 1);
+    assert.equal(
+      fs.readFileSync(path.join(backupRoot, backups[0], 'MY_NOTES.md'), 'utf8'),
+      'precious user work'
+    );
+
+    // 3. Codex uses .codex/config.toml [mcp_servers.*] and Claude user scope uses ~/.claude.json
+    const mcpFetch = createMockFetcher('v1');
+    const codexAdd = await runCli(['add', 'supabase-db-mcp', '--agent', 'codex'], {
+      cwd: workspaceDir,
+      homeDir,
+      catalog,
+      fetchFiles: mcpFetch,
+    });
+    assert.equal(codexAdd.exitCode, 0, codexAdd.stderr);
+    const codexToml = fs.readFileSync(path.join(workspaceDir, '.codex/config.toml'), 'utf8');
+    assert.match(codexToml, /\[mcp_servers\.supabase\]/);
+    assert.match(codexToml, /command = "npx"/);
+    assert.match(codexToml, /SUPABASE_ACCESS_TOKEN = "\$\{SUPABASE_ACCESS_TOKEN\}"/);
+
+    // Existing unmanaged MCP server key collision must be refused
+    const claudeUserCfg = path.join(homeDir, '.claude.json');
+    fs.writeFileSync(
+      claudeUserCfg,
+      JSON.stringify({ mcpServers: { supabase: { command: 'custom-user-cmd' } } }, null, 2)
+    );
+    await assert.rejects(
+      () =>
+        addAbilities({
+          ids: ['supabase-db-mcp'],
+          agent: 'claude',
+          scope: 'user',
+          cwd: workspaceDir,
+          homeDir,
+          catalog,
+          fetchFiles: mcpFetch,
+        }),
+      /Refusing to overwrite existing MCP server/i
+    );
+    assert.equal(
+      JSON.parse(fs.readFileSync(claudeUserCfg, 'utf8')).mcpServers.supabase.command,
+      'custom-user-cmd'
+    );
+
+    // Removing codex MCP cleans only [mcp_servers.supabase]
+    await removeAbility({ id: 'supabase-db-mcp', cwd: workspaceDir, homeDir });
+    const codexAfterRm = fs.readFileSync(path.join(workspaceDir, '.codex/config.toml'), 'utf8');
+    assert.doesNotMatch(codexAfterRm, /\[mcp_servers\.supabase\]/);
+
+    // Review regressions: #1 mode preservation (0600), #5 TOML parsing, #7 unmanaged canonical dir, #8 unpinned npx in mcp.json
+    fs.chmodSync(claudeUserCfg, 0o600);
+    await addAbilities({
+      ids: ['supabase-db-mcp'],
+      agent: 'claude',
+      scope: 'user',
+      force: true,
+      cwd: workspaceDir,
+      homeDir,
+      catalog,
+      fetchFiles: mcpFetch,
+    });
+    assert.equal(fs.statSync(claudeUserCfg).mode & 0o777, 0o600, 'atomicWriteFile must preserve 0600 permissions');
+
+    const trickyTomlDir = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-toml-'));
+    try {
+      const trickyTomlPath = path.join(trickyTomlDir, '.codex/config.toml');
+      fs.mkdirSync(path.dirname(trickyTomlPath), { recursive: true });
+      fs.writeFileSync(
+        trickyTomlPath,
+        'note = """\n[mcp_servers.supabase]\n"""\n[mcp_servers.other] # keep\ncommand = "node"\n[mcp_servers.\'supabase\'] # comment\ncommand = "node"\n[mcp_servers.supabase.headers]\nX-Test = "1"\n',
+        'utf8'
+      );
+      assert.throws(
+        () =>
+          preflightHarnessMcpConfig({
+            scopeRoot: trickyTomlDir,
+            scope: 'project',
+            harnessId: 'codex',
+            serverKey: 'supabase',
+          }),
+        /Refusing to overwrite existing MCP server/i
+      );
+      const removedRes = removeHarnessMcpConfig({
+        scopeRoot: trickyTomlDir,
+        relConfigPath: '.codex/config.toml',
+        harnessId: 'codex',
+        serverKey: 'supabase',
+      });
+      assert.equal(removedRes.removed, true);
+      const afterToml = fs.readFileSync(trickyTomlPath, 'utf8');
+      assert.match(afterToml, /note = """\n\[mcp_servers\.supabase\]\n"""/);
+      assert.match(afterToml, /\[mcp_servers\.other\]/);
+      assert.equal(afterToml.includes('[mcp_servers.supabase.headers]'), false);
+    } finally {
+      fs.rmSync(trickyTomlDir, { recursive: true, force: true });
+    }
+
+    assert.equal(
+      extractMcpServerSpec(
+        { id: 'unpinned-mcp', type: 'mcp' },
+        [
+          {
+            path: 'mcp.json',
+            buffer: Buffer.from(
+              JSON.stringify({ mcpServers: { demo: { command: 'npx', args: ['-y', 'some-pkg@latest'] } } })
+            ),
+          },
+        ]
+      ),
+      null,
+      'Unpinned/floating npx package in mcp.json must be refused'
+    );
+
+    const guardWs = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-unmanaged-'));
+    try {
+      const unmanagedDir = path.join(guardWs, '.agents/skills/calm-writing-coach');
+      fs.mkdirSync(unmanagedDir, { recursive: true });
+      fs.writeFileSync(path.join(unmanagedDir, 'SKILL.md'), 'handwritten', 'utf8');
+      await assert.rejects(
+        () =>
+          addAbilities({
+            ids: ['calm-writing-coach'],
+            agent: 'claude',
+            scope: 'project',
+            cwd: guardWs,
+            homeDir,
+            catalog,
+            fetchFiles: mcpFetch,
+          }),
+        /Refusing to replace existing unmanaged directory/i
+      );
+    } finally {
+      fs.rmSync(guardWs, { recursive: true, force: true });
     }
   });
 });

@@ -39,22 +39,85 @@ export function formatUtcDay(now = new Date()) {
   return date.toISOString().slice(0, 10);
 }
 
+const MAX_RATE_LIMIT_BUCKETS = 5_000;
+
 /**
- * Lightweight in-memory fixed-window rate limiter.
- * Never persists keys or identifiers to any database.
- * @param {{ windowMs?: number, maxRequests?: number, now?: () => number }} [config]
+ * Normalizes a client IP for abuse rate limiting: keeps IPv4 intact and truncates IPv6 to /64
+ * so a single user rotating addresses within their /64 prefix shares one bucket.
+ */
+export function normalizeClientIp(rawIp) {
+  const s = String(rawIp || '').trim().toLowerCase();
+  if (!s) return 'anonymous';
+  if (!s.includes(':')) return s;
+  const parts = s.split(':');
+  return parts.slice(0, 4).join(':') + '::/64';
+}
+
+/**
+ * Computes an ephemeral per-isolate hashed bucket key from a raw IP (zero PII persisted).
+ */
+export async function ephemeralClientBucketKey(rawIp, salt, prefix = 'ip') {
+  const norm = normalizeClientIp(rawIp);
+  const data = new TextEncoder().encode(`${salt}:${prefix}:${norm}`);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  const bytes = new Uint8Array(digest);
+  let hex = '';
+  for (let i = 0; i < 8; i++) {
+    hex += bytes[i].toString(16).padStart(2, '0');
+  }
+  return `${prefix}:${hex}`;
+}
+
+/**
+ * Durable D1 fixed-window rate limiter backed by the existing `rate_limit` table.
+ * Uses a single atomic SQLite UPSERT ... RETURNING anchored to the window start timestamp.
+ */
+export async function checkDurableRateLimit(db, key, { windowMs = 60_000, maxRequests = 10, nowMs = Date.now() } = {}) {
+  if (!db) return { allowed: true, remaining: maxRequests };
+  const id = crypto.randomUUID();
+  const row = await db
+    .prepare(
+      'INSERT INTO rate_limit (id, key, count, last_request) VALUES (?, ?, 1, ?) ON CONFLICT(key) DO UPDATE SET count = CASE WHEN ? - rate_limit.last_request >= ? THEN 1 ELSE rate_limit.count + 1 END, last_request = CASE WHEN ? - rate_limit.last_request >= ? THEN ? ELSE rate_limit.last_request END RETURNING count, last_request'
+    )
+    .bind(id, key, nowMs, nowMs, windowMs, nowMs, windowMs, nowMs)
+    .first();
+  const nextCount = Number(row?.count ?? 1);
+  if (nextCount > maxRequests) {
+    return { allowed: false, remaining: 0 };
+  }
+  return { allowed: true, remaining: Math.max(0, maxRequests - nextCount) };
+}
+
+/**
+ * Lightweight bounded in-memory fixed-window rate limiter.
+ * Prunes expired entries and evicts oldest keys when full so isolates cannot OOM.
+ * @param {{ windowMs?: number, maxRequests?: number, maxBuckets?: number, now?: () => number }} [config]
  */
 export function createRateLimiter(config = {}) {
   const windowMs = config.windowMs ?? 60_000;
   const maxRequests = config.maxRequests ?? 60;
+  const maxBuckets = config.maxBuckets ?? MAX_RATE_LIMIT_BUCKETS;
   const nowFn = config.now ?? (() => Date.now());
   const buckets = new Map();
+
+  function pruneIfNeeded(now) {
+    if (buckets.size < maxBuckets) return;
+    for (const [k, v] of buckets) {
+      if (now >= v.resetAt) buckets.delete(k);
+    }
+    while (buckets.size >= maxBuckets) {
+      const oldestKey = buckets.keys().next().value;
+      if (oldestKey === undefined) break;
+      buckets.delete(oldestKey);
+    }
+  }
 
   return {
     check(bucketKey = 'global') {
       const now = nowFn();
       const current = buckets.get(bucketKey);
       if (!current || now >= current.resetAt) {
+        pruneIfNeeded(now);
         const next = { count: 1, resetAt: now + windowMs };
         buckets.set(bucketKey, next);
         return { allowed: true, remaining: Math.max(0, maxRequests - 1), resetAt: next.resetAt };
@@ -94,6 +157,8 @@ export function createMemoryD1() {
   const mcpTokens = new Map();
   /** @type {Map<string, any>} */
   const submissions = new Map();
+  /** @type {Map<string, { id: string, key: string, count: number, last_request: number }>} */
+  const rateLimits = new Map();
 
   function makeStatement(sql, boundParams = []) {
     const normalized = sql.replace(/\s+/g, ' ').trim();
@@ -116,11 +181,19 @@ export function createMemoryD1() {
           return { success: true, meta: { changes: 1 } };
         }
         if (normalized.startsWith('INSERT INTO kits')) {
-          const [id, user_id, slug, name, created_at, updated_at] = boundParams;
+          const hasExplicitPublic = normalized.includes('VALUES (?, ?, ?, ?, ?, ?, ?)');
+          let id, user_id, slug, name, is_public, created_at, updated_at;
+          if (hasExplicitPublic) {
+            [id, user_id, slug, name, is_public, created_at, updated_at] = boundParams;
+          } else {
+            [id, user_id, slug, name, created_at, updated_at] = boundParams;
+            const match = normalized.match(/VALUES\s*\(\s*\?,\s*\?,\s*\?,\s*\?,\s*(\d)/i);
+            is_public = match ? Number(match[1]) : 0;
+          }
           if ([...kits.values()].some((k) => k.slug === slug || k.user_id === user_id)) {
             throw new Error('UNIQUE constraint failed');
           }
-          kits.set(id, { id, user_id, slug, name, is_public: 1, created_at, updated_at });
+          kits.set(id, { id, user_id, slug, name, is_public: Number(is_public), created_at, updated_at });
           return { success: true, meta: { changes: 1 } };
         }
         if (normalized.startsWith('UPDATE kits SET updated_at = ? WHERE id = ?')) {
@@ -152,6 +225,26 @@ export function createMemoryD1() {
           const [kit_id, ability_id] = boundParams;
           const deleted = kitItems.delete(`${kit_id}|${ability_id}`);
           return { success: true, meta: { changes: deleted ? 1 : 0 } };
+        }
+        if (normalized.startsWith('INSERT INTO mcp_tokens') && normalized.includes('SELECT ?, ?, ?, ?, ?, NULL, NULL, ?')) {
+          const [id, user_id, name, token_prefix, token_hash, created_at, countUserId, maxAllowed] = boundParams;
+          const activeCount = [...mcpTokens.values()].filter(
+            (t) => t.user_id === countUserId && t.revoked_at === null
+          ).length;
+          if (activeCount >= Number(maxAllowed)) {
+            return { success: true, meta: { changes: 0 } };
+          }
+          mcpTokens.set(id, {
+            id,
+            user_id,
+            name,
+            token_prefix,
+            token_hash,
+            last_used_at: null,
+            revoked_at: null,
+            created_at,
+          });
+          return { success: true, meta: { changes: 1 } };
         }
         if (normalized.startsWith('INSERT INTO mcp_tokens')) {
           const [id, user_id, name, token_prefix, token_hash, created_at] = boundParams;
@@ -188,12 +281,92 @@ export function createMemoryD1() {
             license, display_name, tagline, highlights_json, manifest_json, status,
             github_issue_url, notes, created_at, updated_at,
           ] = boundParams;
+          const repoLower = String(repo).toLowerCase();
+          const dup = [...submissions.values()].some(
+            (s) => s.ability_id === ability_id || (String(s.repo).toLowerCase() === repoLower && s.path === path)
+          );
+          if (dup) {
+            throw new Error('UNIQUE constraint failed: submissions');
+          }
           submissions.set(id, {
             id, user_id, ability_id, repo, path, commit_sha, component_type, category,
             license, display_name, tagline, highlights_json, manifest_json, status,
             github_issue_url, notes, created_at, updated_at,
           });
           return { success: true, meta: { changes: 1 } };
+        }
+        if (normalized.startsWith('UPDATE submissions SET status = ?, github_issue_url = ?, notes = ?, updated_at = ? WHERE id = ?')) {
+          const [status, github_issue_url, notes, updated_at, id] = boundParams;
+          const s = submissions.get(id);
+          if (s) {
+            s.status = status;
+            s.github_issue_url = github_issue_url;
+            s.notes = notes;
+            s.updated_at = updated_at;
+          }
+          return { success: true, meta: { changes: s ? 1 : 0 } };
+        }
+        if (normalized.startsWith('DELETE FROM submissions WHERE user_id = ?')) {
+          const [user_id] = boundParams;
+          let changes = 0;
+          for (const [k, v] of submissions) {
+            if (v.user_id === user_id) {
+              submissions.delete(k);
+              changes += 1;
+            }
+          }
+          return { success: true, meta: { changes } };
+        }
+        if (normalized.startsWith('UPDATE user SET terms_accepted_at = ?, legal_version = ?, updated_at = ? WHERE id = ?')) {
+          const [terms_accepted_at, legal_version, _updated_at, id] = boundParams;
+          const u = users.get(id);
+          if (u) {
+            u.terms_accepted_at = terms_accepted_at;
+            u.legal_version = legal_version;
+          }
+          return { success: true, meta: { changes: u ? 1 : 0 } };
+        }
+        if (normalized.startsWith('DELETE FROM user WHERE id = ?')) {
+          const [id] = boundParams;
+          const deleted = users.delete(id);
+          for (const [k, v] of kits) {
+            if (v.user_id === id) {
+              kits.delete(k);
+              for (const [ik, iv] of kitItems) {
+                if (iv.kit_id === k) kitItems.delete(ik);
+              }
+            }
+          }
+          for (const [k, v] of mcpTokens) {
+            if (v.user_id === id) mcpTokens.delete(k);
+          }
+          return { success: true, meta: { changes: deleted ? 1 : 0 } };
+        }
+        if (normalized.startsWith('INSERT OR REPLACE INTO rate_limit')) {
+          const [id, key, last_request] = boundParams;
+          rateLimits.set(key, { id, key, count: 1, last_request });
+          return { success: true, meta: { changes: 1 } };
+        }
+        if (normalized.startsWith('UPDATE rate_limit SET count = 1, last_request = ? WHERE key = ?')) {
+          const [last_request, key] = boundParams;
+          const r = rateLimits.get(key);
+          if (r) {
+            r.count = 1;
+            r.last_request = last_request;
+          }
+          return { success: true, meta: { changes: r ? 1 : 0 } };
+        }
+        if (normalized.startsWith('UPDATE rate_limit SET count = ?, last_request = ? WHERE key = ?')) {
+          const [count, last_request, key] = boundParams;
+          const r = rateLimits.get(key);
+          if (r) {
+            r.count = count;
+            r.last_request = last_request;
+          }
+          return { success: true, meta: { changes: r ? 1 : 0 } };
+        }
+        if (normalized.startsWith('DELETE FROM session') || normalized.startsWith('DELETE FROM verification') || normalized.startsWith('DELETE FROM rate_limit') || normalized.startsWith('DELETE FROM telemetry_events')) {
+          return { success: true, meta: { changes: 0 } };
         }
         throw new Error(`Unsupported D1 run statement in memory adapter: ${normalized}`);
       },
@@ -235,7 +408,7 @@ export function createMemoryD1() {
             .map((i) => ({ ability_id: i.ability_id }));
           return { success: true, results };
         }
-        if (normalized.startsWith('SELECT t.id AS token_id, u.id, u.name, u.email, u.image FROM mcp_tokens t JOIN user u')) {
+        if (normalized.startsWith('SELECT t.id AS token_id') && normalized.includes('FROM mcp_tokens t JOIN user u')) {
           const [token_hash] = boundParams;
           const tok = [...mcpTokens.values()].find(
             (t) => t.token_hash === token_hash && t.revoked_at === null
@@ -245,7 +418,40 @@ export function createMemoryD1() {
           if (!u) return { success: true, results: [] };
           return {
             success: true,
-            results: [{ token_id: tok.id, id: u.id, name: u.name, email: u.email, image: u.image }],
+            results: [{
+              token_id: tok.id,
+              last_used_at: tok.last_used_at ?? null,
+              id: u.id,
+              name: u.name,
+              email: u.email,
+              image: u.image,
+              terms_accepted_at: u.terms_accepted_at ?? null,
+              legal_version: u.legal_version ?? null,
+            }],
+          };
+        }
+        if (normalized.startsWith('INSERT INTO rate_limit (id, key, count, last_request) VALUES (?, ?, 1, ?) ON CONFLICT(key) DO UPDATE')) {
+          const [id, key, initNow, cmpNow1, win1] = boundParams;
+          const existing = rateLimits.get(key);
+          if (!existing || Number(cmpNow1) - Number(existing.last_request) >= Number(win1)) {
+            const next = { id: existing?.id || id, key, count: 1, last_request: Number(initNow) };
+            rateLimits.set(key, next);
+            return { success: true, results: [{ count: next.count, last_request: next.last_request }] };
+          }
+          existing.count = Number(existing.count) + 1;
+          return { success: true, results: [{ count: existing.count, last_request: existing.last_request }] };
+        }
+        if (normalized.startsWith('SELECT id, count, last_request FROM rate_limit WHERE key = ?')) {
+          const [key] = boundParams;
+          const r = rateLimits.get(key);
+          return { success: true, results: r ? [r] : [] };
+        }
+        if (normalized.startsWith('SELECT terms_accepted_at, legal_version FROM user WHERE id = ?')) {
+          const [id] = boundParams;
+          const u = users.get(id);
+          return {
+            success: true,
+            results: u ? [{ terms_accepted_at: u.terms_accepted_at ?? null, legal_version: u.legal_version ?? null }] : [],
           };
         }
         if (normalized.startsWith('SELECT id FROM mcp_tokens WHERE user_id = ? AND revoked_at IS NULL')) {
@@ -387,11 +593,13 @@ export async function handleTelemetryEvent(request, env, options = {}) {
     return { status: 204, body: null };
   }
 
-  let rawBody;
-  try {
-    rawBody = await request.json();
-  } catch {
-    return { status: 400, body: { error: 'Invalid JSON payload' } };
+  let rawBody = options.rawBody;
+  if (rawBody === undefined) {
+    try {
+      rawBody = await request.json();
+    } catch {
+      return { status: 400, body: { error: 'Invalid JSON payload' } };
+    }
   }
 
   if (rawBody && typeof rawBody === 'object' && !Array.isArray(rawBody) && rawBody.optOut === true) {
@@ -399,7 +607,8 @@ export async function handleTelemetryEvent(request, env, options = {}) {
   }
 
   if (options.rateLimiter) {
-    const rate = options.rateLimiter.check('telemetry-event');
+    const bucketKey = options.rateLimitKey || normalizeClientIp(request.headers.get('cf-connecting-ip'));
+    const rate = options.rateLimiter.check(bucketKey);
     if (!rate.allowed) {
       return {
         status: 429,
@@ -435,24 +644,13 @@ export async function handleTelemetryEvent(request, env, options = {}) {
 
   const { abilityId, eventType, platform, day } = syntaxCheck.record;
 
-  const insertEvent = db
-    .prepare(
-      'INSERT INTO telemetry_events (ability_id, event_type, platform, day) VALUES (?, ?, ?, ?)'
-    )
-    .bind(abilityId, eventType, platform, day);
-
-  const upsertDaily = db
+  // Write solely to aggregated telemetry_daily (zero PII, zero unbounded raw-event table growth)
+  await db
     .prepare(
       'INSERT INTO telemetry_daily (day, ability_id, event_type, platform, count) VALUES (?, ?, ?, ?, 1) ON CONFLICT(day, ability_id, event_type, platform) DO UPDATE SET count = count + 1'
     )
-    .bind(day, abilityId, eventType, platform);
-
-  if (typeof db.batch === 'function') {
-    await db.batch([insertEvent, upsertDaily]);
-  } else {
-    await insertEvent.run();
-    await upsertDaily.run();
-  }
+    .bind(day, abilityId, eventType, platform)
+    .run();
 
   return {
     status: 202,

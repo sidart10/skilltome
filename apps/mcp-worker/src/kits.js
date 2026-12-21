@@ -2,6 +2,7 @@ import { STARTER_KITS, getStarterKitBySlug, resolveStarterKit } from '@skilltome
 
 const MAX_KIT_ITEMS = 100;
 const MAX_MERGE_ITEMS = 50;
+const MAX_RAW_MERGE_INPUT = 200;
 const SLUG_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
 
 function randomSlug(length = 8) {
@@ -26,6 +27,7 @@ function resolveCatalogItems(abilityIds, catalog) {
 
 /**
  * Ensures the authenticated user has a cloud Kit row in D1.
+ * New Kits default to PRIVATE (is_public = 0) per Privacy-by-Default (GDPR Art. 25(2)).
  */
 export async function ensureUserKit(db, user, nowMs = Date.now()) {
   const existing = await db
@@ -40,7 +42,7 @@ export async function ensureUserKit(db, user, nowMs = Date.now()) {
     try {
       await db
         .prepare(
-          'INSERT INTO kits (id, user_id, slug, name, is_public, created_at, updated_at) VALUES (?, ?, ?, ?, 1, ?, ?)'
+          'INSERT INTO kits (id, user_id, slug, name, is_public, created_at, updated_at) VALUES (?, ?, ?, ?, 0, ?, ?)'
         )
         .bind(id, user.id, slug, 'My Kit', nowMs, nowMs)
         .run();
@@ -49,12 +51,11 @@ export async function ensureUserKit(db, user, nowMs = Date.now()) {
         user_id: user.id,
         slug,
         name: 'My Kit',
-        is_public: 1,
+        is_public: 0,
         created_at: nowMs,
         updated_at: nowMs,
       };
     } catch {
-      // Retry on rare slug collision or concurrent insert
       const raced = await db
         .prepare('SELECT id, user_id, slug, name, is_public, created_at, updated_at FROM kits WHERE user_id = ?')
         .bind(user.id)
@@ -73,15 +74,33 @@ function formatKitResponse(kitRow, abilityIds, catalog, publicBaseUrl, ownerName
     name: kitRow.name,
     isPublic: Boolean(kitRow.is_public),
     ...(ownerName ? { ownerName } : {}),
-    shareUrl: `${base}/kit?id=${encodeURIComponent(kitRow.slug)}`,
+    shareUrl: kitRow.slug ? `${base}/kit?id=${encodeURIComponent(kitRow.slug)}` : null,
     abilityIds,
     items: resolveCatalogItems(abilityIds, catalog),
     updatedAt: kitRow.updated_at,
   };
 }
 
+/**
+ * Read-only lookup for the user's Kit; avoids writing a row on GET when none exists yet.
+ */
 export async function getUserKit(db, user, catalog, publicBaseUrl) {
-  const kit = await ensureUserKit(db, user);
+  const kit = await db
+    .prepare('SELECT id, user_id, slug, name, is_public, created_at, updated_at FROM kits WHERE user_id = ?')
+    .bind(user.id)
+    .first();
+  if (!kit) {
+    return {
+      id: null,
+      slug: null,
+      name: 'My Kit',
+      isPublic: false,
+      shareUrl: null,
+      abilityIds: [],
+      items: [],
+      updatedAt: null,
+    };
+  }
   const { results } = await db
     .prepare('SELECT ability_id FROM kit_items WHERE kit_id = ? ORDER BY added_at ASC')
     .bind(kit.id)
@@ -122,59 +141,90 @@ export async function getPublicKitBySlug(db, slug, catalog, publicBaseUrl) {
 
 export async function addKitItem(db, user, abilityId, catalog, publicBaseUrl, nowMs = Date.now()) {
   const knownIds = new Set((catalog?.items || []).map((i) => i.id));
-  const id = String(abilityId || '').trim();
+  const id = typeof abilityId === 'string' ? abilityId.trim() : '';
   if (!knownIds.has(id)) {
     return { ok: false, status: 400, error: `Unknown abilityId "${id}"` };
   }
 
   const kit = await ensureUserKit(db, user, nowMs);
   const { results } = await db
-    .prepare('SELECT ability_id FROM kit_items WHERE kit_id = ?')
+    .prepare('SELECT ability_id FROM kit_items WHERE kit_id = ? ORDER BY added_at ASC')
     .bind(kit.id)
     .all();
-  const existingIds = new Set((results || []).map((r) => r.ability_id));
-  if (!existingIds.has(id) && existingIds.size >= MAX_KIT_ITEMS) {
+  const orderedIds = (results || []).map((r) => r.ability_id);
+  const existingSet = new Set(orderedIds);
+  if (existingSet.has(id)) {
+    return { ok: true, status: 200, kit: formatKitResponse(kit, orderedIds, catalog, publicBaseUrl) };
+  }
+  if (existingSet.size >= MAX_KIT_ITEMS) {
     return { ok: false, status: 400, error: `Kit limit reached (max ${MAX_KIT_ITEMS} abilities)` };
   }
 
-  await db
-    .prepare('INSERT OR IGNORE INTO kit_items (kit_id, ability_id, added_at) VALUES (?, ?, ?)')
-    .bind(kit.id, id, nowMs)
-    .run();
-  await db
-    .prepare('UPDATE kits SET updated_at = ? WHERE id = ?')
-    .bind(nowMs, kit.id)
-    .run();
+  const stmts = [
+    db
+      .prepare('INSERT OR IGNORE INTO kit_items (kit_id, ability_id, added_at) VALUES (?, ?, ?)')
+      .bind(kit.id, id, nowMs),
+    db.prepare('UPDATE kits SET updated_at = ? WHERE id = ?').bind(nowMs, kit.id),
+  ];
+  if (typeof db.batch === 'function') {
+    await db.batch(stmts);
+  } else {
+    for (const s of stmts) await s.run();
+  }
 
-  return { ok: true, status: 200, kit: await getUserKit(db, user, catalog, publicBaseUrl) };
+  orderedIds.push(id);
+  return {
+    ok: true,
+    status: 200,
+    kit: formatKitResponse({ ...kit, updated_at: nowMs }, orderedIds, catalog, publicBaseUrl),
+  };
 }
 
 export async function removeKitItem(db, user, abilityId, catalog, publicBaseUrl, nowMs = Date.now()) {
-  const id = String(abilityId || '').trim();
+  const id = typeof abilityId === 'string' ? abilityId.trim() : '';
   const kit = await ensureUserKit(db, user, nowMs);
-  await db
-    .prepare('DELETE FROM kit_items WHERE kit_id = ? AND ability_id = ?')
-    .bind(kit.id, id)
-    .run();
-  await db
-    .prepare('UPDATE kits SET updated_at = ? WHERE id = ?')
-    .bind(nowMs, kit.id)
-    .run();
+  const { results } = await db
+    .prepare('SELECT ability_id FROM kit_items WHERE kit_id = ? ORDER BY added_at ASC')
+    .bind(kit.id)
+    .all();
+  const orderedIds = (results || []).map((r) => r.ability_id);
+  const nextIds = orderedIds.filter((x) => x !== id);
+  if (nextIds.length === orderedIds.length) {
+    return { ok: true, status: 200, kit: formatKitResponse(kit, orderedIds, catalog, publicBaseUrl) };
+  }
 
-  return { ok: true, status: 200, kit: await getUserKit(db, user, catalog, publicBaseUrl) };
+  const stmts = [
+    db.prepare('DELETE FROM kit_items WHERE kit_id = ? AND ability_id = ?').bind(kit.id, id),
+    db.prepare('UPDATE kits SET updated_at = ? WHERE id = ?').bind(nowMs, kit.id),
+  ];
+  if (typeof db.batch === 'function') {
+    await db.batch(stmts);
+  } else {
+    for (const s of stmts) await s.run();
+  }
+
+  return {
+    ok: true,
+    status: 200,
+    kit: formatKitResponse({ ...kit, updated_at: nowMs }, nextIds, catalog, publicBaseUrl),
+  };
 }
 
 export async function mergeKitItems(db, user, rawIds, catalog, publicBaseUrl, nowMs = Date.now()) {
   if (!Array.isArray(rawIds)) {
     return { ok: false, status: 400, error: 'abilityIds must be an array' };
   }
+  if (rawIds.length > MAX_RAW_MERGE_INPUT) {
+    return { ok: false, status: 400, error: `Too many abilityIds in merge request (max ${MAX_RAW_MERGE_INPUT})` };
+  }
   const knownIds = new Set((catalog?.items || []).map((i) => i.id));
   const kit = await ensureUserKit(db, user, nowMs);
   const { results } = await db
-    .prepare('SELECT ability_id FROM kit_items WHERE kit_id = ?')
+    .prepare('SELECT ability_id FROM kit_items WHERE kit_id = ? ORDER BY added_at ASC')
     .bind(kit.id)
     .all();
-  const currentSet = new Set((results || []).map((r) => r.ability_id));
+  const orderedIds = (results || []).map((r) => r.ability_id);
+  const currentSet = new Set(orderedIds);
   const uniqueIncoming = Array.from(
     new Set(rawIds.map((x) => (typeof x === 'string' ? x.trim() : '')).filter(Boolean))
   )
@@ -183,7 +233,9 @@ export async function mergeKitItems(db, user, rawIds, catalog, publicBaseUrl, no
 
   const remaining = Math.max(0, MAX_KIT_ITEMS - currentSet.size);
   const toInsert = uniqueIncoming.slice(0, remaining);
+  let nextUpdatedAt = kit.updated_at;
   if (toInsert.length > 0) {
+    nextUpdatedAt = nowMs;
     const stmts = toInsert.map((id, idx) =>
       db
         .prepare('INSERT OR IGNORE INTO kit_items (kit_id, ability_id, added_at) VALUES (?, ?, ?)')
@@ -197,13 +249,14 @@ export async function mergeKitItems(db, user, rawIds, catalog, publicBaseUrl, no
     } else {
       for (const s of stmts) await s.run();
     }
+    orderedIds.push(...toInsert);
   }
 
   return {
     ok: true,
     status: 200,
     added: toInsert.length,
-    kit: await getUserKit(db, user, catalog, publicBaseUrl),
+    kit: formatKitResponse({ ...kit, updated_at: nextUpdatedAt }, orderedIds, catalog, publicBaseUrl),
   };
 }
 
@@ -213,7 +266,10 @@ export async function updateKitSettings(db, user, body, catalog, publicBaseUrl, 
   let nextPublic = kit.is_public;
 
   if (body?.name !== undefined) {
-    const trimmed = String(body.name || '').trim();
+    if (typeof body.name !== 'string') {
+      return { ok: false, status: 400, error: 'Kit name must be a string' };
+    }
+    const trimmed = body.name.replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim();
     if (trimmed.length < 2 || trimmed.length > 48) {
       return { ok: false, status: 400, error: 'Kit name must be 2-48 characters' };
     }
@@ -231,5 +287,20 @@ export async function updateKitSettings(db, user, body, catalog, publicBaseUrl, 
     .bind(nextName, nextPublic, nowMs, kit.id)
     .run();
 
-  return { ok: true, status: 200, kit: await getUserKit(db, user, catalog, publicBaseUrl) };
+  const { results } = await db
+    .prepare('SELECT ability_id FROM kit_items WHERE kit_id = ? ORDER BY added_at ASC')
+    .bind(kit.id)
+    .all();
+  const abilityIds = (results || []).map((r) => r.ability_id);
+
+  return {
+    ok: true,
+    status: 200,
+    kit: formatKitResponse(
+      { ...kit, name: nextName, is_public: nextPublic, updated_at: nowMs },
+      abilityIds,
+      catalog,
+      publicBaseUrl
+    ),
+  };
 }

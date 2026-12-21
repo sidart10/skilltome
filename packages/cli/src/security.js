@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { isSafeRelativePath } from '@skilltome/schema';
 import { computeGitBlobSha } from '@skilltome/inspector';
@@ -75,6 +76,50 @@ export function assertSafeTargetPath(targetRoot, relPath) {
 }
 
 /**
+ * Verifies that walking from `realpathSync(rootDir)` down every component of `relPath`
+ * does not traverse any symlink outside `rootDir`.
+ * When `allowFinalSymlink` is false, the final component also cannot be a symlink.
+ * @param {string} rootDir
+ * @param {string} relPath
+ * @param {{ allowFinalSymlink?: boolean }} [options]
+ * @returns {string}
+ */
+export function assertNoSymlinkEscape(rootDir, relPath, { allowFinalSymlink = false } = {}) {
+  const lexicalAbs = assertSafeTargetPath(rootDir, relPath);
+  const resolvedRoot = path.resolve(rootDir);
+  if (!fs.existsSync(resolvedRoot)) {
+    return lexicalAbs;
+  }
+  const realRoot = fs.realpathSync(resolvedRoot);
+  const segments = relPath.split('/');
+  let current = realRoot;
+
+  for (let i = 0; i < segments.length; i++) {
+    current = path.join(current, segments[i]);
+    const isLast = i === segments.length - 1;
+    let stat;
+    try {
+      stat = fs.lstatSync(current);
+    } catch (err) {
+      if (err && err.code === 'ENOENT') {
+        break;
+      }
+      throw err;
+    }
+    if (stat.isSymbolicLink()) {
+      if (!isLast || !allowFinalSymlink) {
+        throw new SecurityError(
+          'SYMLINK_ESCAPE',
+          `Blocked symlink traversal at "${segments.slice(0, i + 1).join('/')}" inside "${resolvedRoot}".`,
+          { relPath }
+        );
+      }
+    }
+  }
+  return path.join(realRoot, ...segments);
+}
+
+/**
  * Converts a bundle file's content into a Buffer.
  * @param {Buffer | Uint8Array | string} content
  * @returns {Buffer}
@@ -104,7 +149,21 @@ export function verifyBundlePreflight({ targetRoot, files, expectedShas = null }
     throw new SecurityError('EMPTY_BUNDLE', 'Refusing to install an empty ability bundle.');
   }
 
+  if (expectedShas !== null && expectedShas !== undefined) {
+    if (
+      typeof expectedShas !== 'object' ||
+      Array.isArray(expectedShas) ||
+      Object.keys(expectedShas).length === 0
+    ) {
+      throw new SecurityError(
+        'INVALID_EXPECTED_SHAS',
+        'Expected SHA verification map must be a non-empty object.'
+      );
+    }
+  }
+
   const seenPaths = new Set();
+  const seenLowerPaths = new Set();
   const verifiedFiles = [];
   const blobs = {};
 
@@ -113,7 +172,15 @@ export function verifyBundlePreflight({ targetRoot, files, expectedShas = null }
     if (seenPaths.has(file.path)) {
       throw new SecurityError('DUPLICATE_PATH', `Duplicate file path in bundle: ${file.path}`);
     }
+    const lowerPath = file.path.toLowerCase();
+    if (seenLowerPaths.has(lowerPath)) {
+      throw new SecurityError(
+        'CASE_COLLISION',
+        `Case-insensitive path collision in bundle: ${file.path}`
+      );
+    }
     seenPaths.add(file.path);
+    seenLowerPaths.add(lowerPath);
 
     const buffer = toFileBuffer(file.content);
     const actualSha = computeGitBlobSha(buffer);
@@ -126,13 +193,21 @@ export function verifyBundlePreflight({ targetRoot, files, expectedShas = null }
       );
     }
 
-    if (expectedShas && Object.prototype.hasOwnProperty.call(expectedShas, file.path)) {
-      const expected = expectedShas[file.path];
-      if (expected !== actualSha) {
+    if (expectedShas) {
+      if (Object.prototype.hasOwnProperty.call(expectedShas, file.path)) {
+        const expected = expectedShas[file.path];
+        if (expected !== actualSha) {
+          throw new SecurityError(
+            'BLOB_SHA_MISMATCH',
+            `Tampered blob detected for "${file.path}": expected ${expected}, computed ${actualSha}.`,
+            { path: file.path, expected, actual: actualSha }
+          );
+        }
+      } else {
         throw new SecurityError(
-          'BLOB_SHA_MISMATCH',
-          `Tampered blob detected for "${file.path}": expected ${expected}, computed ${actualSha}.`,
-          { path: file.path, expected, actual: actualSha }
+          'UNEXPECTED_BLOB',
+          `Unexpected unpinned file "${file.path}" not listed in expected blob SHAs.`,
+          { path: file.path }
         );
       }
     }

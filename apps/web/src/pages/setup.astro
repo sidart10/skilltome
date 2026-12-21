@@ -23,11 +23,12 @@ import SetupGuide from '../components/SetupGuide';
     </nav>
 
     <div class="fm-nav-right">
-      <AccountControl client:load />
+      <AccountControl client:idle />
       <a href="/" class="fm-btn-glass">Browse abilities</a>
     </div>
   </header>
 
+  <main>
   <section class="fm-hero">
     <h1 class="fm-h1">Connect Skilltome in 30 seconds.</h1>
     <p class="fm-sub">
@@ -35,5 +36,6 @@ import SetupGuide from '../components/SetupGuide';
     </p>
   </section>
 
-  <SetupGuide client:load />
+  <SetupGuide client:idle />
+  </main>
 </Layout>

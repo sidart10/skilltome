@@ -57,13 +57,34 @@ const HIGH_RISK_PATTERNS = [
 const PROPRIETARY_LICENSE_PATTERNS = [
   /all rights reserved[\s\S]{0,400}(?:may not|not permitted)[\s\S]{0,300}(?:distribute|reproduce|copy|derivative)/i,
   /additional restrictions:[\s\S]{0,300}extract these materials/i,
+  /\bGNU\s+(?:AFFERO\s+|LESSER\s+|LIBRARY\s+)?GENERAL\s+PUBLIC\s+LICENSE\b/i,
+  /\bServer\s+Side\s+Public\s+License\b/i,
+  /\bBusiness\s+Source\s+License\b/i,
+  /\bFunctional\s+Source\s+License\b/i,
+  /\bCreative\s+Commons[\s\S]{0,80}NonCommercial\b/i,
+  /\bElastic\s+License\b/i,
+  /\bMozilla\s+Public\s+License\b|\bMPL[- ]2\.0\b/i,
+  /\bCommons\s+Clause\b/i,
+  /\bPolyForm\b/i,
+  /\bCreative\s+Commons[\s\S]{0,80}(?:NonCommercial|ShareAlike)|\bCC-BY-NC\b/i,
 ];
+
+const EXEC_FILE_RE =
+  /(?:\.(?:sh|bash|zsh|py|js|mjs|cjs|ts|mts|cts|jsx|tsx|ps1|rb|bat|cmd|php|pl)|(?:^|\/)(?:Makefile|Dockerfile))$/i;
+
+function isExecutableOrScriptFile(file) {
+  if (!file || typeof file.path !== 'string') return false;
+  if (EXEC_FILE_RE.test(file.path)) return true;
+  if (typeof file.text === 'string' && /^#!/.test(file.text)) return true;
+  return false;
+}
 
 function tryRunCli(cmd, args) {
   try {
     const stdout = execFileSync(cmd, args, {
       encoding: 'utf8',
       timeout: 60_000,
+      maxBuffer: 16 * 1024 * 1024,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     return { available: true, exitCode: 0, stdout, stderr: '' };
@@ -217,12 +238,6 @@ function parseSkillSpectorOutput(stdout, scanDir = '') {
 export { parseSkillSpectorOutput };
 
 function stageDirForSkillSpector(dirPath, manifest) {
-  const entries = fs.readdirSync(dirPath, { withFileTypes: true });
-  const hasExactRootSkillMd = entries.some((e) => e.isFile() && !e.isSymbolicLink() && e.name === 'SKILL.md');
-  if (hasExactRootSkillMd) {
-    return { scanDir: path.resolve(dirPath), cleanup: () => {} };
-  }
-
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-sp-'));
   try {
     const skip = new Set(['.git', 'node_modules', '.cache', '.skilltome-materialized.json']);
@@ -239,7 +254,7 @@ function stageDirForSkillSpector(dirPath, manifest) {
         }
       }
     };
-    copySafe(dirPath, tmpDir);
+    copySafe(path.resolve(dirPath), tmpDir);
 
     // Promote lowercase skill.md to SKILL.md on case-sensitive Linux if present
     const lowerSkill = path.join(tmpDir, 'skill.md');
@@ -419,7 +434,7 @@ export function runHarnessCheck(dirPath, manifest, files, { preferExternalCli = 
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-se-'));
     const outJson = path.join(tmpDir, 'harness.json');
     try {
-      const cli = tryRunCli('skillevaluator', ['harness-check', dirPath, '--json', outJson]);
+      const cli = tryRunCli('skillevaluator', ['harness-check', path.resolve(dirPath), '--json', outJson]);
       if (cli.exitCode === 0 && fs.existsSync(outJson)) {
         const harnessCompat = parseSkillEvaluatorOutput(fs.readFileSync(outJson, 'utf8'), fallbackCompat);
         return { engine: 'nvidia-skillevaluator', harnessCompat };
@@ -443,21 +458,42 @@ export function runHarnessCheck(dirPath, manifest, files, { preferExternalCli = 
  */
 export function checkLicenseCompliance(manifest, files) {
   const issues = [];
+  const repo = manifest?.source?.repo;
+  const basePath = manifest?.source?.path || '';
 
   if (!isAllowedLicense(manifest?.source?.license)) {
     issues.push(`Disallowed or missing SPDX license: "${manifest?.source?.license ?? ''}"`);
   }
 
-  if (isBlockedProprietarySource(manifest?.source?.repo, manifest?.source?.path)) {
-    issues.push(`Blocked proprietary source path: ${manifest.source.repo}/${manifest.source.path}`);
+  if (isBlockedProprietarySource(repo, basePath)) {
+    issues.push(`Blocked proprietary source path: ${repo}/${basePath}`);
+  }
+
+  if (Array.isArray(manifest?.source?.include)) {
+    for (const inc of manifest.source.include) {
+      const joined = basePath ? `${basePath}/${inc}` : String(inc || '');
+      if (isBlockedProprietarySource(repo, joined)) {
+        issues.push(`Blocked proprietary source include path: ${repo}/${joined}`);
+      }
+    }
   }
 
   for (const f of files) {
+    const repoPath = basePath ? `${basePath}/${f.path}` : f.path;
+    if (isBlockedProprietarySource(repo, repoPath)) {
+      issues.push(`Blocked proprietary file path in bundle: ${repo}/${repoPath}`);
+    }
     const base = f.path.split('/').pop().toLowerCase();
-    if (base.startsWith('license') || base.startsWith('licence') || base.startsWith('copying')) {
+    if (
+      base.startsWith('license') ||
+      base.startsWith('licence') ||
+      base.startsWith('copying') ||
+      base.startsWith('notice') ||
+      base.startsWith('terms')
+    ) {
       for (const pat of PROPRIETARY_LICENSE_PATTERNS) {
         if (pat.test(f.text)) {
-          issues.push(`Proprietary no-redistribution clause detected in ${f.path}`);
+          issues.push(`Disallowed/proprietary license clause detected in ${f.path}`);
         }
       }
     }
@@ -499,7 +535,7 @@ export function runStage1(dirPath, manifest, files, options = {}) {
   }
 
   const harness = runHarnessCheck(dirPath, manifest, files, options);
-  const hasExecutableFiles = files.some((f) => /\.(?:sh|bash|zsh|py|js|mjs|cjs|ts)$/i.test(f.path));
+  const hasExecutableFiles = files.some((f) => isExecutableOrScriptFile(f));
   const needsAgenticSecurityAudit =
     hasExecutableFiles ||
     manifest.type === 'mcp' ||

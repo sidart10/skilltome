@@ -63,8 +63,6 @@ export default function GlassDropdown(props: GlassDropdownProps) {
         e.preventDefault();
         setOpen(false);
         triggerRef.current?.focus();
-      } else if (e.key === 'Tab') {
-        setOpen(false);
       } else if (e.key === 'ArrowDown' && options.length > 0) {
         e.preventDefault();
         setFocusIdx((i) => (i + 1) % options.length);
@@ -77,20 +75,23 @@ export default function GlassDropdown(props: GlassDropdownProps) {
       } else if (e.key === 'End' && options.length > 0) {
         e.preventDefault();
         setFocusIdx(options.length - 1);
-      } else if ((e.key === 'Enter' || e.key === ' ') && focusIdx >= 0 && options[focusIdx]) {
-        if (document.activeElement === triggerRef.current || e.key === 'Enter') {
-          e.preventDefault();
-          const id = options[focusIdx].id;
-          if (multi) {
-            const current = valuesRef.current;
-            const exists = current.includes(id);
-            const next = exists ? current.filter((v) => v !== id) : [...current, id];
-            (onChangeRef.current as (v: string[]) => void)(next);
-          } else {
-            (onChangeRef.current as (v: string) => void)(id);
-            setOpen(false);
-            triggerRef.current?.focus();
-          }
+      } else if (
+        (e.key === 'Enter' || e.key === ' ') &&
+        document.activeElement === triggerRef.current &&
+        focusIdx >= 0 &&
+        options[focusIdx]
+      ) {
+        e.preventDefault();
+        const id = options[focusIdx].id;
+        if (multi) {
+          const current = valuesRef.current;
+          const exists = current.includes(id);
+          const next = exists ? current.filter((v) => v !== id) : [...current, id];
+          (onChangeRef.current as (v: string[]) => void)(next);
+        } else {
+          (onChangeRef.current as (v: string) => void)(id);
+          setOpen(false);
+          triggerRef.current?.focus();
         }
       }
     }
@@ -139,7 +140,15 @@ export default function GlassDropdown(props: GlassDropdownProps) {
     open && focusIdx >= 0 && options[focusIdx] ? `${menuId}-opt-${focusIdx}` : undefined;
 
   return (
-    <div className="fm-dd" ref={wrapRef}>
+    <div
+      className="fm-dd"
+      ref={wrapRef}
+      onBlur={(e) => {
+        if (open && e.relatedTarget && !wrapRef.current?.contains(e.relatedTarget as Node)) {
+          setOpen(false);
+        }
+      }}
+    >
       <button
         ref={triggerRef}
         type="button"

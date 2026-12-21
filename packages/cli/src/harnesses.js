@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 /**
@@ -14,7 +15,7 @@ export const HARNESSES = Object.freeze({
     detectDir: '.claude',
     skillsDir: '.claude/skills',
     mcpConfigProject: '.mcp.json',
-    mcpConfigUser: '.claude/mcp.json',
+    mcpConfigUser: '.claude.json',
     mcpRootKey: 'mcpServers',
     pluginsDir: '.claude/plugins',
     agentsDir: '.claude/agents',
@@ -27,9 +28,10 @@ export const HARNESSES = Object.freeze({
     label: 'Codex',
     detectDir: '.codex',
     skillsDir: '.codex/skills',
-    mcpConfigProject: '.codex/mcp.json',
-    mcpConfigUser: '.codex/mcp.json',
-    mcpRootKey: 'mcpServers',
+    mcpConfigProject: '.codex/config.toml',
+    mcpConfigUser: '.codex/config.toml',
+    mcpRootKey: 'mcp_servers',
+    mcpFormat: 'toml',
     pluginsDir: null,
     agentsDir: '.codex/agents',
     nativeHooks: false,
@@ -125,7 +127,7 @@ const AGENT_ALIASES = Object.freeze({
  * Resolves the root directory for the given scope (`project` or `user`).
  * @param {{ scope?: 'project' | 'user', cwd?: string, homeDir?: string }} options
  */
-export function resolveScopeRoot({ scope = 'project', cwd = process.cwd(), homeDir = process.env.HOME || '' } = {}) {
+export function resolveScopeRoot({ scope = 'project', cwd = process.cwd(), homeDir = os.homedir() } = {}) {
   if (scope !== 'project' && scope !== 'user') {
     throw new Error(`Invalid scope "${scope}". Expected "project" or "user".`);
   }
@@ -141,7 +143,7 @@ export function resolveScopeRoot({ scope = 'project', cwd = process.cwd(), homeD
  * @param {{ cwd?: string, homeDir?: string }} options
  * @returns {string[]}
  */
-export function detectInstalledHarnesses({ cwd = process.cwd(), homeDir = process.env.HOME || '' } = {}) {
+export function detectInstalledHarnesses({ cwd = process.cwd(), homeDir = os.homedir() } = {}) {
   const detected = [];
   for (const name of HARNESS_NAMES) {
     const h = HARNESSES[name];
@@ -161,7 +163,7 @@ export function detectInstalledHarnesses({ cwd = process.cwd(), homeDir = proces
  * @param {{ cwd?: string, homeDir?: string }} options
  * @returns {string[]}
  */
-export function resolveTargetHarnesses(agentArg, { cwd = process.cwd(), homeDir = process.env.HOME || '' } = {}) {
+export function resolveTargetHarnesses(agentArg, { cwd = process.cwd(), homeDir = os.homedir() } = {}) {
   if (!agentArg || agentArg === 'auto') {
     const detected = detectInstalledHarnesses({ cwd, homeDir });
     return detected.length > 0 ? detected : ['claude'];

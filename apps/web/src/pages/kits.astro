@@ -5,9 +5,29 @@ import AccountControl from '../components/AccountControl';
 import StarterKitsGallery, { type StarterKitEntry } from '../components/StarterKitsGallery';
 import catalogData from '../data/catalog.json';
 
-const starterKits = STARTER_KITS.map((kitDef) =>
-  resolveStarterKit(kitDef, catalogData, 'https://skilltome.xyz')
-) as StarterKitEntry[];
+const starterKits = STARTER_KITS.map((kitDef) => {
+  const resolved = resolveStarterKit(kitDef, catalogData, 'https://skilltome.xyz');
+  return {
+    ...resolved,
+    items: resolved.items.map((i: any) => ({
+      id: i.id,
+      type: i.type,
+      source: { repo: i.source.repo, path: i.source.path, commit: i.source.commit, license: i.source.license },
+      storefront: {
+        displayName: i.storefront.displayName,
+        category: i.storefront.category,
+        tagline: i.storefront.tagline,
+        highlights: i.storefront.highlights,
+        artifactSeed: i.storefront.artifactSeed,
+      },
+      audit: {
+        tier: i.audit.tier,
+        craftScore: i.audit.craftScore,
+        securityVerdict: i.audit.securityVerdict,
+      },
+    })),
+  };
+}) as StarterKitEntry[];
 ---
 
 <Layout
@@ -29,10 +49,12 @@ const starterKits = STARTER_KITS.map((kitDef) =>
     </nav>
 
     <div class="fm-nav-right">
-      <AccountControl client:load />
+      <AccountControl client:idle />
       <a href="/submit" class="fm-btn-glass">Submit a repo</a>
     </div>
   </header>
 
-  <StarterKitsGallery client:load kits={starterKits} />
+  <main>
+    <StarterKitsGallery client:idle kits={starterKits} />
+  </main>
 </Layout>

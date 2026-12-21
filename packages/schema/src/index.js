@@ -1,8 +1,10 @@
 export {
   ALLOWED_SPDX_LICENSES,
   BLOCKED_PROPRIETARY_SOURCES,
+  hasBlockedProprietaryPaths,
   isAllowedLicense,
   isBlockedProprietarySource,
+  isParentOfBlockedProprietarySource,
 } from './licenses.js';
 
 export {

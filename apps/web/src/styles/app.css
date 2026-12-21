@@ -1684,8 +1684,11 @@ body {
   background: var(--fm-glass-hover);
 }
 
-.fm-submit-input:focus {
+.fm-submit-input:focus:not(:focus-visible) {
   outline: none;
+}
+
+.fm-submit-input:focus {
   background: var(--fm-glass-strong);
   border-color: var(--fm-glass-rim);
   box-shadow: var(--fm-shadow-pill);

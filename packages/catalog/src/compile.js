@@ -68,20 +68,36 @@ export function buildInstallReadme(item) {
  * preserving all materialized upstream files (including LICENSE/NOTICE) plus a
  * plain-English README-INSTALL.txt.
  */
+const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$/;
+
+function copyDirNoSymlinks(srcDir, dstDir) {
+  fs.mkdirSync(dstDir, { recursive: true });
+  for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
+    if (entry.name === '.skilltome-materialized.json' || entry.name === '.git') continue;
+    if (entry.isSymbolicLink()) continue;
+    const src = path.join(srcDir, entry.name);
+    const dst = path.join(dstDir, entry.name);
+    if (entry.isDirectory()) {
+      copyDirNoSymlinks(src, dst);
+    } else if (entry.isFile()) {
+      fs.copyFileSync(src, dst);
+    }
+  }
+}
+
 export function buildEverydayBundles(item, materializedDir, bundlesDir) {
-  fs.mkdirSync(bundlesDir, { recursive: true });
+  if (typeof item?.id !== 'string' || !SLUG_RE.test(item.id)) {
+    throw new Error(`Unsafe ability id for bundle generation: "${String(item?.id)}"`);
+  }
+  const absBundlesDir = path.resolve(bundlesDir);
+  fs.mkdirSync(absBundlesDir, { recursive: true });
   const stagingRoot = fs.mkdtempSync(path.join(os.tmpdir(), `skilltome-bundle-${item.id}-`));
   const pkgDir = path.join(stagingRoot, item.id);
   fs.mkdirSync(pkgDir, { recursive: true });
 
   try {
-    // Copy materialized files except internal marker
-    for (const entry of fs.readdirSync(materializedDir, { withFileTypes: true })) {
-      if (entry.name === '.skilltome-materialized.json' || entry.name === '.git') continue;
-      fs.cpSync(path.join(materializedDir, entry.name), path.join(pkgDir, entry.name), {
-        recursive: true,
-      });
-    }
+    // Copy materialized files safely without dereferencing symlinks
+    copyDirNoSymlinks(materializedDir, pkgDir);
 
     fs.writeFileSync(path.join(pkgDir, 'README-INSTALL.txt'), buildInstallReadme(item), 'utf8');
     fs.writeFileSync(
@@ -90,12 +106,12 @@ export function buildEverydayBundles(item, materializedDir, bundlesDir) {
       'utf8'
     );
 
-    const zipPath = path.join(bundlesDir, `${item.id}.zip`);
-    const skillPath = path.join(bundlesDir, `${item.id}.skill`);
+    const zipPath = path.join(absBundlesDir, `${item.id}.zip`);
+    const skillPath = path.join(absBundlesDir, `${item.id}.skill`);
     fs.rmSync(zipPath, { force: true });
     fs.rmSync(skillPath, { force: true });
 
-    execFileSync('zip', ['-r', '-q', '-X', zipPath, item.id], { cwd: stagingRoot });
+    execFileSync('zip', ['-r', '-q', '-X', '-y', zipPath, `./${item.id}`], { cwd: stagingRoot });
     fs.copyFileSync(zipPath, skillPath);
 
     return { zipPath, skillPath };
@@ -189,7 +205,20 @@ export async function compileCatalog({
         }
         published.push(compiled);
         if (result.securityReport) {
-          securityReportsMap[compiled.id] = result.securityReport;
+          let meta = null;
+          const markerFile = path.join(dirPath, '.skilltome-materialized.json');
+          if (fs.existsSync(markerFile)) {
+            try {
+              meta = JSON.parse(fs.readFileSync(markerFile, 'utf8'));
+            } catch {}
+          }
+          const skippedFiles = Number(meta?.skippedOversizeCount || 0);
+          const partialScan = skippedFiles > 0 || Boolean(meta?.truncatedByFileCap);
+          securityReportsMap[compiled.id] = {
+            ...result.securityReport,
+            ...(partialScan ? { partialScan: true, skippedFiles } : {}),
+            ...(compiled.type === 'mcp' ? { mcpRuntimeExternal: true } : {}),
+          };
         }
         pendingWrites.push({ filePath, compiled, dirPath });
       } else if (result.decision === 'withhold') {

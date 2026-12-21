@@ -350,23 +350,25 @@ describe('@skilltome/mcp-worker — anonymous D1 telemetry API', () => {
       env
     );
     assert.equal(res1.status, 202);
-    assert.equal(db.events.length, 1);
+    assert.equal(db.events.length, 0);
+    assert.equal(db.daily.size, 1);
 
-    // Assert zero PII stored in events or daily rollup
-    const storedEvent = db.events[0];
-    assert.deepEqual(Object.keys(storedEvent).sort(), [
+    // Assert zero PII stored in daily rollup (and zero raw telemetry_events rows written)
+    const storedDaily = [...db.daily.values()][0];
+    assert.deepEqual(Object.keys(storedDaily).sort(), [
       'ability_id',
+      'count',
       'day',
       'event_type',
-      'id',
       'platform',
     ]);
-    assert.equal(storedEvent.ability_id, idA);
-    assert.equal(storedEvent.event_type, 'download');
-    assert.equal(storedEvent.platform, 'claude-code');
-    assert.equal(JSON.stringify(db.events).includes('203.0.113.42'), false);
-    assert.equal(JSON.stringify(db.events).includes('user@example.com'), false);
-    assert.equal(JSON.stringify(db.events).includes('usr_12345'), false);
+    assert.equal(storedDaily.ability_id, idA);
+    assert.equal(storedDaily.event_type, 'download');
+    assert.equal(storedDaily.platform, 'claude-code');
+    assert.equal(storedDaily.count, 1);
+    assert.equal(JSON.stringify([...db.daily.values()]).includes('203.0.113.42'), false);
+    assert.equal(JSON.stringify([...db.daily.values()]).includes('user@example.com'), false);
+    assert.equal(JSON.stringify([...db.daily.values()]).includes('usr_12345'), false);
 
     // Record second download for idA and one cli_add for idB
     await worker.fetch(
@@ -519,7 +521,9 @@ describe('@skilltome/mcp-worker — anonymous D1 telemetry API', () => {
       env
     );
     assert.equal(limited.status, 429);
-    assert.equal(db.events.length, 2);
+    assert.equal(db.events.length, 0);
+    const totalDaily = [...db.daily.values()].reduce((s, r) => s + r.count, 0);
+    assert.equal(totalDaily, 2);
   });
 
   it('ignores client-supplied day, honors DNT: 1 without fetching catalog, caches CATALOG_URL, and returns 503+CORS on fetch failure (H5)', async () => {
@@ -543,7 +547,7 @@ describe('@skilltome/mcp-worker — anonymous D1 telemetry API', () => {
       env
     );
     assert.equal(spoofRes.status, 202);
-    assert.equal(db.events[0].day, '2026-12-20');
+    assert.equal([...db.daily.values()][0].day, '2026-12-20');
 
     // Catalog caching + DNT: 1 skips catalog fetch completely
     let fetchCalls = 0;
@@ -632,7 +636,7 @@ describe('@skilltome/mcp-worker — Wave 2 Better Auth, Cloud Kit, MCP tokens & 
     assert.equal(trustedRes.headers.get('access-control-allow-origin'), 'https://skilltome.xyz');
     assert.equal(trustedRes.headers.get('access-control-allow-credentials'), 'true');
     const providers = await trustedRes.json();
-    assert.deepEqual(providers, { emailPassword: true, github: false, google: false });
+    assert.deepEqual(providers, { emailPassword: false, github: false, google: false });
 
     const untrustedRes = await worker.fetch(
       new Request('https://mcp.skilltome.xyz/api/v1/auth/providers', {
@@ -789,7 +793,29 @@ describe('@skilltome/mcp-worker — Wave 2 Better Auth, Cloud Kit, MCP tokens & 
     );
     assert.equal(csrfSub.status, 403);
 
-    // Public lookup works while isPublic = true
+    // Privacy-by-default: newly created Kits are PRIVATE (isPublic: false) and return 404 publicly
+    assert.equal(kit1.isPublic, false);
+    const defaultHidden = await worker.fetch(
+      new Request(`https://mcp.skilltome.xyz/api/v1/kits/${kit1.slug}`),
+      env
+    );
+    assert.equal(defaultHidden.status, 404);
+
+    // Explicitly switch to Public -> public lookup works
+    const pubPatch = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/kit', {
+        method: 'PATCH',
+        headers: {
+          cookie: 'session=alice',
+          origin: 'https://skilltome.xyz',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ isPublic: true }),
+      }),
+      env
+    );
+    assert.equal(pubPatch.status, 200);
+
     const pubOk = await worker.fetch(
       new Request(`https://mcp.skilltome.xyz/api/v1/kits/${kit1.slug}`),
       env
@@ -1064,7 +1090,22 @@ describe('@skilltome/mcp-worker — Wave 2 Better Auth, Cloud Kit, MCP tokens & 
       },
     };
 
-    // Valid submission creates D1 record + opens GitHub issue (and strips unknown fields)
+    // Unauthenticated POST returns 401 + fallbackIssueUrl (zero D1/GitHub write)
+    const unauthSub = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/submissions', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ manifest: newManifest }),
+      }),
+      env
+    );
+    assert.equal(unauthSub.status, 401);
+    const unauthSubBody = await unauthSub.json();
+    assert.match(unauthSubBody.fallbackIssueUrl || '', /^https:\/\/github\.com\/sidart10\/skilltome\/issues\/new\?/);
+    assert.equal(ghCalls.length, 0);
+    assert.equal(db.submissions.size, 0);
+
+    // Valid authenticated submission creates D1 record + opens GitHub issue (and strips unknown fields)
     const createRes = await worker.fetch(
       new Request('https://mcp.skilltome.xyz/api/v1/submissions', {
         method: 'POST',
@@ -1116,12 +1157,16 @@ describe('@skilltome/mcp-worker — Wave 2 Better Auth, Cloud Kit, MCP tokens & 
     assert.equal(listed.submissions.length, 1);
     assert.equal(listed.submissions[0].abilityId, 'brand-new-demo-skill');
 
-    // Duplicate of an already-published catalog item returns 409
+    // Duplicate of an already-published catalog item returns 409 (authenticated)
     const existing = catalog.items[0];
     const dupRes = await worker.fetch(
       new Request('https://mcp.skilltome.xyz/api/v1/submissions', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: {
+          cookie: 'session=alice',
+          origin: 'https://skilltome.xyz',
+          'content-type': 'application/json',
+        },
         body: JSON.stringify({
           manifest: {
             id: existing.id,
@@ -1135,11 +1180,15 @@ describe('@skilltome/mcp-worker — Wave 2 Better Auth, Cloud Kit, MCP tokens & 
     );
     assert.equal(dupRes.status, 409);
 
-    // Non-permissive license rejected with 400
+    // Non-permissive license rejected with 400 (authenticated)
     const badLic = await worker.fetch(
       new Request('https://mcp.skilltome.xyz/api/v1/submissions', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: {
+          cookie: 'session=alice',
+          origin: 'https://skilltome.xyz',
+          'content-type': 'application/json',
+        },
         body: JSON.stringify({
           manifest: {
             ...newManifest,
@@ -1188,5 +1237,171 @@ describe('@skilltome/mcp-worker — Wave 2 Better Auth, Cloud Kit, MCP tokens & 
       dbEnv
     );
     assert.equal(missingRes.status, 404);
+  });
+
+  it('enforces Wave A/B hardening: HEAD /health, security headers, token scoping, consent, deletion, malformed JSON, and constructor prototype safety', async () => {
+    const db = createMemoryD1();
+    db.users.set(TEST_USER.id, { ...TEST_USER });
+    const env = {
+      TELEMETRY_DB: db,
+      PUBLIC_BASE_URL: 'https://skilltome.xyz',
+      MCP_BASE_URL: 'https://mcp.skilltome.xyz',
+      BETTER_AUTH_SECRET: 'test-only-secret-not-real-0123456789abcdef',
+    };
+    const worker = createWorkerHandler({
+      catalog,
+      now: () => Date.parse('2026-12-21T12:00:00Z'),
+      resolveAuth: async (req) => {
+        if (req.headers.get('cookie') === 'session=alice') {
+          return { user: TEST_USER, authMethod: 'session' };
+        }
+        if (req.headers.get('authorization') === 'Bearer st_live_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa') {
+          return { user: TEST_USER, authMethod: 'token', tokenId: 'tok_1' };
+        }
+        return null;
+      },
+    });
+
+    // HEAD /health returns 200 with Worker security headers
+    const headHealth = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/health', { method: 'HEAD' }),
+      env
+    );
+    assert.equal(headHealth.status, 200);
+    assert.equal(headHealth.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(headHealth.headers.get('x-frame-options'), 'DENY');
+    assert.match(headHealth.headers.get('strict-transport-security') || '', /max-age=/);
+
+    // st_live_ Bearer token scoping: omits email on /api/v1/me, blocks PATCH /api/v1/kit & /api/v1/submissions
+    const tokMe = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/me', {
+        headers: { authorization: 'Bearer st_live_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' },
+      }),
+      env
+    );
+    assert.equal(tokMe.status, 200);
+    const tokMeBody = await tokMe.json();
+    assert.equal(tokMeBody.user.email, undefined);
+
+    const tokPatchKit = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/kit', {
+        method: 'PATCH',
+        headers: {
+          authorization: 'Bearer st_live_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ isPublic: true }),
+      }),
+      env
+    );
+    assert.equal(tokPatchKit.status, 403);
+
+    const tokGetSubs = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/submissions', {
+        headers: { authorization: 'Bearer st_live_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' },
+      }),
+      env
+    );
+    assert.equal(tokGetSubs.status, 403);
+
+    // Malformed JSON on POST /api/v1/tokens MUST return 400 (never silently mint token)
+    const badTokJson = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/tokens', {
+        method: 'POST',
+        headers: {
+          cookie: 'session=alice',
+          origin: 'https://skilltome.xyz',
+          'content-type': 'application/json',
+        },
+        body: '{invalid-json',
+      }),
+      env
+    );
+    assert.equal(badTokJson.status, 400);
+    assert.equal(db.mcpTokens.size, 0);
+
+    // platform: "constructor" MUST NOT leak Function.prototype into get_install_guide
+    const protoRpc = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/mcp', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 501,
+          method: 'tools/call',
+          params: {
+            name: 'get_install_guide',
+            arguments: { id: catalog.items[0].id, platform: 'constructor' },
+          },
+        }),
+      }),
+      env
+    );
+    const protoJson = await protoRpc.json();
+    assert.equal(protoJson.result.structuredContent.compatibilityStatus, 'unknown');
+    assert.equal(
+      protoJson.result.structuredContent.everyday.summary.includes('native code'),
+      false
+    );
+
+    // Reject invalid/future legalVersion
+    const badConsentRes = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/account/consent', {
+        method: 'POST',
+        headers: {
+          cookie: 'session=alice',
+          origin: 'https://skilltome.xyz',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ accepted: true, legalVersion: '9999-99-99' }),
+      }),
+      env
+    );
+    assert.equal(badConsentRes.status, 400);
+
+    // Server-side consent persistence + self-serve account deletion (GDPR Art. 17)
+    const consentRes = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/account/consent', {
+        method: 'POST',
+        headers: {
+          cookie: 'session=alice',
+          origin: 'https://skilltome.xyz',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ accepted: true, legalVersion: '2026-12-21' }),
+      }),
+      env
+    );
+    assert.equal(consentRes.status, 200);
+    assert.equal(db.users.get(TEST_USER.id).legal_version, '2026-12-21');
+
+    // Durable rate limit window start must stay anchored (no sliding lockout)
+    const rlDb = createMemoryD1();
+    const { checkDurableRateLimit } = await import('../src/telemetry.js');
+    const t0 = 1_000_000;
+    const r1 = await checkDurableRateLimit(rlDb, 'test:win', { windowMs: 1000, maxRequests: 2, nowMs: t0 });
+    const r2 = await checkDurableRateLimit(rlDb, 'test:win', { windowMs: 1000, maxRequests: 2, nowMs: t0 + 600 });
+    const r3 = await checkDurableRateLimit(rlDb, 'test:win', { windowMs: 1000, maxRequests: 2, nowMs: t0 + 700 });
+    const r4 = await checkDurableRateLimit(rlDb, 'test:win', { windowMs: 1000, maxRequests: 2, nowMs: t0 + 1000 });
+    assert.equal(r1.allowed, true);
+    assert.equal(r2.allowed, true);
+    assert.equal(r3.allowed, false);
+    assert.equal(r4.allowed, true);
+
+    const delRes = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/account', {
+        method: 'DELETE',
+        headers: {
+          cookie: 'session=alice',
+          origin: 'https://skilltome.xyz',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ confirm: 'DELETE' }),
+      }),
+      env
+    );
+    assert.equal(delRes.status, 200);
+    assert.equal(db.users.has(TEST_USER.id), false);
+    assert.ok((delRes.headers.get('set-cookie') || '').includes('Max-Age=0'));
   });
 });

@@ -30,11 +30,12 @@ import {
     </nav>
 
     <div class="fm-nav-right">
-      <AccountControl client:load />
+      <AccountControl client:idle />
       <a href="/" class="fm-btn-glass">Browse abilities</a>
     </div>
   </header>
 
+  <main>
   <section class="fm-hero">
     <h1 class="fm-h1">Privacy Policy</h1>
     <p class="fm-sub">
@@ -80,38 +81,38 @@ import {
           <tbody>
             <tr>
               <td><strong>Accounts</strong><br /><code>user</code></td>
-              <td><code>id</code>, <code>name</code>, <code>email</code>, <code>email_verified</code>, optional avatar URL (<code>image</code>), timestamps</td>
-              <td>Identify your optional account and display your name on public Kits you choose to share (contract / service delivery).</td>
+              <td><code>id</code>, <code>name</code>, <code>email</code>, <code>email_verified</code>, optional avatar URL (<code>image</code>), <code>terms_accepted_at</code>, <code>legal_version</code>, timestamps</td>
+              <td>Identify your optional account, record Terms/Privacy acceptance, and display your name on public Kits you choose to share (Art. 6(1)(b) contract &amp; Art. 6(1)(c) compliance).</td>
             </tr>
             <tr>
               <td><strong>Sign-in methods</strong><br /><code>account</code></td>
-              <td>Provider ID (<code>credential</code>, <code>github</code>, or <code>google</code>), provider account ID, salted scrypt password hash (email signup only), OAuth tokens/scopes</td>
-              <td>Authenticate sign-in via email/password or optional GitHub/Google OAuth. Plaintext passwords are never stored.</td>
+              <td>Provider ID (<code>github</code> or <code>google</code>; email/password disabled by default in production), provider account ID, encrypted OAuth tokens/scopes</td>
+              <td>Authenticate sign-in via verified GitHub/Google OAuth. Upstream OAuth tokens are encrypted at rest via Better Auth (Art. 6(1)(b) contract).</td>
             </tr>
             <tr>
               <td><strong>Sessions &amp; protection</strong><br /><code>session</code>, <code>verification</code>, <code>rate_limit</code></td>
-              <td>Session token, expiry, <code>cf-connecting-ip</code>, <code>user_agent</code>; short-lived OAuth PKCE state; per-IP request counters</td>
-              <td>Keep you signed in across <code>skilltome.xyz</code> and <code>mcp.skilltome.xyz</code> and enforce brute-force rate limits (20 requests / 60s per IP) (contract &amp; legitimate interest in security).</td>
+              <td>Session token, expiry, <code>cf-connecting-ip</code>, <code>user_agent</code>; short-lived OAuth PKCE state; per-IP/user request counters</td>
+              <td>Keep you signed in across <code>skilltome.xyz</code> and <code>mcp.skilltome.xyz</code> and enforce rate limits (Art. 6(1)(b) contract &amp; Art. 6(1)(f) legitimate interest in security).</td>
             </tr>
             <tr>
               <td><strong>Cloud My Kit</strong><br /><code>kits</code>, <code>kit_items</code></td>
-              <td><code>user_id</code>, 8-char <code>slug</code>, Kit name, <code>is_public</code> flag, saved <code>ability_id</code>s, timestamps</td>
-              <td>Sync your saved abilities across devices and serve shareable <code>/kit?id=&lt;slug&gt;</code> pages when set to public. Private Kits return 404 publicly.</td>
+              <td><code>user_id</code>, 8-char <code>slug</code>, Kit name, <code>is_public</code> flag (<strong>defaults to Private / 0</strong>), saved <code>ability_id</code>s, timestamps</td>
+              <td>Sync your saved abilities across devices and serve shareable <code>/kit?id=&lt;slug&gt;</code> pages only when you opt in to Public (Art. 6(1)(b) contract). Private Kits return 404 publicly.</td>
             </tr>
             <tr>
               <td><strong>Personal MCP tokens</strong><br /><code>mcp_tokens</code></td>
               <td><code>user_id</code>, token label, display prefix (<code>st_live_xxxx</code>), <strong>SHA-256 <code>token_hash</code></strong>, <code>last_used_at</code>, <code>revoked_at</code></td>
-              <td>Authenticate <code>get_my_kit</code>, <code>save_to_kit</code>, and <code>remove_from_kit</code> on <code>POST /mcp</code>. Raw <code>st_live_...</code> tokens are shown once at creation and never stored.</td>
+              <td>Authenticate <code>get_my_kit</code>, <code>save_to_kit</code>, and <code>remove_from_kit</code> on <code>POST /mcp</code> (Art. 6(1)(b) contract). Raw <code>st_live_...</code> tokens are shown once at creation and never stored.</td>
             </tr>
             <tr>
               <td><strong>Repo submissions</strong><br /><code>submissions</code></td>
-              <td>Optional <code>user_id</code>, GitHub repo, subfolder path, commit SHA, component type, category, SPDX license, display name, tagline, highlights, canonical manifest JSON, status, GitHub issue URL, notes</td>
-              <td>Queue submitted repositories for Skilltome’s inspection gate and optionally track status under <code>/account</code>. Also subject to per-IP rate limiting in Worker memory (10/min).</td>
+              <td>Authenticated <code>user_id</code>, GitHub repo, subfolder path, commit SHA, component type, category, SPDX license, display name, tagline, highlights, canonical manifest JSON, status, GitHub issue URL, notes</td>
+              <td>Queue submitted repositories for Skilltome’s inspection gate and track status under <code>/account</code> (Art. 6(1)(b) contract &amp; Art. 6(1)(f) abuse prevention).</td>
             </tr>
             <tr>
               <td><strong>Anonymous telemetry</strong><br /><code>telemetry_events</code>, <code>telemetry_daily</code></td>
               <td><code>ability_id</code>, <code>event_type</code> (<code>view</code>, <code>download</code>, <code>kit_add</code>, <code>cli_add</code>, <code>mcp_inspect</code>), platform alias, UTC day, aggregate count</td>
-              <td>Measure aggregate popularity and trending lists with <strong>zero PII</strong> — no IP addresses, no cookies, no user IDs. Requests with <code>DNT: 1</code> or <code>X-Skilltome-Do-Not-Track: 1</code> are dropped immediately with HTTP 204.</td>
+              <td>Measure aggregate popularity and trending lists in <code>telemetry_daily</code> with <strong>zero PII</strong> — no IP addresses, no cookies, no user IDs (Art. 6(1)(f) legitimate interest). New events are written only to <code>telemetry_daily</code>; legacy <code>telemetry_events</code> rows older than 30 days are purged daily.</td>
             </tr>
           </tbody>
         </table>
@@ -164,10 +165,16 @@ import {
               <td>Until sign-in merge, sign-out, or browser clear.</td>
             </tr>
             <tr>
-              <td>Better Auth <code>session cookie</code></td>
+              <td><code>skilltome-consent-pending</code></td>
+              <td><code>sessionStorage</code> ({LEGAL_SERVICE_NAME})</td>
+              <td>Temporarily holds the Terms/Privacy version you accepted right before OAuth sign-in, so consent is recorded on callback. Cleared immediately after saving or on sign-out.</td>
+              <td>Current browser tab only (cleared on callback or sign-out).</td>
+            </tr>
+            <tr>
+              <td>Better Auth <code>session cookie</code> (<code>__Secure-better-auth.session_token</code>) &amp; OAuth state (<code>better-auth.state</code>)</td>
               <td><code>HttpOnly; Secure; SameSite=Lax; Domain=.skilltome.xyz</code> cookie ({LEGAL_SERVICE_NAME} via Better Auth)</td>
               <td>Strictly essential authentication cookie shared between <code>skilltome.xyz</code> and <code>mcp.skilltome.xyz</code>. Set only when you sign in.</td>
-              <td>Until sign-out or session expiration.</td>
+              <td>Until sign-out or 7-day session expiration.</td>
             </tr>
           </tbody>
         </table>
@@ -177,22 +184,22 @@ import {
     <section class="fm-legal-section">
       <h2>How long we keep data</h2>
       <p>
-        Because we do not run an automated account-purge job yet, here is exactly how retention works today:
+        We run a daily scheduled cleanup job (03:00 UTC) and provide self-serve account deletion on <code>/account</code>:
       </p>
       <ul>
-        <li><strong>Sessions:</strong> valid until you sign out or Better Auth’s session expiry lapses.</li>
+        <li><strong>Sessions, OAuth state &amp; rate-limit counters:</strong> expired <code>session</code> and <code>verification</code> rows and <code>rate_limit</code> rows older than 24 hours are purged daily.</li>
         <li><strong>Personal MCP tokens:</strong> remain valid until you click <em>Revoke</em> on <code>/account</code> (revocation sets <code>revoked_at</code> and blocks further use immediately).</li>
-        <li><strong>Accounts, Kits, and submissions:</strong> kept while your account exists so your synced data stays available. To request deletion of your account and associated records, email{' '}
-          <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} class="fm-link-subtle">{LEGAL_CONTACT_EMAIL}</a> from your account email; we will delete the D1 rows promptly. Public GitHub issues opened via <code>/submit</code> can also be closed/edited on{' '}
+        <li><strong>Accounts, Kits, and submissions:</strong> kept while your account exists so your synced data stays available. You can permanently delete your account, Kits, tokens, and D1 submission records anytime via <em>Delete account</em> on <code>/account</code>, or email{' '}
+          <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} class="fm-link-subtle">{LEGAL_CONTACT_EMAIL}</a>. Public GitHub issues opened via <code>/submit</code> can also be closed/edited on{' '}
           <a href={LEGAL_ISSUES_URL} target="_blank" rel="noreferrer" class="fm-link-subtle">GitHub</a>.</li>
-        <li><strong>Anonymous telemetry:</strong> aggregate counters contain no personal identifiers.</li>
+        <li><strong>Anonymous telemetry:</strong> aggregate counters in <code>telemetry_daily</code> contain no personal identifiers; legacy <code>telemetry_events</code> rows older than 30 days are purged daily.</li>
       </ul>
     </section>
 
     <section class="fm-legal-section">
       <h2>Security, transfers &amp; automated decisions</h2>
       <ul>
-        <li><strong>Security:</strong> All traffic runs over HTTPS. Passwords use Better Auth’s salted scrypt hashing, personal MCP tokens are stored solely as SHA-256 hashes, cross-origin cookies require trusted origins with CSRF checks on state-changing routes, and private API responses set <code>Cache-Control: no-store</code>. No system can guarantee absolute security, so revoke tokens immediately if exposed.</li>
+        <li><strong>Security:</strong> All traffic runs over HTTPS. OAuth tokens are encrypted at rest (and when email/password sign-in is enabled, passwords use Better Auth’s salted scrypt hashing), personal MCP tokens are stored solely as SHA-256 hashes, cross-origin cookies require trusted origins with CSRF checks on state-changing routes, and private API responses set <code>Cache-Control: no-store</code>. No system can guarantee absolute security, so revoke tokens immediately if exposed.</li>
         <li><strong>International transfers:</strong> Cloudflare operates a global edge network and GitHub/Google operate primarily in the United States, so data may be processed outside your home country under each provider’s standard data-protection terms and safeguards.</li>
         <li><strong>Automated decisions:</strong> We do not make solely automated decisions that produce legal or similarly significant effects on you. (Automated SkillSpector and quality checks apply only to submitted open-source repositories, not personal profiles.)</li>
       </ul>
@@ -218,4 +225,5 @@ import {
       <p class="fm-sheet-by">Last updated: {LEGAL_LAST_UPDATED}</p>
     </section>
   </article>
+  </main>
 </Layout>

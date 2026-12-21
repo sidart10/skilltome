@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { isSafeRelativePath, validateManifest } from '@skilltome/schema';
+import { isBlockedProprietarySource, isSafeRelativePath, validateManifest } from '@skilltome/schema';
 import { computeGitBlobSha } from '@skilltome/inspector';
 
 const ROOT_DOC_ALLOW_RE =
@@ -70,15 +70,22 @@ async function fetchRawFile(repo, commit, relPath, token) {
  * Selects which blob paths from a pinned repo tree belong to a pointer manifest.
  * Preserves upstream root LICENSE/NOTICE if not already inside the component subdir.
  */
+const MAX_BLOB_BYTES = 512_000;
+const MAX_LICENSE_BLOB_BYTES = 128_000;
+const MAX_BLOBS_PER_ABILITY = 40;
+
 export function selectManifestBlobs(blobs, manifest) {
   const basePath = manifest.source.path || '';
   const include = manifest.source.include;
   const selected = [];
+  let skippedOversizeCount = 0;
 
   for (const blob of blobs) {
     if (!isSafeRelativePath(blob.path)) continue;
     if (BINARY_SKIP_RE.test(blob.path)) continue;
-    if (blob.size > 512_000) continue; // skip huge data/lock files
+    if (isBlockedProprietarySource(manifest.source.repo, blob.path)) {
+      throw new Error(`Blocked proprietary source path encountered: ${manifest.source.repo}/${blob.path}`);
+    }
 
     let relInside = null;
     if (basePath === '') {
@@ -103,18 +110,25 @@ export function selectManifestBlobs(blobs, manifest) {
     }
 
     if (relInside && isSafeRelativePath(relInside)) {
+      if (typeof blob.size === 'number' && blob.size > MAX_BLOB_BYTES) {
+        skippedOversizeCount += 1;
+        continue;
+      }
       selected.push({ repoPath: blob.path, relPath: relInside, sha: blob.sha });
     }
   }
 
+  const truncatedByFileCap = selected.length > MAX_BLOBS_PER_ABILITY;
   // Cap at 40 files per component to keep bundles lean & fast
-  const capped = selected.slice(0, 40);
+  const capped = selected.slice(0, MAX_BLOBS_PER_ABILITY);
 
-  // Preserve upstream root LICENSE / NOTICE if the component subdir lacks one
-  const hasLicense = capped.some((f) => /^licen[cs]e/i.test(path.posix.basename(f.relPath)));
+  // Preserve upstream root LICENSE / NOTICE / COPYING if the component subdir lacks one (capped at 128 KB)
+  const hasLicense = capped.some((f) => /^(?:licen[cs]e|copying)/i.test(path.posix.basename(f.relPath)));
   if (!hasLicense) {
-    const rootLicense = blobs.find((b) =>
-      /^(?:LICENSE|LICENSE\.txt|LICENSE\.md|LICENCE|COPYING)$/i.test(b.path)
+    const rootLicense = blobs.find(
+      (b) =>
+        /^(?:LICENSE|LICENSE\.txt|LICENSE\.md|LICENCE|COPYING)$/i.test(b.path) &&
+        (typeof b.size !== 'number' || b.size <= MAX_LICENSE_BLOB_BYTES)
     );
     if (rootLicense) {
       capped.push({
@@ -126,7 +140,11 @@ export function selectManifestBlobs(blobs, manifest) {
   }
   const hasNotice = capped.some((f) => /^notice/i.test(path.posix.basename(f.relPath)));
   if (!hasNotice) {
-    const rootNotice = blobs.find((b) => /^NOTICE(?:\.txt|\.md)?$/i.test(b.path));
+    const rootNotice = blobs.find(
+      (b) =>
+        /^NOTICE(?:\.txt|\.md)?$/i.test(b.path) &&
+        (typeof b.size !== 'number' || b.size <= MAX_LICENSE_BLOB_BYTES)
+    );
     if (rootNotice) {
       capped.push({
         repoPath: rootNotice.path,
@@ -136,6 +154,8 @@ export function selectManifestBlobs(blobs, manifest) {
     }
   }
 
+  capped.skippedOversizeCount = skippedOversizeCount;
+  capped.truncatedByFileCap = truncatedByFileCap;
   return capped;
 }
 
@@ -156,7 +176,9 @@ export async function materializeManifest(manifest, { cacheRoot, offline = false
 
   const resolvedRoot = path.resolve(cacheRoot);
   const safeRepo = manifest.source.repo.replace('/', '__');
-  const safeSubBase = (manifest.source.path || '_root').replace(/\//g, '__');
+  const rawSub = manifest.source.path || '_root';
+  const pathHash = crypto.createHash('sha256').update(rawSub).digest('hex').slice(0, 8);
+  const safeSubBase = `${rawSub.replace(/[^A-Za-z0-9._-]+/g, '_')}_${pathHash}`;
   const includeSuffix =
     Array.isArray(manifest.source.include) && manifest.source.include.length > 0
       ? `__inc-${crypto
@@ -181,15 +203,9 @@ export async function materializeManifest(manifest, { cacheRoot, offline = false
 
   const token = getGitHubToken();
   const { blobs, truncated } = await fetchRepoTree(manifest.source.repo, manifest.source.commit, token);
-  const hasInclude = Array.isArray(manifest.source.include) && manifest.source.include.length > 0;
-  if (truncated && !manifest.source.path && !hasInclude) {
+  if (truncated) {
     throw new Error(
       `GitHub tree API truncated repository listing for ${manifest.id} (${manifest.source.repo}@${manifest.source.commit})`
-    );
-  }
-  if (truncated) {
-    console.warn(
-      `Warning: GitHub tree API returned truncated listing for ${manifest.source.repo}@${manifest.source.commit} while materializing ${manifest.id}`
     );
   }
   const filesToFetch = selectManifestBlobs(blobs, manifest);
@@ -233,6 +249,8 @@ export async function materializeManifest(manifest, { cacheRoot, offline = false
         path: manifest.source.path,
         commit: manifest.source.commit,
         fileCount: filesToFetch.length,
+        skippedOversizeCount: filesToFetch.skippedOversizeCount || 0,
+        truncatedByFileCap: Boolean(filesToFetch.truncatedByFileCap),
         verifiedBlobs,
       },
       null,

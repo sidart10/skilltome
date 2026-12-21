@@ -69,12 +69,12 @@ const tags: string[] = Array.isArray((item.storefront as any).tags) ? (item.stor
     </nav>
 
     <div class="fm-nav-right">
-      <AccountControl client:load />
+      <AccountControl client:idle />
       <a href="/" class="fm-btn-glass">← Back to gallery</a>
     </div>
   </header>
 
-  <div class="fm-stack-lg">
+  <main class="fm-stack-lg">
     <section class="fm-sheet fm-detail-sheet">
       <div class="fm-sheet-header">
         <div class="fm-sheet-stage" style={`--fm-stage-glow: ${stageGlowVar(seed)}`}>
@@ -112,9 +112,9 @@ const tags: string[] = Array.isArray((item.storefront as any).tags) ? (item.stor
       </div>
 
       <AbilityDetailTabs
-        client:load
+        client:idle
         item={item as any}
-        securityReport={securityReport}
+        observationCount={securityReport?.observationCount ?? 0}
         sourceUrl={sourceUrl}
         tags={tags}
       />
@@ -171,5 +171,5 @@ const tags: string[] = Array.isArray((item.storefront as any).tags) ? (item.stor
         </div>
       </section>
     )}
-  </div>
+  </main>
 </Layout>

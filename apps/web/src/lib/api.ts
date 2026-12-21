@@ -5,6 +5,8 @@ export interface AuthUser {
   name: string;
   email: string;
   image?: string | null;
+  termsAcceptedAt?: number | null;
+  legalVersion?: string | null;
 }
 
 export interface AuthProviders {
@@ -72,28 +74,79 @@ async function apiJson(path: string, init: RequestInit = {}) {
   return data;
 }
 
-export async function fetchMe(): Promise<{ authenticated: boolean; user: AuthUser | null }> {
-  try {
-    const data = await apiJson('/api/v1/me');
-    return {
-      authenticated: Boolean(data?.authenticated && data?.user),
-      user: data?.user ?? null,
-    };
-  } catch {
-    return { authenticated: false, user: null };
+const MY_KIT_STORAGE_KEY = 'skilltome-my-kit';
+const ME_CACHE_TTL_MS = 5_000;
+let meInFlight: Promise<{ authenticated: boolean; user: AuthUser | null }> | null = null;
+let meCached: { at: number; value: { authenticated: boolean; user: AuthUser | null } } | null = null;
+
+function invalidateMeCache() {
+  meInFlight = null;
+  meCached = null;
+}
+
+export async function fetchMe(force = false): Promise<{ authenticated: boolean; user: AuthUser | null }> {
+  if (!force && meCached && Date.now() - meCached.at < ME_CACHE_TTL_MS) {
+    return meCached.value;
   }
+  if (!force && meInFlight) {
+    return meInFlight;
+  }
+  const req = apiJson('/api/v1/me')
+    .then((data) => {
+      const value = {
+        authenticated: Boolean(data?.authenticated && data?.user),
+        user: data?.user ?? null,
+      };
+      meCached = { at: Date.now(), value };
+      return value;
+    })
+    .catch(() => ({ authenticated: false, user: null }))
+    .finally(() => {
+      if (meInFlight === req) meInFlight = null;
+    });
+  meInFlight = req;
+  return req;
+}
+
+let consentInFlight: Promise<{ termsAcceptedAt: number; legalVersion: string }> | null = null;
+
+export async function recordLegalConsent(legalVersion: string): Promise<{ termsAcceptedAt: number; legalVersion: string }> {
+  if (consentInFlight) return consentInFlight;
+  consentInFlight = (async () => {
+    invalidateMeCache();
+    const data = await apiJson('/api/v1/account/consent', {
+      method: 'POST',
+      body: JSON.stringify({ accepted: true, legalVersion }),
+    });
+    return { termsAcceptedAt: Number(data.termsAcceptedAt), legalVersion: String(data.legalVersion) };
+  })().finally(() => {
+    consentInFlight = null;
+  });
+  return consentInFlight;
+}
+
+export async function deleteAccount(): Promise<void> {
+  await apiJson('/api/v1/account', {
+    method: 'DELETE',
+    body: JSON.stringify({ confirm: 'DELETE' }),
+  });
+  invalidateMeCache();
+  try {
+    localStorage.removeItem(MY_KIT_STORAGE_KEY);
+    sessionStorage.removeItem('skilltome-consent-pending');
+  } catch {}
 }
 
 export async function fetchProviders(): Promise<AuthProviders> {
   try {
     const data = await apiJson('/api/v1/auth/providers');
     return {
-      emailPassword: data?.emailPassword !== false,
+      emailPassword: data?.emailPassword === true,
       github: Boolean(data?.github),
       google: Boolean(data?.google),
     };
   } catch {
-    return { emailPassword: true, github: false, google: false };
+    return { emailPassword: false, github: false, google: false };
   }
 }
 
@@ -116,6 +169,12 @@ export async function signOut() {
     await apiJson('/api/auth/sign-out', { method: 'POST', body: JSON.stringify({}) });
   } catch {
     // Clear local state regardless
+  } finally {
+    invalidateMeCache();
+    try {
+      localStorage.removeItem(MY_KIT_STORAGE_KEY);
+      sessionStorage.removeItem('skilltome-consent-pending');
+    } catch {}
   }
 }
 
@@ -134,20 +193,32 @@ export function safeIssueUrl(url: string | null | undefined): string | null {
   return null;
 }
 
+const ALLOWED_OAUTH_HOSTS = new Set([
+  'github.com',
+  'accounts.google.com',
+  'mcp.skilltome.xyz',
+]);
+
 export async function startSocialSignIn(provider: 'github' | 'google') {
   const callbackURL = typeof window !== 'undefined' ? window.location.href : 'https://skilltome.xyz/account';
   const data = await apiJson('/api/auth/sign-in/social', {
     method: 'POST',
     body: JSON.stringify({ provider, callbackURL }),
   });
-  if (data?.url && typeof window !== 'undefined') {
-    const parsed = new URL(String(data.url));
-    const isLoopback = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
-    if (parsed.protocol === 'https:' || (parsed.protocol === 'http:' && isLoopback)) {
-      window.location.assign(parsed.toString());
-    } else {
-      throw new Error('Blocked unexpected OAuth redirect URL.');
-    }
+  if (!data?.url || typeof window === 'undefined') {
+    throw new Error('OAuth provider did not return a sign-in URL.');
+  }
+  const parsed = new URL(String(data.url));
+  const isLoopback =
+    import.meta.env?.DEV === true &&
+    (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1');
+  if (
+    (parsed.protocol === 'https:' && ALLOWED_OAUTH_HOSTS.has(parsed.hostname)) ||
+    (parsed.protocol === 'http:' && isLoopback)
+  ) {
+    window.location.assign(parsed.toString());
+  } else {
+    throw new Error('Blocked unexpected OAuth redirect URL.');
   }
 }
 
@@ -231,6 +302,7 @@ export async function listMySubmissions(): Promise<SubmissionRecord[]> {
 }
 
 export function notifyAuthChanged(user: AuthUser | null) {
+  invalidateMeCache();
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('skilltome-auth-changed', { detail: { user } }));
   }

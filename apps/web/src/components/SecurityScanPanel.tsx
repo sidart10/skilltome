@@ -33,6 +33,9 @@ export interface SecurityReport {
   recommendation: string;
   fileCount: number;
   observationCount: number;
+  partialScan?: boolean;
+  skippedFiles?: number;
+  mcpRuntimeExternal?: boolean;
   categories: SecurityCategoryCount[];
   observations: SecurityObservation[];
 }
@@ -136,7 +139,9 @@ export function SecurityScanPanel({
         <div className="fm-scan-bars">
           <div className="fm-scan-obs-title">
             {report.observationCount === 0
-              ? 'Zero observations across all inspected files'
+              ? report.partialScan
+                ? 'Zero observations in scanned files (partial scan)'
+                : 'Zero observations across all inspected files'
               : `${report.observationCount} ${obsLabel} in ${report.categories.length} ${catLabel}`}
           </div>
 
@@ -168,6 +173,23 @@ export function SecurityScanPanel({
         </div>
       </div>
 
+      {report.partialScan && (
+        <p className="fm-scan-note" role="note">
+          <strong>Partial scan:</strong>{' '}
+          {report.skippedFiles && report.skippedFiles > 0
+            ? `${report.skippedFiles} oversized file${report.skippedFiles === 1 ? '' : 's'} skipped or file cap reached.`
+            : 'Repository file cap reached during inspection.'}{' '}
+          Review the pinned upstream source before installing.
+        </p>
+      )}
+
+      {report.mcpRuntimeExternal && (
+        <p className="fm-scan-note" role="note">
+          <strong>External MCP runtime:</strong> This scan covers the repository manifest and docs.
+          Runtime execution uses an external version-pinned npm or PyPI package when launched.
+        </p>
+      )}
+
       <p className="fm-scan-note">
         SkillSpector inspects every file for patterns such as shell commands, credential access,
         network calls, prompt overrides, or unpinned dependencies. An observation is worth reading
@@ -177,11 +199,12 @@ export function SecurityScanPanel({
       {report.observations.length > 0 ? (
         <div className="fm-obs-list">
           {report.observations.map((obs, idx) => (
-            <details key={`${obs.ruleId}-${obs.file}-${obs.line ?? idx}`} className="fm-obs-card" open={idx === 0}>
+            <details key={`${obs.ruleId}-${obs.file}-${obs.line ?? 'x'}-${idx}`} className="fm-obs-card" open={idx === 0}>
               <summary className="fm-obs-summary">
                 <span className="fm-obs-title-group">
                   <span className="fm-obs-name">{obs.title}</span>
                   <span className="fm-obs-meta">
+                    {obs.severity ? `${obs.severity.toUpperCase()} · ` : ''}
                     {obs.category}
                     {obs.file ? ` · ${obs.file}${obs.line ? `:${obs.line}` : ''}` : ''}
                   </span>
@@ -215,7 +238,9 @@ export function SecurityScanPanel({
         </div>
       ) : (
         <div className="fm-obs-clean">
-          Zero static security observations detected. Every bundled file passed SHA-1 blob verification.
+          {report.partialScan
+            ? 'Zero static security observations detected in inspected files. Some upstream files were skipped by size/count limits.'
+            : 'Zero static security observations detected. Every bundled file passed SHA-1 blob verification.'}
         </div>
       )}
 

@@ -19,10 +19,10 @@ const REGISTRY_FILE_RE = /^registry\/(skills|plugins|mcps|agents|teams)\/[^/]+\.
  * Returns repo-relative registry manifest paths added, modified, copied, or renamed vs `baseRef`.
  */
 export function detectChangedRegistryFiles({ baseRef = 'origin/main', cwd = process.cwd() } = {}) {
-  if (typeof baseRef !== 'string' || !baseRef.trim() || baseRef.startsWith('-')) {
+  const ref = typeof baseRef === 'string' ? baseRef.trim() : '';
+  if (!ref || ref.startsWith('-') || !/^[A-Za-z0-9._/@^{}~-]+$/.test(ref)) {
     throw new Error(`Invalid baseRef: "${baseRef}"`);
   }
-  const ref = baseRef.trim();
   let out = '';
   try {
     out = execFileSync(

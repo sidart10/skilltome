@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "astro dev --host 127.0.0.1",
     "dev:portless": "portless run --name skilltome npx astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/check-csp.mjs",
     "preview": "astro preview --host 127.0.0.1",
     "test": "node --test test/*.test.js"
   },

@@ -85,5 +85,11 @@ export function verifyTreeBlobShas(files, expectedTreeShas) {
     }
   }
 
+  for (const f of files) {
+    if (!Object.prototype.hasOwnProperty.call(expectedTreeShas, f.path)) {
+      mismatches.push(`Unexpected file not in expectedTreeShas: ${f.path}`);
+    }
+  }
+
   return { valid: mismatches.length === 0, mismatches };
 }

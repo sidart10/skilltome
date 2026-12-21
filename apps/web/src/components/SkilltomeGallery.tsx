@@ -169,6 +169,8 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
   const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [kitIds, setKitIds] = useState<string[]>([]);
+  const [sharedPreviewIds, setSharedPreviewIds] = useState<string[]>([]);
+  const [authResolved, setAuthResolved] = useState(false);
   const [kitOpen, setKitOpen] = useState(false);
   const [kitInstallOpen, setKitInstallOpen] = useState(false);
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
@@ -219,14 +221,18 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
     const validIds = new Set(items.map((i) => i.id));
     const hashMatch = window.location.hash.match(/kit=([a-z0-9,-]+)/i);
     if (hashMatch) {
-      const fromUrl = hashMatch[1]
-        .split(',')
-        .map((s) => s.trim())
-        .filter((s) => validIds.has(s));
+      const fromUrl = Array.from(
+        new Set(
+          hashMatch[1]
+            .split(',')
+            .map((s) => s.trim())
+            .filter((s) => validIds.has(s))
+        )
+      );
       if (fromUrl.length > 0) {
-        setKitIds(Array.from(new Set(fromUrl)));
+        // Hold #kit= link IDs in a read-only preview — never silently overwrite localStorage or merge into Cloud Kit
+        setSharedPreviewIds(fromUrl);
         setKitOpen(true);
-        return;
       }
     }
 
@@ -241,13 +247,17 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
     } catch {}
   }, [items]);
 
-  // Persist guest My Kit to localStorage ONLY when signed out (never store private cloud Kits locally)
+  // Persist guest My Kit to localStorage ONLY after auth resolves and user is signed out
   useEffect(() => {
-    if (authUser) return;
+    if (!authResolved || authUser) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(kitIds));
+      if (kitIds.length === 0) {
+        localStorage.removeItem(STORAGE_KEY);
+      } else {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(kitIds));
+      }
     } catch {}
-  }, [kitIds, authUser]);
+  }, [kitIds, authUser, authResolved]);
 
   // Sync & merge local guest Kit with cloud Kit when authenticated; clear state on sign-out
   useEffect(() => {
@@ -296,10 +306,14 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
     }
 
     fetchMe().then((me) => {
-      if (!cancelled && syncGenRef.current === 0) syncUserKit(me.user, false);
+      if (!cancelled) {
+        setAuthResolved(true);
+        if (syncGenRef.current === 0) syncUserKit(me.user, false);
+      }
     });
 
     const onAuthChanged = (e: Event) => {
+      setAuthResolved(true);
       const nextUser = ((e as CustomEvent).detail?.user as AuthUser | null) ?? null;
       syncUserKit(nextUser, true);
     };
@@ -359,6 +373,22 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
       if (e.key === 'Escape') {
         setSelectedId(null);
         setKitInstallOpen(false);
+        return;
+      }
+      if (e.key === 'Tab' && targetRef) {
+        const focusable = targetRef.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && (document.activeElement === first || document.activeElement === targetRef)) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     }
     window.addEventListener('keydown', onKeyDown);
@@ -632,6 +662,58 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
       </section>
 
       {/* Zero-Login My Kit Tray */}
+      {!kitOpen && copiedNotice && (
+        <div className="fm-sheet-by" role="status" aria-live="polite" style={{ textAlign: 'center', marginBottom: 'var(--fm-space-3)' }}>
+          {copiedNotice}
+        </div>
+      )}
+      {sharedPreviewIds.length > 0 && (
+        <section className="fm-sheet fm-kit-tray" aria-label="Shared Kit preview">
+          <div>
+            <div className="fm-item-title">Shared Kit link preview ({sharedPreviewIds.length})</div>
+            <div className="fm-sheet-by">
+              Review before adding — links never modify your saved Kit automatically.
+            </div>
+          </div>
+          <div className="fm-sheet-actions">
+            <button
+              type="button"
+              className="fm-btn-primary"
+              onClick={() => {
+                const prev = kitIdsRef.current;
+                const toMerge = sharedPreviewIds.filter((id) => !prev.includes(id));
+                const next = Array.from(new Set([...prev, ...sharedPreviewIds]));
+                setKitIds(next);
+                kitIdsRef.current = next;
+                if (authUserRef.current && toMerge.length > 0) {
+                  mergeCloudKit(toMerge)
+                    .then(({ kit }) => {
+                      setCloudKit(kit);
+                      setKitIds(kit.abilityIds);
+                      kitIdsRef.current = kit.abilityIds;
+                    })
+                    .catch(() => {
+                      setKitIds(prev);
+                      kitIdsRef.current = prev;
+                      setCopiedNotice('Could not merge shared Kit');
+                      window.setTimeout(() => setCopiedNotice(''), 2200);
+                    });
+                }
+                setSharedPreviewIds([]);
+              }}
+            >
+              Merge into My Kit
+            </button>
+            <button
+              type="button"
+              className="fm-btn-glass"
+              onClick={() => setSharedPreviewIds([])}
+            >
+              Dismiss
+            </button>
+          </div>
+        </section>
+      )}
       {kitOpen && (
         <section className="fm-sheet fm-kit-tray" aria-label="My Kit collection">
           <div>
@@ -938,20 +1020,45 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
               </div>
             </div>
 
-            <div className="fm-detail-tabs" role="tablist" aria-label="Ability details">
+            <div
+              className="fm-detail-tabs"
+              role="tablist"
+              aria-label="Ability details"
+              onKeyDown={(e) => {
+                const order: Array<'overview' | 'security' | 'compat'> = ['overview', 'security', 'compat'];
+                const idx = order.indexOf(modalTab);
+                if (e.key === 'ArrowRight') {
+                  e.preventDefault();
+                  const next = order[(idx + 1) % order.length];
+                  setModalTab(next);
+                  document.getElementById(`fm-modal-tab-${next}`)?.focus();
+                } else if (e.key === 'ArrowLeft') {
+                  e.preventDefault();
+                  const next = order[(idx - 1 + order.length) % order.length];
+                  setModalTab(next);
+                  document.getElementById(`fm-modal-tab-${next}`)?.focus();
+                }
+              }}
+            >
               <button
+                id="fm-modal-tab-overview"
                 type="button"
                 role="tab"
+                tabIndex={modalTab === 'overview' ? 0 : -1}
                 aria-selected={modalTab === 'overview'}
+                aria-controls="fm-modal-panel-overview"
                 className={`fm-detail-tab${modalTab === 'overview' ? ' is-active' : ''}`}
                 onClick={() => setModalTab('overview')}
               >
                 Overview
               </button>
               <button
+                id="fm-modal-tab-security"
                 type="button"
                 role="tab"
+                tabIndex={modalTab === 'security' ? 0 : -1}
                 aria-selected={modalTab === 'security'}
+                aria-controls="fm-modal-panel-security"
                 className={`fm-detail-tab${modalTab === 'security' ? ' is-active' : ''}`}
                 onClick={() => setModalTab('security')}
               >
@@ -963,9 +1070,12 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
                 )}
               </button>
               <button
+                id="fm-modal-tab-compat"
                 type="button"
                 role="tab"
+                tabIndex={modalTab === 'compat' ? 0 : -1}
                 aria-selected={modalTab === 'compat'}
+                aria-controls="fm-modal-panel-compat"
                 className={`fm-detail-tab${modalTab === 'compat' ? ' is-active' : ''}`}
                 onClick={() => setModalTab('compat')}
               >
@@ -982,7 +1092,7 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
             </div>
 
             {modalTab === 'overview' && (
-              <div className="fm-sheet-content">
+              <div id="fm-modal-panel-overview" className="fm-sheet-content" role="tabpanel" aria-labelledby="fm-modal-tab-overview">
                 <p className="fm-sheet-desc">
                   {activeItem.storefront.plainSummary ?? activeItem.storefront.tagline}
                 </p>
@@ -1047,7 +1157,7 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
             )}
 
             {modalTab === 'security' && (
-              <div className="fm-tab-panel" role="tabpanel">
+              <div id="fm-modal-panel-security" className="fm-tab-panel" role="tabpanel" aria-labelledby="fm-modal-tab-security">
                 {reportLoading && !Object.prototype.hasOwnProperty.call(reportCache, activeItem.id) ? (
                   <div className="fm-scan-card">
                     <div className="fm-sheet-by">Loading NVIDIA SkillSpector report…</div>
@@ -1062,7 +1172,7 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
             )}
 
             {modalTab === 'compat' && (
-              <div className="fm-tab-panel" role="tabpanel">
+              <div id="fm-modal-panel-compat" className="fm-tab-panel" role="tabpanel" aria-labelledby="fm-modal-tab-compat">
                 <div className="fm-compat-grid">
                   {Object.entries(activeItem.audit.harnessCompat ?? {}).map(([harness, state]) => (
                     <div key={harness} className="fm-compat-card">

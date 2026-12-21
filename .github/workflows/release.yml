@@ -9,29 +9,33 @@ on:
         default: false
         type: boolean
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: skilltome-release
   cancel-in-progress: false
 
 jobs:
-  release:
+  build_and_verify:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
           cache: 'npm'
 
       - name: Setup Python 3.12
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
 
@@ -56,11 +60,47 @@ jobs:
       - name: Verify compiled catalog invariants
         run: node --test packages/catalog/test/catalog.test.js
 
-      - name: Build Astro web storefront
+      - name: Build Astro web storefront and verify CSP hashes
         run: npm run build -w @skilltome/web
 
+      - name: Upload built storefront dist artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: skilltome-web-dist-${{ github.run_id }}
+          path: apps/web/dist
+          retention-days: 1
+          if-no-files-found: error
+
+  deploy:
+    needs: build_and_verify
+    if: github.ref == 'refs/heads/main' && !inputs.skip_deploy
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies (no deploy secrets exposed)
+        run: npm ci
+
+      - name: Download built storefront dist artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: skilltome-web-dist-${{ github.run_id }}
+          path: apps/web/dist
+
       - name: Verify Cloudflare secrets configured
-        if: ${{ !inputs.skip_deploy }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -71,7 +111,6 @@ jobs:
           fi
 
       - name: Deploy storefront to Cloudflare Pages (skilltome.xyz)
-        if: ${{ !inputs.skip_deploy }}
         working-directory: apps/web
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -80,7 +119,6 @@ jobs:
         run: npx --yes wrangler@4.176.0 pages deploy dist --project-name skilltome --branch main
 
       - name: Deploy hosted MCP Worker (mcp.skilltome.xyz)
-        if: ${{ !inputs.skip_deploy }}
         working-directory: apps/mcp-worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -89,5 +127,4 @@ jobs:
         run: npx --yes wrangler@4.176.0 deploy
 
       - name: Run live production smoke tests
-        if: ${{ !inputs.skip_deploy }}
         run: node scripts/smoke-test.mjs --web-url https://skilltome.xyz --mcp-url https://mcp.skilltome.xyz

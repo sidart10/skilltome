@@ -15,9 +15,7 @@ on:
           - 'true'
           - 'false'
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 
 concurrency:
   group: skilltome-discovery
@@ -25,20 +23,28 @@ concurrency:
 
 jobs:
   discover:
+    if: github.event_name == 'schedule' || github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    outputs:
+      has_changes: ${{ steps.stage_bundle.outputs.has_changes }}
+      dry_run: ${{ steps.stage_bundle.outputs.dry_run }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
           cache: 'npm'
 
       - name: Setup Python 3.12
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
 
@@ -53,44 +59,228 @@ jobs:
 
       - name: Run discovery crawler
         env:
-          DRY_RUN: ${{ github.event.inputs.dry_run }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
+          PR_BODY="$RUNNER_TEMP/skilltome-discovery-pr.md"
           if [ "$DRY_RUN" = "true" ]; then
-            node packages/crawler/src/cli.js --dry-run --require-external-cli --pr-body /tmp/skilltome-discovery-pr.md
+            node packages/crawler/src/cli.js --dry-run --require-external-cli --pr-body "$PR_BODY"
           else
-            node packages/crawler/src/cli.js --apply --require-external-cli --pr-body /tmp/skilltome-discovery-pr.md
+            node packages/crawler/src/cli.js --apply --require-external-cli --pr-body "$PR_BODY"
             node packages/catalog/src/cli.js --no-bundles --require-external-cli --strict
-            npm test
           fi
-          if [ -f /tmp/skilltome-discovery-pr.md ]; then
-            cat /tmp/skilltome-discovery-pr.md >> "$GITHUB_STEP_SUMMARY"
+          if [ -f "$PR_BODY" ]; then
+            cat "$PR_BODY" >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: Open staged discovery PR if changes exist
-        if: ${{ github.event.inputs.dry_run != 'true' }}
+      - name: Run workspace test suite (no secrets exposed)
+        if: github.event.inputs.dry_run != 'true'
+        run: npm test
+
+      - name: Stage discovery changes into bundle
+        id: stage_bundle
+        env:
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: |
+          DRY="false"
+          if [ "$DRY_RUN" = "true" ]; then
+            DRY="true"
+          fi
+          BUNDLE="$RUNNER_TEMP/discovery-bundle"
+          rm -rf "$BUNDLE"
+          mkdir -p "$BUNDLE"
+          HAS_CHANGES="false"
+          if [ "$DRY" != "true" ]; then
+            node --input-type=module -e '
+              import { execFileSync } from "node:child_process";
+              import fs from "node:fs";
+              import path from "node:path";
+              const out = execFileSync(
+                "git",
+                ["status", "--porcelain", "registry/", "apps/web/src/data/catalog.json", "apps/web/src/data/security-reports.json"],
+                { encoding: "utf8" }
+              );
+              const lines = out.split("\n").filter(Boolean);
+              const bundle = path.join(process.env.RUNNER_TEMP, "discovery-bundle");
+              let copied = 0;
+              for (const line of lines) {
+                const rel = line.slice(3).trim();
+                const isManifest = /^registry\/(skills|plugins|mcps|agents|teams)\/[a-z0-9-]+\.json$/.test(rel);
+                const isData = rel === "apps/web/src/data/catalog.json" || rel === "apps/web/src/data/security-reports.json";
+                if (!isManifest && !isData) continue;
+                const st = fs.lstatSync(rel);
+                if (st.isSymbolicLink() || !st.isFile()) continue;
+                const dest = path.join(bundle, rel);
+                fs.mkdirSync(path.dirname(dest), { recursive: true });
+                fs.copyFileSync(rel, dest);
+                copied += 1;
+              }
+              const prBodySrc = path.join(process.env.RUNNER_TEMP, "skilltome-discovery-pr.md");
+              if (copied > 0 && fs.existsSync(prBodySrc) && !fs.lstatSync(prBodySrc).isSymbolicLink()) {
+                fs.copyFileSync(prBodySrc, path.join(bundle, "pr-body.md"));
+              }
+              console.log(`Staged ${copied} discovery file(s).`);
+              if (copied > 0) {
+                fs.writeFileSync(path.join(bundle, ".has-changes"), "true\n", "utf8");
+              }
+            '
+            if [ -f "$BUNDLE/.has-changes" ]; then
+              HAS_CHANGES="true"
+            fi
+          fi
+          echo "has_changes=${HAS_CHANGES}" >> "$GITHUB_OUTPUT"
+          echo "dry_run=${DRY}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload staged discovery bundle
+        if: steps.stage_bundle.outputs.has_changes == 'true' && steps.stage_bundle.outputs.dry_run != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: discovery-bundle-${{ github.run_id }}
+          path: ${{ runner.temp }}/discovery-bundle
+          retention-days: 1
+          if-no-files-found: error
+
+  open_pr:
+    needs: discover
+    if: needs.discover.outputs.has_changes == 'true' && needs.discover.outputs.dry_run != 'true'
+    permissions:
+      contents: write
+      pull-requests: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout main (no persisted credentials)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+
+      - name: Download staged discovery bundle
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: discovery-bundle-${{ github.run_id }}
+          path: ${{ runner.temp }}/discovery-bundle
+
+      - name: Re-validate bundle, commit, push, and open or update PR
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BUNDLE_DIR: ${{ runner.temp }}/discovery-bundle
         run: |
-          if [ -n "$(git status --porcelain registry/ apps/web/src/data/catalog.json)" ]; then
-            BRANCH="chore/discovery-$(date -u +%Y%m%d)"
-            git config user.name "skilltome-discovery-bot"
-            git config user.email "skilltome-discovery-bot@users.noreply.github.com"
-            git checkout -B "$BRANCH"
-            git add registry/ apps/web/src/data/catalog.json
-            git commit -m "chore(catalog): stage verified discovery updates ($(date -u +%Y-%m-%d))"
-            git push --force origin "$BRANCH"
-            OPEN_PRS=$(gh pr list --head "$BRANCH" --state open --json number --jq 'length')
-            if [ "$OPEN_PRS" = "0" ]; then
-              gh pr create \
-                --title "chore(catalog): scheduled discovery updates ($(date -u +%Y-%m-%d))" \
-                --body-file /tmp/skilltome-discovery-pr.md \
-                --head "$BRANCH" \
-                --base main
-            else
-              echo "Open discovery PR already exists for $BRANCH ($OPEN_PRS)."
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import path from "node:path";
+            import { validateCatalogIndex, validateManifest } from "./packages/schema/src/index.js";
+
+            const TYPE_SUBDIRS = { skill: "skills", plugin: "plugins", mcp: "mcps", agent: "agents", team: "teams" };
+            const bundleRoot = fs.realpathSync(process.env.BUNDLE_DIR);
+            const repoRoot = fs.realpathSync(process.cwd());
+            const toStage = [];
+
+            function walk(dir) {
+              for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+                const full = path.join(dir, entry.name);
+                const st = fs.lstatSync(full);
+                if (st.isSymbolicLink()) throw new Error(`Symlink forbidden in discovery bundle: ${full}`);
+                if (st.isDirectory()) walk(full);
+                else if (st.isFile()) {
+                  const rel = path.relative(bundleRoot, full).split(path.sep).join("/");
+                  if (rel === ".has-changes" || rel === "pr-body.md") continue;
+                  const isManifest = /^registry\/(skills|plugins|mcps|agents|teams)\/[a-z0-9-]+\.json$/.test(rel);
+                  const isCatalog = rel === "apps/web/src/data/catalog.json";
+                  const isReports = rel === "apps/web/src/data/security-reports.json";
+                  if (!isManifest && !isCatalog && !isReports) {
+                    throw new Error(`Unexpected file in discovery bundle: ${rel}`);
+                  }
+                  const raw = fs.readFileSync(full, "utf8");
+                  const parsed = JSON.parse(raw);
+                  if (isManifest) {
+                    const check = validateManifest(parsed);
+                    if (!check.valid) throw new Error(`Invalid manifest ${rel}: ${check.errors.join("; ")}`);
+                    const subdir = TYPE_SUBDIRS[parsed.type];
+                    if (rel !== `registry/${subdir}/${parsed.id}.json`) {
+                      throw new Error(`Manifest path mismatch for ${rel}`);
+                    }
+                  } else if (isCatalog) {
+                    const check = validateCatalogIndex(parsed);
+                    if (!check.valid) throw new Error(`Invalid catalog.json: ${check.errors.join("; ")}`);
+                  } else if (isReports) {
+                    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || !parsed.reports || typeof parsed.reports !== "object" || Array.isArray(parsed.reports)) {
+                      throw new Error("Invalid security-reports.json structure");
+                    }
+                  }
+                  const dest = path.resolve(repoRoot, rel);
+                  const parent = path.dirname(dest);
+                  fs.mkdirSync(parent, { recursive: true });
+                  const realParent = fs.realpathSync(parent);
+                  if (!realParent.startsWith(repoRoot + path.sep) && realParent !== repoRoot) {
+                    throw new Error(`Target path escapes repository: ${rel}`);
+                  }
+                  try {
+                    if (fs.lstatSync(dest).isSymbolicLink()) throw new Error(`Target is a symlink: ${rel}`);
+                  } catch (err) {
+                    if (err && err.code !== "ENOENT") throw err;
+                  }
+                  fs.writeFileSync(dest, raw, "utf8");
+                  toStage.push(rel);
+                }
+              }
+            }
+            walk(bundleRoot);
+            if (toStage.length === 0) throw new Error("No validated files staged in discovery bundle.");
+            fs.writeFileSync(path.join(bundleRoot, ".validated-files"), toStage.join("\n") + "\n", "utf8");
+          '
+
+          mapfile -t STAGED_FILES < "$BUNDLE_DIR/.validated-files"
+          if [ "${#STAGED_FILES[@]}" -eq 0 ]; then
+            echo "No validated discovery updates found."
+            exit 0
+          fi
+
+          BRANCH="chore/discovery-$(date -u +%Y%m%d)"
+          PR_TITLE="chore(catalog): scheduled discovery updates ($(date -u +%Y-%m-%d))"
+          PR_BODY_FILE="$BUNDLE_DIR/pr-body.md"
+          if [ ! -f "$PR_BODY_FILE" ]; then
+            printf 'Automated Skilltome discovery updates (%s).\n' "$(date -u +%Y-%m-%d)" > "$PR_BODY_FILE"
+          fi
+
+          git config user.name "skilltome-discovery-bot"
+          git config user.email "skilltome-discovery-bot@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add -- "${STAGED_FILES[@]}"
+          git commit -m "chore(catalog): stage verified discovery updates ($(date -u +%Y-%m-%d))"
+
+          AUTH_B64=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic ${AUTH_B64}"
+          REMOTE_SHA=$(git ls-remote --heads origin "refs/heads/${BRANCH}" | awk '{print $1}')
+          if [ -n "$REMOTE_SHA" ]; then
+            git fetch --depth=1 origin "refs/heads/${BRANCH}"
+            REMOTE_AUTHOR=$(git log -1 --format='%an' FETCH_HEAD)
+            if [ "$REMOTE_AUTHOR" != "skilltome-discovery-bot" ]; then
+              echo "Refusing to overwrite branch ${BRANCH} — latest commit is authored by ${REMOTE_AUTHOR}." >&2
+              exit 1
             fi
+            git push --force-with-lease="refs/heads/${BRANCH}:${REMOTE_SHA}" origin "HEAD:refs/heads/${BRANCH}"
           else
-            echo "No verified updates or additions found."
+            git push origin "HEAD:refs/heads/${BRANCH}"
+          fi
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 AUTH_B64
+
+          EXISTING_NUM=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$EXISTING_NUM" ]; then
+            gh pr edit "$EXISTING_NUM" --title "$PR_TITLE" --body-file "$PR_BODY_FILE"
+          else
+            gh pr create \
+              --title "$PR_TITLE" \
+              --body-file "$PR_BODY_FILE" \
+              --head "$BRANCH" \
+              --base main
           fi

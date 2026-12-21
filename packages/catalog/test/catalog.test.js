@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -206,9 +207,10 @@ description: Coordinates product, design, and engineering agents for focused lau
       assert.equal(loaded[0].manifest.type, 'team');
 
       // Seed offline cache location expected by materializeManifest
+      const pathHash = crypto.createHash('sha256').update('teams/launch-squad').digest('hex').slice(0, 8);
       const repoCacheDir = path.join(
         tmp,
-        `cache/sidart10__skilltome-originals/${'b'.repeat(40)}/teams__launch-squad`
+        `cache/sidart10__skilltome-originals/${'b'.repeat(40)}/teams_launch-squad_${pathHash}`
       );
       fs.mkdirSync(repoCacheDir, { recursive: true });
       fs.cpSync(matDir, repoCacheDir, { recursive: true });
@@ -955,5 +957,50 @@ export function ok() { return true; }
     assert.match(wf, /--require-external-cli/);
     assert.match(wf, /--force-with-lease/);
     assert.match(wf, /c\.body\.startsWith\(marker\)/);
+  });
+
+  it('all GitHub workflows enforce empty top-level permissions, 40-char SHA pinning, zero run interpolation, and persist-credentials: false', () => {
+    const wfDir = path.join(appRoot, '.github/workflows');
+    const files = fs.readdirSync(wfDir).filter((f) => f.endsWith('.yml') || f.endsWith('.yaml')).sort();
+    assert.ok(files.length >= 4, `Expected >=4 workflow files, got ${files.join(', ')}`);
+    for (const file of files) {
+      const wfPath = path.join(wfDir, file);
+      const parsedJson = execFileSync(
+        'ruby',
+        ['-ryaml', '-rjson', '-e', 'puts JSON.generate(YAML.load_file(ARGV[0]))', wfPath],
+        { encoding: 'utf8' }
+      );
+      const doc = JSON.parse(parsedJson);
+      assert.deepEqual(doc.permissions, {}, `${file} must declare top-level permissions: {}`);
+      assert.ok(doc.jobs && typeof doc.jobs === 'object', `${file} must define jobs`);
+      for (const [jobName, job] of Object.entries(doc.jobs)) {
+        for (const step of job.steps || []) {
+          if (typeof step.uses === 'string') {
+            assert.match(
+              step.uses,
+              /@[0-9a-f]{40}$/,
+              `${file}/${jobName}/${step.name || step.uses} must pin uses: to a 40-char hex commit SHA`
+            );
+            if (step.uses.startsWith('actions/checkout@')) {
+              assert.equal(
+                step.with?.['persist-credentials'],
+                false,
+                `${file}/${jobName}/${step.name || 'checkout'} must set persist-credentials: false`
+              );
+            }
+          }
+          if (typeof step.run === 'string') {
+            assert.equal(
+              step.run.includes('${{'),
+              false,
+              `${file}/${jobName}/${step.name} must not interpolate \${{ inside run:`
+            );
+          }
+          if (step.run && /\bnpm test\b/.test(step.run)) {
+            assert.equal(step.env, undefined, `${file}/${jobName}/${step.name} npm test step must not receive secret env vars`);
+          }
+        }
+      }
+    }
   });
 });

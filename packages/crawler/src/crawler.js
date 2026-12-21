@@ -94,11 +94,35 @@ function toSlug(raw) {
     .replace(/-+$/, '');
 }
 
+const RESTRICTED_LICENSE_TEXT_RE =
+  /\b(?:GNU\s+(?:AFFERO\s+|LESSER\s+|LIBRARY\s+)?GENERAL\s+PUBLIC\s+LICENSE|AGPL|Mozilla\s+Public\s+License|\bMPL[- ]2\.0\b|Commons\s+Clause|PolyForm|Server\s+Side\s+Public\s+License|Business\s+Source\s+License|Functional\s+Source\s+License|Creative\s+Commons[\s\S]{0,80}(?:NonCommercial|ShareAlike)|CC-BY-NC|Elastic\s+License|All rights reserved\.\s*Additional restrictions)\b/i;
+
+function detectPermissiveLicenseFromText(text) {
+  if (/MIT License|Permission is hereby granted, free of charge/i.test(text)) return 'MIT';
+  if (/Apache License[\s\S]{0,40}Version 2\.0/i.test(text)) return 'Apache-2.0';
+  if (/ISC License|Permission to use, copy, modify, and\/or distribute this software for any purpose/i.test(text)) return 'ISC';
+  if (/Redistribution and use in source and binary forms/i.test(text)) {
+    return /neither the name of/i.test(text) ? 'BSD-3-Clause' : 'BSD-2-Clause';
+  }
+  if (/CC0 1\.0 Universal/i.test(text)) return 'CC0-1.0';
+  if (/Creative Commons Attribution 4\.0/i.test(text)) return 'CC-BY-4.0';
+  return null;
+}
+
 function escapeCell(value) {
   return String(value ?? '')
-    .replace(/\r?\n/g, ' ')
+    .replace(/[\r\n\t\x00-\x1f\x7f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]+/g, ' ')
+    .replace(/\\/g, '\\\\')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
     .replace(/\|/g, '\\|')
     .replace(/`/g, '\\`')
+    .replace(/\[/g, '\\[')
+    .replace(/\]/g, '\\]')
+    .replace(/!/g, '\\!')
+    .replace(/@(?=[A-Za-z0-9_])/g, '@\u200b')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
@@ -192,29 +216,31 @@ export async function runDiscovery({
 
     try {
       const { dirPath } = await materialize(candidate, { cacheRoot });
-      if (head.license === null) {
+      if (!head.license || head.license === 'NOASSERTION') {
         const licenseFiles = fs
           .readdirSync(dirPath)
-          .filter((name) => /^(?:licen[cs]e|copying|notice)(?:\.[A-Za-z0-9]+)?$/i.test(name));
+          .filter((name) => /^(?:licen[cs]e|copying)(?:\.[A-Za-z0-9]+)?$/i.test(name));
         if (licenseFiles.length === 0) {
           skipped.push({
             id: m.id,
             kind: 'update',
-            reason: 'Upstream license metadata missing and no LICENSE/COPYING/NOTICE file found',
+            reason: 'Upstream license metadata missing/NOASSERTION and no LICENSE/COPYING file found',
           });
           continue;
         }
         const combined = licenseFiles
           .map((name) => fs.readFileSync(path.join(dirPath, name), 'utf8'))
           .join('\n');
-        if (/\b(?:GNU GENERAL PUBLIC LICENSE|AGPL|Affero General Public|All rights reserved\.\s*Additional restrictions)/i.test(combined)) {
+        const detected = detectPermissiveLicenseFromText(combined);
+        if (RESTRICTED_LICENSE_TEXT_RE.test(combined) || !detected) {
           skipped.push({
             id: m.id,
             kind: 'update',
-            reason: 'Upstream license file indicates copyleft or proprietary terms',
+            reason: 'Upstream license file indicates copyleft, proprietary, or unverified terms',
           });
           continue;
         }
+        candidate.source.license = detected;
       }
       const result = await inspectComponent({
         dirPath,
@@ -289,6 +315,7 @@ export async function runDiscovery({
     }
 
     const excluded = new Set(src.excludePaths ?? []);
+    const needsLicenseTextVerify = !isAllowedLicense(head.license);
     const hasExplicitNonPermissiveSpdx =
       typeof head.license === 'string' &&
       head.license.trim() !== '' &&
@@ -339,6 +366,24 @@ export async function runDiscovery({
 
       try {
         const { dirPath } = await materialize(candidate, { cacheRoot });
+        if (needsLicenseTextVerify) {
+          const licenseFiles = fs
+            .readdirSync(dirPath)
+            .filter((name) => /^(?:licen[cs]e|copying)(?:\.[A-Za-z0-9]+)?$/i.test(name));
+          const combined = licenseFiles
+            .map((name) => fs.readFileSync(path.join(dirPath, name), 'utf8'))
+            .join('\n');
+          const detected = detectPermissiveLicenseFromText(combined);
+          if (licenseFiles.length === 0 || RESTRICTED_LICENSE_TEXT_RE.test(combined) || !detected) {
+            skipped.push({
+              id: candidate.id,
+              kind: 'addition',
+              reason: 'Upstream license metadata is missing/NOASSERTION and LICENSE text could not be positively verified as permissive',
+            });
+            continue;
+          }
+          candidate.source.license = detected;
+        }
         const result = await inspectComponent({
           dirPath,
           manifest: candidate,

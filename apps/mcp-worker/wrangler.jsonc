@@ -16,6 +16,9 @@
     "BETTER_AUTH_URL": "https://mcp.skilltome.xyz",
     "CATALOG_URL": "https://skilltome.xyz/api/v1/catalog.json"
   },
+  "triggers": {
+    "crons": ["0 3 * * *"]
+  },
   "d1_databases": [
     {
       "binding": "TELEMETRY_DB",

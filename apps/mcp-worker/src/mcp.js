@@ -36,7 +36,7 @@ const PLATFORM_ALIASES = Object.freeze({
 
 function normalizePlatform(raw) {
   const key = String(raw || '').trim().toLowerCase();
-  const mapped = PLATFORM_ALIASES[key];
+  const mapped = Object.hasOwn(PLATFORM_ALIASES, key) ? PLATFORM_ALIASES[key] : null;
   if (mapped) {
     return { key, ...mapped };
   }
@@ -210,10 +210,10 @@ function buildDownloadUrls(id, baseUrl) {
 function isCompatibleWithPlatform(item, platform) {
   const info = normalizePlatform(platform);
   const compat = item.audit?.harnessCompat ?? {};
-  if (info.compatKey && info.compatKey in compat) {
+  if (info.compatKey && Object.hasOwn(compat, info.compatKey)) {
     return compat[info.compatKey] === 'native' || compat[info.compatKey] === 'adapted';
   }
-  if (info.key in compat) {
+  if (Object.hasOwn(compat, info.key)) {
     return compat[info.key] === 'native' || compat[info.key] === 'adapted';
   }
   if (info.everyday) {
@@ -244,8 +244,8 @@ function executeSearchAbilities(args, catalog, baseUrl) {
 
   const { query, category, type, platform, limit = 10 } = params;
 
-  if (query !== undefined && typeof query !== 'string') {
-    throw invalidParamsError('query must be a string');
+  if (query !== undefined && (typeof query !== 'string' || query.length > 200)) {
+    throw invalidParamsError('query must be a string up to 200 characters');
   }
   if (category !== undefined && typeof category !== 'string') {
     throw invalidParamsError('category must be a string');
@@ -428,9 +428,9 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl) {
   const urls = buildDownloadUrls(item.id, base);
   const compatMap = item.audit?.harnessCompat ?? {};
   const platformStatus =
-    info.compatKey && info.compatKey in compatMap
+    info.compatKey && Object.hasOwn(compatMap, info.compatKey)
       ? compatMap[info.compatKey]
-      : normalizedPlatform in compatMap
+      : Object.hasOwn(compatMap, normalizedPlatform)
         ? compatMap[normalizedPlatform]
         : info.everyday && (item.type === 'skill' || item.type === 'plugin')
           ? 'adapted'
@@ -459,6 +459,9 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl) {
     antigravity: '.agent/skills/',
   };
 
+  const safeHarnessDir = Object.hasOwn(harnessDirs, normalizedPlatform)
+    ? harnessDirs[normalizedPlatform]
+    : 'your agent skills directory';
   const everyday = isClaudeSurface
     ? {
         summary: `Download the verified .skill bundle and drop it into ${normalizedPlatform} or save it in My Kit.`,
@@ -484,12 +487,12 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl) {
           ],
         }
       : {
-          summary: `Download the verified .zip archive and extract it into ${harnessDirs[normalizedPlatform] || 'your agent skills directory'} (or connect the hosted Skilltome MCP).`,
+          summary: `Download the verified .zip archive and extract it into ${safeHarnessDir} (or connect the hosted Skilltome MCP).`,
           downloadUrl: urls.zipUrl,
           storefrontUrl: urls.pageUrl,
           steps: [
             `Download ${urls.zipUrl} (or open ${urls.pageUrl}).`,
-            `Extract the archive into ${harnessDirs[normalizedPlatform] || 'your agent skills directory'}.`,
+            `Extract the archive into ${safeHarnessDir}.`,
             'Start a new session and ask your agent to use the ability.',
           ],
         };
@@ -752,6 +755,7 @@ export async function handleMcpRpc(rpcRequest, catalog, options = {}) {
       if (err && typeof err.jsonRpcCode === 'number') {
         return jsonRpcError(id, err.jsonRpcCode, err.message);
       }
+      console.error('MCP tool execution error:', err);
       return jsonRpcError(id, -32603, 'Internal tool execution error');
     }
   }

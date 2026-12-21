@@ -11,7 +11,16 @@ import {
 export const DEFAULT_SUBMISSION_REPO = 'sidart10/skilltome';
 export const PLACEHOLDER_PENDING_COMMIT = '0'.repeat(40);
 
-const GITHUB_OWNER_REPO_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/;
+const GITHUB_OWNER_REPO_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}$/;
+
+function sanitizeIssueInline(val, maxLen = 120) {
+  return String(val || '')
+    .replace(/[\r\n\t\x00-\x1f\x7f`]/g, ' ')
+    .replace(/@(?=[A-Za-z0-9_])/g, '@\u200b')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
 const SHA40_RE = /^[0-9a-f]{40}$/;
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$/;
 const CATEGORY_SLUG_RE = /^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/;
@@ -300,7 +309,9 @@ export function buildSubmissionPayload(input, options = {}) {
     };
   }
 
-  const issueTitle = `[Ability Submission] ${displayName} (${repoParsed.repo})`;
+  const safeName = sanitizeIssueInline(displayName, 80);
+  const safePath = sanitizeIssueInline(rawPath, 200);
+  const issueTitle = `[Ability Submission] ${safeName} (${repoParsed.repo})`;
   const commitNote = needsCommitPinning
     ? '_Not provided — Stage 1 CI will resolve and pin the exact 40-character HEAD commit SHA._'
     : `\`${rawCommit}\``;
@@ -308,7 +319,7 @@ export function buildSubmissionPayload(input, options = {}) {
   const issueBody = [
     '## Upstream Repository',
     `- **Repository:** \`${repoParsed.repo}\``,
-    `- **Subfolder path:** ${rawPath ? `\`${rawPath}\`` : '_(repository root)_'}`,
+    `- **Subfolder path:** ${safePath ? `\`${safePath}\`` : '_(repository root)_'}`,
     `- **Pinned commit SHA:** ${commitNote}`,
     `- **Component type:** \`${type}\``,
     `- **Category:** \`${category}\``,

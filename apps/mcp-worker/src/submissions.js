@@ -4,15 +4,17 @@ import {
   isBlockedProprietarySource,
   validateManifest,
 } from '@skilltome/schema';
+import { checkDurableRateLimit } from './telemetry.js';
 
 const SUBMISSION_REPO = 'sidart10/skilltome';
 const SUBMISSION_ISSUE_PREFIX = `https://github.com/${SUBMISSION_REPO}/issues/`;
 const PLACEHOLDER_SHA40 = '0'.repeat(40);
-const MAX_SUBMISSION_BYTES = 32_768;
+export const MAX_SUBMISSION_BYTES = 32_768;
+const MAX_DAILY_GITHUB_ISSUES = 20;
 
 function sanitizeInlineMarkdown(val, maxLen = 120) {
   return String(val || '')
-    .replace(/[\r\n\t\x00-\x1f\x7f`]/g, ' ')
+    .replace(/[\r\n\t\x00-\x1f\x7f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069`]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, maxLen);
@@ -75,7 +77,7 @@ function canonicalizeManifest(raw) {
   };
 }
 
-function buildFallbackIssueUrl(manifest, needsCommitPinning) {
+export function buildFallbackIssueUrl(manifest, needsCommitPinning) {
   const safeName = sanitizeInlineMarkdown(manifest.storefront.displayName, 80).replace(/@/g, '');
   const title = `[Ability Submission] ${safeName} (${manifest.source.repo})`;
   const commitNote = needsCommitPinning
@@ -109,10 +111,60 @@ function buildFallbackIssueUrl(manifest, needsCommitPinning) {
   };
 }
 
+export function validateSubmissionCandidate(rawBody) {
+  if (!isPlainObject(rawBody) || !isPlainObject(rawBody.manifest)) {
+    return { ok: false, status: 400, error: 'Expected { manifest: { ... } } payload' };
+  }
+  const candidate = canonicalizeManifest(rawBody.manifest);
+  if (!candidate) {
+    return { ok: false, status: 400, error: 'Manifest must include source and storefront objects' };
+  }
+  if (!isAllowedLicense(candidate.source.license)) {
+    return {
+      ok: false,
+      status: 400,
+      error: `License must be permissive (${ALLOWED_SPDX_LICENSES.join(', ')})`,
+    };
+  }
+  if (isBlockedProprietarySource(candidate.source.repo, candidate.source.path || '')) {
+    return { ok: false, status: 400, error: 'Blocked proprietary no-redistribution skill path' };
+  }
+  if (Array.isArray(candidate.source.include)) {
+    for (const inc of candidate.source.include) {
+      const joined = candidate.source.path ? `${candidate.source.path}/${inc}` : inc;
+      if (isBlockedProprietarySource(candidate.source.repo, joined)) {
+        return { ok: false, status: 400, error: 'Blocked proprietary no-redistribution skill path in source.include' };
+      }
+    }
+  }
+  const needsCommitPinning =
+    !candidate.source.commit || candidate.source.commit === PLACEHOLDER_SHA40;
+  if (needsCommitPinning) {
+    candidate.source = { ...candidate.source, commit: PLACEHOLDER_SHA40 };
+  }
+  const schemaCheck = validateManifest(candidate, { allowPlaceholderCommit: needsCommitPinning });
+  if (!schemaCheck.valid) {
+    return { ok: false, status: 400, error: schemaCheck.errors.join('; ') };
+  }
+  return {
+    ok: true,
+    candidate,
+    needsCommitPinning,
+    fallback: buildFallbackIssueUrl(candidate, needsCommitPinning),
+  };
+}
+
 export async function createSubmission(
   request,
   env,
-  { user = null, catalog = { items: [] }, rateLimiter = null, fetchImpl = globalThis.fetch, nowMs = Date.now() } = {}
+  {
+    user = null,
+    catalog = { items: [] },
+    rateLimiter = null,
+    fetchImpl = globalThis.fetch,
+    nowMs = Date.now(),
+    rawText: preReadText = null,
+  } = {}
 ) {
   if (rateLimiter) {
     const clientKey = request.headers.get('cf-connecting-ip') || 'anonymous';
@@ -122,13 +174,15 @@ export async function createSubmission(
     }
   }
 
-  let rawText;
-  try {
-    rawText = await request.text();
-  } catch {
-    return { status: 400, body: { error: 'Invalid submission body' } };
+  let rawText = preReadText;
+  if (rawText === null) {
+    try {
+      rawText = await request.text();
+    } catch {
+      return { status: 400, body: { error: 'Invalid submission body' } };
+    }
   }
-  if (rawText.length > MAX_SUBMISSION_BYTES) {
+  if (new TextEncoder().encode(rawText).byteLength > MAX_SUBMISSION_BYTES) {
     return { status: 413, body: { error: 'Submission payload is too large' } };
   }
 
@@ -139,35 +193,11 @@ export async function createSubmission(
     return { status: 400, body: { error: 'Invalid JSON submission body' } };
   }
 
-  if (!isPlainObject(body) || !isPlainObject(body.manifest)) {
-    return { status: 400, body: { error: 'Expected { manifest: { ... } } payload' } };
+  const checked = validateSubmissionCandidate(body);
+  if (!checked.ok) {
+    return { status: checked.status, body: { error: checked.error } };
   }
-
-  const candidate = canonicalizeManifest(body.manifest);
-  if (!candidate) {
-    return { status: 400, body: { error: 'Manifest must include source and storefront objects' } };
-  }
-
-  if (!isAllowedLicense(candidate.source.license)) {
-    return {
-      status: 400,
-      body: { error: `License must be permissive (${ALLOWED_SPDX_LICENSES.join(', ')})` },
-    };
-  }
-  if (isBlockedProprietarySource(candidate.source.repo, candidate.source.path || '')) {
-    return { status: 400, body: { error: 'Blocked proprietary no-redistribution skill path' } };
-  }
-
-  const needsCommitPinning =
-    !candidate.source.commit || candidate.source.commit === PLACEHOLDER_SHA40;
-  if (needsCommitPinning) {
-    candidate.source = { ...candidate.source, commit: PLACEHOLDER_SHA40 };
-  }
-
-  const schemaCheck = validateManifest(candidate, { allowPlaceholderCommit: needsCommitPinning });
-  if (!schemaCheck.valid) {
-    return { status: 400, body: { error: schemaCheck.errors.join('; ') } };
-  }
+  const { candidate, fallback } = checked;
 
   const items = Array.isArray(catalog?.items) ? catalog.items : [];
   if (items.some((i) => i.id === candidate.id)) {
@@ -190,86 +220,99 @@ export async function createSubmission(
     return { status: 503, body: { error: 'Submissions database binding is not configured' } };
   }
 
-  const existingSub = await db
-    .prepare(
-      'SELECT id FROM submissions WHERE ability_id = ? OR (LOWER(repo) = ? AND path = ?) LIMIT 1'
-    )
-    .bind(candidate.id, candidate.source.repo.toLowerCase(), candidate.source.path || '')
-    .first();
-  if (existingSub) {
-    return {
-      status: 409,
-      body: { error: `A submission for "${candidate.id}" (${candidate.source.repo}) is already in the queue.` },
-    };
-  }
-
   const id = crypto.randomUUID();
-  const fallback = buildFallbackIssueUrl(candidate, needsCommitPinning);
   let status = 'queued';
   let githubIssueUrl = null;
-  let notes = null;
+  let notes = env?.GITHUB_SUBMISSIONS_TOKEN
+    ? 'Queued for GitHub issue handoff.'
+    : 'Saved in Skilltome queue. You can also open the pre-filled GitHub issue directly.';
 
-  if (env?.GITHUB_SUBMISSIONS_TOKEN) {
-    try {
-      const ghRes = await fetchImpl(`https://api.github.com/repos/${SUBMISSION_REPO}/issues`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${env.GITHUB_SUBMISSIONS_TOKEN}`,
-          Accept: 'application/vnd.github+json',
-          'User-Agent': 'skilltome-submissions/1.0',
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          title: fallback.title,
-          body: fallback.body,
-          labels: ['ability-submission', 'stage-1-gate'],
-        }),
-        signal: AbortSignal.timeout(10_000),
-      });
-      if (ghRes.ok) {
-        const ghJson = await ghRes.json();
-        const candidateUrl = typeof ghJson?.html_url === 'string' ? ghJson.html_url : '';
-        if (candidateUrl.startsWith(SUBMISSION_ISSUE_PREFIX)) {
-          githubIssueUrl = candidateUrl;
-          status = 'issue_opened';
-        } else {
-          notes = 'Saved in queue; upstream issue URL failed validation.';
-        }
-      } else {
-        notes = `GitHub issue API returned HTTP ${ghRes.status}; submission saved in queue.`;
-      }
-    } catch {
-      notes = 'GitHub issue handoff timed out; submission saved in queue.';
+  // Insert FIRST so UNIQUE indexes on ability_id & (LOWER(repo), path) eliminate TOCTOU duplicate issues
+  try {
+    await db
+      .prepare(
+        'INSERT INTO submissions (id, user_id, ability_id, repo, path, commit_sha, component_type, category, license, display_name, tagline, highlights_json, manifest_json, status, github_issue_url, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+      )
+      .bind(
+        id,
+        user?.id ?? null,
+        candidate.id,
+        candidate.source.repo,
+        candidate.source.path || '',
+        candidate.source.commit,
+        candidate.type,
+        candidate.storefront.category,
+        candidate.source.license,
+        candidate.storefront.displayName,
+        candidate.storefront.tagline,
+        JSON.stringify(candidate.storefront.highlights || []),
+        JSON.stringify(candidate),
+        status,
+        null,
+        notes,
+        nowMs,
+        nowMs
+      )
+      .run();
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : '';
+    if (/UNIQUE constraint/i.test(msg)) {
+      return {
+        status: 409,
+        body: { error: `A submission for "${candidate.id}" (${candidate.source.repo}) is already in the queue.` },
+      };
     }
-  } else {
-    notes = 'Saved in Skilltome queue. You can also open the pre-filled GitHub issue directly.';
+    throw err;
   }
 
-  await db
-    .prepare(
-      'INSERT INTO submissions (id, user_id, ability_id, repo, path, commit_sha, component_type, category, license, display_name, tagline, highlights_json, manifest_json, status, github_issue_url, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-    )
-    .bind(
-      id,
-      user?.id ?? null,
-      candidate.id,
-      candidate.source.repo,
-      candidate.source.path || '',
-      candidate.source.commit,
-      candidate.type,
-      candidate.storefront.category,
-      candidate.source.license,
-      candidate.storefront.displayName,
-      candidate.storefront.tagline,
-      JSON.stringify(candidate.storefront.highlights || []),
-      JSON.stringify(candidate),
-      status,
-      githubIssueUrl,
-      notes,
+  if (env?.GITHUB_SUBMISSIONS_TOKEN) {
+    const globalIssueLimit = await checkDurableRateLimit(db, 'global:github_issues_day', {
+      windowMs: 86_400_000,
+      maxRequests: MAX_DAILY_GITHUB_ISSUES,
       nowMs,
-      nowMs
-    )
-    .run();
+    });
+    if (!globalIssueLimit.allowed) {
+      notes = 'Saved in Skilltome queue (daily automated GitHub issue cap reached). You can also open the pre-filled issue directly.';
+    } else {
+      try {
+        const ghRes = await fetchImpl(`https://api.github.com/repos/${SUBMISSION_REPO}/issues`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${env.GITHUB_SUBMISSIONS_TOKEN}`,
+            Accept: 'application/vnd.github+json',
+            'User-Agent': 'skilltome-submissions/1.0',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            title: fallback.title,
+            body: fallback.body,
+            labels: ['ability-submission', 'stage-1-gate'],
+          }),
+          signal: AbortSignal.timeout(10_000),
+        });
+        if (ghRes.ok) {
+          const ghJson = await ghRes.json();
+          const candidateUrl = typeof ghJson?.html_url === 'string' ? ghJson.html_url : '';
+          if (candidateUrl.startsWith(SUBMISSION_ISSUE_PREFIX)) {
+            githubIssueUrl = candidateUrl;
+            status = 'issue_opened';
+            notes = null;
+          } else {
+            notes = 'Saved in queue; upstream issue URL failed validation.';
+          }
+        } else {
+          notes = `GitHub issue API returned HTTP ${ghRes.status}; submission saved in queue.`;
+        }
+      } catch {
+        notes = 'GitHub issue handoff timed out; submission saved in queue.';
+      }
+    }
+
+    await db
+      .prepare('UPDATE submissions SET status = ?, github_issue_url = ?, notes = ?, updated_at = ? WHERE id = ?')
+      .bind(status, githubIssueUrl, notes, nowMs, id)
+      .run();
+  }
 
   return {
     status: 201,

@@ -1,6 +1,9 @@
 ---
+import { STARTER_KITS } from '@skilltome/schema';
 import Layout from '../layouts/Layout.astro';
 import AccountControl from '../components/AccountControl';
+import catalogData from '../data/catalog.json';
+import cliPkg from '../../../../packages/cli/package.json';
 import {
   COMMUNITY_LINKS,
   LEGAL_CONTACT_EMAIL,
@@ -8,34 +11,38 @@ import {
   LEGAL_SUPPORT_URL,
 } from '../lib/legal';
 
+const totalCount = catalogData.items.length;
+const kitCount = STARTER_KITS.length;
+const cliVersion = cliPkg.version;
+
 const linkItems = [
   {
-    title: 'Browse all 124 abilities',
+    title: `Browse all ${totalCount} abilities`,
     subtitle: 'Skills, MCP servers, plugins, agents & experimental teams — no login needed',
     href: '/',
     external: false,
-    badge: '124 verified',
+    badge: `${totalCount} verified`,
   },
   {
     title: 'Curated Starter Kits',
     subtitle: 'One-click packs for founders, video creators, 3D makers, engineers & designers',
     href: '/kits',
     external: false,
-    badge: '6 kits',
+    badge: `${kitCount} kits`,
   },
   {
     title: 'Live Security & Trust Dashboard',
-    subtitle: 'NVIDIA SkillSpector v2.12.0 findings, code excerpts & 20 quarantined items',
+    subtitle: 'NVIDIA SkillSpector v2.12.0 findings, code excerpts & quarantined items',
     href: '/trust',
     external: false,
-    badge: '0 critical',
+    badge: '0 critical risk',
   },
   {
     title: 'Setup, Hosted MCP & CLI',
-    subtitle: 'Connect mcp.skilltome.xyz or run npx skilltome add (v0.1.0 live on npm)',
+    subtitle: `Connect mcp.skilltome.xyz or run npx skilltome add (v${cliVersion} on npm)`,
     href: '/setup',
     external: false,
-    badge: 'v0.1.0',
+    badge: `v${cliVersion}`,
   },
   {
     title: 'Weekly Briefing (Free Substack)',
@@ -87,7 +94,7 @@ const linkItems = [
     </nav>
 
     <div class="fm-nav-right">
-      <AccountControl client:load />
+      <AccountControl client:idle />
       <a href="/" class="fm-btn-glass">Browse abilities</a>
     </div>
   </header>
@@ -102,9 +109,9 @@ const linkItems = [
         Free, open-source, security-scanned abilities for Claude, ChatGPT, Antigravity, Codex &amp; Grokbot.
       </p>
       <div class="fm-links-badges" aria-label="Catalog summary">
-        <span class="fm-links-pill fm-links-pill-safe">124 verified</span>
-        <span class="fm-links-pill">0 critical</span>
-        <span class="fm-links-pill">20 quarantined</span>
+        <span class="fm-links-pill fm-links-pill-safe">{totalCount} verified</span>
+        <span class="fm-links-pill">0 critical risk</span>
+        <span class="fm-links-pill">{kitCount} starter kits</span>
         <span class="fm-links-pill">MIT open source</span>
       </div>
     </section>

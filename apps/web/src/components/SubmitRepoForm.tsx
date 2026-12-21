@@ -93,6 +93,11 @@ export default function SubmitRepoForm() {
     }
   }
 
+  function clearFeedback() {
+    if (submitted) setSubmitted(null);
+    if (submitError) setSubmitError('');
+  }
+
   return (
     <div className="fm-submit-shell">
       <header className="fm-nav">
@@ -155,7 +160,10 @@ export default function SubmitRepoForm() {
                 type="text"
                 placeholder="https://github.com/owner/repo or owner/repo"
                 value={repoUrl}
-                onChange={(e) => setRepoUrl(e.target.value)}
+                onChange={(e) => {
+                  clearFeedback();
+                  setRepoUrl(e.target.value);
+                }}
                 required
               />
             </div>
@@ -242,7 +250,10 @@ export default function SubmitRepoForm() {
                   type="text"
                   placeholder="Meeting Notes Polisher"
                   value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
+                  onChange={(e) => {
+                  clearFeedback();
+                  setDisplayName(e.target.value);
+                }}
                   required
                 />
               </div>
@@ -258,7 +269,10 @@ export default function SubmitRepoForm() {
                 type="text"
                 placeholder="Turns rough call notes into clear action items and owners."
                 value={tagline}
-                onChange={(e) => setTagline(e.target.value)}
+                onChange={(e) => {
+                  clearFeedback();
+                  setTagline(e.target.value);
+                }}
                 required
               />
             </div>
@@ -282,7 +296,17 @@ export default function SubmitRepoForm() {
 
             {submitError && (
               <div className="fm-auth-error" role="alert">
-                {submitError}
+                {submitError}{' '}
+                {result.valid && result.githubIssueUrl && /sign in/i.test(submitError) && (
+                  <a
+                    href={result.githubIssueUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="fm-link-subtle"
+                  >
+                    Open pre-filled GitHub issue ↗
+                  </a>
+                )}
               </div>
             )}
 

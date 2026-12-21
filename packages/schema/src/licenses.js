@@ -44,3 +44,52 @@ export function isBlockedProprietarySource(repo, sourcePath = '') {
     (rule) => rule.repo === normalizedRepo && rule.pathPattern.test(normalizedPath)
   );
 }
+
+/**
+ * Returns true when `repo` appears in BLOCKED_PROPRIETARY_SOURCES (meaning
+ * parent directories such as `skills` must specify explicit safe `include` paths).
+ * @param {string} repo
+ */
+export function hasBlockedProprietaryPaths(repo) {
+  if (typeof repo !== 'string') return false;
+  const normalizedRepo = repo.toLowerCase();
+  return BLOCKED_PROPRIETARY_SOURCES.some((rule) => rule.repo === normalizedRepo);
+}
+
+/**
+ * Returns true if `sourcePath` is a parent directory that could encompass a known
+ * proprietary subdir inside a repo listed in BLOCKED_PROPRIETARY_SOURCES.
+ * @param {string} repo
+ * @param {string} sourcePath
+ */
+export function isParentOfBlockedProprietarySource(repo, sourcePath = '') {
+  if (!hasBlockedProprietaryPaths(repo)) return false;
+  const clean = String(sourcePath || '').replace(/^\/+|\/+$/g, '').toLowerCase();
+  if (!clean) return false;
+  const repoLower = repo.toLowerCase();
+  const probePathsByRepo = {
+    'anthropics/skills': [
+      'skills/docx',
+      'skills/pdf',
+      'skills/pptx',
+      'skills/xlsx',
+      'skills/doc-coauthoring',
+      'document-skills/docx',
+      'document-skills/pdf',
+      'document-skills/pptx',
+      'document-skills/xlsx',
+      'document-skills/doc-coauthoring',
+    ],
+    'openai/skills': ['skills/.curated/pdf', 'skills/pdf', 'pdf'],
+    'davila7/claude-code-templates': [
+      'cli-tool/components/skills/document-processing/docx',
+      'cli-tool/components/skills/document-processing/pdf',
+      'cli-tool/components/skills/document-processing/pptx',
+      'cli-tool/components/skills/document-processing/xlsx',
+      'document-processing/docx',
+      'document-skills/docx',
+    ],
+  };
+  const probes = probePathsByRepo[repoLower] || [];
+  return probes.some((probe) => probe.startsWith(`${clean}/`) || probe === clean);
+}

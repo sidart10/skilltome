@@ -30,11 +30,12 @@ import {
     </nav>
 
     <div class="fm-nav-right">
-      <AccountControl client:load />
+      <AccountControl client:idle />
       <a href="/" class="fm-btn-glass">Browse abilities</a>
     </div>
   </header>
 
+  <main>
   <section class="fm-hero">
     <h1 class="fm-h1">Terms of Service</h1>
     <p class="fm-sub">
@@ -64,7 +65,7 @@ import {
     <section class="fm-legal-section">
       <h2>Third-party open-source abilities</h2>
       <p>
-        {LEGAL_SERVICE_NAME} is a pointer-first catalog referencing upstream open-source repositories pinned to specific Git commit SHAs under permissive licenses (MIT, Apache-2.0, BSD, ISC, CC0, or CC-BY-4.0). Each upstream author retains ownership of their code, and your use of any downloaded or installed ability is governed by its upstream license (preserved inside every bundle).
+        {LEGAL_SERVICE_NAME} is a pointer-first catalog referencing upstream open-source repositories pinned to specific Git commit SHAs under permissive licenses (MIT, Apache-2.0, BSD, ISC, CC0, or CC-BY-4.0). Each upstream author retains ownership of their code, and your use of any downloaded or installed ability is governed by its upstream license (preserved inside every bundle). For MCP servers, GitHub repository metadata and <code>server.json</code> manifests are SHA-pinned; local MCP runtimes execute the version-pinned npm or PyPI package declared in <code>server.json</code>.
       </p>
       <p>
         Automated checks (including NVIDIA SkillSpector static analysis, SHA-1 blob verification, and craftsmanship scoring) are performed on a best-effort basis to improve transparency. They are <strong>not</strong> a security audit or guarantee that third-party code is free of bugs, vulnerabilities, or unexpected behavior. Always review abilities before running them with sensitive data or permissions.
@@ -87,7 +88,7 @@ import {
         You retain any rights you hold in content you submit. When you submit a repository pointer through <code>/submit</code>, you confirm you have permission to reference that public repository and grant us a non-exclusive license to inspect, index, display, and forward that listing metadata (including opening a public issue on <code>sidart10/skilltome</code>).
       </p>
       <p>
-        Cloud Kits marked <em>Public</em> on <code>/account</code> are readable by anyone with the share URL (<code>/kit?id=&lt;slug&gt;</code>), displaying your Kit name, account display name, and saved ability list. Switch a Kit to <em>Private</em> anytime to stop public access.
+        Cloud Kits default to <em>Private</em>. When you switch a Cloud Kit to <em>Public</em> on <code>/account</code>, it becomes readable by anyone with the share URL (<code>/kit?id=&lt;slug&gt;</code>), displaying your Kit name, account display name, and saved ability list. Switch back to <em>Private</em> anytime to stop public access.
       </p>
     </section>
 
@@ -108,8 +109,8 @@ import {
     <section class="fm-legal-section">
       <h2>Suspension &amp; termination</h2>
       <p>
-        You may stop using {LEGAL_SERVICE_NAME} at any time, revoke MCP tokens on <code>/account</code>, or email{' '}
-        <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} class="fm-link-subtle">{LEGAL_CONTACT_EMAIL}</a> to request deletion of your account and D1 records.
+        You may stop using {LEGAL_SERVICE_NAME} at any time, revoke MCP tokens, or permanently delete your account and D1 records directly from <code>/account</code> (or by emailing{' '}
+        <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} class="fm-link-subtle">{LEGAL_CONTACT_EMAIL}</a>).
       </p>
       <p>
         We may remove catalog listings or suspend accounts that breach these terms, submit unsafe or infringing content, abuse rate limits, or pose a security risk.
@@ -140,4 +141,5 @@ import {
       </p>
     </section>
   </article>
+  </main>
 </Layout>

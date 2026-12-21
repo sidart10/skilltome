@@ -39,6 +39,7 @@ export const LEGAL_PROVIDERS = [
 export const LEGAL_BROWSER_STORAGE = [
   'skilltome-theme',
   'skilltome-my-kit',
+  'skilltome-consent-pending',
   'session cookie',
 ] as const;
 

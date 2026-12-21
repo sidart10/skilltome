@@ -12,9 +12,13 @@ const dryRun = !args.has('--apply');
 const requireExternalCli = args.has('--require-external-cli');
 const useLlm = args.has('--no-llm') ? false : args.has('--llm') ? true : 'auto';
 const { judge, rubricVersion, mode } = resolveStage2Judge({ useLlm });
-const prBodyOut = process.argv.includes('--pr-body')
-  ? process.argv[process.argv.indexOf('--pr-body') + 1]
-  : null;
+const argv = process.argv.slice(2);
+const prBodyIdx = argv.indexOf('--pr-body');
+const prBodyOut = prBodyIdx !== -1 ? argv[prBodyIdx + 1] : null;
+if (prBodyIdx !== -1 && (!prBodyOut || prBodyOut.startsWith('-'))) {
+  console.error('Missing path argument for --pr-body');
+  process.exit(1);
+}
 
 const sourcesConfig = JSON.parse(
   fs.readFileSync(path.join(__dirname, 'sources.json'), 'utf8')

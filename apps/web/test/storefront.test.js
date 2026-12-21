@@ -168,4 +168,23 @@ describe('@skilltome/web storefront contracts', () => {
     const missing = [...new Set(used.filter((t) => !defined.has(t)))];
     assert.deepEqual(missing, [], `Undefined CSS token(s) in app.css: ${missing.join(', ')}`);
   });
+
+  it('hardens /trust claims, 404 page, favicon, CSP/HSTS headers, and OAuth consent gate', () => {
+    const trust = fs.readFileSync(path.join(webRoot, 'src/pages/trust.astro'), 'utf8');
+    const headers = fs.readFileSync(path.join(webRoot, 'public/_headers'), 'utf8');
+    const gallery = fs.readFileSync(path.join(webRoot, 'src/components/SkilltomeGallery.tsx'), 'utf8');
+    const accountCtrl = fs.readFileSync(path.join(webRoot, 'src/components/AccountControl.tsx'), 'utf8');
+
+    assert.equal(trust.includes('Our D1 tables store only aggregate counts'), false);
+    assert.match(trust, /telemetry_daily/);
+    assert.match(trust, /high-severity rule hits/i);
+    assert.match(trust, /MCP Runtime Provenance/);
+    assert.equal(fs.existsSync(path.join(webRoot, 'src/pages/404.astro')), true);
+    assert.equal(fs.existsSync(path.join(webRoot, 'public/favicon.svg')), true);
+    assert.equal(fs.existsSync(path.join(webRoot, 'public/theme.js')), true);
+    assert.match(headers, /Strict-Transport-Security:/i);
+    assert.match(headers, /Permissions-Policy:/i);
+    assert.match(gallery, /sharedPreviewIds/);
+    assert.match(accountCtrl, /13 years old/);
+  });
 });
