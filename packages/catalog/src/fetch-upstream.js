@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { isSafeRelativePath, validateManifest } from '@skilltome/schema';
 import { computeGitBlobSha } from '@skilltome/inspector';
-import { isSafeRelativePath } from '@skilltome/schema';
 
 const ROOT_DOC_ALLOW_RE =
   /^(?:SKILL\.md|README\.md|LICENSE(?:\.[A-Za-z0-9]+)?|LICENCE(?:\.[A-Za-z0-9]+)?|NOTICE(?:\.[A-Za-z0-9]+)?|COPYING|package\.json|server\.json|mcp\.json|\.mcp\.json|plugin\.json|\.claude-plugin\/plugin\.json)$/i;
@@ -142,9 +142,23 @@ export function selectManifestBlobs(blobs, manifest) {
  * verifies every downloaded file's Git blob SHA-1 byte-for-byte.
  */
 export async function materializeManifest(manifest, { cacheRoot, offline = false } = {}) {
+  const rawCandidate = { ...manifest };
+  delete rawCandidate.audit;
+  const schemaCheck = validateManifest(rawCandidate);
+  if (!schemaCheck.valid) {
+    throw new Error(`Invalid manifest before materialize: ${schemaCheck.errors.join('; ')}`);
+  }
+  if (!isSafeRelativePath(manifest.source.path || '')) {
+    throw new Error(`Unsafe source.path: "${manifest.source.path}"`);
+  }
+
+  const resolvedRoot = path.resolve(cacheRoot);
   const safeRepo = manifest.source.repo.replace('/', '__');
   const safeSub = (manifest.source.path || '_root').replace(/\//g, '__');
-  const destDir = path.join(cacheRoot, safeRepo, manifest.source.commit, safeSub);
+  const destDir = path.resolve(resolvedRoot, safeRepo, manifest.source.commit, safeSub);
+  if (!destDir.startsWith(`${resolvedRoot}${path.sep}`)) {
+    throw new Error(`Refusing cache path outside cacheRoot: ${destDir}`);
+  }
   const markerPath = path.join(destDir, '.skilltome-materialized.json');
 
   if (fs.existsSync(markerPath)) {

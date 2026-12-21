@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveStage2Judge } from '@skilltome/inspector';
 import { compileCatalog } from './compile.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -10,6 +11,9 @@ const args = new Set(process.argv.slice(2));
 const offline = args.has('--offline');
 const writeAudits = args.has('--write-audits');
 const skipBundles = args.has('--no-bundles');
+const requireExternalCli = args.has('--require-external-cli');
+const useLlm = args.has('--no-llm') ? false : args.has('--llm') ? true : 'auto';
+const { judge, rubricVersion, mode } = resolveStage2Judge({ useLlm });
 
 const result = await compileCatalog({
   registryDir: path.join(appRoot, 'registry'),
@@ -19,10 +23,13 @@ const result = await compileCatalog({
   inspectionCachePath: path.join(appRoot, '.cache/inspection-cache.json'),
   offline,
   writeAudits,
+  judge,
+  rubricVersion,
+  requireExternalCli,
 });
 
 console.log(
-  `Skilltome Catalog compiled: ${result.counts.published} published, ${result.counts.withheld} withheld, ${result.counts.rejected} rejected (total ${result.counts.total})`
+  `Skilltome Catalog compiled (stage2=${mode}, rubric=${rubricVersion}): ${result.counts.published} published, ${result.counts.withheld} withheld, ${result.counts.rejected} rejected (total ${result.counts.total})`
 );
 
 if (result.withheld.length > 0) {

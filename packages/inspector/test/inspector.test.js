@@ -5,11 +5,20 @@ import os from 'node:os';
 import path from 'node:path';
 import { validateManifest } from '@skilltome/schema';
 import {
+  HAIKU_RUBRIC_VERSION,
+  INSPECTOR_RUBRIC_VERSION,
   InspectionCache,
   computeGitBlobSha,
+  createAnthropicJudge,
   defaultDeterministicJudge,
   formatPrReviewComment,
   inspectComponent,
+  parseSkillEvaluatorOutput,
+  parseSkillSpectorOutput,
+  resolveStage2Judge,
+  runHarnessCheck,
+  runSkillSpectorStatic,
+  sanitizeStage2Output,
   verifyTreeBlobShas,
 } from '../src/index.js';
 
@@ -211,5 +220,312 @@ description: Design and build distinctive, accessible web interfaces with discip
       verifyTreeBlobShas([{ path: 'SKILL.md', gitBlobSha: '0'.repeat(40) }], { 'SKILL.md': sha }).valid,
       false
     );
+  });
+
+  it('parses both NVIDIA SkillSpector v2.12.0 and legacy JSON schemas', () => {
+    const v2 = parseSkillSpectorOutput(
+      JSON.stringify({
+        risk_assessment: { score: 62.4, severity: 'HIGH', recommendation: 'REVIEW' },
+        issues: [
+          {
+            rule_id: 'EXFIL-001',
+            severity: 'HIGH',
+            file_path: 'scripts/run.sh',
+            description: 'Sends env vars to remote endpoint',
+          },
+        ],
+      })
+    );
+    assert.equal(v2.riskScore, 62);
+    assert.equal(v2.severity, 'HIGH');
+    assert.equal(v2.recommendation, 'REVIEW');
+    assert.equal(v2.findings.length, 1);
+    assert.deepEqual(v2.findings[0], {
+      ruleId: 'EXFIL-001',
+      severity: 'high',
+      file: 'scripts/run.sh',
+      message: 'Sends env vars to remote endpoint',
+    });
+
+    const legacy = parseSkillSpectorOutput(
+      JSON.stringify({
+        risk_score: 12,
+        findings: [{ id: 'WARN-1', severity: 'low', file: 'SKILL.md', message: 'note' }],
+      })
+    );
+    assert.equal(legacy.riskScore, 12);
+    assert.equal(legacy.findings[0].ruleId, 'WARN-1');
+
+    assert.throws(() => parseSkillSpectorOutput('not-json'));
+    assert.throws(() => parseSkillSpectorOutput(JSON.stringify({ issues: [] })));
+    assert.throws(() => parseSkillSpectorOutput(JSON.stringify({ score: '   ' })));
+    assert.throws(() => parseSkillSpectorOutput(JSON.stringify({ score: false })));
+    assert.throws(() => parseSkillSpectorOutput(JSON.stringify({ score: [] })));
+  });
+
+  it('fails closed when requireExternalCli is true and skillspector is unavailable', async () => {
+    const dir = createTempFixture({
+      'SKILL.md': '---\nname: clean\n---\n# Clean Skill\nSafe content.',
+      'LICENSE': 'MIT License',
+    });
+    const prevPath = process.env.PATH;
+    try {
+      process.env.PATH = '';
+      const staticRes = runSkillSpectorStatic(dir, [], {
+        preferExternalCli: false,
+        requireExternalCli: true,
+        manifest: baseManifest(),
+      });
+      assert.equal(staticRes.engine, 'nvidia-skillspector-error');
+      assert.equal(staticRes.riskScore, 100);
+      assert.ok(staticRes.error);
+
+      const res = await inspectComponent({
+        dirPath: dir,
+        manifest: baseManifest(),
+        preferExternalCli: false,
+        requireExternalCli: true,
+      });
+      assert.equal(res.decision, 'reject');
+      assert.ok(res.blockers.some((b) => /SkillSpector CLI required/i.test(b)));
+      const md = formatPrReviewComment([res]);
+      assert.ok(md.includes('SkillSpector ERROR (blocked)'));
+    } finally {
+      process.env.PATH = prevPath;
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('normalizes Stage 2 Haiku output, fails closed on unknown verdict, clamps inflated craftScore, and passes schema validation', async () => {
+    const manifest = baseManifest({ id: 'blender-crew', type: 'team' });
+    const sanitized = sanitizeStage2Output(
+      {
+        securityVerdict: 'unsafe',
+        securityNotes: ['note'],
+        rubric: { specificity: 60, structure: 60, portability: 60, completeness: 60, provenance: 60 },
+        craftScore: 98,
+        storefront: {
+          displayName: 'Blender Crew',
+          category: '3D Printing!',
+          tags: ['3d-printing', 'CAD', 'x', 'mesh-repair', 'slicing', 'cura-profile', 'extra-ignored'],
+          tagline: 'Coordinates modeling and slicing helpers.',
+          plainSummary: 'Coordinates a small team of helpers to prepare, inspect, and slice printable 3D models.',
+          highlights: ['Parametric design', 'Mesh checks', 'Slicing prep', 'Clean handoff', 'Fifth dropped'],
+          artifactSeed: 'not-a-seed',
+        },
+      },
+      manifest
+    );
+
+    assert.equal(sanitized.securityVerdict, 'reject');
+    assert.equal(sanitized.craftScore, 60);
+    assert.equal(sanitized.storefront.category, '3d-printing');
+    assert.deepEqual(sanitized.storefront.tags, ['3d-printing', 'cad', 'mesh-repair', 'slicing', 'cura-profile']);
+    assert.equal(sanitized.storefront.experimental, true);
+    assert.equal(sanitized.storefront.highlights.length, 4);
+    assert.equal(sanitized.storefront.artifactSeed, 'layered-glass-planes');
+
+    assert.equal(sanitizeStage2Output({ securityVerdict: 'reject ' }, manifest).securityVerdict, 'reject');
+    assert.equal(sanitizeStage2Output({ securityVerdict: '' }, manifest).securityVerdict, 'reject');
+
+    let capturedBody = null;
+    const mockFetch = async (_url, init) => {
+      capturedBody = JSON.parse(init.body);
+      return {
+        ok: true,
+        json: async () => ({
+          content: [
+            {
+              text: JSON.stringify({
+                securityVerdict: 'pass',
+                securityNotes: [],
+                rubric: { specificity: 88, structure: 84, portability: 90, completeness: 82, provenance: 92 },
+                craftScore: 87,
+                feedback: [],
+                storefront: {
+                  displayName: 'Blender Crew',
+                  category: '3d-printing',
+                  tags: ['blender', 'stl-prep', 'cad-team'],
+                  tagline: 'Coordinates modeling, repair, and slicing helpers.',
+                  plainSummary: 'Guides a focused squad to design, check, and slice printable 3D parts.',
+                  highlights: ['Parametric CAD', 'Mesh repair', 'Print ready'],
+                  artifactSeed: 'faceted-crystal-cube',
+                },
+              }),
+            },
+          ],
+        }),
+      };
+    };
+
+    const haiku = resolveStage2Judge({ useLlm: 'auto', apiKey: 'sk-ant-test', fetchImpl: mockFetch });
+    assert.equal(haiku.mode, 'anthropic-haiku');
+    assert.equal(haiku.rubricVersion, HAIKU_RUBRIC_VERSION);
+    assert.equal(HAIKU_RUBRIC_VERSION, '1.1');
+
+    const dir = createTempFixture({
+      'SKILL.md': '---\nname: blender-crew\n---\n# Blender Crew\n1. Model.\n2. Slice.\n',
+      'LICENSE': 'MIT License',
+    });
+    try {
+      const cache = new InspectionCache(path.join(dir, 'cache.json'));
+      const resHaiku = await inspectComponent({
+        dirPath: dir,
+        manifest,
+        cache,
+        judge: haiku.judge,
+        rubricVersion: haiku.rubricVersion,
+        preferExternalCli: false,
+      });
+      assert.equal(resHaiku.decision, 'publish', JSON.stringify(resHaiku));
+      assert.equal(validateManifest(resHaiku.compiledManifest).valid, true);
+      assert.equal(resHaiku.compiledManifest.audit.rubricVersion, '1.1');
+      assert.ok(capturedBody.system.includes('video-film'));
+      assert.ok(capturedBody.messages[0].content.includes('<untrusted_submission>'));
+
+      // Deterministic 1.0 cache must NOT collide with Haiku 1.1 cache on the same directory
+      const det = resolveStage2Judge({ useLlm: false, apiKey: 'ignored' });
+      assert.equal(det.mode, 'deterministic');
+      assert.equal(det.rubricVersion, INSPECTOR_RUBRIC_VERSION);
+      const resDet = await inspectComponent({
+        dirPath: dir,
+        manifest,
+        cache,
+        judge: det.judge,
+        rubricVersion: det.rubricVersion,
+        preferExternalCli: false,
+      });
+      assert.equal(resDet.stage2.cacheHit, false);
+      assert.equal(resDet.stage2.rubricVersion, '1.0');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+
+    assert.throws(() => resolveStage2Judge({ useLlm: true, apiKey: '' }), /ANTHROPIC_API_KEY/);
+  });
+
+  it('stub skillspector enforces recommendation BLOCK, exit 2 crash, and safe non-skill symlink staging', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-stub-sp-'));
+    const binDir = path.join(tmp, 'bin');
+    const skillDir = path.join(tmp, 'plugin');
+    const secretTarget = path.join(tmp, 'outside-secret.txt');
+    fs.mkdirSync(binDir, { recursive: true });
+    fs.mkdirSync(skillDir, { recursive: true });
+    fs.writeFileSync(secretTarget, 'do-not-overwrite', 'utf8');
+    fs.writeFileSync(path.join(skillDir, 'README.md'), '# Plugin\nSafe readme.\n', 'utf8');
+    fs.writeFileSync(path.join(skillDir, 'LICENSE'), 'MIT License\n', 'utf8');
+    fs.symlinkSync(secretTarget, path.join(skillDir, 'SKILL.md'));
+
+    const spPath = path.join(binDir, 'skillspector');
+    const prevPath = process.env.PATH;
+    try {
+      // 1) Exit 1 with recommendation BLOCK and low numeric score -> MUST still reject!
+      fs.writeFileSync(
+        spPath,
+        '#!/bin/sh\necho \'{"risk_assessment":{"score":20,"severity":"HIGH","recommendation":"BLOCK"},"issues":[]}\'\nexit 1\n',
+        { mode: 0o755 }
+      );
+      process.env.PATH = `${binDir}:${prevPath}`;
+      const blocked = await inspectComponent({
+        dirPath: skillDir,
+        manifest: baseManifest({ id: 'stub-plugin', type: 'plugin' }),
+        preferExternalCli: true,
+        requireExternalCli: true,
+      });
+      assert.equal(blocked.decision, 'reject');
+      assert.ok(blocked.blockers.some((b) => /BLOCK/i.test(b)));
+      assert.equal(fs.readFileSync(secretTarget, 'utf8'), 'do-not-overwrite');
+
+      // 2) Exit 2 crash with requireExternalCli -> MUST fail closed!
+      fs.writeFileSync(spPath, '#!/bin/sh\necho "boom" >&2\nexit 2\n', { mode: 0o755 });
+      const crashed = await inspectComponent({
+        dirPath: skillDir,
+        manifest: baseManifest({ id: 'stub-plugin', type: 'plugin' }),
+        preferExternalCli: true,
+        requireExternalCli: true,
+      });
+      assert.equal(crashed.decision, 'reject');
+      assert.equal(crashed.stage1.security.engine, 'nvidia-skillspector-error');
+    } finally {
+      process.env.PATH = prevPath;
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('escapes Markdown/HTML injection in formatPrReviewComment and includes Stage 2 metadata', () => {
+    const md = formatPrReviewComment(
+      [
+        {
+          id: 'evil|id',
+          decision: 'reject',
+          reason: 'line1\nline2',
+          blockers: ['<script>alert(1)</script> | `bad`'],
+          feedback: [],
+          stage1: null,
+          stage2: null,
+        },
+      ],
+      { stage2Mode: 'anthropic-haiku', rubricVersion: '1.1' }
+    );
+    assert.ok(md.includes('Stage 2: **anthropic-haiku** (rubric `1.1`)'));
+    assert.ok(md.includes('evil\\|id'));
+    assert.ok(md.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+    assert.ok(!md.includes('<script>'));
+  });
+
+  it('scores harness compatibility and sets experimental flag for team manifests without storefront flag', async () => {
+    const dir = createTempFixture({ 'SKILL.md': '---\nname: squad\n---\n# Squad' });
+    try {
+      const res = runHarnessCheck(dir, baseManifest({ type: 'team' }), [{ path: 'SKILL.md', text: '' }], {
+        preferExternalCli: false,
+      });
+      assert.equal(res.harnessCompat['claude-code'], 'native');
+      assert.equal(res.harnessCompat.codex, 'native');
+      assert.equal(res.harnessCompat.opencode, 'native');
+      assert.equal(res.harnessCompat.cursor, 'adapted');
+      assert.equal(res.harnessCompat['gemini-cli'], 'adapted');
+
+      const det = await defaultDeterministicJudge({
+        manifest: baseManifest({ type: 'team' }),
+        files: [{ path: 'SKILL.md', text: '---\nname: squad\n---\n# Squad' }],
+        stage1: { needsAgenticSecurityAudit: false, security: { riskScore: 0 }, harness: res },
+      });
+      assert.equal(det.storefront.experimental, true);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('parses real NVIDIA SkillEvaluator harness-check JSON output', () => {
+    const fallback = {
+      'claude-code': 'adapted',
+      codex: 'adapted',
+      cursor: 'native',
+      opencode: 'adapted',
+      'gemini-cli': 'native',
+      'copilot-cli': 'adapted',
+    };
+    const parsed = parseSkillEvaluatorOutput(
+      JSON.stringify({
+        harness_compatibility: {
+          '/tmp/sample': [
+            { harness: 'claude-code', status: 'loads' },
+            { harness: 'codex', status: 'degraded' },
+            { harness: 'copilot-cli', status: 'fails' },
+            { harness: 'opencode', status: 'loads' },
+            { harness: 'hermes', status: 'loads' },
+          ],
+        },
+      }),
+      fallback
+    );
+    assert.deepEqual(parsed, {
+      'claude-code': 'native',
+      codex: 'adapted',
+      cursor: 'native',
+      opencode: 'native',
+      'gemini-cli': 'native',
+      'copilot-cli': 'unsupported',
+    });
   });
 });

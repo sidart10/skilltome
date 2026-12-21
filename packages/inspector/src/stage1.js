@@ -1,4 +1,7 @@
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {
   HARNESS_IDS,
   isAllowedLicense,
@@ -63,35 +66,159 @@ function tryRunCli(cmd, args) {
       timeout: 60_000,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
-    return { available: true, stdout };
+    return { available: true, exitCode: 0, stdout, stderr: '' };
   } catch (err) {
     if (err?.code === 'ENOENT') {
-      return { available: false, stdout: '' };
+      return { available: false, exitCode: null, stdout: '', stderr: '', error: `${cmd} not found on PATH` };
     }
+    const exitCode = typeof err?.status === 'number' ? err.status : null;
+    const stdout = typeof err?.stdout === 'string' ? err.stdout : '';
+    const stderr = typeof err?.stderr === 'string' ? err.stderr : '';
     // SkillSpector exits 1 on high risk while still emitting valid JSON on stdout.
-    if (typeof err?.stdout === 'string' && err.stdout.trim().startsWith('{')) {
-      return { available: true, stdout: err.stdout };
+    if ((exitCode === 0 || exitCode === 1) && stdout.trim().startsWith('{')) {
+      return { available: true, exitCode, stdout, stderr };
     }
-    return { available: false, stdout: '' };
+    return {
+      available: false,
+      exitCode,
+      stdout,
+      stderr,
+      error: (stderr || stdout || err?.message || `${cmd} exited ${exitCode}`).trim().slice(0, 400),
+    };
+  }
+}
+
+/**
+ * Parses NVIDIA SkillSpector JSON output supporting both v2.12.0
+ * (`risk_assessment.score`, `issues[]`) and legacy (`risk_score`, `findings[]`) shapes.
+ */
+function parseSkillSpectorOutput(stdout) {
+  const parsed = JSON.parse(stdout);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('SkillSpector JSON output must be an object');
+  }
+  const rawScore = parsed.risk_assessment?.score ?? parsed.risk_score ?? parsed.score;
+  let numericScore = NaN;
+  if (typeof rawScore === 'number') {
+    numericScore = rawScore;
+  } else if (typeof rawScore === 'string' && /^\d+(?:\.\d+)?$/.test(rawScore.trim())) {
+    numericScore = Number(rawScore.trim());
+  }
+  if (!Number.isFinite(numericScore)) {
+    throw new Error('SkillSpector JSON output missing numeric risk score');
+  }
+  const riskScore = Math.min(100, Math.max(0, Math.round(numericScore)));
+  const rawItems = Array.isArray(parsed.issues)
+    ? parsed.issues
+    : Array.isArray(parsed.findings)
+      ? parsed.findings
+      : [];
+  const findings = rawItems.map((item) => ({
+    ruleId: String(item?.rule_id ?? item?.ruleId ?? item?.id ?? 'unknown'),
+    severity: String(item?.severity ?? 'medium').toLowerCase(),
+    file: String(item?.file ?? item?.file_path ?? item?.location?.file ?? ''),
+    message: String(item?.message ?? item?.description ?? item?.title ?? ''),
+  }));
+  const result = { riskScore, findings };
+  if (parsed.risk_assessment?.severity) {
+    result.severity = String(parsed.risk_assessment.severity).toUpperCase();
+  }
+  if (parsed.risk_assessment?.recommendation) {
+    result.recommendation = String(parsed.risk_assessment.recommendation).toUpperCase();
+  }
+  return result;
+}
+export { parseSkillSpectorOutput };
+
+function stageDirForSkillSpector(dirPath, manifest) {
+  const entries = fs.readdirSync(dirPath, { withFileTypes: true });
+  const hasExactRootSkillMd = entries.some((e) => e.isFile() && !e.isSymbolicLink() && e.name === 'SKILL.md');
+  if (hasExactRootSkillMd) {
+    return { scanDir: path.resolve(dirPath), cleanup: () => {} };
+  }
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-sp-'));
+  try {
+    const skip = new Set(['.git', 'node_modules', '.cache', '.skilltome-materialized.json']);
+    const copySafe = (srcDir, dstDir) => {
+      for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
+        if (skip.has(entry.name) || entry.isSymbolicLink()) continue;
+        const src = path.join(srcDir, entry.name);
+        const dst = path.join(dstDir, entry.name);
+        if (entry.isDirectory()) {
+          fs.mkdirSync(dst, { recursive: true });
+          copySafe(src, dst);
+        } else if (entry.isFile()) {
+          fs.copyFileSync(src, dst);
+        }
+      }
+    };
+    copySafe(dirPath, tmpDir);
+
+    // Promote lowercase skill.md to SKILL.md on case-sensitive Linux if present
+    const lowerSkill = path.join(tmpDir, 'skill.md');
+    const upperSkill = path.join(tmpDir, 'SKILL.md');
+    if (fs.existsSync(lowerSkill) && !fs.existsSync(upperSkill)) {
+      fs.renameSync(lowerSkill, upperSkill);
+    }
+    if (!fs.existsSync(upperSkill)) {
+      const safeName = String(manifest?.id || path.basename(dirPath)).replace(/[\r\n#]/g, ' ').trim().slice(0, 64);
+      const safeDesc = String(manifest?.storefront?.tagline || safeName).replace(/[\r\n]/g, ' ').trim().slice(0, 200);
+      const wrapper = `---\nname: ${JSON.stringify(safeName)}\ndescription: ${JSON.stringify(safeDesc)}\n---\n\n# ${safeName}\n`;
+      fs.writeFileSync(upperSkill, wrapper, 'utf8');
+    }
+
+    return {
+      scanDir: path.resolve(tmpDir),
+      cleanup: () => fs.rmSync(tmpDir, { recursive: true, force: true }),
+    };
+  } catch (err) {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    throw err;
   }
 }
 
 /**
  * Runs NVIDIA SkillSpector if installed on PATH, otherwise runs deterministic
- * static security pattern rules.
+ * static security pattern rules. When `requireExternalCli` is true, fails closed
+ * instead of silently falling back.
  */
-export function runSkillSpectorStatic(dirPath, files, { preferExternalCli = true } = {}) {
-  if (preferExternalCli) {
-    const cli = tryRunCli('skillspector', ['scan', dirPath, '--no-llm', '--format', 'json']);
-    if (cli.available) {
-      try {
-        const parsed = JSON.parse(cli.stdout);
-        const risk = Number(parsed.risk_score ?? parsed.score ?? 0);
-        const findings = Array.isArray(parsed.findings) ? parsed.findings : [];
-        return { engine: 'nvidia-skillspector', riskScore: Math.min(100, Math.max(0, risk)), findings };
-      } catch {
-        // Fall through to built-in deterministic rules if JSON malformed
+export function runSkillSpectorStatic(
+  dirPath,
+  files,
+  { preferExternalCli = true, requireExternalCli = false, manifest = null } = {}
+) {
+  if (preferExternalCli || requireExternalCli) {
+    let cleanup = () => {};
+    let failureReason = '';
+    let shouldWarn = false;
+    try {
+      const staged = stageDirForSkillSpector(dirPath, manifest);
+      cleanup = staged.cleanup;
+      const cli = tryRunCli('skillspector', ['scan', staged.scanDir, '--no-llm', '--format', 'json']);
+      if (cli.available) {
+        const parsed = parseSkillSpectorOutput(cli.stdout);
+        return { engine: 'nvidia-skillspector', exitCode: cli.exitCode, ...parsed };
       }
+      failureReason = cli.error || 'skillspector CLI unavailable';
+      shouldWarn = cli.exitCode !== null;
+    } catch (err) {
+      failureReason = err?.message || 'skillspector execution failed';
+      shouldWarn = true;
+    } finally {
+      cleanup();
+    }
+
+    if (requireExternalCli) {
+      return {
+        engine: 'nvidia-skillspector-error',
+        riskScore: 100,
+        findings: [],
+        error: failureReason,
+      };
+    }
+    if (shouldWarn) {
+      console.warn(`[skilltome] SkillSpector failed (${failureReason}); falling back to builtin-static rules.`);
     }
   }
 
@@ -115,29 +242,52 @@ export function runSkillSpectorStatic(dirPath, files, { preferExternalCli = true
 }
 
 /**
- * Runs NVIDIA SkillEvaluator harness-check if on PATH, otherwise computes
- * deterministic 6-agent compatibility from files and component type.
+ * Normalizes real NVIDIA SkillEvaluator `harness-check --json FILE` output
+ * (`{ harness_compatibility: { [path]: [{ harness, status }] } }`) into Skilltome's
+ * harness compatibility map, keeping fallback statuses for harnesses not in SkillEvaluator's profiles.
  */
-export function runHarnessCheck(dirPath, manifest, files, { preferExternalCli = true } = {}) {
-  if (preferExternalCli) {
-    const cli = tryRunCli('skillevaluator', ['harness-check', dirPath, '--format', 'json']);
-    if (cli.available) {
-      try {
-        const parsed = JSON.parse(cli.stdout);
-        if (parsed && typeof parsed.agents === 'object') {
-          const compat = {};
-          for (const id of HARNESS_IDS) {
-            const raw = String(parsed.agents[id]?.status ?? 'native').toLowerCase();
-            compat[id] = raw === 'loaded' || raw === 'native' ? 'native' : raw === 'degraded' ? 'adapted' : 'unsupported';
-          }
-          return { engine: 'nvidia-skillevaluator', harnessCompat: compat };
+export function parseSkillEvaluatorOutput(jsonText, fallbackCompat) {
+  const parsed = JSON.parse(jsonText);
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error('SkillEvaluator JSON output must be an object');
+  }
+  const mapStatus = (raw) => {
+    const s = String(raw ?? '').toLowerCase();
+    if (s === 'loads' || s === 'loaded' || s === 'native') return 'native';
+    if (s === 'degraded' || s === 'partial' || s === 'adapted' || s === 'warns' || s === 'warning') return 'adapted';
+    if (s === 'fails' || s === 'unsupported' || s === 'blocked' || s === 'error') return 'unsupported';
+    return 'adapted';
+  };
+
+  if (parsed.harness_compatibility && typeof parsed.harness_compatibility === 'object') {
+    const firstKey = Object.keys(parsed.harness_compatibility)[0];
+    const entries = firstKey ? parsed.harness_compatibility[firstKey] : null;
+    if (Array.isArray(entries)) {
+      const compat = { ...fallbackCompat };
+      for (const entry of entries) {
+        const id = String(entry?.harness ?? '').toLowerCase();
+        if (HARNESS_IDS.includes(id)) {
+          compat[id] = mapStatus(entry.status);
         }
-      } catch {
-        // Fall through
       }
+      return compat;
     }
   }
 
+  if (parsed.agents && typeof parsed.agents === 'object') {
+    const compat = { ...fallbackCompat };
+    for (const id of HARNESS_IDS) {
+      if (parsed.agents[id]?.status !== undefined) {
+        compat[id] = mapStatus(parsed.agents[id].status);
+      }
+    }
+    return compat;
+  }
+
+  throw new Error('SkillEvaluator JSON output missing harness_compatibility or agents');
+}
+
+function computeBuiltinHarnessCompat(manifest, files) {
   const hasHooks = files.some((f) => /hooks\.json$/i.test(f.path));
   const hasPluginManifest = files.some((f) => /plugin\.json$/i.test(f.path));
   const hasSkillMd = files.some((f) => /(^|\/)SKILL\.md$/i.test(f.path));
@@ -150,14 +300,43 @@ export function runHarnessCheck(dirPath, manifest, files, { preferExternalCli = 
       compat[id] = id === 'claude-code' ? 'native' : hasSkillMd ? 'adapted' : 'unsupported';
     } else if (hasHooks && id !== 'claude-code') {
       compat[id] = 'adapted';
-    } else if (manifest.type === 'agent') {
+    } else if (manifest.type === 'agent' || manifest.type === 'team') {
       compat[id] = id === 'claude-code' || id === 'codex' || id === 'opencode' ? 'native' : 'adapted';
     } else {
       compat[id] = 'native';
     }
   }
+  return compat;
+}
 
-  return { engine: 'builtin-harness-check', harnessCompat: compat };
+/**
+ * Runs NVIDIA SkillEvaluator `harness-check` if on PATH, otherwise computes
+ * deterministic 6-agent compatibility from files and component type.
+ */
+export function runHarnessCheck(dirPath, manifest, files, { preferExternalCli = true } = {}) {
+  const fallbackCompat = computeBuiltinHarnessCompat(manifest, files);
+
+  if (preferExternalCli) {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-se-'));
+    const outJson = path.join(tmpDir, 'harness.json');
+    try {
+      const cli = tryRunCli('skillevaluator', ['harness-check', dirPath, '--json', outJson]);
+      if (cli.exitCode === 0 && fs.existsSync(outJson)) {
+        const harnessCompat = parseSkillEvaluatorOutput(fs.readFileSync(outJson, 'utf8'), fallbackCompat);
+        return { engine: 'nvidia-skillevaluator', harnessCompat };
+      }
+      if (cli.available && cli.exitCode === 0 && cli.stdout.trim().startsWith('{')) {
+        const harnessCompat = parseSkillEvaluatorOutput(cli.stdout, fallbackCompat);
+        return { engine: 'nvidia-skillevaluator', harnessCompat };
+      }
+    } catch {
+      // Fall through to built-in deterministic harness compatibility
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  }
+
+  return { engine: 'builtin-harness-check', harnessCompat: fallbackCompat };
 }
 
 /**
@@ -207,9 +386,17 @@ export function runStage1(dirPath, manifest, files, options = {}) {
     blockers.push(...licenseCheck.issues.map((e) => `License: ${e}`));
   }
 
-  const security = runSkillSpectorStatic(dirPath, files, options);
-  if (security.riskScore >= 50) {
+  const security = runSkillSpectorStatic(dirPath, files, { ...options, manifest });
+  if (security.error) {
+    blockers.push(`SkillSpector CLI required but unavailable/failed: ${security.error}`);
+  } else if (security.recommendation === 'BLOCK' || security.recommendation === 'REJECT') {
+    blockers.push(`SkillSpector recommended ${security.recommendation} (risk ${security.riskScore}/100)`);
+  } else if (security.severity === 'CRITICAL') {
+    blockers.push(`SkillSpector reported CRITICAL severity (risk ${security.riskScore}/100)`);
+  } else if (security.riskScore >= 50) {
     blockers.push(`SkillSpector static risk score ${security.riskScore}/100 exceeds threshold (50)`);
+  } else if (security.engine === 'nvidia-skillspector' && security.exitCode === 1) {
+    blockers.push(`SkillSpector exited 1 flagging elevated risk (${security.riskScore}/100)`);
   }
 
   const harness = runHarnessCheck(dirPath, manifest, files, options);

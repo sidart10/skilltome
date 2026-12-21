@@ -7,7 +7,11 @@ import {
   defaultDeterministicJudge,
   inspectComponent,
 } from '@skilltome/inspector';
-import { isAllowedLicense, isBlockedProprietarySource } from '@skilltome/schema';
+import {
+  isAllowedLicense,
+  isBlockedProprietarySource,
+  validateManifest,
+} from '@skilltome/schema';
 
 const TYPE_SUBDIRS = {
   skill: 'skills',
@@ -114,6 +118,8 @@ export async function runDiscovery({
   inspectionCachePath = null,
   judge = defaultDeterministicJudge,
   preferExternalCli = true,
+  requireExternalCli = false,
+  rubricVersion = undefined,
   dryRun = true,
   maxNewPerRun = 10,
 } = {}) {
@@ -165,21 +171,42 @@ export async function runDiscovery({
         cache,
         judge,
         preferExternalCli,
+        requireExternalCli,
+        ...(rubricVersion ? { rubricVersion } : {}),
       });
 
       if (result.decision === 'publish') {
+        const updatedManifest = {
+          ...result.compiledManifest,
+          storefront: m.storefront
+            ? {
+                ...result.compiledManifest.storefront,
+                ...m.storefront,
+                ...(m.type === 'team' ? { experimental: true } : {}),
+              }
+            : result.compiledManifest.storefront,
+        };
+        const check = validateManifest(updatedManifest);
+        if (!check.valid) {
+          skipped.push({
+            id: m.id,
+            kind: 'update',
+            reason: `Schema validation failed: ${check.errors.join('; ')}`,
+          });
+          continue;
+        }
         updates.push({
           id: m.id,
           filePath: entry.filePath,
           previousCommit: m.source.commit,
           nextCommit: head.sha,
-          craftScore: result.compiledManifest.audit.craftScore,
-          manifest: result.compiledManifest,
+          craftScore: updatedManifest.audit.craftScore,
+          manifest: updatedManifest,
         });
         if (!dryRun) {
           fs.writeFileSync(
             entry.filePath,
-            JSON.stringify(result.compiledManifest, null, 2) + '\n',
+            JSON.stringify(updatedManifest, null, 2) + '\n',
             'utf8'
           );
         }
@@ -260,9 +287,20 @@ export async function runDiscovery({
           cache,
           judge,
           preferExternalCli,
+          requireExternalCli,
+          ...(rubricVersion ? { rubricVersion } : {}),
         });
 
         if (result.decision === 'publish') {
+          const check = validateManifest(result.compiledManifest);
+          if (!check.valid) {
+            skipped.push({
+              id: candidate.id,
+              kind: 'addition',
+              reason: `Schema validation failed: ${check.errors.join('; ')}`,
+            });
+            continue;
+          }
           const subdir = TYPE_SUBDIRS[candidate.type] || 'skills';
           const outPath = path.join(registryDir, subdir, `${candidate.id}.json`);
           existingIds.add(candidate.id);

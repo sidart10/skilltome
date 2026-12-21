@@ -6,6 +6,11 @@ on:
       - 'registry/**'
       - 'packages/schema/**'
       - 'packages/inspector/**'
+      - 'packages/catalog/**'
+      - 'packages/crawler/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/inspect-pr.yml'
 
 permissions:
   contents: read
@@ -16,17 +21,93 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'npm'
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+
       - name: Install Node workspaces
         run: npm ci
-      - name: Install NVIDIA SkillSpector & SkillEvaluator (best effort)
-        continue-on-error: true
-        run: pip install --quiet nvidia-skillspector nvidia-skillevaluator || true
-      - name: Run schema, design-kit, and inspector tests
+
+      - name: Install NVIDIA SkillSpector v2.12.0 & SkillEvaluator 1.5.0
+        run: |
+          pip install --quiet "git+https://github.com/NVIDIA/skillspector.git@v2.12.0" skillevaluator==1.5.0
+          skillspector --version
+          skillevaluator --version
+
+      - name: Run full workspace test suite
         run: npm test
+
+      - name: Inspect changed registry manifests
+        id: pr_inspect
+        continue-on-error: true
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          status=0
+          node packages/catalog/src/pr-inspect.js \
+            --base "$BASE_REF" \
+            --require-external-cli \
+            --comment-out /tmp/skilltome-inspect-report.md || status=$?
+          if [ -f /tmp/skilltome-inspect-report.md ]; then
+            cat /tmp/skilltome-inspect-report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$status"
+
+      - name: Post or update PR inspection comment
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const reportPath = '/tmp/skilltome-inspect-report.md';
+            if (!fs.existsSync(reportPath)) {
+              core.warning('Inspection report file was not generated.');
+              return;
+            }
+            const body = fs.readFileSync(reportPath, 'utf8');
+            const marker = '<!-- skilltome-inspect-report:v1 -->';
+            try {
+              const comments = await github.paginate(github.rest.issues.listComments, {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+              });
+              const existing = comments.find(
+                (c) =>
+                  c.user?.type === 'Bot' &&
+                  c.user?.login === 'github-actions[bot]' &&
+                  typeof c.body === 'string' &&
+                  c.body.includes(marker)
+              );
+              if (existing) {
+                await github.rest.issues.updateComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  comment_id: existing.id,
+                  body,
+                });
+              } else {
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: context.issue.number,
+                  body,
+                });
+              }
+            } catch (err) {
+              core.warning(`Could not post PR comment (expected for read-only fork PRs): ${err.message}`);
+            }
+
+      - name: Fail job if inspection rejected or withheld any manifest
+        if: steps.pr_inspect.outcome != 'success'
+        run: exit 1

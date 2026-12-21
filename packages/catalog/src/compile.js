@@ -7,13 +7,13 @@ import {
   defaultDeterministicJudge,
   inspectComponent,
 } from '@skilltome/inspector';
-import { validateCatalogIndex } from '@skilltome/schema';
+import { validateCatalogIndex, validateManifest } from '@skilltome/schema';
 import { materializeManifest } from './fetch-upstream.js';
 
-const REGISTRY_SUBDIRS = ['skills', 'plugins', 'mcps', 'agents'];
+const REGISTRY_SUBDIRS = ['skills', 'plugins', 'mcps', 'agents', 'teams'];
 
 /**
- * Loads all pointer manifests from `registry/{skills,plugins,mcps,agents}/*.json`
+ * Loads all pointer manifests from `registry/{skills,plugins,mcps,agents,teams}/*.json`
  * in deterministic sorted order.
  */
 export function loadRegistryManifests(registryDir) {
@@ -118,12 +118,15 @@ export async function compileCatalog({
   writeAudits = false,
   judge = defaultDeterministicJudge,
   preferExternalCli = true,
+  requireExternalCli = false,
+  rubricVersion = undefined,
   generatedAt = new Date().toISOString(),
 }) {
   const entries = loadRegistryManifests(registryDir);
   const cache = new InspectionCache(inspectionCachePath);
 
   const published = [];
+  const pendingWrites = [];
   const withheld = [];
   const rejected = [];
 
@@ -136,28 +139,40 @@ export async function compileCatalog({
         cache,
         judge,
         preferExternalCli,
+        requireExternalCli,
+        ...(rubricVersion ? { rubricVersion } : {}),
       });
 
       if (result.decision === 'publish') {
+        const mergedTags =
+          Array.isArray(manifest.storefront?.tags) && manifest.storefront.tags.length > 0
+            ? manifest.storefront.tags
+            : Array.isArray(result.compiledManifest.storefront?.tags) &&
+                result.compiledManifest.storefront.tags.length > 0
+              ? result.compiledManifest.storefront.tags
+              : null;
         const compiled = {
           ...result.compiledManifest,
           storefront: {
             ...result.compiledManifest.storefront,
             ...(manifest.storefront?.category ? { category: manifest.storefront.category } : {}),
-            ...(Array.isArray(manifest.storefront?.tags) && manifest.storefront.tags.length > 0
-              ? { tags: manifest.storefront.tags }
+            ...(mergedTags ? { tags: mergedTags } : {}),
+            ...(manifest.storefront?.experimental === true || manifest.type === 'team'
+              ? { experimental: true }
               : {}),
-            ...(manifest.storefront?.experimental === true ? { experimental: true } : {}),
           },
         };
+        const itemCheck = validateManifest(compiled);
+        if (!itemCheck.valid) {
+          rejected.push({
+            id: manifest.id,
+            reason: `Compiled manifest failed schema validation: ${itemCheck.errors.join('; ')}`,
+            blockers: itemCheck.errors,
+          });
+          continue;
+        }
         published.push(compiled);
-
-        if (writeAudits) {
-          fs.writeFileSync(filePath, JSON.stringify(compiled, null, 2) + '\n', 'utf8');
-        }
-        if (bundlesDir) {
-          buildEverydayBundles(compiled, dirPath, bundlesDir);
-        }
+        pendingWrites.push({ filePath, compiled, dirPath });
       } else if (result.decision === 'withhold') {
         withheld.push({ id: manifest.id, reason: result.reason, feedback: result.feedback });
       } else {
@@ -184,6 +199,16 @@ export async function compileCatalog({
   const validation = validateCatalogIndex(catalog);
   if (!validation.valid) {
     throw new Error(`Compiled catalog failed schema validation:\n- ${validation.errors.join('\n- ')}`);
+  }
+
+  // Defer registry writes & bundle builds until catalog schema passes atomically
+  for (const { filePath, compiled, dirPath } of pendingWrites) {
+    if (writeAudits) {
+      fs.writeFileSync(filePath, JSON.stringify(compiled, null, 2) + '\n', 'utf8');
+    }
+    if (bundlesDir) {
+      buildEverydayBundles(compiled, dirPath, bundlesDir);
+    }
   }
 
   if (catalogOutPath) {
