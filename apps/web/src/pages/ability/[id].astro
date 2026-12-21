@@ -1,5 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import AccountControl from '../../components/AccountControl';
 import { ArtifactIcon, stageGlowVar, type ArtifactSeed } from '../../components/ArtifactIcon';
 import { AbilityDetailTabs } from '../../components/AbilityDetailTabs';
 import type { SecurityReport } from '../../components/SecurityScanPanel';
@@ -66,7 +67,10 @@ const tags: string[] = Array.isArray((item.storefront as any).tags) ? (item.stor
       <a href="/submit" class="fm-nav-link">Submit</a>
     </nav>
 
-    <a href="/" class="fm-btn-glass">← Back to gallery</a>
+    <div class="fm-nav-right">
+      <AccountControl client:load />
+      <a href="/" class="fm-btn-glass">← Back to gallery</a>
+    </div>
   </header>
 
   <div class="fm-stack-lg">

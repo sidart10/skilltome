@@ -1,0 +1,236 @@
+import { betterAuth } from 'better-auth';
+import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { drizzle } from 'drizzle-orm/d1';
+import * as schema from './db-schema.js';
+
+export const PROD_TRUSTED_ORIGIN_PATTERNS = Object.freeze([
+  /^https:\/\/skilltome\.xyz$/,
+  /^https:\/\/mcp\.skilltome\.xyz$/,
+]);
+
+export const DEV_TRUSTED_ORIGIN_PATTERNS = Object.freeze([
+  /^https:\/\/[a-z0-9-]+\.skilltome\.pages\.dev$/,
+  /^http:\/\/localhost(?::\d+)?$/,
+  /^http:\/\/127\.0\.0\.1(?::\d+)?$/,
+  /^http:\/\/skilltome\.localhost(?::\d+)?$/,
+]);
+
+export const TRUSTED_ORIGIN_PATTERNS = PROD_TRUSTED_ORIGIN_PATTERNS;
+
+export function allowDevOrigins(env = {}) {
+  return env?.ALLOW_DEV_ORIGINS === 'true';
+}
+
+export function isTrustedOrigin(origin, env = {}) {
+  if (!origin || typeof origin !== 'string') return false;
+  if (PROD_TRUSTED_ORIGIN_PATTERNS.some((re) => re.test(origin))) return true;
+  if (allowDevOrigins(env) && DEV_TRUSTED_ORIGIN_PATTERNS.some((re) => re.test(origin))) {
+    return true;
+  }
+  return false;
+}
+
+export function isProductionBaseUrl(baseURL) {
+  try {
+    const parsed = new URL(baseURL);
+    return (
+      parsed.protocol === 'https:' &&
+      (parsed.hostname === 'mcp.skilltome.xyz' || parsed.hostname.endsWith('.skilltome.xyz'))
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function getEnabledProviders(env = {}) {
+  return {
+    emailPassword: true,
+    github: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET),
+    google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
+  };
+}
+
+/**
+ * Generates a high-entropy personal MCP bearer token (`st_live_<hex>`).
+ * The raw token is returned once on creation; only SHA-256 hash is persisted in D1.
+ */
+export function generateMcpToken() {
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  let hex = '';
+  for (let i = 0; i < bytes.length; i++) {
+    hex += bytes[i].toString(16).padStart(2, '0');
+  }
+  return `st_live_${hex}`;
+}
+
+export async function hashToken(rawToken) {
+  const data = new TextEncoder().encode(String(rawToken || ''));
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  const bytes = new Uint8Array(digest);
+  let hex = '';
+  for (let i = 0; i < bytes.length; i++) {
+    hex += bytes[i].toString(16).padStart(2, '0');
+  }
+  return hex;
+}
+
+/**
+ * Per-request Better Auth factory scoped to the Cloudflare D1 binding.
+ * Never hoist Better Auth or Drizzle to module scope in Workers.
+ */
+export function createAuth(env) {
+  if (!env?.TELEMETRY_DB) {
+    throw new Error('TELEMETRY_DB binding is required for Better Auth');
+  }
+  if (!env?.BETTER_AUTH_SECRET) {
+    throw new Error('BETTER_AUTH_SECRET is required for Better Auth');
+  }
+
+  const baseURL = String(env.BETTER_AUTH_URL || env.MCP_BASE_URL || 'https://mcp.skilltome.xyz').replace(
+    /\/+$/,
+    ''
+  );
+  const isProd = isProductionBaseUrl(baseURL);
+  const devOriginsAllowed = allowDevOrigins(env);
+
+  const socialProviders = {};
+  if (env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET) {
+    socialProviders.github = {
+      clientId: env.GITHUB_CLIENT_ID,
+      clientSecret: env.GITHUB_CLIENT_SECRET,
+    };
+  }
+  if (env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) {
+    socialProviders.google = {
+      clientId: env.GOOGLE_CLIENT_ID,
+      clientSecret: env.GOOGLE_CLIENT_SECRET,
+    };
+  }
+
+  const db = drizzle(env.TELEMETRY_DB, { schema });
+
+  const trustedOrigins = ['https://skilltome.xyz', 'https://mcp.skilltome.xyz'];
+  if (devOriginsAllowed) {
+    trustedOrigins.push(
+      'https://*.skilltome.pages.dev',
+      'http://localhost:4321',
+      'http://127.0.0.1:4321',
+      'http://skilltome.localhost'
+    );
+  }
+
+  return betterAuth({
+    database: drizzleAdapter(db, {
+      provider: 'sqlite',
+      schema,
+    }),
+    secret: env.BETTER_AUTH_SECRET,
+    baseURL,
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: 8,
+    },
+    ...(Object.keys(socialProviders).length > 0 ? { socialProviders } : {}),
+    rateLimit: {
+      enabled: true,
+      window: 60,
+      max: 20,
+      storage: 'database',
+    },
+    trustedOrigins,
+    advanced: {
+      ipAddress: {
+        ipAddressHeaders: ['cf-connecting-ip'],
+      },
+      crossSubDomainCookies: {
+        enabled: isProd,
+        ...(isProd ? { domain: '.skilltome.xyz' } : {}),
+      },
+      defaultCookieAttributes: {
+        secure: isProd,
+        httpOnly: true,
+        // skilltome.xyz and mcp.skilltome.xyz share the registrable domain, so Lax keeps
+        // cross-subdomain session cookies working while blocking cross-site CSRF posts.
+        sameSite: 'lax',
+        ...(isProd ? { domain: '.skilltome.xyz' } : {}),
+      },
+    },
+  });
+}
+
+function parseAuthorizationHeader(request) {
+  const authHeader = request.headers.get('authorization');
+  if (!authHeader) return { present: false, token: null };
+  const match = authHeader.match(/^Bearer\s+(st_live_[a-f0-9]{24,64})$/);
+  return { present: true, token: match ? match[1] : null };
+}
+
+/**
+ * Resolves the authenticated Skilltome user from either:
+ *   1. `Authorization: Bearer st_live_...` personal MCP token (D1 `mcp_tokens`)
+ *   2. Better Auth session cookie (`createAuth(env).api.getSession`)
+ * If an Authorization header is present but invalid, do NOT fall back to cookies.
+ * Returns `{ user, authMethod: 'token' | 'session', tokenId? }` or `null`.
+ */
+export async function resolveAuthenticatedUser(request, env, options = {}) {
+  if (typeof options.resolveAuth === 'function') {
+    return options.resolveAuth(request, env);
+  }
+
+  const db = env?.TELEMETRY_DB;
+  const authHeader = parseAuthorizationHeader(request);
+  if (authHeader.present) {
+    if (!authHeader.token || !db) return null;
+    const tokenHash = await hashToken(authHeader.token);
+    const row = await db
+      .prepare(
+        'SELECT t.id AS token_id, u.id, u.name, u.email, u.image FROM mcp_tokens t JOIN user u ON u.id = t.user_id WHERE t.token_hash = ? AND t.revoked_at IS NULL'
+      )
+      .bind(tokenHash)
+      .first();
+    if (!row) return null;
+
+    const touch = db
+      .prepare('UPDATE mcp_tokens SET last_used_at = ? WHERE id = ?')
+      .bind(Date.now(), row.token_id)
+      .run()
+      .catch(() => {});
+    if (options.ctx?.waitUntil) {
+      options.ctx.waitUntil(touch);
+    }
+
+    return {
+      user: {
+        id: row.id,
+        name: row.name,
+        email: row.email,
+        image: row.image ?? null,
+      },
+      authMethod: 'token',
+      tokenId: row.token_id,
+    };
+  }
+
+  if (db && env?.BETTER_AUTH_SECRET && request.headers.get('cookie')) {
+    try {
+      const auth = createAuth(env);
+      const sess = await auth.api.getSession({ headers: request.headers });
+      if (sess?.user) {
+        return {
+          user: {
+            id: sess.user.id,
+            name: sess.user.name,
+            email: sess.user.email,
+            image: sess.user.image ?? null,
+          },
+          authMethod: 'session',
+        };
+      }
+    } catch {
+      return null;
+    }
+  }
+
+  return null;
+}

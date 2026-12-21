@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import AccountControl from '../components/AccountControl';
 import { PlatformLogo } from '../components/PlatformLogo';
 import { SecurityScanPanel, type SecurityReport } from '../components/SecurityScanPanel';
 import catalogData from '../data/catalog.json';
@@ -44,7 +45,10 @@ const sampleSourceUrl = sampleItem
       <a href="/submit" class="fm-nav-link">Submit</a>
     </nav>
 
-    <a href="/submit" class="fm-btn-glass">Submit a repo</a>
+    <div class="fm-nav-right">
+      <AccountControl client:load />
+      <a href="/submit" class="fm-btn-glass">Submit a repo</a>
+    </div>
   </header>
 
   <section class="fm-hero">

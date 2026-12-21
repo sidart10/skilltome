@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createWorkerHandler } from '../src/worker.js';
+import { createAuth, isTrustedOrigin } from '../src/auth.js';
 import { createMemoryD1, createRateLimiter } from '../src/telemetry.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -65,7 +66,15 @@ describe('@skilltome/mcp-worker — health, catalog & CORS', () => {
     );
     assert.deepEqual(
       disc.tools.map((t) => t.name),
-      ['search_abilities', 'inspect_ability', 'list_categories', 'get_install_guide']
+      [
+        'search_abilities',
+        'inspect_ability',
+        'list_categories',
+        'get_install_guide',
+        'get_my_kit',
+        'save_to_kit',
+        'remove_from_kit',
+      ]
     );
   });
 });
@@ -91,10 +100,18 @@ describe('@skilltome/mcp-worker — MCP JSON-RPC 2.0 against compiled catalog.js
       method: 'tools/list',
     });
     assert.equal(list.res.status, 200);
-    assert.equal(list.body.result.tools.length, 4);
+    assert.equal(list.body.result.tools.length, 7);
     assert.deepEqual(
       list.body.result.tools.map((t) => t.name),
-      ['search_abilities', 'inspect_ability', 'list_categories', 'get_install_guide']
+      [
+        'search_abilities',
+        'inspect_ability',
+        'list_categories',
+        'get_install_guide',
+        'get_my_kit',
+        'save_to_kit',
+        'remove_from_kit',
+      ]
     );
   });
 
@@ -575,5 +592,564 @@ describe('@skilltome/mcp-worker — anonymous D1 telemetry API', () => {
     );
     assert.equal(noDbTrend.status, 503);
     assert.equal(noDbTrend.headers.get('cache-control'), null);
+  });
+});
+
+describe('@skilltome/mcp-worker — Wave 2 Better Auth, Cloud Kit, MCP tokens & submissions', () => {
+  const TEST_USER = { id: 'usr_alice', name: 'Alice Maker', email: 'alice@example.com', image: null };
+  const OTHER_USER = { id: 'usr_bob', name: 'Bob Builder', email: 'bob@example.com', image: null };
+
+  function makeWave2Env(options = {}) {
+    const db = options.db ?? createMemoryD1();
+    db.users.set(TEST_USER.id, TEST_USER);
+    db.users.set(OTHER_USER.id, OTHER_USER);
+    const worker = createWorkerHandler({
+      catalog,
+      now: () => Date.parse('2026-12-20T12:00:00Z'),
+      fetchImpl: options.fetchImpl,
+      resolveAuth: options.resolveAuth,
+    });
+    const env = {
+      TELEMETRY_DB: db,
+      PUBLIC_BASE_URL: 'https://skilltome.xyz',
+      MCP_BASE_URL: 'https://mcp.skilltome.xyz',
+      BETTER_AUTH_SECRET: 'test-only-secret-not-real-0123456789abcdef',
+      ...(options.env || {}),
+    };
+    return { worker, env, db };
+  }
+
+  it('echoes trusted Origin with credentials CORS and falls back to wildcard for untrusted origins', async () => {
+    const { worker, env } = makeWave2Env();
+
+    const trustedRes = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/auth/providers', {
+        headers: { Origin: 'https://skilltome.xyz' },
+      }),
+      env
+    );
+    assert.equal(trustedRes.status, 200);
+    assert.equal(trustedRes.headers.get('access-control-allow-origin'), 'https://skilltome.xyz');
+    assert.equal(trustedRes.headers.get('access-control-allow-credentials'), 'true');
+    const providers = await trustedRes.json();
+    assert.deepEqual(providers, { emailPassword: true, github: false, google: false });
+
+    const untrustedRes = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/auth/providers', {
+        headers: { Origin: 'https://evil.example.com' },
+      }),
+      env
+    );
+    assert.equal(untrustedRes.headers.get('access-control-allow-origin'), '*');
+    assert.equal(untrustedRes.headers.get('access-control-allow-credentials'), null);
+
+    // Unauthenticated /api/v1/me and /api/v1/kit return no-store and omit wildcard CORS
+    const meAnon = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/me', {
+        headers: { Origin: 'https://evil.example.com' },
+      }),
+      env
+    );
+    assert.equal(meAnon.headers.get('access-control-allow-origin'), null);
+    assert.equal(meAnon.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await meAnon.json(), { authenticated: false, user: null });
+
+    const kitAnon = await worker.fetch(new Request('https://mcp.skilltome.xyz/api/v1/kit'), env);
+    assert.equal(kitAnon.status, 401);
+    assert.equal(kitAnon.headers.get('cache-control'), 'no-store');
+
+    // Production origin policy blocks localhost unless ALLOW_DEV_ORIGINS === 'true'
+    assert.equal(isTrustedOrigin('http://localhost:3000', env), false);
+    assert.equal(isTrustedOrigin('http://localhost:3000', { ...env, ALLOW_DEV_ORIGINS: 'true' }), true);
+    assert.equal(isTrustedOrigin('https://skilltome.xyz', env), true);
+
+    // Real Better Auth config check: rate limit enabled (database) + SameSite=Lax + no localhost
+    const auth = createAuth(env);
+    assert.equal(auth.options.rateLimit.enabled, true);
+    assert.equal(auth.options.rateLimit.storage, 'database');
+    assert.equal(auth.options.advanced.defaultCookieAttributes.sameSite, 'lax');
+    assert.equal(auth.options.advanced.defaultCookieAttributes.secure, true);
+    assert.equal(auth.options.trustedOrigins.some((o) => o.includes('localhost')), false);
+  });
+
+  it('supports Cloud Kit CRUD, merge, unknown-ID rejection, public/private visibility, and CSRF Origin checks', async () => {
+    const sessionAuth = async (req) =>
+      req.headers.get('cookie') === 'session=alice'
+        ? { user: TEST_USER, authMethod: 'session' }
+        : null;
+    const { worker, env } = makeWave2Env({ resolveAuth: sessionAuth });
+    const idA = catalog.items[0].id;
+    const idB = catalog.items[1].id;
+
+    // Cross-site cookie mutation without trusted Origin must be blocked (403)
+    const csrfBlocked = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/kit/items', {
+        method: 'POST',
+        headers: {
+          cookie: 'session=alice',
+          origin: 'https://evil.example.com',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ abilityId: idA }),
+      }),
+      env
+    );
+    assert.equal(csrfBlocked.status, 403);
+
+    // Add valid item with trusted Origin
+    const addRes = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/kit/items', {
+        method: 'POST',
+        headers: {
+          cookie: 'session=alice',
+          origin: 'https://skilltome.xyz',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ abilityId: idA }),
+      }),
+      env
+    );
+    assert.equal(addRes.status, 200);
+    const { kit: kit1 } = await addRes.json();
+    assert.deepEqual(kit1.abilityIds, [idA]);
+    assert.equal(kit1.shareUrl, `https://skilltome.xyz/kit?id=${kit1.slug}`);
+
+    // Unknown abilityId rejected with 400
+    const badAdd = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/kit/items', {
+        method: 'POST',
+        headers: {
+          cookie: 'session=alice',
+          origin: 'https://skilltome.xyz',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ abilityId: 'nonexistent-ability' }),
+      }),
+      env
+    );
+    assert.equal(badAdd.status, 400);
+
+    // Merge local guest items
+    const mergeRes = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/kit/merge', {
+        method: 'POST',
+        headers: {
+          cookie: 'session=alice',
+          origin: 'https://skilltome.xyz',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ abilityIds: [idA, idB, 'bogus-id'] }),
+      }),
+      env
+    );
+    assert.equal(mergeRes.status, 200);
+    const merged = await mergeRes.json();
+    assert.equal(merged.added, 1);
+    assert.deepEqual(merged.kit.abilityIds, [idA, idB]);
+
+    // Malformed Authorization header with valid session cookie must NOT fall back to cookie session
+    const workerRealAuth = createWorkerHandler({ catalog });
+    const badBearer = await workerRealAuth.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/kit', {
+        headers: {
+          authorization: 'Bearer st_live_INVALID',
+          cookie: 'better-auth.session_token=fake',
+        },
+      }),
+      env
+    );
+    assert.equal(badBearer.status, 401);
+
+    // Cross-site cookie mutations on POST /mcp and POST /api/v1/submissions are blocked (403)
+    const csrfMcp = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/mcp', {
+        method: 'POST',
+        headers: {
+          cookie: 'session=alice',
+          origin: 'https://evil.example.com',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 77, method: 'tools/call', params: { name: 'get_my_kit', arguments: {} } }),
+      }),
+      env
+    );
+    assert.equal(csrfMcp.status, 403);
+
+    const csrfSub = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/submissions', {
+        method: 'POST',
+        headers: {
+          cookie: 'session=alice',
+          origin: 'https://evil.example.com',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ manifest: {} }),
+      }),
+      env
+    );
+    assert.equal(csrfSub.status, 403);
+
+    // Public lookup works while isPublic = true
+    const pubOk = await worker.fetch(
+      new Request(`https://mcp.skilltome.xyz/api/v1/kits/${kit1.slug}`),
+      env
+    );
+    assert.equal(pubOk.status, 200);
+    const pubBody = await pubOk.json();
+    assert.equal(pubBody.kit.ownerName, TEST_USER.name);
+    assert.deepEqual(pubBody.kit.abilityIds, [idA, idB]);
+
+    // Switch to private -> public lookup returns 404
+    const privPatch = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/kit', {
+        method: 'PATCH',
+        headers: {
+          cookie: 'session=alice',
+          origin: 'https://skilltome.xyz',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ isPublic: false }),
+      }),
+      env
+    );
+    assert.equal(privPatch.status, 200);
+    const pubHidden = await worker.fetch(
+      new Request(`https://mcp.skilltome.xyz/api/v1/kits/${kit1.slug}`),
+      env
+    );
+    assert.equal(pubHidden.status, 404);
+
+    // Delete item
+    const delRes = await worker.fetch(
+      new Request(`https://mcp.skilltome.xyz/api/v1/kit/items/${idA}`, {
+        method: 'DELETE',
+        headers: { cookie: 'session=alice', origin: 'https://skilltome.xyz' },
+      }),
+      env
+    );
+    assert.equal(delRes.status, 200);
+    assert.deepEqual((await delRes.json()).kit.abilityIds, [idB]);
+
+    // Private Kit get_my_kit emits `--kit me` instead of slug
+    const privMcp = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/mcp', {
+        method: 'POST',
+        headers: {
+          cookie: 'session=alice',
+          origin: 'https://skilltome.xyz',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 78, method: 'tools/call', params: { name: 'get_my_kit', arguments: {} } }),
+      }),
+      env
+    );
+    assert.equal((await privMcp.json()).result.structuredContent.syncCommand, 'npx skilltome sync --kit me');
+  });
+
+  it('stores MCP tokens as SHA-256 hashes only, blocks token self-management (403), and authenticates personal MCP tools', async () => {
+    const db = createMemoryD1();
+    db.users.set(TEST_USER.id, TEST_USER);
+    // Use real auth resolver for Bearer tokens, cookie session fallback via custom handler
+    const env = {
+      TELEMETRY_DB: db,
+      PUBLIC_BASE_URL: 'https://skilltome.xyz',
+      MCP_BASE_URL: 'https://mcp.skilltome.xyz',
+      BETTER_AUTH_SECRET: 'test-only-secret-not-real-0123456789abcdef',
+    };
+
+    // Unauthenticated personal MCP tool returns isError: true with setupUrl
+    const workerReal = createWorkerHandler({ catalog });
+    const unauthMcp = await workerReal.fetch(
+      new Request('https://mcp.skilltome.xyz/mcp', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 90,
+          method: 'tools/call',
+          params: { name: 'get_my_kit', arguments: {} },
+        }),
+      }),
+      env
+    );
+    const unauthBody = await unauthMcp.json();
+    assert.equal(unauthBody.result.isError, true);
+    assert.equal(unauthBody.result.structuredContent.setupUrl, 'https://skilltome.xyz/account');
+
+    // Create token using browser session
+    const sessionWorker = createWorkerHandler({
+      catalog,
+      resolveAuth: async (req) =>
+        req.headers.get('cookie') === 'session=alice'
+          ? { user: TEST_USER, authMethod: 'session' }
+          : null,
+    });
+    const createRes = await sessionWorker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/tokens', {
+        method: 'POST',
+        headers: {
+          cookie: 'session=alice',
+          origin: 'https://skilltome.xyz',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ name: 'Laptop MCP' }),
+      }),
+      env
+    );
+    assert.equal(createRes.status, 201);
+    const { token: created } = await createRes.json();
+    assert.match(created.token, /^st_live_[a-f0-9]{48}$/);
+
+    // Verify plaintext token is NEVER stored in D1 mcp_tokens table
+    assert.equal(JSON.stringify([...db.mcpTokens.values()]).includes(created.token), false);
+    const storedRow = [...db.mcpTokens.values()][0];
+    assert.match(storedRow.token_hash, /^[a-f0-9]{64}$/);
+
+    // List tokens omits raw token
+    const listRes = await sessionWorker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/tokens', {
+        headers: { cookie: 'session=alice' },
+      }),
+      env
+    );
+    const listJson = await listRes.json();
+    assert.equal(listJson.tokens.length, 1);
+    assert.equal(listJson.tokens[0].token, undefined);
+
+    // Bearer MCP token CANNOT mint or revoke tokens (403 escalation guard)
+    const tokenMintBlocked = await workerReal.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/tokens', {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${created.token}`,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ name: 'Escalation Attempt' }),
+      }),
+      env
+    );
+    assert.equal(tokenMintBlocked.status, 403);
+
+    const tokenRevokeBlocked = await workerReal.fetch(
+      new Request(`https://mcp.skilltome.xyz/api/v1/tokens/${created.id}`, {
+        method: 'DELETE',
+        headers: { authorization: `Bearer ${created.token}` },
+      }),
+      env
+    );
+    assert.equal(tokenRevokeBlocked.status, 403);
+
+    // Bearer MCP token unlocks save_to_kit, get_my_kit, and remove_from_kit on POST /mcp
+    const idA = catalog.items[0].id;
+    const saveRpc = await workerReal.fetch(
+      new Request('https://mcp.skilltome.xyz/mcp', {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${created.token}`,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 91,
+          method: 'tools/call',
+          params: { name: 'save_to_kit', arguments: { id: idA } },
+        }),
+      }),
+      env
+    );
+    const saveBody = await saveRpc.json();
+    assert.notEqual(saveBody.result.isError, true);
+    assert.equal(saveBody.result.structuredContent.saved, idA);
+
+    const getRpc = await workerReal.fetch(
+      new Request('https://mcp.skilltome.xyz/mcp', {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${created.token}`,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 92,
+          method: 'tools/call',
+          params: { name: 'get_my_kit', arguments: { platform: 'antigravity' } },
+        }),
+      }),
+      env
+    );
+    const getBody = await getRpc.json();
+    assert.deepEqual(getBody.result.structuredContent.abilityIds, [idA]);
+    assert.match(getBody.result.structuredContent.syncCommand, /--agent antigravity/);
+
+    const rmRpc = await workerReal.fetch(
+      new Request('https://mcp.skilltome.xyz/mcp', {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${created.token}`,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 93,
+          method: 'tools/call',
+          params: { name: 'remove_from_kit', arguments: { id: idA } },
+        }),
+      }),
+      env
+    );
+    const rmBody = await rmRpc.json();
+    assert.equal(rmBody.result.structuredContent.totalItems, 0);
+
+    // Revoke token via browser session -> Bearer stops working immediately
+    const revRes = await sessionWorker.fetch(
+      new Request(`https://mcp.skilltome.xyz/api/v1/tokens/${created.id}`, {
+        method: 'DELETE',
+        headers: { cookie: 'session=alice', origin: 'https://skilltome.xyz' },
+      }),
+      env
+    );
+    assert.equal(revRes.status, 200);
+
+    const afterRevoke = await workerReal.fetch(
+      new Request('https://mcp.skilltome.xyz/mcp', {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${created.token}`,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 94,
+          method: 'tools/call',
+          params: { name: 'get_my_kit', arguments: {} },
+        }),
+      }),
+      env
+    );
+    assert.equal((await afterRevoke.json()).result.isError, true);
+  });
+
+  it('validates and persists in-app submissions, rejects duplicates (409), and returns GitHub issue handoff when configured', async () => {
+    const ghCalls = [];
+    const { worker, env, db } = makeWave2Env({
+      resolveAuth: async (req) =>
+        req.headers.get('cookie') === 'session=alice'
+          ? { user: TEST_USER, authMethod: 'session' }
+          : null,
+      fetchImpl: async (url, init) => {
+        ghCalls.push({ url: String(url), init });
+        return new Response(
+          JSON.stringify({ html_url: 'https://github.com/sidart10/skilltome/issues/99' }),
+          { status: 201, headers: { 'content-type': 'application/json' } }
+        );
+      },
+      env: { GITHUB_SUBMISSIONS_TOKEN: 'ghp_test_token_value' },
+    });
+
+    const newManifest = {
+      id: 'brand-new-demo-skill',
+      type: 'skill',
+      source: {
+        repo: 'example-org/demo-skills',
+        path: 'skills/brand-new-demo',
+        commit: '0'.repeat(40),
+        license: 'MIT',
+      },
+      storefront: {
+        displayName: 'Brand New Demo Skill',
+        category: 'everyday',
+        tagline: 'Organizes messy checklists into clean daily steps.',
+        highlights: ['Clear steps', 'Fast setup'],
+        artifactSeed: 'frosted-orb-ring',
+      },
+    };
+
+    // Valid submission creates D1 record + opens GitHub issue (and strips unknown fields)
+    const createRes = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/submissions', {
+        method: 'POST',
+        headers: {
+          cookie: 'session=alice',
+          origin: 'https://skilltome.xyz',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ manifest: { ...newManifest, evilExtraField: 'drop-me' } }),
+      }),
+      env
+    );
+    assert.equal(createRes.status, 201);
+    const created = await createRes.json();
+    assert.equal(created.submission.status, 'issue_opened');
+    assert.equal(
+      created.submission.githubIssueUrl,
+      'https://github.com/sidart10/skilltome/issues/99'
+    );
+    assert.equal(ghCalls.length, 1);
+    assert.equal(db.submissions.size, 1);
+    assert.equal([...db.submissions.values()][0].manifest_json.includes('evilExtraField'), false);
+
+    // Duplicate queued submission returns 409 without opening another GitHub issue
+    const dupQueued = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/submissions', {
+        method: 'POST',
+        headers: {
+          cookie: 'session=alice',
+          origin: 'https://skilltome.xyz',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ manifest: newManifest }),
+      }),
+      env
+    );
+    assert.equal(dupQueued.status, 409);
+    assert.equal(ghCalls.length, 1);
+
+    // Authenticated GET returns user's submissions
+    const listRes = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/submissions', {
+        headers: { cookie: 'session=alice' },
+      }),
+      env
+    );
+    assert.equal(listRes.status, 200);
+    const listed = await listRes.json();
+    assert.equal(listed.submissions.length, 1);
+    assert.equal(listed.submissions[0].abilityId, 'brand-new-demo-skill');
+
+    // Duplicate of an already-published catalog item returns 409
+    const existing = catalog.items[0];
+    const dupRes = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/submissions', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          manifest: {
+            id: existing.id,
+            type: existing.type,
+            source: existing.source,
+            storefront: existing.storefront,
+          },
+        }),
+      }),
+      env
+    );
+    assert.equal(dupRes.status, 409);
+
+    // Non-permissive license rejected with 400
+    const badLic = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/submissions', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          manifest: {
+            ...newManifest,
+            id: 'gpl-demo-skill',
+            source: { ...newManifest.source, license: 'GPL-3.0-only' },
+          },
+        }),
+      }),
+      env
+    );
+    assert.equal(badLic.status, 400);
   });
 });

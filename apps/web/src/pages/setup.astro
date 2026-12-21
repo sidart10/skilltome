@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import AccountControl from '../components/AccountControl';
 import SetupGuide from '../components/SetupGuide';
 ---
 
@@ -20,7 +21,10 @@ import SetupGuide from '../components/SetupGuide';
       <a href="/submit" class="fm-nav-link">Submit</a>
     </nav>
 
-    <a href="/" class="fm-btn-glass">Browse abilities</a>
+    <div class="fm-nav-right">
+      <AccountControl client:load />
+      <a href="/" class="fm-btn-glass">Browse abilities</a>
+    </div>
   </header>
 
   <section class="fm-hero">

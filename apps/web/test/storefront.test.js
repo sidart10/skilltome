@@ -26,6 +26,10 @@ describe('@skilltome/web storefront contracts', () => {
       'src/components/SetupGuide.tsx',
       'src/components/SecurityScanPanel.tsx',
       'src/components/AbilityDetailTabs.tsx',
+      'src/components/AccountControl.tsx',
+      'src/components/AccountDashboard.tsx',
+      'src/components/SharedKitView.tsx',
+      'src/components/SubmitRepoForm.tsx',
     ];
     for (const rel of filesToCheck) {
       const content = fs

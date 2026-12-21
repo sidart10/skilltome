@@ -4,6 +4,8 @@ import {
   COMPONENT_TYPES,
   STOREFRONT_CATEGORIES,
 } from '@skilltome/schema';
+import { safeIssueUrl, submitAbilityInApp, type SubmissionRecord } from '../lib/api';
+import AccountControl from './AccountControl';
 import GlassDropdown from './GlassDropdown';
 import { buildSubmissionPayload } from '../lib/submission.js';
 
@@ -42,6 +44,9 @@ export default function SubmitRepoForm() {
   const [tagline, setTagline] = useState('');
   const [highlights, setHighlights] = useState('Fast setup, Clean output');
   const [copied, setCopied] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const [submitted, setSubmitted] = useState<SubmissionRecord | null>(null);
 
   const result = useMemo(
     () =>
@@ -73,6 +78,21 @@ export default function SubmitRepoForm() {
     }
   }
 
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!result.valid || !result.manifestPreview || submitting) return;
+    setSubmitting(true);
+    setSubmitError('');
+    try {
+      const record = await submitAbilityInApp(result.manifestPreview);
+      setSubmitted(record);
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : 'Unable to submit right now');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
     <div className="fm-submit-shell">
       <header className="fm-nav">
@@ -96,9 +116,12 @@ export default function SubmitRepoForm() {
           </a>
         </nav>
 
-        <a href="/" className="fm-btn-glass">
-          ← Back to gallery
-        </a>
+        <div className="fm-nav-right">
+          <AccountControl />
+          <a href="/" className="fm-btn-glass">
+            ← Back to gallery
+          </a>
+        </div>
       </header>
 
       <section className="fm-hero">
@@ -118,15 +141,7 @@ export default function SubmitRepoForm() {
             </p>
           </div>
 
-          <form
-            className="fm-submit-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (result.valid && result.githubIssueUrl) {
-                window.open(result.githubIssueUrl, '_blank', 'noopener,noreferrer');
-              }
-            }}
-          >
+          <form className="fm-submit-form" onSubmit={handleSubmit}>
             <div className="fm-field">
               <label className="fm-label" htmlFor="skilltome-repo-url">
                 GitHub repository URL
@@ -262,21 +277,24 @@ export default function SubmitRepoForm() {
               </span>
             </div>
 
+            {submitError && (
+              <div className="fm-auth-error" role="alert">
+                {submitError}
+              </div>
+            )}
+
             <div className="fm-submit-actions">
-              {result.valid ? (
-                <a
-                  href={result.githubIssueUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="fm-btn-primary"
-                >
-                  Submit to verification gate ↗
-                </a>
-              ) : (
-                <button type="submit" className="fm-btn-primary" disabled>
-                  Complete fields to continue
-                </button>
-              )}
+              <button
+                type="submit"
+                className="fm-btn-primary"
+                disabled={!result.valid || submitting}
+              >
+                {submitting
+                  ? 'Submitting…'
+                  : result.valid
+                    ? 'Submit to verification gate'
+                    : 'Complete fields to continue'}
+              </button>
 
               {result.valid && (
                 <button
@@ -286,6 +304,17 @@ export default function SubmitRepoForm() {
                 >
                   {copied ? 'Copied manifest ✓' : 'Copy manifest JSON'}
                 </button>
+              )}
+
+              {result.valid && result.githubIssueUrl && (
+                <a
+                  href={result.githubIssueUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="fm-link-subtle"
+                >
+                  Or open GitHub issue ↗
+                </a>
               )}
             </div>
           </form>
@@ -307,10 +336,38 @@ export default function SubmitRepoForm() {
             {result.normalized ? result.normalized.displayName : 'Where submissions go'}
           </h2>
 
+          {submitted && (
+            <div className="fm-submit-success" role="status">
+              <div className="fm-install-subcard-row">
+                <span className="fm-item-title">Submission received</span>
+                <span className="fm-chip">{submitted.status.replace('_', ' ')}</span>
+              </div>
+              <div className="fm-sheet-by">
+                ID <code>{submitted.id.slice(0, 8)}</code>
+                {submitted.notes ? ` · ${submitted.notes}` : ''}
+              </div>
+              <div className="fm-sheet-actions">
+                <a href="/account" className="fm-btn-glass">
+                  Track in Account →
+                </a>
+                {(safeIssueUrl(submitted.githubIssueUrl) || safeIssueUrl(submitted.fallbackIssueUrl)) && (
+                  <a
+                    href={(safeIssueUrl(submitted.githubIssueUrl) || safeIssueUrl(submitted.fallbackIssueUrl))!}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="fm-link-subtle"
+                  >
+                    {safeIssueUrl(submitted.githubIssueUrl) ? 'View GitHub issue ↗' : 'Open pre-filled GitHub issue ↗'}
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
+
           <p className="fm-summary-copy">
             {result.normalized
               ? result.normalized.tagline
-              : 'Today, submitting opens a pre-validated GitHub issue on sidart10/skilltome with your pointer manifest ready for our automated inspection gate. Direct 1-click in-app submission with live status tracking arrives in Wave 2.'}
+              : 'Submissions are saved directly to Skilltome’s Cloudflare D1 verification queue (and automatically handed off to GitHub when configured). Sign in anytime to track review status on your Account page.'}
           </p>
 
           <ol className="fm-submit-steps">

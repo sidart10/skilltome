@@ -9,6 +9,8 @@
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
-    "@skilltome/schema": "0.1.0"
+    "@skilltome/schema": "0.1.0",
+    "better-auth": "^1.7.31",
+    "drizzle-orm": "^0.45.4"
   }
 }

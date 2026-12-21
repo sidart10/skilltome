@@ -84,6 +84,16 @@ export function createMemoryD1() {
   const events = [];
   /** @type {Map<string, { day: string, ability_id: string, event_type: string, platform: string, count: number }>} */
   const daily = new Map();
+  /** @type {Map<string, { id: string, name: string, email: string, image: string | null }>} */
+  const users = new Map();
+  /** @type {Map<string, { id: string, user_id: string, slug: string, name: string, is_public: number, created_at: number, updated_at: number }>} */
+  const kits = new Map();
+  /** @type {Map<string, { kit_id: string, ability_id: string, added_at: number }>} */
+  const kitItems = new Map();
+  /** @type {Map<string, any>} */
+  const mcpTokens = new Map();
+  /** @type {Map<string, any>} */
+  const submissions = new Map();
 
   function makeStatement(sql, boundParams = []) {
     const normalized = sql.replace(/\s+/g, ' ').trim();
@@ -94,24 +104,95 @@ export function createMemoryD1() {
       async run() {
         if (normalized.startsWith('INSERT INTO telemetry_events')) {
           const [ability_id, event_type, platform, day] = boundParams;
-          events.push({
-            id: events.length + 1,
-            ability_id,
-            event_type,
-            platform,
-            day,
-          });
+          events.push({ id: events.length + 1, ability_id, event_type, platform, day });
           return { success: true, meta: { changes: 1 } };
         }
         if (normalized.startsWith('INSERT INTO telemetry_daily')) {
           const [day, ability_id, event_type, platform] = boundParams;
           const key = `${day}|${ability_id}|${event_type}|${platform}`;
           const existing = daily.get(key);
-          if (existing) {
-            existing.count += 1;
-          } else {
-            daily.set(key, { day, ability_id, event_type, platform, count: 1 });
+          if (existing) existing.count += 1;
+          else daily.set(key, { day, ability_id, event_type, platform, count: 1 });
+          return { success: true, meta: { changes: 1 } };
+        }
+        if (normalized.startsWith('INSERT INTO kits')) {
+          const [id, user_id, slug, name, created_at, updated_at] = boundParams;
+          if ([...kits.values()].some((k) => k.slug === slug || k.user_id === user_id)) {
+            throw new Error('UNIQUE constraint failed');
           }
+          kits.set(id, { id, user_id, slug, name, is_public: 1, created_at, updated_at });
+          return { success: true, meta: { changes: 1 } };
+        }
+        if (normalized.startsWith('UPDATE kits SET updated_at = ? WHERE id = ?')) {
+          const [updated_at, id] = boundParams;
+          const k = kits.get(id);
+          if (k) k.updated_at = updated_at;
+          return { success: true, meta: { changes: k ? 1 : 0 } };
+        }
+        if (normalized.startsWith('UPDATE kits SET name = ?, is_public = ?, updated_at = ? WHERE id = ?')) {
+          const [name, is_public, updated_at, id] = boundParams;
+          const k = kits.get(id);
+          if (k) {
+            k.name = name;
+            k.is_public = is_public;
+            k.updated_at = updated_at;
+          }
+          return { success: true, meta: { changes: k ? 1 : 0 } };
+        }
+        if (normalized.startsWith('INSERT OR IGNORE INTO kit_items')) {
+          const [kit_id, ability_id, added_at] = boundParams;
+          const key = `${kit_id}|${ability_id}`;
+          if (!kitItems.has(key)) {
+            kitItems.set(key, { kit_id, ability_id, added_at });
+            return { success: true, meta: { changes: 1 } };
+          }
+          return { success: true, meta: { changes: 0 } };
+        }
+        if (normalized.startsWith('DELETE FROM kit_items WHERE kit_id = ? AND ability_id = ?')) {
+          const [kit_id, ability_id] = boundParams;
+          const deleted = kitItems.delete(`${kit_id}|${ability_id}`);
+          return { success: true, meta: { changes: deleted ? 1 : 0 } };
+        }
+        if (normalized.startsWith('INSERT INTO mcp_tokens')) {
+          const [id, user_id, name, token_prefix, token_hash, created_at] = boundParams;
+          mcpTokens.set(id, {
+            id,
+            user_id,
+            name,
+            token_prefix,
+            token_hash,
+            last_used_at: null,
+            revoked_at: null,
+            created_at,
+          });
+          return { success: true, meta: { changes: 1 } };
+        }
+        if (normalized.startsWith('UPDATE mcp_tokens SET last_used_at = ? WHERE id = ?')) {
+          const [last_used_at, id] = boundParams;
+          const tok = mcpTokens.get(id);
+          if (tok) tok.last_used_at = last_used_at;
+          return { success: true, meta: { changes: tok ? 1 : 0 } };
+        }
+        if (normalized.startsWith('UPDATE mcp_tokens SET revoked_at = ? WHERE id = ? AND user_id = ? AND revoked_at IS NULL')) {
+          const [revoked_at, id, user_id] = boundParams;
+          const tok = mcpTokens.get(id);
+          if (tok && tok.user_id === user_id && tok.revoked_at === null) {
+            tok.revoked_at = revoked_at;
+            return { success: true, meta: { changes: 1 } };
+          }
+          return { success: true, meta: { changes: 0 } };
+        }
+        if (normalized.startsWith('INSERT INTO submissions')) {
+          const [
+            id, user_id, ability_id, repo, path, commit_sha, component_type, category,
+            license, display_name, tagline, highlights_json, manifest_json, status,
+            github_issue_url, notes, created_at, updated_at,
+          ] = boundParams;
+          submissions.set(id, {
+            id, user_id, ability_id, repo, path, commit_sha, component_type, category,
+            license, display_name, tagline, highlights_json, manifest_json, status,
+            github_issue_url, notes, created_at, updated_at,
+          });
           return { success: true, meta: { changes: 1 } };
         }
         throw new Error(`Unsupported D1 run statement in memory adapter: ${normalized}`);
@@ -122,19 +203,79 @@ export function createMemoryD1() {
           const cutoffDay = boundParams[0];
           const eventTypeFilter = hasEventTypeFilter ? boundParams[1] : null;
           const limit = Number(hasEventTypeFilter ? boundParams[2] : boundParams[1]);
-
           const totals = new Map();
           for (const row of daily.values()) {
             if (row.day < cutoffDay) continue;
             if (eventTypeFilter && row.event_type !== eventTypeFilter) continue;
             totals.set(row.ability_id, (totals.get(row.ability_id) ?? 0) + row.count);
           }
-
           const results = [...totals.entries()]
             .map(([ability_id, total]) => ({ ability_id, total }))
             .sort((a, b) => b.total - a.total || a.ability_id.localeCompare(b.ability_id))
             .slice(0, limit);
-
+          return { success: true, results };
+        }
+        if (normalized.includes('FROM kits WHERE user_id = ?')) {
+          const [user_id] = boundParams;
+          const results = [...kits.values()].filter((k) => k.user_id === user_id);
+          return { success: true, results };
+        }
+        if (normalized.includes('FROM kits k LEFT JOIN user u')) {
+          const [slug] = boundParams;
+          const results = [...kits.values()]
+            .filter((k) => k.slug === slug && k.is_public === 1)
+            .map((k) => ({ ...k, owner_name: users.get(k.user_id)?.name ?? null }));
+          return { success: true, results };
+        }
+        if (normalized.startsWith('SELECT ability_id FROM kit_items WHERE kit_id = ?')) {
+          const [kit_id] = boundParams;
+          const results = [...kitItems.values()]
+            .filter((i) => i.kit_id === kit_id)
+            .sort((a, b) => a.added_at - b.added_at)
+            .map((i) => ({ ability_id: i.ability_id }));
+          return { success: true, results };
+        }
+        if (normalized.startsWith('SELECT t.id AS token_id, u.id, u.name, u.email, u.image FROM mcp_tokens t JOIN user u')) {
+          const [token_hash] = boundParams;
+          const tok = [...mcpTokens.values()].find(
+            (t) => t.token_hash === token_hash && t.revoked_at === null
+          );
+          if (!tok) return { success: true, results: [] };
+          const u = users.get(tok.user_id);
+          if (!u) return { success: true, results: [] };
+          return {
+            success: true,
+            results: [{ token_id: tok.id, id: u.id, name: u.name, email: u.email, image: u.image }],
+          };
+        }
+        if (normalized.startsWith('SELECT id FROM mcp_tokens WHERE user_id = ? AND revoked_at IS NULL')) {
+          const [user_id] = boundParams;
+          const results = [...mcpTokens.values()]
+            .filter((t) => t.user_id === user_id && t.revoked_at === null)
+            .map((t) => ({ id: t.id }));
+          return { success: true, results };
+        }
+        if (normalized.startsWith('SELECT id, name, token_prefix, last_used_at, created_at FROM mcp_tokens WHERE user_id = ?')) {
+          const [user_id] = boundParams;
+          const results = [...mcpTokens.values()]
+            .filter((t) => t.user_id === user_id && t.revoked_at === null)
+            .sort((a, b) => b.created_at - a.created_at);
+          return { success: true, results };
+        }
+        if (normalized.includes('FROM submissions WHERE user_id = ?')) {
+          const [user_id] = boundParams;
+          const results = [...submissions.values()]
+            .filter((s) => s.user_id === user_id)
+            .sort((a, b) => b.created_at - a.created_at)
+            .slice(0, 30);
+          return { success: true, results };
+        }
+        if (normalized.startsWith('SELECT id FROM submissions WHERE ability_id = ?')) {
+          const [ability_id, repoLower, subPath] = boundParams;
+          const results = [...submissions.values()]
+            .filter((s) => s.ability_id === ability_id || (s.repo.toLowerCase() === repoLower && s.path === subPath))
+            .slice(0, 1)
+            .map((s) => ({ id: s.id }));
           return { success: true, results };
         }
         throw new Error(`Unsupported D1 all statement in memory adapter: ${normalized}`);
@@ -149,6 +290,11 @@ export function createMemoryD1() {
   return {
     events,
     daily,
+    users,
+    kits,
+    kitItems,
+    mcpTokens,
+    submissions,
     prepare(sql) {
       return makeStatement(sql);
     },

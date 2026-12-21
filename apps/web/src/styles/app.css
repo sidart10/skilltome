@@ -53,7 +53,10 @@ body {
 .fm-nav-right {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: var(--fm-space-2);
+  min-width: 0;
 }
 
 .fm-bag-count {
@@ -1761,4 +1764,90 @@ body {
   margin: var(--fm-space-2) 0 0;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+/* Wave 2: Better Auth, Cloud Kit, Personal MCP Tokens & In-App Submissions */
+.fm-auth-sheet {
+  max-width: 440px;
+  gap: var(--fm-space-4);
+}
+
+.fm-auth-social {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--fm-space-2);
+}
+
+.fm-auth-error {
+  padding: var(--fm-space-2) var(--fm-space-3);
+  border-radius: var(--fm-radius-control);
+  background: var(--fm-danger-soft);
+  border: 1px solid var(--fm-danger);
+  color: var(--fm-danger);
+  font-size: var(--fm-text-xs);
+  line-height: var(--fm-leading-normal);
+}
+
+.fm-auth-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fm-space-2);
+}
+
+.fm-account-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 6px;
+}
+
+.fm-avatar-chip {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--fm-radius-pill);
+  background: var(--fm-action-bg);
+  color: var(--fm-action-ink);
+  font-size: var(--fm-text-xs);
+  font-weight: var(--fm-weight-semibold);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.fm-signout-btn {
+  white-space: nowrap;
+}
+
+.fm-token-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--fm-space-2);
+  align-items: center;
+}
+
+.fm-submit-success {
+  padding: var(--fm-space-3);
+  border-radius: var(--fm-radius-stage);
+  background: var(--fm-safe-soft);
+  border: 1px solid var(--fm-safe);
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-2);
+}
+
+@media (max-width: 760px) {
+  .fm-nav-right {
+    gap: 6px;
+  }
+  .fm-nav-right .fm-btn-glass {
+    padding: 0 10px;
+    font-size: var(--fm-text-xs);
+  }
+  .fm-signout-btn {
+    display: none;
+  }
+  .fm-token-form {
+    grid-template-columns: 1fr;
+  }
 }

@@ -1,4 +1,5 @@
 import { COMPONENT_TYPES, HARNESS_IDS } from '@skilltome/schema';
+import { addKitItem, getUserKit, removeKitItem } from './kits.js';
 
 export const MCP_PROTOCOL_VERSION = '2025-03-26';
 export const MCP_SERVER_INFO = Object.freeze({
@@ -134,6 +135,53 @@ export const MCP_TOOLS = Object.freeze([
           default: 'claude-code',
           description:
             'Target AI app or coding agent (e.g. "claude-code", "antigravity", "codex", "grokbot", "claude-desktop", "chatgpt").',
+        },
+      },
+    },
+  },
+  {
+    name: 'get_my_kit',
+    description:
+      'Returns the signed-in user\'s cloud-synced Skilltome Kit, shareable URL, and 1-line CLI sync command. Requires Authorization: Bearer st_live_... token or session cookie.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        platform: {
+          type: 'string',
+          description: 'Optional target platform (e.g. "claude", "antigravity", "codex", "grokbot").',
+        },
+      },
+    },
+  },
+  {
+    name: 'save_to_kit',
+    description:
+      'Adds a verified Skilltome ability to the signed-in user\'s cloud-synced My Kit. Requires authentication.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['id'],
+      properties: {
+        id: {
+          type: 'string',
+          description: 'The verified ability slug id to save.',
+        },
+      },
+    },
+  },
+  {
+    name: 'remove_from_kit',
+    description:
+      'Removes an ability from the signed-in user\'s cloud-synced My Kit. Requires authentication.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['id'],
+      properties: {
+        id: {
+          type: 'string',
+          description: 'The ability slug id to remove.',
         },
       },
     },
@@ -528,19 +576,27 @@ export function getMcpDiscovery(mcpBaseUrl = DEFAULT_BASE_URL) {
     protocolVersion: MCP_PROTOCOL_VERSION,
     transport: 'streamable-http',
     endpoint: `${mcpBase}/mcp`,
+    authentication: {
+      publicTools: ['search_abilities', 'inspect_ability', 'list_categories', 'get_install_guide'],
+      personalTools: ['get_my_kit', 'save_to_kit', 'remove_from_kit'],
+      bearerToken: 'Optional Authorization: Bearer st_live_... token created at https://skilltome.xyz/account',
+    },
     tools: MCP_TOOLS.map((t) => ({ name: t.name, description: t.description })),
   };
 }
 
 /**
  * Handles a single MCP JSON-RPC 2.0 request object against the compiled catalog.
+ * Public tools stay 100% login-free; personal Kit tools require `options.authUser` + `options.db`.
  * @param {unknown} rpcRequest
  * @param {{ version: string, items: Array<any> }} catalog
- * @param {{ baseUrl?: string, mcpBaseUrl?: string }} [options]
+ * @param {{ baseUrl?: string, mcpBaseUrl?: string, authUser?: { id: string, name: string } | null, db?: any }} [options]
  */
-export function handleMcpRpc(rpcRequest, catalog, options = {}) {
+export async function handleMcpRpc(rpcRequest, catalog, options = {}) {
   const baseUrl = normalizeBaseUrl(options.baseUrl);
   const mcpBaseUrl = normalizeBaseUrl(options.mcpBaseUrl || baseUrl);
+  const authUser = options.authUser ?? null;
+  const db = options.db ?? null;
 
   if (!rpcRequest || typeof rpcRequest !== 'object' || Array.isArray(rpcRequest)) {
     return jsonRpcError(null, -32600, 'Invalid Request: body must be a JSON-RPC 2.0 object');
@@ -601,6 +657,93 @@ export function handleMcpRpc(rpcRequest, catalog, options = {}) {
         case 'get_install_guide': {
           const res = executeGetInstallGuide(toolArgs, catalog, baseUrl, mcpBaseUrl);
           return jsonRpcResult(id, toolContentResult(res.payload, res.isError));
+        }
+        case 'get_my_kit': {
+          if (!authUser || !db) {
+            return jsonRpcResult(
+              id,
+              toolContentResult(
+                {
+                  error: 'Authentication required to access your personal Skilltome Kit.',
+                  setupUrl: `${baseUrl}/account`,
+                },
+                true
+              )
+            );
+          }
+          const kit = await getUserKit(db, authUser, catalog, baseUrl);
+          const rawPlatform = typeof toolArgs?.platform === 'string' ? toolArgs.platform : '';
+          const agentSuffix = rawPlatform
+            ? ` --agent ${normalizePlatform(rawPlatform).cliAgent}`
+            : '';
+          const syncTarget = kit.isPublic ? kit.slug : 'me';
+          return jsonRpcResult(
+            id,
+            toolContentResult({
+              ...kit,
+              syncCommand: `npx skilltome sync --kit ${syncTarget}${agentSuffix === ' --agent auto' ? '' : agentSuffix}`,
+              ...(kit.isPublic ? {} : { syncNote: 'Private Kit: export SKILLTOME_TOKEN before running sync --kit me.' }),
+            })
+          );
+        }
+        case 'save_to_kit': {
+          if (!authUser || !db) {
+            return jsonRpcResult(
+              id,
+              toolContentResult(
+                {
+                  error: 'Authentication required to save abilities to your cloud Kit.',
+                  setupUrl: `${baseUrl}/account`,
+                },
+                true
+              )
+            );
+          }
+          const abilityId = typeof toolArgs?.id === 'string' ? toolArgs.id.trim() : '';
+          if (!abilityId) {
+            throw invalidParamsError('id must be a non-empty string');
+          }
+          const res = await addKitItem(db, authUser, abilityId, catalog, baseUrl);
+          if (!res.ok) {
+            return jsonRpcResult(id, toolContentResult({ error: res.error }, true));
+          }
+          return jsonRpcResult(
+            id,
+            toolContentResult({
+              saved: abilityId,
+              totalItems: res.kit.abilityIds.length,
+              shareUrl: res.kit.shareUrl,
+              abilityIds: res.kit.abilityIds,
+            })
+          );
+        }
+        case 'remove_from_kit': {
+          if (!authUser || !db) {
+            return jsonRpcResult(
+              id,
+              toolContentResult(
+                {
+                  error: 'Authentication required to modify your cloud Kit.',
+                  setupUrl: `${baseUrl}/account`,
+                },
+                true
+              )
+            );
+          }
+          const abilityId = typeof toolArgs?.id === 'string' ? toolArgs.id.trim() : '';
+          if (!abilityId) {
+            throw invalidParamsError('id must be a non-empty string');
+          }
+          const res = await removeKitItem(db, authUser, abilityId, catalog, baseUrl);
+          return jsonRpcResult(
+            id,
+            toolContentResult({
+              removed: abilityId,
+              totalItems: res.kit.abilityIds.length,
+              shareUrl: res.kit.shareUrl,
+              abilityIds: res.kit.abilityIds,
+            })
+          );
         }
         default:
           return jsonRpcError(id, -32602, `Unknown tool: "${name}"`);

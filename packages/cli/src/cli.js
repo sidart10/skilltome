@@ -23,11 +23,14 @@ Usage:
   skilltome add <id...> [--agent claude|antigravity|codex|cursor|opencode|gemini|grokbot|all] [--scope project|user] [--dry-run]
   skilltome update [id] [--scope project|user] [--dry-run]
   skilltome remove <id> [--scope project|user]
-  skilltome sync [--scope project|user] [--dry-run]
+  skilltome sync [--kit <slug|me>] [--agent <list>] [--scope project|user] [--dry-run]
   skilltome doctor [--scope project|user]
 
 Options:
   --agent <list>     Target agent(s) (comma-separated or "all"). Defaults to auto-detected harnesses.
+  --kit <slug|me>          Sync abilities from a shared Skilltome cloud Kit (use SKILLTOME_TOKEN for "me")
+  --mcp-url <url>          Override Skilltome API/MCP origin (defaults to https://mcp.skilltome.xyz)
+  --allow-custom-mcp-host  Allow sending SKILLTOME_TOKEN to a non-default HTTPS --mcp-url host
   --scope <scope>    "project" (default) or "user"
   --dry-run          Preview changes without writing to disk
   --catalog <path>   Path or URL to a Catalog API v1 JSON file
@@ -48,6 +51,9 @@ export function parseArgs(argv) {
     category: '',
     type: '',
     catalogPath: undefined,
+    kit: undefined,
+    mcpUrl: 'https://mcp.skilltome.xyz',
+    allowCustomMcpHost: false,
     help: false,
     version: false,
   };
@@ -60,6 +66,8 @@ export function parseArgs(argv) {
       flags.version = true;
     } else if (arg === '--dry-run') {
       flags.dryRun = true;
+    } else if (arg === '--allow-custom-mcp-host') {
+      flags.allowCustomMcpHost = true;
     } else if (arg === '--agent') {
       if (i + 1 >= argv.length || argv[i + 1].startsWith('-')) {
         throw new Error('Missing value for --agent');
@@ -97,6 +105,20 @@ export function parseArgs(argv) {
       flags.catalogPath = argv[++i];
     } else if (arg.startsWith('--catalog=')) {
       flags.catalogPath = arg.slice('--catalog='.length);
+    } else if (arg === '--kit') {
+      if (i + 1 >= argv.length || argv[i + 1].startsWith('-')) {
+        throw new Error('Missing value for --kit');
+      }
+      flags.kit = argv[++i];
+    } else if (arg.startsWith('--kit=')) {
+      flags.kit = arg.slice('--kit='.length);
+    } else if (arg === '--mcp-url') {
+      if (i + 1 >= argv.length || argv[i + 1].startsWith('-')) {
+        throw new Error('Missing value for --mcp-url');
+      }
+      flags.mcpUrl = argv[++i];
+    } else if (arg.startsWith('--mcp-url=')) {
+      flags.mcpUrl = arg.slice('--mcp-url='.length);
     } else if (arg.startsWith('-')) {
       throw new Error(`Unknown option: ${arg}`);
     } else {
@@ -246,6 +268,82 @@ export async function runCli(argv, options = {}) {
     }
 
     if (command === 'sync') {
+      if (flags.kit) {
+        let parsedBase;
+        try {
+          parsedBase = new URL(flags.mcpUrl || 'https://mcp.skilltome.xyz');
+        } catch {
+          throw new Error(`Invalid --mcp-url "${flags.mcpUrl}".`);
+        }
+        const isLoopback =
+          parsedBase.hostname === 'localhost' || parsedBase.hostname === '127.0.0.1';
+        if (parsedBase.username || parsedBase.password) {
+          throw new Error('--mcp-url must not include embedded credentials.');
+        }
+        if (parsedBase.search || parsedBase.hash || (parsedBase.pathname && parsedBase.pathname !== '/')) {
+          throw new Error('--mcp-url must be a clean origin (scheme + host + optional port).');
+        }
+        if (parsedBase.protocol !== 'https:' && !(parsedBase.protocol === 'http:' && isLoopback)) {
+          throw new Error('--mcp-url must use https:// (http:// is allowed only for localhost/127.0.0.1).');
+        }
+        const base = parsedBase.origin;
+        const headers = { Accept: 'application/json' };
+        let endpoint;
+        let fetchOpts = { headers, signal: AbortSignal.timeout(15_000) };
+        if (flags.kit === 'me') {
+          const rawToken = options.env?.SKILLTOME_TOKEN ?? process.env.SKILLTOME_TOKEN ?? '';
+          const token = String(rawToken).trim();
+          if (!token) {
+            throw new Error('Set SKILLTOME_TOKEN env var to sync your private cloud Kit (--kit me).');
+          }
+          if (!/^st_live_[a-f0-9]{24,64}$/.test(token)) {
+            throw new Error('SKILLTOME_TOKEN format is invalid (expected st_live_... token).');
+          }
+          if (
+            parsedBase.hostname !== 'mcp.skilltome.xyz' &&
+            !isLoopback &&
+            !flags.allowCustomMcpHost
+          ) {
+            throw new Error(
+              `Refusing to send SKILLTOME_TOKEN to "${parsedBase.hostname}" without --allow-custom-mcp-host.`
+            );
+          }
+          headers.Authorization = `Bearer ${token}`;
+          endpoint = `${base}/api/v1/kit`;
+          fetchOpts = { ...fetchOpts, redirect: 'error' };
+        } else {
+          if (!/^[a-z0-9-]{4,32}$/.test(flags.kit)) {
+            throw new Error(`Invalid kit slug "${flags.kit}".`);
+          }
+          endpoint = `${base}/api/v1/kits/${encodeURIComponent(flags.kit)}`;
+        }
+        const kitRes = await fetch(endpoint, fetchOpts);
+        if (!kitRes.ok) {
+          throw new Error(`Failed to fetch Skilltome Kit "${flags.kit}" (HTTP ${kitRes.status}).`);
+        }
+        const kitJson = await kitRes.json();
+        const ids = Array.from(
+          new Set(
+            (Array.isArray(kitJson?.kit?.abilityIds) ? kitJson.kit.abilityIds : [])
+              .filter((x) => typeof x === 'string')
+              .map((x) => x.trim())
+              .filter(Boolean)
+          )
+        ).slice(0, 100);
+        if (ids.length === 0) {
+          log(`Kit "${flags.kit}" is empty — nothing to install.`);
+          return { exitCode: 0, stdout: out.join('\n') + '\n', stderr: '' };
+        }
+        const addRes = await addAbilities({
+          ...common,
+          ids,
+          agent: flags.agent,
+        });
+        const prefix = addRes.dryRun ? '[dry-run] ' : '';
+        const noun = addRes.results.length === 1 ? 'ability' : 'abilities';
+        log(`${prefix}Synced ${addRes.results.length} ${noun} from cloud Kit "${flags.kit}" into ${addRes.targets.join(', ')}.`);
+        return { exitCode: 0, stdout: out.join('\n') + '\n', stderr: '' };
+      }
       const res = await syncAbilities(common);
       const prefix = res.dryRun ? '[dry-run] ' : '';
       log(`${prefix}Synced ${res.syncedCount} locked ${res.syncedCount === 1 ? 'ability' : 'abilities'} from skilltome.lock.json.`);

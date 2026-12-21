@@ -739,4 +739,92 @@ describe('@skilltome/cli end-to-end suite', () => {
     assert.equal(fs.lstatSync(bridge).isSymbolicLink(), true);
     assert.equal(fs.readFileSync(path.join(bridge, 'SKILL.md'), 'utf8'), fs.readFileSync(canonical, 'utf8'));
   });
+
+  it('syncs abilities from a public cloud Kit slug and private --kit me via SKILLTOME_TOKEN', async () => {
+    const catalog = makeCatalogFixture();
+    const prevFetch = globalThis.fetch;
+    const seenAuth = [];
+    try {
+      globalThis.fetch = async (url, init) => {
+        seenAuth.push({ url: String(url), auth: init?.headers?.Authorization ?? null });
+        if (String(url).endsWith('/api/v1/kits/team2026')) {
+          return {
+            ok: true,
+            json: async () => ({ kit: { slug: 'team2026', abilityIds: ['calm-writing-coach'] } }),
+          };
+        }
+        if (String(url).endsWith('/api/v1/kit')) {
+          return {
+            ok: true,
+            json: async () => ({ kit: { slug: 'mine2026', abilityIds: ['calm-writing-coach'] } }),
+          };
+        }
+        throw new Error(`Unexpected fetch URL: ${url}`);
+      };
+
+      const pubRes = await runCli(
+        ['sync', '--kit', 'team2026', '--agent', 'antigravity', '--mcp-url', 'https://mcp.skilltome.xyz'],
+        { cwd: workspaceDir, homeDir, catalog, fetchFiles: createMockFetcher('v1') }
+      );
+      assert.equal(pubRes.exitCode, 0, pubRes.stderr);
+      assert.match(pubRes.stdout, /Synced 1 ability from cloud Kit "team2026"/);
+      assert.equal(fs.existsSync(path.join(workspaceDir, '.agent/skills/calm-writing-coach/SKILL.md')), true);
+
+      const badHttp = await runCli(['sync', '--kit', 'me', '--mcp-url', 'http://evil.example.com'], {
+        cwd: workspaceDir,
+        homeDir,
+        env: { SKILLTOME_TOKEN: 'st_live_abcdef0123456789abcdef0123456789' },
+        catalog,
+        fetchFiles: createMockFetcher('v1'),
+      });
+      assert.equal(badHttp.exitCode, 1);
+      assert.match(badHttp.stderr, /https:\/\//);
+
+      const badHost = await runCli(['sync', '--kit', 'me', '--mcp-url', 'https://evil.example.com'], {
+        cwd: workspaceDir,
+        homeDir,
+        env: { SKILLTOME_TOKEN: 'st_live_abcdef0123456789abcdef0123456789' },
+        catalog,
+        fetchFiles: createMockFetcher('v1'),
+      });
+      assert.equal(badHost.exitCode, 1);
+      assert.match(badHost.stderr, /--allow-custom-mcp-host/);
+
+      const badTok = await runCli(['sync', '--kit', 'me'], {
+        cwd: workspaceDir,
+        homeDir,
+        env: { SKILLTOME_TOKEN: 'not-a-valid-token' },
+        catalog,
+        fetchFiles: createMockFetcher('v1'),
+      });
+      assert.equal(badTok.exitCode, 1);
+      assert.match(badTok.stderr, /format is invalid/i);
+
+      const noToken = await runCli(['sync', '--kit', 'me'], {
+        cwd: workspaceDir,
+        homeDir,
+        env: {},
+        catalog,
+        fetchFiles: createMockFetcher('v1'),
+      });
+      assert.equal(noToken.exitCode, 1);
+      assert.match(noToken.stderr, /SKILLTOME_TOKEN/);
+
+      const meRes = await runCli(['sync', '--kit', 'me', '--agent', 'claude'], {
+        cwd: workspaceDir,
+        homeDir,
+        env: { SKILLTOME_TOKEN: 'st_live_abcdef0123456789abcdef0123456789' },
+        catalog,
+        fetchFiles: createMockFetcher('v1'),
+      });
+      assert.equal(meRes.exitCode, 0, meRes.stderr);
+      assert.ok(
+        seenAuth.some(
+          (r) => r.url.endsWith('/api/v1/kit') && r.auth === 'Bearer st_live_abcdef0123456789abcdef0123456789'
+        )
+      );
+    } finally {
+      globalThis.fetch = prevFetch;
+    }
+  });
 });

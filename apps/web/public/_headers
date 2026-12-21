@@ -1,5 +1,7 @@
 /*
   X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
   Referrer-Policy: strict-origin-when-cross-origin
 /
   Cache-Control: public, max-age=0, must-revalidate
@@ -14,6 +16,14 @@
 /submit
   Cache-Control: public, max-age=0, must-revalidate
 /submit/*
+  Cache-Control: public, max-age=0, must-revalidate
+/account
+  Cache-Control: public, max-age=0, must-revalidate
+/account/*
+  Cache-Control: public, max-age=0, must-revalidate
+/kit
+  Cache-Control: public, max-age=0, must-revalidate
+/kit/*
   Cache-Control: public, max-age=0, must-revalidate
 /ability/*
   Cache-Control: public, max-age=0, must-revalidate

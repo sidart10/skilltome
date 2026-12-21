@@ -3,6 +3,7 @@
   "name": "skilltome-mcp-worker",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
   "routes": [
     {
       "pattern": "mcp.skilltome.xyz",
@@ -12,6 +13,7 @@
   "vars": {
     "PUBLIC_BASE_URL": "https://skilltome.xyz",
     "MCP_BASE_URL": "https://mcp.skilltome.xyz",
+    "BETTER_AUTH_URL": "https://mcp.skilltome.xyz",
     "CATALOG_URL": "https://skilltome.xyz/api/v1/catalog.json"
   },
   "d1_databases": [

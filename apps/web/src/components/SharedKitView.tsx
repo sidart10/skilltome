@@ -1,0 +1,103 @@
+import React, { useEffect, useState } from 'react';
+import { fetchPublicKit, type CloudKit } from '../lib/api';
+import { InstallPopover, type AiApp } from './InstallPopover';
+
+export default function SharedKitView() {
+  const [slug, setSlug] = useState('');
+  const [kit, setKit] = useState<CloudKit | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [selectedApp, setSelectedApp] = useState<AiApp>('Claude');
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const params = new URLSearchParams(window.location.search);
+    const id = (params.get('id') || '').trim();
+    setSlug(id);
+    if (!id) {
+      setLoading(false);
+      return;
+    }
+    fetchPublicKit(id).then((res) => {
+      if (cancelled) return;
+      setKit(res);
+      setLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function copyCli() {
+    if (!kit) return;
+    try {
+      await navigator.clipboard.writeText(`npx skilltome sync --kit ${kit.slug}`);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {}
+  }
+
+  if (loading) {
+    return (
+      <section className="fm-sheet fm-setup-card">
+        <div className="fm-sheet-by">Loading shared Kit…</div>
+      </section>
+    );
+  }
+
+  if (!slug || !kit) {
+    return (
+      <section className="fm-sheet fm-setup-card">
+        <h2 className="fm-sheet-title">Kit not found</h2>
+        <p className="fm-sheet-desc">
+          This Skilltome Kit may be private or the link may be incorrect.
+        </p>
+        <a href="/" className="fm-btn-primary" style={{ alignSelf: 'flex-start' }}>
+          Browse all abilities
+        </a>
+      </section>
+    );
+  }
+
+  return (
+    <div className="fm-stack-lg">
+      <section className="fm-sheet fm-setup-card">
+        <div className="fm-sheet-top">
+          <div>
+            <h1 className="fm-sheet-title">{kit.name}</h1>
+            <div className="fm-sheet-by">
+              Curated by {kit.ownerName || 'Skilltome user'} · {kit.items.length} verified{' '}
+              {kit.items.length === 1 ? 'ability' : 'abilities'}
+            </div>
+          </div>
+          <button type="button" className="fm-btn-glass" onClick={copyCli}>
+            {copied ? 'Copied CLI ✓' : `Copy sync command`}
+          </button>
+        </div>
+
+        <div className="fm-install-bundle-list">
+          {kit.items.map((item) => (
+            <div key={item.id} className="fm-install-bundle-row">
+              <div>
+                <a href={`/ability/${item.id}`} className="fm-install-bundle-name fm-link-subtle">
+                  {item.storefront.displayName}
+                </a>
+                <div className="fm-sheet-by">{item.storefront.tagline}</div>
+              </div>
+              <a href={`/ability/${item.id}`} className="fm-btn-glass">View</a>
+            </div>
+          ))}
+        </div>
+
+        {kit.items.length > 0 && (
+          <InstallPopover
+            items={kit.items}
+            selectedApp={selectedApp}
+            onSelectApp={setSelectedApp}
+            title={`Install ${kit.name} (${kit.items.length})`}
+          />
+        )}
+      </section>
+    </div>
+  );
+}

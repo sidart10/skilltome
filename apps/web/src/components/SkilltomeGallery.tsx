@@ -1,4 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  addCloudKitItem,
+  fetchCloudKit,
+  fetchMe,
+  mergeCloudKit,
+  removeCloudKitItem,
+  type AuthUser,
+  type CloudKit,
+} from '../lib/api';
+import AccountControl from './AccountControl';
 import { ArtifactIcon, stageGlowVar, type ArtifactSeed } from './ArtifactIcon';
 import GlassDropdown from './GlassDropdown';
 import { AI_APPS, InstallPopover, type AiApp } from './InstallPopover';
@@ -161,6 +171,8 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
   const [kitIds, setKitIds] = useState<string[]>([]);
   const [kitOpen, setKitOpen] = useState(false);
   const [kitInstallOpen, setKitInstallOpen] = useState(false);
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [cloudKit, setCloudKit] = useState<CloudKit | null>(null);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [copiedNotice, setCopiedNotice] = useState<string>('');
   const [trendingMap, setTrendingMap] = useState<Record<string, number>>({});
@@ -170,6 +182,13 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
   const modalSheetRef = useRef<HTMLElement>(null);
   const kitModalSheetRef = useRef<HTMLElement>(null);
   const lastFocusedRef = useRef<HTMLElement | null>(null);
+  const kitIdsRef = useRef<string[]>([]);
+  const authUserRef = useRef<AuthUser | null>(null);
+  const syncGenRef = useRef(0);
+  const toggleSeqRef = useRef(0);
+
+  kitIdsRef.current = kitIds;
+  authUserRef.current = authUser;
 
   // Load live anonymous D1 trending counts
   useEffect(() => {
@@ -222,12 +241,74 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
     } catch {}
   }, [items]);
 
-  // Persist My Kit to localStorage
+  // Persist guest My Kit to localStorage ONLY when signed out (never store private cloud Kits locally)
   useEffect(() => {
+    if (authUser) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(kitIds));
     } catch {}
-  }, [kitIds]);
+  }, [kitIds, authUser]);
+
+  // Sync & merge local guest Kit with cloud Kit when authenticated; clear state on sign-out
+  useEffect(() => {
+    const validIds = new Set(items.map((i) => i.id));
+    let cancelled = false;
+
+    async function syncUserKit(nextUser: AuthUser | null, isExplicitEvent = false) {
+      const gen = ++syncGenRef.current;
+      const previousUser = authUserRef.current;
+      setAuthUser(nextUser);
+      authUserRef.current = nextUser;
+
+      if (!nextUser) {
+        setCloudKit(null);
+        // On sign-out transition, clear cloud items and localStorage so another account never inherits them
+        if (isExplicitEvent && previousUser) {
+          setKitIds([]);
+          kitIdsRef.current = [];
+          try {
+            localStorage.removeItem(STORAGE_KEY);
+          } catch {}
+        }
+        return;
+      }
+
+      try {
+        const guestIds = previousUser
+          ? []
+          : kitIdsRef.current.filter((id) => validIds.has(id));
+        const remote = await fetchCloudKit();
+        if (cancelled || gen !== syncGenRef.current) return;
+        const missingLocal = guestIds.filter((id) => !remote.abilityIds.includes(id));
+        const synced =
+          missingLocal.length > 0 ? (await mergeCloudKit(missingLocal)).kit : remote;
+        if (cancelled || gen !== syncGenRef.current) return;
+        setCloudKit(synced);
+        const validSynced = synced.abilityIds.filter((id) => validIds.has(id));
+        setKitIds(validSynced);
+        kitIdsRef.current = validSynced;
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch {}
+      } catch {
+        // Keep local state if network or session lookup fails
+      }
+    }
+
+    fetchMe().then((me) => {
+      if (!cancelled && syncGenRef.current === 0) syncUserKit(me.user, false);
+    });
+
+    const onAuthChanged = (e: Event) => {
+      const nextUser = ((e as CustomEvent).detail?.user as AuthUser | null) ?? null;
+      syncUserKit(nextUser, true);
+    };
+    window.addEventListener('skilltome-auth-changed', onAuthChanged);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('skilltome-auth-changed', onAuthChanged);
+    };
+  }, [items]);
 
   // Reset pagination whenever filters/search/sort change
   useEffect(() => {
@@ -396,11 +477,28 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
   }
 
   function toggleInKit(id: string) {
-    setKitIds((prev) => {
-      const adding = !prev.includes(id);
-      if (adding) recordAnonymousEvent(id, 'kit_add', selectedApp);
-      return adding ? [...prev, id] : prev.filter((x) => x !== id);
-    });
+    const activeUser = authUserRef.current;
+    const activeSyncGen = syncGenRef.current;
+    const seq = ++toggleSeqRef.current;
+    const adding = !kitIdsRef.current.includes(id);
+    if (adding) recordAnonymousEvent(id, 'kit_add', selectedApp);
+    setKitIds((prev) => (adding ? Array.from(new Set([...prev, id])) : prev.filter((x) => x !== id)));
+
+    if (activeUser) {
+      const op = adding ? addCloudKitItem(id) : removeCloudKitItem(id);
+      op.then((updated) => {
+        if (syncGenRef.current !== activeSyncGen || authUserRef.current?.id !== activeUser.id) return;
+        if (seq !== toggleSeqRef.current) return;
+        setCloudKit(updated);
+        setKitIds(updated.abilityIds);
+        kitIdsRef.current = updated.abilityIds;
+      }).catch(() => {
+        if (syncGenRef.current !== activeSyncGen || authUserRef.current?.id !== activeUser.id) return;
+        setKitIds((prev) => (adding ? prev.filter((x) => x !== id) : Array.from(new Set([...prev, id]))));
+        setCopiedNotice('Could not sync Kit');
+        window.setTimeout(() => setCopiedNotice(''), 2200);
+      });
+    }
   }
 
   async function flashCopy(text: string, label: string) {
@@ -415,6 +513,10 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
   }
 
   function copyShareableKitLink() {
+    if (cloudKit?.isPublic && cloudKit.shareUrl) {
+      flashCopy(cloudKit.shareUrl, 'Cloud Kit link copied');
+      return;
+    }
     const url = new URL(window.location.href);
     url.hash = kitIds.length ? `kit=${kitIds.join(',')}` : '';
     flashCopy(url.toString(), 'Kit link copied');
@@ -463,6 +565,8 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
               </svg>
             )}
           </button>
+
+          <AccountControl />
 
           <button
             type="button"
@@ -530,7 +634,26 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
           <div>
             <div className="fm-item-title">My Kit ({kitItems.length})</div>
             <div className="fm-sheet-by">
-              Saved on this device · shareable with one link, no account needed
+              {authUser ? (
+                <>
+                  Synced to your account
+                  {cloudKit?.isPublic && (
+                    <>
+                      {' · '}
+                      <a href={`/kit?id=${encodeURIComponent(cloudKit.slug)}`} className="fm-link-subtle">
+                        View shared page
+                      </a>
+                    </>
+                  )}
+                  {' · '}
+                  <a href="/account" className="fm-link-subtle">Manage Kit &amp; MCP</a>
+                </>
+              ) : (
+                <>
+                  Saved on this device · shareable with one link, no account needed ·{' '}
+                  <a href="/account" className="fm-link-subtle">Sign in to sync</a>
+                </>
+              )}
             </div>
             {kitItems.length > 0 && (
               <div className="fm-kit-items" style={{ marginTop: 'var(--fm-space-2)' }}>
