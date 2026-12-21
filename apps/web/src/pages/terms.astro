@@ -1,0 +1,142 @@
+---
+import Layout from '../layouts/Layout.astro';
+import AccountControl from '../components/AccountControl';
+import {
+  LEGAL_CONTACT_EMAIL,
+  LEGAL_GOVERNING_LAW,
+  LEGAL_ISSUES_URL,
+  LEGAL_LAST_UPDATED,
+  LEGAL_OPERATOR,
+  LEGAL_SERVICE_NAME,
+} from '../lib/legal';
+---
+
+<Layout
+  title="Terms of Service — skilltome"
+  description="Terms of Service governing use of Skilltome's curated AI abilities gallery, downloadable bundles, hosted MCP server, cloud My Kit, and repo submissions."
+>
+  <header class="fm-nav">
+    <a href="/" class="fm-brand">
+      <span class="fm-brand-orb" aria-hidden="true"></span>
+      <span>skilltome</span>
+    </a>
+
+    <nav class="fm-nav-links" aria-label="Primary">
+      <a href="/" class="fm-nav-link">Explore</a>
+      <a href="/setup" class="fm-nav-link">Setup &amp; MCP</a>
+      <a href="/trust" class="fm-nav-link">Trust</a>
+      <a href="/submit" class="fm-nav-link">Submit</a>
+    </nav>
+
+    <div class="fm-nav-right">
+      <AccountControl client:load />
+      <a href="/" class="fm-btn-glass">Browse abilities</a>
+    </div>
+  </header>
+
+  <section class="fm-hero">
+    <h1 class="fm-h1">Terms of Service</h1>
+    <p class="fm-sub">
+      Clear, plain-English terms for using {LEGAL_SERVICE_NAME}’s free curated AI abilities catalog, bundles, hosted MCP server, and optional cloud accounts.
+    </p>
+    <p class="fm-sheet-by">Last updated: {LEGAL_LAST_UPDATED}</p>
+  </section>
+
+  <article class="fm-sheet fm-legal-doc">
+    <section class="fm-legal-section">
+      <h2>Who you are contracting with</h2>
+      <p>
+        These terms are an agreement between you and <strong>{LEGAL_OPERATOR}</strong> (“we”, “us”), the individual operator of <strong>{LEGAL_SERVICE_NAME}</strong> (<code>https://skilltome.xyz</code> and <code>https://mcp.skilltome.xyz</code>). By using {LEGAL_SERVICE_NAME} or creating an account, you agree to these terms.
+      </p>
+    </section>
+
+    <section class="fm-legal-section">
+      <h2>Free service &amp; optional accounts</h2>
+      <ul>
+        <li>{LEGAL_SERVICE_NAME} is currently offered free of charge. There are no paid plans, subscriptions, or checkout flows in the service today.</li>
+        <li>Browsing abilities, viewing security scan excerpts, downloading <code>.skill</code>/<code>.zip</code> bundles, and calling the 4 public MCP tools require no account.</li>
+        <li>Creating an account on <code>/account</code> is optional and requires you to be at least 13 years old (or the minimum age required in your country), provide accurate details, and accept these terms and our <a href="/privacy" class="fm-link-subtle">Privacy Policy</a>.</li>
+        <li>Keep your password and any personal <code>st_live_...</code> MCP tokens confidential. Revoke exposed tokens immediately from <code>/account</code>.</li>
+      </ul>
+    </section>
+
+    <section class="fm-legal-section">
+      <h2>Third-party open-source abilities</h2>
+      <p>
+        {LEGAL_SERVICE_NAME} is a pointer-first catalog referencing upstream open-source repositories pinned to specific Git commit SHAs under permissive licenses (MIT, Apache-2.0, BSD, ISC, CC0, or CC-BY-4.0). Each upstream author retains ownership of their code, and your use of any downloaded or installed ability is governed by its upstream license (preserved inside every bundle).
+      </p>
+      <p>
+        Automated checks (including NVIDIA SkillSpector static analysis, SHA-1 blob verification, and craftsmanship scoring) are performed on a best-effort basis to improve transparency. They are <strong>not</strong> a security audit or guarantee that third-party code is free of bugs, vulnerabilities, or unexpected behavior. Always review abilities before running them with sensitive data or permissions.
+      </p>
+    </section>
+
+    <section class="fm-legal-section">
+      <h2>Acceptable use</h2>
+      <p>You agree to use {LEGAL_SERVICE_NAME} lawfully and not to:</p>
+      <ul>
+        <li>Submit malicious code, credential-harvesting tools, proprietary content you lack rights to distribute, or deceptive listings.</li>
+        <li>Probe, bypass rate limits, disrupt availability, overload the Worker/MCP endpoint, or access another user’s account, private Kit, or tokens without permission.</li>
+        <li>Use the service to infringe intellectual property, violate privacy laws, harass others, or misrepresent {LEGAL_SERVICE_NAME} as your own product.</li>
+      </ul>
+    </section>
+
+    <section class="fm-legal-section">
+      <h2>Your submissions &amp; shared Kits</h2>
+      <p>
+        You retain any rights you hold in content you submit. When you submit a repository pointer through <code>/submit</code>, you confirm you have permission to reference that public repository and grant us a non-exclusive license to inspect, index, display, and forward that listing metadata (including opening a public issue on <code>sidart10/skilltome</code>).
+      </p>
+      <p>
+        Cloud Kits marked <em>Public</em> on <code>/account</code> are readable by anyone with the share URL (<code>/kit?id=&lt;slug&gt;</code>), displaying your Kit name, account display name, and saved ability list. Switch a Kit to <em>Private</em> anytime to stop public access.
+      </p>
+    </section>
+
+    <section class="fm-legal-section">
+      <h2>Personal data</h2>
+      <p>
+        Our <a href="/privacy" class="fm-link-subtle">Privacy Policy</a> explains exactly what personal data we collect, which providers receive it, what is stored in your browser, and how to request deletion.
+      </p>
+    </section>
+
+    <section class="fm-legal-section">
+      <h2>Availability &amp; disclaimers</h2>
+      <p>
+        We aim to keep {LEGAL_SERVICE_NAME} online and reliable, but maintenance, upstream GitHub changes, or Cloudflare outages may interrupt access. Unless required by law, the service and all catalog listings are provided <strong>“as is”</strong> and <strong>“as available”</strong>, without warranties of merchantability, fitness for a particular purpose, uninterrupted uptime, or error-free output.
+      </p>
+    </section>
+
+    <section class="fm-legal-section">
+      <h2>Suspension &amp; termination</h2>
+      <p>
+        You may stop using {LEGAL_SERVICE_NAME} at any time, revoke MCP tokens on <code>/account</code>, or email{' '}
+        <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} class="fm-link-subtle">{LEGAL_CONTACT_EMAIL}</a> to request deletion of your account and D1 records.
+      </p>
+      <p>
+        We may remove catalog listings or suspend accounts that breach these terms, submit unsafe or infringing content, abuse rate limits, or pose a security risk.
+      </p>
+    </section>
+
+    <section class="fm-legal-section">
+      <h2>Liability</h2>
+      <p>
+        To the fullest extent permitted by law, {LEGAL_OPERATOR} is not liable for indirect, incidental, special, consequential, or punitive damages, or loss of data, profits, or goodwill arising from your use of {LEGAL_SERVICE_NAME} or any third-party ability listed in it. Nothing in these terms excludes liability for fraud, intentional harm, or any other liability that cannot lawfully be excluded. If you are a consumer, your mandatory statutory rights continue to apply.
+      </p>
+    </section>
+
+    <section class="fm-legal-section">
+      <h2>Governing law &amp; changes</h2>
+      <p>
+        These terms are governed by the laws of the <strong>{LEGAL_GOVERNING_LAW}</strong>, without regard to conflict-of-law principles, subject to any mandatory consumer protections in your jurisdiction. We may update these terms as the service evolves; the last-updated date below reflects the latest version. Continued use after updates constitutes acceptance of the revised terms.
+      </p>
+      <p class="fm-sheet-by">Last updated: {LEGAL_LAST_UPDATED}</p>
+    </section>
+
+    <section class="fm-legal-section">
+      <h2>Contact &amp; abuse reports</h2>
+      <p>
+        Questions, takedown requests, license issues, or security reports? Email{' '}
+        <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} class="fm-link-subtle">{LEGAL_CONTACT_EMAIL}</a> or open an issue at{' '}
+        <a href={LEGAL_ISSUES_URL} target="_blank" rel="noreferrer" class="fm-link-subtle">github.com/sidart10/skilltome/issues</a>.
+      </p>
+    </section>
+  </article>
+</Layout>

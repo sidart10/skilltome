@@ -1,0 +1,219 @@
+---
+import Layout from '../layouts/Layout.astro';
+import AccountControl from '../components/AccountControl';
+import {
+  LEGAL_CONTACT_EMAIL,
+  LEGAL_GOVERNING_LAW,
+  LEGAL_ISSUES_URL,
+  LEGAL_LAST_UPDATED,
+  LEGAL_OPERATOR,
+  LEGAL_SERVICE_NAME,
+} from '../lib/legal';
+---
+
+<Layout
+  title="Privacy Policy — skilltome"
+  description="Plain-English Privacy Policy detailing exactly what Skilltome collects, stores in Cloudflare D1, saves in your browser, and shares with external providers."
+>
+  <header class="fm-nav">
+    <a href="/" class="fm-brand">
+      <span class="fm-brand-orb" aria-hidden="true"></span>
+      <span>skilltome</span>
+    </a>
+
+    <nav class="fm-nav-links" aria-label="Primary">
+      <a href="/" class="fm-nav-link">Explore</a>
+      <a href="/setup" class="fm-nav-link">Setup &amp; MCP</a>
+      <a href="/trust" class="fm-nav-link">Trust</a>
+      <a href="/submit" class="fm-nav-link">Submit</a>
+    </nav>
+
+    <div class="fm-nav-right">
+      <AccountControl client:load />
+      <a href="/" class="fm-btn-glass">Browse abilities</a>
+    </div>
+  </header>
+
+  <section class="fm-hero">
+    <h1 class="fm-h1">Privacy Policy</h1>
+    <p class="fm-sub">
+      Drafted directly from what {LEGAL_SERVICE_NAME}’s live code collects, stores, and sends — no hidden trackers, no ad cookies, and no account required to browse or download.
+    </p>
+    <p class="fm-sheet-by">Last updated: {LEGAL_LAST_UPDATED}</p>
+  </section>
+
+  <article class="fm-sheet fm-legal-doc">
+    <section class="fm-legal-section">
+      <h2>Who is responsible</h2>
+      <p>
+        <strong>{LEGAL_OPERATOR}</strong> operates <strong>{LEGAL_SERVICE_NAME}</strong> (<code>https://skilltome.xyz</code> and <code>https://mcp.skilltome.xyz</code>) as an independent personal project and acts as the controller for the personal data described in this policy.
+      </p>
+      <p>
+        For privacy questions or data requests, email{' '}
+        <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} class="fm-link-subtle">{LEGAL_CONTACT_EMAIL}</a>.
+      </p>
+    </section>
+
+    <section class="fm-legal-section">
+      <h2>Who this policy covers</h2>
+      <p>
+        This policy applies to: (1) visitors browsing public pages or downloading bundles without signing in, (2) users who create an optional account to sync My Kit or connect personal MCP tokens, and (3) people who submit a public GitHub repository through <code>/submit</code>.
+      </p>
+    </section>
+
+    <section class="fm-legal-section">
+      <h2>What we collect and why</h2>
+      <p>
+        Every persistent table lives in Cloudflare D1 (SQLite at the edge). We do not collect phone numbers, postal addresses, or payment details.
+      </p>
+
+      <div class="fm-legal-table-wrap">
+        <table class="fm-legal-table">
+          <thead>
+            <tr>
+              <th>Group &amp; Table</th>
+              <th>Fields stored</th>
+              <th>Purpose &amp; basis</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Accounts</strong><br /><code>user</code></td>
+              <td><code>id</code>, <code>name</code>, <code>email</code>, <code>email_verified</code>, optional avatar URL (<code>image</code>), timestamps</td>
+              <td>Identify your optional account and display your name on public Kits you choose to share (contract / service delivery).</td>
+            </tr>
+            <tr>
+              <td><strong>Sign-in methods</strong><br /><code>account</code></td>
+              <td>Provider ID (<code>credential</code>, <code>github</code>, or <code>google</code>), provider account ID, salted scrypt password hash (email signup only), OAuth tokens/scopes</td>
+              <td>Authenticate sign-in via email/password or optional GitHub/Google OAuth. Plaintext passwords are never stored.</td>
+            </tr>
+            <tr>
+              <td><strong>Sessions &amp; protection</strong><br /><code>session</code>, <code>verification</code>, <code>rate_limit</code></td>
+              <td>Session token, expiry, <code>cf-connecting-ip</code>, <code>user_agent</code>; short-lived OAuth PKCE state; per-IP request counters</td>
+              <td>Keep you signed in across <code>skilltome.xyz</code> and <code>mcp.skilltome.xyz</code> and enforce brute-force rate limits (20 requests / 60s per IP) (contract &amp; legitimate interest in security).</td>
+            </tr>
+            <tr>
+              <td><strong>Cloud My Kit</strong><br /><code>kits</code>, <code>kit_items</code></td>
+              <td><code>user_id</code>, 8-char <code>slug</code>, Kit name, <code>is_public</code> flag, saved <code>ability_id</code>s, timestamps</td>
+              <td>Sync your saved abilities across devices and serve shareable <code>/kit?id=&lt;slug&gt;</code> pages when set to public. Private Kits return 404 publicly.</td>
+            </tr>
+            <tr>
+              <td><strong>Personal MCP tokens</strong><br /><code>mcp_tokens</code></td>
+              <td><code>user_id</code>, token label, display prefix (<code>st_live_xxxx</code>), <strong>SHA-256 <code>token_hash</code></strong>, <code>last_used_at</code>, <code>revoked_at</code></td>
+              <td>Authenticate <code>get_my_kit</code>, <code>save_to_kit</code>, and <code>remove_from_kit</code> on <code>POST /mcp</code>. Raw <code>st_live_...</code> tokens are shown once at creation and never stored.</td>
+            </tr>
+            <tr>
+              <td><strong>Repo submissions</strong><br /><code>submissions</code></td>
+              <td>Optional <code>user_id</code>, GitHub repo, subfolder path, commit SHA, component type, category, SPDX license, display name, tagline, highlights, canonical manifest JSON, status, GitHub issue URL, notes</td>
+              <td>Queue submitted repositories for Skilltome’s inspection gate and optionally track status under <code>/account</code>. Also subject to per-IP rate limiting in Worker memory (10/min).</td>
+            </tr>
+            <tr>
+              <td><strong>Anonymous telemetry</strong><br /><code>telemetry_events</code>, <code>telemetry_daily</code></td>
+              <td><code>ability_id</code>, <code>event_type</code> (<code>view</code>, <code>download</code>, <code>kit_add</code>, <code>cli_add</code>, <code>mcp_inspect</code>), platform alias, UTC day, aggregate count</td>
+              <td>Measure aggregate popularity and trending lists with <strong>zero PII</strong> — no IP addresses, no cookies, no user IDs. Requests with <code>DNT: 1</code> or <code>X-Skilltome-Do-Not-Track: 1</code> are dropped immediately with HTTP 204.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="fm-legal-section">
+      <h2>Providers &amp; recipients</h2>
+      <p>
+        We do not sell personal data or share it with advertisers. Only the following providers receive data as part of running {LEGAL_SERVICE_NAME}:
+      </p>
+      <ul>
+        <li><strong>Cloudflare</strong> (Pages, Workers, and D1 database): hosts the storefront, API, hosted MCP server, and database. Processes request metadata (such as IP address for security/rate limiting) and stores all D1 tables above.</li>
+        <li><strong>Google Fonts</strong>: serves the Inter and JetBrains Mono webfonts loaded by your browser, which transmits standard HTTP request metadata (IP address and user-agent) to Google.</li>
+        <li><strong>GitHub</strong>: receives OAuth authorization requests if you click <em>Continue with GitHub</em>, and receives public issue payloads (repository, manifest metadata, and display name) on <code>sidart10/skilltome</code> when a submission is forwarded from <code>/submit</code>.</li>
+        <li><strong>Google</strong>: receives OAuth authorization requests if you click <em>Continue with Google</em> (basic <code>openid</code>, <code>email</code>, and <code>profile</code> scopes only).</li>
+      </ul>
+      <p>
+        <strong>Public visibility:</strong> When a Cloud Kit is marked <em>Public</em>, anyone with its <code>/kit?id=&lt;slug&gt;</code> URL can see its Kit name, owner display name, and saved abilities. Switch it to <em>Private</em> anytime on <code>/account</code>. Issues opened on GitHub via <code>/submit</code> are public on GitHub.
+      </p>
+    </section>
+
+    <section class="fm-legal-section">
+      <h2>Cookies and browser storage</h2>
+      <p>
+        {LEGAL_SERVICE_NAME} uses <strong>zero advertising cookies and zero third-party analytics cookies</strong>. Only essential items are written to your browser:
+      </p>
+      <div class="fm-legal-table-wrap">
+        <table class="fm-legal-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Type &amp; setter</th>
+              <th>Purpose</th>
+              <th>Lifetime</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>skilltome-theme</code></td>
+              <td><code>localStorage</code> ({LEGAL_SERVICE_NAME})</td>
+              <td>Remembers your Light Studio Alabaster or Frosted Obsidian theme choice.</td>
+              <td>Until cleared in your browser.</td>
+            </tr>
+            <tr>
+              <td><code>skilltome-my-kit</code></td>
+              <td><code>localStorage</code> ({LEGAL_SERVICE_NAME})</td>
+              <td>Stores your guest My Kit picks on-device when signed out. Never stores signed-in cloud Kits; cleared automatically when you sign in (after merging) or sign out.</td>
+              <td>Until sign-in merge, sign-out, or browser clear.</td>
+            </tr>
+            <tr>
+              <td>Better Auth <code>session cookie</code></td>
+              <td><code>HttpOnly; Secure; SameSite=Lax; Domain=.skilltome.xyz</code> cookie ({LEGAL_SERVICE_NAME} via Better Auth)</td>
+              <td>Strictly essential authentication cookie shared between <code>skilltome.xyz</code> and <code>mcp.skilltome.xyz</code>. Set only when you sign in.</td>
+              <td>Until sign-out or session expiration.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="fm-legal-section">
+      <h2>How long we keep data</h2>
+      <p>
+        Because we do not run an automated account-purge job yet, here is exactly how retention works today:
+      </p>
+      <ul>
+        <li><strong>Sessions:</strong> valid until you sign out or Better Auth’s session expiry lapses.</li>
+        <li><strong>Personal MCP tokens:</strong> remain valid until you click <em>Revoke</em> on <code>/account</code> (revocation sets <code>revoked_at</code> and blocks further use immediately).</li>
+        <li><strong>Accounts, Kits, and submissions:</strong> kept while your account exists so your synced data stays available. To request deletion of your account and associated records, email{' '}
+          <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} class="fm-link-subtle">{LEGAL_CONTACT_EMAIL}</a> from your account email; we will delete the D1 rows promptly. Public GitHub issues opened via <code>/submit</code> can also be closed/edited on{' '}
+          <a href={LEGAL_ISSUES_URL} target="_blank" rel="noreferrer" class="fm-link-subtle">GitHub</a>.</li>
+        <li><strong>Anonymous telemetry:</strong> aggregate counters contain no personal identifiers.</li>
+      </ul>
+    </section>
+
+    <section class="fm-legal-section">
+      <h2>Security, transfers &amp; automated decisions</h2>
+      <ul>
+        <li><strong>Security:</strong> All traffic runs over HTTPS. Passwords use Better Auth’s salted scrypt hashing, personal MCP tokens are stored solely as SHA-256 hashes, cross-origin cookies require trusted origins with CSRF checks on state-changing routes, and private API responses set <code>Cache-Control: no-store</code>. No system can guarantee absolute security, so revoke tokens immediately if exposed.</li>
+        <li><strong>International transfers:</strong> Cloudflare operates a global edge network and GitHub/Google operate primarily in the United States, so data may be processed outside your home country under each provider’s standard data-protection terms and safeguards.</li>
+        <li><strong>Automated decisions:</strong> We do not make solely automated decisions that produce legal or similarly significant effects on you. (Automated SkillSpector and quality checks apply only to submitted open-source repositories, not personal profiles.)</li>
+      </ul>
+    </section>
+
+    <section class="fm-legal-section">
+      <h2>Your choices, required data &amp; rights</h2>
+      <ul>
+        <li><strong>No account required:</strong> You can browse all abilities, read SkillSpector scans, download <code>.skill</code>/<code>.zip</code> bundles, and call all 4 public MCP tools without giving us any personal data.</li>
+        <li><strong>Required only for accounts:</strong> Creating an account requires an email address (plus password for email signup, or basic OAuth profile from GitHub/Google) and acceptance of our <a href="/terms" class="fm-link-subtle">Terms of Service</a> and this policy. Without it, cloud Kit sync and personal MCP tokens are unavailable.</li>
+        <li><strong>Your privacy rights:</strong> Depending on where you live (including California, the EEA, and the UK), you may request access, correction, erasure, restriction, objection, portability, or withdrawal of consent by emailing{' '}
+          <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} class="fm-link-subtle">{LEGAL_CONTACT_EMAIL}</a>. You also have the right to contact your local data-protection supervisory authority.</li>
+        <li><strong>Children:</strong> {LEGAL_SERVICE_NAME} is not directed at children under 13 (or the higher digital consent age required in your country). If you believe a child supplied personal data, email{' '}
+          <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} class="fm-link-subtle">{LEGAL_CONTACT_EMAIL}</a>.</li>
+      </ul>
+    </section>
+
+    <section class="fm-legal-section">
+      <h2>Changes to this policy</h2>
+      <p>
+        We update this policy alongside code changes whenever data collection, storage, or providers change, and update the date below. Material changes will be reflected here prior to taking effect under {LEGAL_GOVERNING_LAW} and applicable law.
+      </p>
+      <p class="fm-sheet-by">Last updated: {LEGAL_LAST_UPDATED}</p>
+    </section>
+  </article>
+</Layout>

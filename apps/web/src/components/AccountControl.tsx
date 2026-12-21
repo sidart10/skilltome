@@ -40,6 +40,7 @@ export function AuthModal({
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [acceptedLegal, setAcceptedLegal] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const sheetRef = useRef<HTMLElement>(null);
@@ -48,6 +49,7 @@ export function AuthModal({
   useEffect(() => {
     if (!open) {
       setPassword('');
+      setAcceptedLegal(false);
       setError('');
       setBusy(false);
       return;
@@ -112,6 +114,9 @@ export function AuthModal({
     setError('');
     try {
       if (mode === 'signup') {
+        if (!acceptedLegal) {
+          throw new Error('Please agree to the Terms of Service and Privacy Policy to create an account.');
+        }
         await signUpEmail(name.trim() || 'Skilltome user', email.trim(), password);
       } else {
         await signInEmail(email.trim(), password);
@@ -222,6 +227,29 @@ export function AuthModal({
             />
           </div>
 
+          {mode === 'signup' && (
+            <label className="fm-consent-check" htmlFor="fm-auth-legal">
+              <input
+                id="fm-auth-legal"
+                type="checkbox"
+                checked={acceptedLegal}
+                onChange={(e) => setAcceptedLegal(e.target.checked)}
+                required
+              />
+              <span>
+                I agree to the{' '}
+                <a href="/terms" target="_blank" rel="noreferrer" className="fm-link-subtle">
+                  Terms of Service
+                </a>{' '}
+                and{' '}
+                <a href="/privacy" target="_blank" rel="noreferrer" className="fm-link-subtle">
+                  Privacy Policy
+                </a>
+                .
+              </span>
+            </label>
+          )}
+
           {error && <div className="fm-auth-error" role="alert">{error}</div>}
 
           <div className="fm-submit-actions">
@@ -233,12 +261,25 @@ export function AuthModal({
               className="fm-link-reset"
               onClick={() => {
                 setMode((m) => (m === 'signin' ? 'signup' : 'signin'));
+                setAcceptedLegal(false);
                 setError('');
               }}
             >
               {mode === 'signin' ? 'Need an account? Sign up' : 'Already have an account? Sign in'}
             </button>
           </div>
+
+          <p className="fm-auth-legal-note">
+            By continuing, you acknowledge our{' '}
+            <a href="/terms" target="_blank" rel="noreferrer" className="fm-link-subtle">
+              Terms
+            </a>{' '}
+            and{' '}
+            <a href="/privacy" target="_blank" rel="noreferrer" className="fm-link-subtle">
+              Privacy Policy
+            </a>
+            .
+          </p>
         </form>
       </section>
     </div>

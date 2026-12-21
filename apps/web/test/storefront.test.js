@@ -30,6 +30,9 @@ describe('@skilltome/web storefront contracts', () => {
       'src/components/AccountDashboard.tsx',
       'src/components/SharedKitView.tsx',
       'src/components/SubmitRepoForm.tsx',
+      'src/pages/privacy.astro',
+      'src/pages/terms.astro',
+      'src/layouts/Layout.astro',
     ];
     for (const rel of filesToCheck) {
       const content = fs
@@ -56,5 +59,60 @@ describe('@skilltome/web storefront contracts', () => {
     assert.equal(sec.totalScanned, catalog.items.length);
     assert.equal(sec.scannerVersion, '2.12.0');
     assert.ok(sec.maxRisk < 50);
+  });
+
+  it('legal pages (/privacy, /terms) stay pinned to code providers, D1 tables, browser storage, consent, and canonical footer', () => {
+    const legalSrc = fs.readFileSync(path.join(webRoot, 'src/lib/legal.ts'), 'utf8');
+    const privacy = fs.readFileSync(path.join(webRoot, 'src/pages/privacy.astro'), 'utf8');
+    const terms = fs.readFileSync(path.join(webRoot, 'src/pages/terms.astro'), 'utf8');
+    const layout = fs.readFileSync(path.join(webRoot, 'src/layouts/Layout.astro'), 'utf8');
+    const authControl = fs.readFileSync(path.join(webRoot, 'src/components/AccountControl.tsx'), 'utf8');
+    const headers = fs.readFileSync(path.join(webRoot, 'public/_headers'), 'utf8');
+
+    for (const [name, doc] of [
+      ['privacy.astro', privacy],
+      ['terms.astro', terms],
+    ]) {
+      assert.equal(doc.includes('{{'), false, `Leftover template placeholder in ${name}`);
+      assert.match(doc, /LEGAL_LAST_UPDATED/, `${name} must render LEGAL_LAST_UPDATED`);
+      assert.match(doc, /LEGAL_CONTACT_EMAIL/, `${name} must render LEGAL_CONTACT_EMAIL`);
+      assert.match(doc, /LEGAL_OPERATOR/, `${name} must render LEGAL_OPERATOR`);
+    }
+
+    assert.match(legalSrc, /LEGAL_LAST_UPDATED\s*=\s*'December 20, 2026'/);
+    assert.match(legalSrc, /LEGAL_CONTACT_EMAIL\s*=\s*'siddani09@gmail\.com'/);
+
+    for (const provider of ['Cloudflare', 'Google Fonts', 'GitHub', 'Google']) {
+      assert.ok(privacy.includes(provider), `privacy.astro must name provider ${provider}`);
+    }
+    for (const storageKey of ['skilltome-theme', 'skilltome-my-kit', 'session cookie']) {
+      assert.ok(privacy.includes(storageKey), `privacy.astro must disclose storage key ${storageKey}`);
+    }
+    for (const table of [
+      'user',
+      'account',
+      'session',
+      'verification',
+      'rate_limit',
+      'kits',
+      'kit_items',
+      'mcp_tokens',
+      'submissions',
+      'telemetry_events',
+      'telemetry_daily',
+    ]) {
+      assert.ok(privacy.includes(table), `privacy.astro must disclose D1 table ${table}`);
+    }
+
+    assert.match(layout, /class="fm-footer"/);
+    assert.match(layout, /href="\/privacy"/);
+    assert.match(layout, /href="\/terms"/);
+
+    assert.match(authControl, /acceptedLegal/);
+    assert.match(authControl, /href="\/privacy"/);
+    assert.match(authControl, /href="\/terms"/);
+
+    assert.match(headers, /^\/privacy$/m);
+    assert.match(headers, /^\/terms$/m);
   });
 });
