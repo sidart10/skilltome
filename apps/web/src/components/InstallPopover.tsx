@@ -23,6 +23,27 @@ export function appToCliTarget(app: AiApp): string {
   }
 }
 
+function buildDirectInstallPrompt(items: CatalogItem[], app: AiApp): string {
+  if (items.length === 1) {
+    const item = items[0];
+    return [
+      `Install the verified Skilltome ${item.type} "${item.storefront.displayName}" for ${app}.`,
+      `Catalog metadata: https://skilltome.xyz/api/v1/abilities/${item.id}.json`,
+      `Downloadable bundle: https://skilltome.xyz/bundles/${item.id}.skill`,
+      `Pinned source: https://github.com/${item.source.repo}/tree/${item.source.commit}${item.source.path ? `/${item.source.path}` : ''} (${item.source.license})`,
+      `If you have the Skilltome MCP server connected (https://mcp.skilltome.xyz/mcp), call inspect_ability("${item.id}") and get_install_guide("${item.id}", "${app.toLowerCase()}"). Otherwise fetch the bundle or pinned source and install it cleanly for ${app}.`,
+    ].join('\n');
+  }
+  const list = items
+    .map((i) => `- ${i.storefront.displayName} (${i.id}): https://skilltome.xyz/bundles/${i.id}.skill`)
+    .join('\n');
+  return [
+    `Install these ${items.length} verified Skilltome abilities for ${app}:`,
+    list,
+    `Or use the Skilltome MCP server at https://mcp.skilltome.xyz/mcp.`,
+  ].join('\n');
+}
+
 function buildCopyableInstructions(items: CatalogItem[], app: AiApp): string {
   const targetSurface = app === 'ChatGPT' ? 'Custom GPT' : 'Gemini Gem';
   if (items.length === 1) {
@@ -196,6 +217,25 @@ export function InstallPopover({
           ))}
         </div>
       )}
+
+      {/* Universal 1-click direct prompt install for any AI chat or coding agent */}
+      <div className="fm-sheet-actions">
+        <button
+          type="button"
+          className="fm-btn-primary"
+          onClick={() =>
+            copyText(
+              buildDirectInstallPrompt(items, selectedApp),
+              `Copied install prompt — paste directly into ${selectedApp}`
+            )
+          }
+        >
+          Copy AI install prompt
+        </button>
+        <a href="/setup" className="fm-link-subtle">
+          Full MCP &amp; setup guide →
+        </a>
+      </div>
 
       {/* Claude: 1-click .skill / .zip download + 2-step drop-in guide + Connect via Skilltome MCP */}
       {selectedApp === 'Claude' && (

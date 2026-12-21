@@ -6,7 +6,8 @@ export interface GlassDropdownOption {
   count?: number;
 }
 
-interface GlassDropdownProps {
+interface SingleProps {
+  multi?: false;
   label: string;
   value: string;
   options: GlassDropdownOption[];
@@ -14,19 +15,24 @@ interface GlassDropdownProps {
   align?: 'left' | 'right';
 }
 
-export default function GlassDropdown({
-  label,
-  value,
-  options,
-  onChange,
-  align = 'left',
-}: GlassDropdownProps) {
+interface MultiProps {
+  multi: true;
+  label: string;
+  allLabel: string;
+  values: string[];
+  options: GlassDropdownOption[];
+  onChange: (values: string[]) => void;
+  align?: 'left' | 'right';
+}
+
+type GlassDropdownProps = SingleProps | MultiProps;
+
+export default function GlassDropdown(props: GlassDropdownProps) {
+  const { label, options, align = 'left' } = props;
   const [open, setOpen] = useState(false);
   const [focusIdx, setFocusIdx] = useState(-1);
   const wrapRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
-
-  const selected = options.find((o) => o.id === value) ?? options[0];
 
   useEffect(() => {
     if (!open) return;
@@ -46,8 +52,7 @@ export default function GlassDropdown({
         setFocusIdx((i) => (i <= 0 ? options.length - 1 : i - 1));
       } else if (e.key === 'Enter' && focusIdx >= 0 && options[focusIdx]) {
         e.preventDefault();
-        onChange(options[focusIdx].id);
-        setOpen(false);
+        handleSelect(options[focusIdx].id);
       }
     }
     window.addEventListener('mousedown', onPointerDown);
@@ -56,7 +61,39 @@ export default function GlassDropdown({
       window.removeEventListener('mousedown', onPointerDown);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [open, focusIdx, options, onChange]);
+  }, [open, focusIdx, options, props]);
+
+  function handleSelect(id: string) {
+    if (props.multi) {
+      const exists = props.values.includes(id);
+      const next = exists ? props.values.filter((v) => v !== id) : [...props.values, id];
+      props.onChange(next);
+    } else {
+      props.onChange(id);
+      setOpen(false);
+    }
+  }
+
+  let triggerLabel = label;
+  let triggerCount: number | undefined = undefined;
+
+  if (props.multi) {
+    if (props.values.length === 0 || props.values.length === options.length) {
+      triggerLabel = props.allLabel;
+      const total = options.reduce((s, o) => s + (o.count ?? 0), 0);
+      if (total > 0) triggerCount = total;
+    } else if (props.values.length === 1) {
+      const opt = options.find((o) => o.id === props.values[0]);
+      triggerLabel = opt?.label ?? props.allLabel;
+      triggerCount = opt?.count;
+    } else {
+      triggerLabel = `${props.values.length} ${label}`;
+    }
+  } else {
+    const selected = options.find((o) => o.id === props.value) ?? options[0];
+    triggerLabel = selected?.label ?? label;
+    triggerCount = selected?.count;
+  }
 
   return (
     <div className="fm-dd" ref={wrapRef}>
@@ -67,21 +104,11 @@ export default function GlassDropdown({
         aria-expanded={open}
         aria-controls={menuId}
         aria-label={label}
-        onClick={() => {
-          setOpen((v) => {
-            if (!v) {
-              const idx = options.findIndex((o) => o.id === value);
-              setFocusIdx(idx >= 0 ? idx : 0);
-            }
-            return !v;
-          });
-        }}
+        onClick={() => setOpen((v) => !v)}
       >
         <span className="fm-dd-trigger-text">
-          <span>{selected?.label ?? label}</span>
-          {selected?.count !== undefined && (
-            <span className="fm-cat-count">{selected.count}</span>
-          )}
+          <span>{triggerLabel}</span>
+          {triggerCount !== undefined && <span className="fm-cat-count">{triggerCount}</span>}
         </span>
         <svg
           className={`fm-dd-chevron${open ? ' is-open' : ''}`}
@@ -103,11 +130,36 @@ export default function GlassDropdown({
         <div
           id={menuId}
           role="listbox"
+          aria-multiselectable={props.multi ? true : undefined}
           aria-label={label}
           className={`fm-dd-menu${align === 'right' ? ' is-right' : ''}`}
         >
+          {props.multi && (
+            <div className="fm-dd-actions">
+              <button
+                type="button"
+                className="fm-link-reset"
+                onClick={() => props.onChange(options.map((o) => o.id))}
+              >
+                Select all
+              </button>
+              <button
+                type="button"
+                className="fm-link-reset"
+                onClick={() => props.onChange([])}
+              >
+                Clear
+              </button>
+            </div>
+          )}
+
           {options.map((opt, idx) => {
-            const isSelected = opt.id === value;
+            const isSelected = props.multi
+              ? props.values.length === 0 || props.values.includes(opt.id)
+              : opt.id === props.value;
+            const isExplicitlyChecked = props.multi
+              ? props.values.includes(opt.id)
+              : opt.id === props.value;
             const isFocused = idx === focusIdx;
             return (
               <button
@@ -115,15 +167,12 @@ export default function GlassDropdown({
                 type="button"
                 role="option"
                 aria-selected={isSelected}
-                className={`fm-dd-item${isSelected ? ' is-selected' : ''}${isFocused ? ' is-focused' : ''}`}
+                className={`fm-dd-item${isExplicitlyChecked ? ' is-selected' : ''}${isFocused ? ' is-focused' : ''}`}
                 onMouseEnter={() => setFocusIdx(idx)}
-                onClick={() => {
-                  onChange(opt.id);
-                  setOpen(false);
-                }}
+                onClick={() => handleSelect(opt.id)}
               >
                 <span className="fm-dd-check" aria-hidden="true">
-                  {isSelected && (
+                  {isExplicitlyChecked && (
                     <svg
                       width="13"
                       height="13"
@@ -139,9 +188,7 @@ export default function GlassDropdown({
                   )}
                 </span>
                 <span className="fm-dd-label">{opt.label}</span>
-                {opt.count !== undefined && (
-                  <span className="fm-dd-count">{opt.count}</span>
-                )}
+                {opt.count !== undefined && <span className="fm-dd-count">{opt.count}</span>}
               </button>
             );
           })}

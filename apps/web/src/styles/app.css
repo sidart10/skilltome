@@ -779,6 +779,15 @@ body {
   right: 0;
 }
 
+.fm-dd-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px 8px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--fm-glass-edge);
+}
+
 .fm-dd-item {
   width: 100%;
   padding: 10px 12px;

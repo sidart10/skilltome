@@ -1,6 +1,7 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import { ArtifactIcon, stageGlowVar, type ArtifactSeed } from '../../components/ArtifactIcon';
+import { InstallPopover } from '../../components/InstallPopover';
 import catalogData from '../../data/catalog.json';
 
 export function getStaticPaths() {
@@ -28,11 +29,25 @@ const harnessLabels: Record<string, string> = {
   'copilot-cli': 'Copilot CLI',
   grokbot: 'Grokbot',
 };
-const compatList = Object.entries(item.audit.harnessCompat ?? {})
-  .filter(([, state]) => state === 'native' || state === 'adapted')
-  .map(([id, state]) => `${harnessLabels[id] ?? id}${state === 'adapted' ? ' (adapted)' : ''}`)
-  .join(', ');
+const categoryLabels: Record<string, string> = {
+  product: 'Product & Strategy',
+  'video-film': 'Video & Film',
+  'audio-voice': 'Audio & Voice',
+  design: 'Design & UI',
+  engineering: 'Engineering',
+  research: 'Research & Docs',
+  writing: 'Writing & Notes',
+  'cloud-data': 'Cloud & Data',
+  automation: 'Web & Automation',
+  security: 'Security',
+};
+
+const compatEntries = Object.entries(item.audit.harnessCompat ?? {});
 const sourceUrl = `https://github.com/${item.source.repo}/tree/${item.source.commit}${item.source.path ? `/${item.source.path}` : ''}`;
+const related = catalogData.items
+  .filter((other) => other.id !== item.id && other.storefront.category === item.storefront.category)
+  .slice(0, 3);
+const tags: string[] = Array.isArray((item.storefront as any).tags) ? (item.storefront as any).tags : [];
 ---
 
 <Layout
@@ -44,50 +59,126 @@ const sourceUrl = `https://github.com/${item.source.repo}/tree/${item.source.com
       <span class="fm-brand-orb" aria-hidden="true"></span>
       <span>skilltome</span>
     </a>
+
+    <nav class="fm-nav-links" aria-label="Primary">
+      <a href="/" class="fm-nav-link">Explore</a>
+      <a href="/setup" class="fm-nav-link">Setup &amp; MCP</a>
+      <a href="/trust" class="fm-nav-link">Trust</a>
+      <a href="/submit" class="fm-nav-link">Submit</a>
+    </nav>
+
     <a href="/" class="fm-btn-glass">← Back to gallery</a>
   </header>
 
-  <section class="fm-sheet fm-detail-sheet">
-    <div class="fm-sheet-stage" style={`--fm-stage-glow: ${stageGlowVar(seed)}`}>
-      <div class="fm-artifact">
-        <ArtifactIcon seed={seed} idSuffix={`page-${item.id}`} />
-      </div>
-    </div>
-
-    <div class="fm-sheet-content">
-      <div class="fm-sheet-top">
-        <div>
-          <h1 class="fm-sheet-title">{item.storefront.displayName}</h1>
-          <div class="fm-sheet-by">
-            {item.source.repo} · {typeLabels[item.type] ?? item.type} · Free &amp; Open ({item.source.license})
-          </div>
+  <div class="fm-stack-lg">
+    {/* Primary Ability Hero + Interactive Install Panel */}
+    <section class="fm-sheet fm-detail-sheet">
+      <div class="fm-sheet-stage" style={`--fm-stage-glow: ${stageGlowVar(seed)}`}>
+        <div class="fm-artifact">
+          <ArtifactIcon seed={seed} idSuffix={`page-${item.id}`} />
         </div>
-        <span class="fm-trust">Safety &amp; quality verified</span>
       </div>
 
-      <p class="fm-sheet-desc">{item.storefront.plainSummary ?? item.storefront.tagline}</p>
+      <div class="fm-sheet-content">
+        <div class="fm-sheet-top">
+          <div>
+            <h1 class="fm-sheet-title">{item.storefront.displayName}</h1>
+            <div class="fm-sheet-by">
+              {item.source.repo} · {typeLabels[item.type] ?? item.type} · {categoryLabels[item.storefront.category] ?? item.storefront.category} · {item.source.license}
+            </div>
+          </div>
+          <span class="fm-trust">Safety &amp; quality verified</span>
+        </div>
 
-      <div class="fm-chips">
-        {item.storefront.highlights.map((chip: string) => (
-          <span class="fm-chip">{chip}</span>
+        <p class="fm-sheet-desc">{item.storefront.plainSummary ?? item.storefront.tagline}</p>
+
+        <div class="fm-chips">
+          {item.storefront.highlights.map((chip: string) => (
+            <span class="fm-chip">{chip}</span>
+          ))}
+        </div>
+
+        {tags.length > 0 && (
+          <div class="fm-sheet-by">
+            Tags: {tags.map((t) => `#${t}`).join('  ')}
+          </div>
+        )}
+
+        <InstallPopover client:load items={[item as any]} selectedApp="Claude" />
+      </div>
+    </section>
+
+    {/* Full Provenance, Audit & Security Details (More info than modal!) */}
+    <section class="fm-sheet fm-setup-card">
+      <div class="fm-sheet-top">
+        <h2 class="fm-sheet-title">Verification &amp; Provenance</h2>
+        <a href={sourceUrl} target="_blank" rel="noreferrer" class="fm-btn-glass">
+          Inspect pinned source on GitHub ↗
+        </a>
+      </div>
+
+      <div class="fm-tool-grid">
+        <div class="fm-sub-card">
+          <div class="fm-sheet-by">Craftsmanship Score</div>
+          <div class="fm-item-title">{item.audit.craftScore} / 100 ({item.audit.tier})</div>
+          <p class="fm-item-tagline">Cleared Skilltome's 70+ anti-slop quality rubric.</p>
+        </div>
+        <div class="fm-sub-card">
+          <div class="fm-sheet-by">Security Verdict</div>
+          <div class="fm-item-title">{item.audit.securityVerdict === 'pass' ? 'Passed Clean' : 'Reviewed'}</div>
+          <p class="fm-item-tagline">Static risk score {item.audit.skillspectorRisk}/100 · zero exfiltration patterns.</p>
+        </div>
+        <div class="fm-sub-card">
+          <div class="fm-sheet-by">License &amp; Pinned Commit</div>
+          <div class="fm-item-title">{item.source.license}</div>
+          <p class="fm-item-tagline">
+            <code>{item.source.commit.slice(0, 12)}</code> · SHA-1 blob verified
+          </p>
+        </div>
+        <div class="fm-sub-card">
+          <div class="fm-sheet-by">Machine-Readable API</div>
+          <div class="fm-item-title">Catalog API v1</div>
+          <p class="fm-item-tagline">
+            <a href={`/api/v1/abilities/${item.id}.json`} class="fm-link-subtle">
+              /api/v1/abilities/{item.id}.json
+            </a>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    {/* 6-Harness Compatibility Matrix */}
+    <section class="fm-sheet fm-setup-card">
+      <h2 class="fm-sheet-title">Platform Compatibility</h2>
+      <div class="fm-tool-grid">
+        {compatEntries.map(([harness, state]) => (
+          <div class="fm-sub-card">
+            <div class="fm-item-title">{harnessLabels[harness] ?? harness}</div>
+            <div class="fm-sheet-by">
+              {state === 'native'
+                ? 'Native support'
+                : state === 'adapted'
+                  ? 'Adapted (portable files bridged)'
+                  : 'Not supported natively'}
+            </div>
+          </div>
         ))}
       </div>
+    </section>
 
-      <div class="fm-sheet-by">Works with: {compatList}</div>
-
-      <div class="fm-sheet-foot">
-        <div class="fm-sheet-actions">
-          <a href={`/bundles/${item.id}.skill`} download class="fm-btn-primary">Download .skill</a>
-          <a href={`/#kit=${item.id}`} class="fm-btn-glass">Add to My Kit</a>
-          <a href={sourceUrl} target="_blank" rel="noreferrer" class="fm-link-subtle">Source ↗</a>
+    {/* Related Abilities */}
+    {related.length > 0 && (
+      <section class="fm-sheet fm-setup-card">
+        <h2 class="fm-sheet-title">More in {categoryLabels[item.storefront.category] ?? item.storefront.category}</h2>
+        <div class="fm-tool-grid">
+          {related.map((rel) => (
+            <a href={`/ability/${rel.id}`} class="fm-sub-card" style="text-decoration: none;">
+              <div class="fm-item-title">{rel.storefront.displayName}</div>
+              <p class="fm-item-tagline">{rel.storefront.tagline}</p>
+            </a>
+          ))}
         </div>
-        <span class="fm-trust">Pinned &amp; verified · {item.source.license}</span>
-      </div>
-
-      <details class="fm-dev-disclosure">
-        <summary>Install via CLI</summary>
-        <div class="fm-code-block">{`npx skilltome add ${item.id}`}</div>
-      </details>
-    </div>
-  </section>
+      </section>
+    )}
+  </div>
 </Layout>

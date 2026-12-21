@@ -156,8 +156,8 @@ function portabilityScore(item: CatalogItem): number {
 }
 
 export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
-  const [category, setCategory] = useState<string>('all');
-  const [typeFilter, setTypeFilter] = useState<string>('all');
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
   const [sortBy, setSortBy] = useState<string>('curated');
   const [selectedApp, setSelectedApp] = useState<AiApp>('Claude');
   const [query, setQuery] = useState('');
@@ -231,7 +231,7 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
   // Reset pagination whenever filters/search/sort change
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [category, typeFilter, sortBy, query]);
+  }, [selectedCategories, selectedTypes, sortBy, query]);
 
   // Close modal on Escape
   useEffect(() => {
@@ -246,34 +246,41 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [selectedId, kitInstallOpen]);
 
-  // Derive categories dynamically from catalog items so any new category (video, 3d-printing, agent-teams, etc.) works with zero code changes
+  // Derive categories dynamically from catalog items so any new category works with zero code changes
   const dynamicCategories = useMemo(() => {
     const totals = new Map<string, number>();
     for (const item of items) {
       const cat = item.storefront.category;
       totals.set(cat, (totals.get(cat) ?? 0) + 1);
     }
-    const sorted = Array.from(totals.entries())
+    return Array.from(totals.entries())
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
       .map(([id]) => ({ id, label: formatCategoryLabel(id) }));
-    return [{ id: 'all', label: 'All' }, ...sorted];
   }, [items]);
 
   const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: 0 };
+    const counts: Record<string, number> = {};
     for (const item of items) {
-      if (typeFilter !== 'all' && item.type !== typeFilter) continue;
-      counts.all = (counts.all ?? 0) + 1;
+      if (selectedTypes.length > 0 && !selectedTypes.includes(item.type)) continue;
       counts[item.storefront.category] = (counts[item.storefront.category] ?? 0) + 1;
     }
     return counts;
-  }, [items, typeFilter]);
+  }, [items, selectedTypes]);
+
+  const typeCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const item of items) {
+      if (selectedCategories.length > 0 && !selectedCategories.includes(item.storefront.category)) continue;
+      counts[item.type] = (counts[item.type] ?? 0) + 1;
+    }
+    return counts;
+  }, [items, selectedCategories]);
 
   const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = items.filter((item) => {
-      if (category !== 'all' && item.storefront.category !== category) return false;
-      if (typeFilter !== 'all' && item.type !== typeFilter) return false;
+      if (selectedCategories.length > 0 && !selectedCategories.includes(item.storefront.category)) return false;
+      if (selectedTypes.length > 0 && !selectedTypes.includes(item.type)) return false;
       if (!q) return true;
       const haystack = [
         item.storefront.displayName,
@@ -310,7 +317,7 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
       );
     }
     return list;
-  }, [items, category, typeFilter, sortBy, query, trendingMap]);
+  }, [items, selectedCategories, selectedTypes, sortBy, query, trendingMap]);
 
   const visibleItems = useMemo(
     () => filteredItems.slice(0, visibleCount),
@@ -327,11 +334,12 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
     [kitIds, items]
   );
 
-  const hasActiveFilters = category !== 'all' || typeFilter !== 'all' || query.trim() !== '';
+  const hasActiveFilters =
+    selectedCategories.length > 0 || selectedTypes.length > 0 || query.trim() !== '';
 
   function resetFilters() {
-    setCategory('all');
-    setTypeFilter('all');
+    setSelectedCategories([]);
+    setSelectedTypes([]);
     setSortBy('curated');
     setQuery('');
   }
@@ -514,13 +522,15 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
         </section>
       )}
 
-      {/* Sticky Apple Liquid Glass Filter Bar — scales to 50+ categories cleanly */}
+      {/* Sticky Apple Liquid Glass Filter Bar — multi-select categories & types */}
       <div className="fm-glass-filter-row" role="region" aria-label="Filter abilities">
         <div className="fm-glass-filter-group">
           <GlassDropdown
-            label="Category"
-            value={category}
-            onChange={setCategory}
+            multi
+            label="Categories"
+            allLabel="All Categories"
+            values={selectedCategories}
+            onChange={setSelectedCategories}
             options={dynamicCategories.map((c) => ({
               id: c.id,
               label: c.label,
@@ -528,10 +538,16 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
             }))}
           />
           <GlassDropdown
-            label="Type"
-            value={typeFilter}
-            onChange={setTypeFilter}
-            options={TYPE_OPTIONS.map((t) => ({ id: t.id, label: t.label }))}
+            multi
+            label="Types"
+            allLabel="All Types"
+            values={selectedTypes}
+            onChange={setSelectedTypes}
+            options={TYPE_OPTIONS.filter((t) => t.id !== 'all').map((t) => ({
+              id: t.id,
+              label: t.label,
+              count: typeCounts[t.id] ?? 0,
+            }))}
           />
         </div>
 
