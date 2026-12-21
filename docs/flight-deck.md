@@ -56,3 +56,9 @@
   - GitHub & Google PKCE `S256` OAuth redirects (`302` to `github.com/login` & `accounts.google.com/v3/signin/identifier`, exact `mcp.skilltome.xyz/api/auth/callback/{github,google}` callbacks, `0` error hits).
   - Remote D1 cleanup: deleted temp QA user only (`PRAGMA foreign_keys = ON`), confirmed `qa_left = 0` (owner rows & telemetry preserved: `events_cnt: 6, daily_cnt: 6`).
   - **Note:** Aside `--incognito` browser-UI click-through was skipped because Profile 4 has no open incognito window (regular windows intentionally untouched); UI consent checkbox and `localStorage` wipe remain covered by `@skilltome/web` tests.
+
+## Public npm CLI Publish & T3 Code MCP Setup (2026-12-21)
+- **Public npm (`skilltome@0.1.0`):** Published unscoped standalone CLI under personal account **`sid-dani`** (verified email `siddani09@gmail.com` — zero Samba touch) using scoped Granular Access Token `skilltome-cli-publish` (7-day bypass-2FA cap, **expires Sunday, December 27, 2026**; temporary npmrc wiped immediately after publish). Automated npm review completed and promoted `0.1.0` to `latest` (`https://www.npmjs.com/package/skilltome`).
+- **Live verified:** `npm view skilltome version dist-tags license repository.url` → `0.1.0` / `{ latest: '0.1.0' }` / `MIT` / `git+https://github.com/sidart10/skilltome.git`; `npx --yes skilltome@0.1.0 --version` → `0.1.0`.
+- **Local & T3 Code setup:** Global `skilltome@0.1.0` installed on Mac (`/Users/sid/.nvm/versions/node/v22.23.1/bin/skilltome`, verified `search design` & `inspect audio-transcriber`), and Remote MCP `https://mcp.skilltome.xyz/mcp` connected in T3 Code via `t3_mcp_server_update` (4 public tools live immediately; optional `st_live_...` header unlocks the 3 personal Kit tools).
+- **Legal & docs tabs opened in Aside Profile 4:** Left `/privacy`, `/terms`, `/trust`, `/setup`, and `/account` open for owner review.
