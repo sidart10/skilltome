@@ -361,6 +361,17 @@ export function sanitizeStage2Output(raw, manifest) {
   };
 }
 
+const EXEC_FILE_RE = /\.(?:sh|bash|zsh|py|js|mjs|cjs|ts|ps1|rb)$/i;
+const CONFIG_FILE_RE = /(?:^|\/)(?:hooks(?:\.json|\/)|mcp\.json$|\.mcp\.json$|server\.json$|package\.json$|plugin\.json$)/i;
+const CORE_DOC_RE = /(?:^|\/)(?:SKILL\.md|AGENTS\.md|README\.md)$/i;
+
+function securityFilePriority(filePath) {
+  if (EXEC_FILE_RE.test(filePath)) return 0;
+  if (CONFIG_FILE_RE.test(filePath)) return 1;
+  if (CORE_DOC_RE.test(filePath)) return 2;
+  return 3;
+}
+
 /**
  * Optional live Anthropic Messages API Stage 2 judge (used when ANTHROPIC_API_KEY is set).
  */
@@ -376,9 +387,20 @@ export function createAnthropicJudge({
 
     const sampleLimit = 12;
     const charLimit = 4000;
-    const truncated = files.length > sampleLimit || files.slice(0, sampleLimit).some((f) => f.text.length > charLimit);
-    const sampleFiles = files
-      .slice(0, sampleLimit)
+    const prioritized = [...files].sort((a, b) => {
+      const pa = securityFilePriority(a.path);
+      const pb = securityFilePriority(b.path);
+      if (pa !== pb) return pa - pb;
+      return a.path.localeCompare(b.path);
+    });
+    const selected = prioritized.slice(0, sampleLimit);
+    const omitted = prioritized.slice(sampleLimit);
+    const truncated =
+      omitted.length > 0 || selected.some((f) => f.text.length > charLimit);
+    const omittedOrTruncatedExecutable =
+      omitted.some((f) => securityFilePriority(f.path) <= 1) ||
+      selected.some((f) => securityFilePriority(f.path) <= 1 && f.text.length > charLimit);
+    const sampleFiles = selected
       .map((f) => `--- FILE: ${f.path} ---\n${f.text.slice(0, charLimit)}`)
       .join('\n\n');
 
@@ -433,6 +455,12 @@ export function createAnthropicJudge({
     const sanitized = sanitizeStage2Output(parsed, manifest);
     if (truncated) {
       sanitized.securityNotes.push(`LLM context truncated (${files.length} files, max ${sampleLimit}x${charLimit} chars)`);
+    }
+    if (omittedOrTruncatedExecutable && stage1?.needsAgenticSecurityAudit && sanitized.securityVerdict === 'pass') {
+      sanitized.securityVerdict = 'reviewed';
+      sanitized.securityNotes.push(
+        'Executable/config files were omitted or truncated from LLM context; verdict capped at reviewed'
+      );
     }
     return sanitized;
   };

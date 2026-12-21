@@ -191,7 +191,7 @@ describe('@skilltome/mcp-worker — MCP JSON-RPC 2.0 against compiled catalog.js
     const data = res.body.result.structuredContent;
     assert.equal(data.id, target.id);
     assert.equal(data.platform, 'codex');
-    assert.ok(data.everyday.downloadUrl.endsWith(`/${target.id}.skill`));
+    assert.ok(data.everyday.downloadUrl.endsWith(`/${target.id}.zip`));
     assert.equal(data.mcp.endpoint, 'https://mcp.skilltome.xyz/mcp');
     assert.equal(data.cli.command, `npx skilltome add ${target.id} --agent codex`);
     assert.equal(data.cli.verifyCommand, 'npx skilltome doctor');
@@ -210,9 +210,49 @@ describe('@skilltome/mcp-worker — MCP JSON-RPC 2.0 against compiled catalog.js
       ['native', 'adapted'].includes(claudeData.compatibilityStatus),
       `Expected native or adapted for claude, got ${claudeData.compatibilityStatus}`
     );
+    assert.ok(claudeData.everyday.downloadUrl.endsWith(`/${target.id}.skill`));
     assert.equal(claudeData.mcp.endpoint, 'https://mcp.skilltome.xyz/mcp');
     assert.equal(claudeData.cli.command, `npx skilltome add ${target.id} --agent claude`);
     assert.equal(claudeData.cli.verifyCommand, 'npx skilltome doctor');
+
+    const copilotRes = await rpcCall(worker, env, {
+      jsonrpc: '2.0',
+      id: 42,
+      method: 'tools/call',
+      params: {
+        name: 'get_install_guide',
+        arguments: { id: target.id, platform: 'copilot-cli' },
+      },
+    });
+    assert.equal(
+      copilotRes.body.result.structuredContent.cli.command,
+      `npx skilltome add ${target.id}`
+    );
+
+    const antigravityRes = await rpcCall(worker, env, {
+      jsonrpc: '2.0',
+      id: 43,
+      method: 'tools/call',
+      params: {
+        name: 'get_install_guide',
+        arguments: { id: target.id, platform: 'antigravity' },
+      },
+    });
+    const agData = antigravityRes.body.result.structuredContent;
+    assert.ok(agData.everyday.downloadUrl.endsWith(`/${target.id}.zip`));
+    assert.equal(agData.cli.command, `npx skilltome add ${target.id} --agent antigravity`);
+    assert.match(agData.everyday.summary, /\.agent\/skills\//);
+
+    // JSON-RPC notifications (no id) return HTTP 202 empty body
+    const notifRes = await worker.fetch(
+      new Request('https://skilltome.dev/mcp', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/cancelled', params: { requestId: 1 } }),
+      }),
+      env
+    );
+    assert.equal(notifRes.status, 202);
   });
 
   it('returns clean JSON-RPC and tool errors on invalid inputs', async () => {
@@ -426,7 +466,8 @@ describe('@skilltome/mcp-worker — anonymous D1 telemetry API', () => {
     );
     assert.equal(badPlatform.status, 400);
 
-    // Unknown abilityId
+    // Invalid abilityId (using fresh bucket before rate-limit check)
+    rateLimiter.reset();
     const badAbility = await worker.fetch(
       new Request('https://skilltome.dev/api/v1/telemetry/event', {
         method: 'POST',
@@ -438,7 +479,8 @@ describe('@skilltome/mcp-worker — anonymous D1 telemetry API', () => {
     assert.equal(badAbility.status, 400);
     assert.equal(db.events.length, 0);
 
-    // Rate limit: 2 allowed, 3rd returns 429 with zero extra writes
+    // Rate limit: reset bucket after invalid-input checks, then verify 2 allowed and 3rd returns 429
+    rateLimiter.reset();
     for (let i = 0; i < 2; i++) {
       const ok = await worker.fetch(
         new Request('https://skilltome.dev/api/v1/telemetry/event', {
@@ -461,5 +503,77 @@ describe('@skilltome/mcp-worker — anonymous D1 telemetry API', () => {
     );
     assert.equal(limited.status, 429);
     assert.equal(db.events.length, 2);
+  });
+
+  it('ignores client-supplied day, honors DNT: 1 without fetching catalog, caches CATALOG_URL, and returns 503+CORS on fetch failure (H5)', async () => {
+    const { worker, env, db } = makeTestWorker({
+      now: () => Date.parse('2026-12-20T12:00:00Z'),
+    });
+    const idA = catalog.items[0].id;
+
+    // Client-supplied future day must be ignored
+    const spoofRes = await worker.fetch(
+      new Request('https://skilltome.dev/api/v1/telemetry/event', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          abilityId: idA,
+          eventType: 'view',
+          platform: 'web',
+          day: '2099-12-31',
+        }),
+      }),
+      env
+    );
+    assert.equal(spoofRes.status, 202);
+    assert.equal(db.events[0].day, '2026-12-20');
+
+    // Catalog caching + DNT: 1 skips catalog fetch completely
+    let fetchCalls = 0;
+    let t = Date.parse('2026-12-20T12:00:00Z');
+    const cachedWorker = createWorkerHandler({
+      now: () => t,
+      fetchImpl: async () => {
+        fetchCalls += 1;
+        return new Response(JSON.stringify(catalog), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      },
+    });
+    const remoteEnv = { CATALOG_URL: 'https://skilltome.xyz/api/v1/catalog.json', TELEMETRY_DB: db };
+
+    const dntRes = await cachedWorker.fetch(
+      new Request('https://skilltome.dev/api/v1/telemetry/event', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', DNT: '1' },
+        body: JSON.stringify({ abilityId: idA, eventType: 'view', platform: 'web' }),
+      }),
+      remoteEnv
+    );
+    assert.equal(dntRes.status, 204);
+    assert.equal(fetchCalls, 0);
+
+    const h1 = await cachedWorker.fetch(new Request('https://skilltome.dev/health'), remoteEnv);
+    const h2 = await cachedWorker.fetch(new Request('https://skilltome.dev/health'), remoteEnv);
+    assert.equal(h1.status, 200);
+    assert.equal(h2.status, 200);
+    assert.equal(fetchCalls, 1);
+
+    // Upstream catalog failure returns 503 JSON with CORS headers (not unhandled 500)
+    const failingWorker = createWorkerHandler({
+      fetchImpl: async () => new Response('boom', { status: 502 }),
+    });
+    const failRes = await failingWorker.fetch(new Request('https://skilltome.dev/health'), remoteEnv);
+    assert.equal(failRes.status, 503);
+    assert.equal(failRes.headers.get('access-control-allow-origin'), '*');
+
+    // Trending error (no DB) must not set cache-control header
+    const noDbTrend = await cachedWorker.fetch(
+      new Request('https://skilltome.dev/api/v1/telemetry/trending'),
+      { CATALOG_URL: 'https://skilltome.xyz/api/v1/catalog.json' }
+    );
+    assert.equal(noDbTrend.status, 503);
+    assert.equal(noDbTrend.headers.get('cache-control'), null);
   });
 });

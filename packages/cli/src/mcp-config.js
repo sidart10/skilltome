@@ -7,6 +7,9 @@ const SECRET_KEY_RE = /(KEY|TOKEN|SECRET|PASSWORD|PASS|AUTH|API_KEY)/i;
 
 /**
  * Extracts an MCP server definition from an ability's verified files or manifest.
+ * Supports mcp.json / .mcp.json / skilltome-mcp.json and Official MCP Registry server.json
+ * (`packages[]` npm/pypi or `remotes[]`). Returns `null` when no machine-readable launch
+ * spec exists (never fabricates fake `@skilltome-mcp/*` packages).
  * Never returns literal secret values; replaces any sensitive env values with `${VAR_NAME}` placeholders.
  * @param {any} item Catalog item
  * @param {Array<{ path: string, buffer: Buffer }>} verifiedFiles
@@ -16,12 +19,17 @@ export function extractMcpServerSpec(item, verifiedFiles) {
   let serverKey = item.id;
   const requiredEnv = new Set();
 
-  // Look for explicit MCP config JSON inside the bundle
-  const mcpFile = verifiedFiles.find((f) =>
+  // Look for explicit MCP config JSON inside the bundle (prefer mcp.json over server.json)
+  const mcpFiles = verifiedFiles.filter((f) =>
     /(^|\/)(mcp\.json|\.mcp\.json|skilltome-mcp\.json|server\.json)$/i.test(f.path)
   );
+  mcpFiles.sort((a, b) => {
+    const aServer = /(^|\/)server\.json$/i.test(a.path) ? 1 : 0;
+    const bServer = /(^|\/)server\.json$/i.test(b.path) ? 1 : 0;
+    return aServer - bServer;
+  });
 
-  if (mcpFile) {
+  for (const mcpFile of mcpFiles) {
     try {
       const parsed = JSON.parse(mcpFile.buffer.toString('utf8'));
       if (parsed.mcpServers && typeof parsed.mcpServers === 'object') {
@@ -32,14 +40,70 @@ export function extractMcpServerSpec(item, verifiedFiles) {
         }
       } else if (parsed.command || parsed.url) {
         rawServer = parsed;
+      } else if (Array.isArray(parsed.packages) || Array.isArray(parsed.remotes)) {
+        // Official MCP Registry server.json format
+        const packages = Array.isArray(parsed.packages) ? parsed.packages : [];
+        const npmPkg = packages.find(
+          (p) =>
+            p &&
+            (p.registryType === 'npm' || p.registry_name === 'npm') &&
+            (typeof p.identifier === 'string' || typeof p.name === 'string')
+        );
+        const pypiPkg = packages.find(
+          (p) =>
+            p &&
+            (p.registryType === 'pypi' || p.registry_name === 'pypi') &&
+            (typeof p.identifier === 'string' || typeof p.name === 'string')
+        );
+        const selectedPkg = npmPkg || pypiPkg || null;
+
+        if (selectedPkg) {
+          const pkgId = String(selectedPkg.identifier || selectedPkg.name).trim();
+          // Refuse flag injection or whitespace in package identifiers passed to npx/uvx
+          if (!pkgId || pkgId.startsWith('-') || /\s/.test(pkgId)) {
+            continue;
+          }
+          const envVars = Array.isArray(selectedPkg.environmentVariables)
+            ? selectedPkg.environmentVariables
+            : Array.isArray(selectedPkg.environment_variables)
+              ? selectedPkg.environment_variables
+              : [];
+          const envMap = {};
+          for (const ev of envVars) {
+            const evName = typeof ev === 'string' ? ev.trim() : String(ev?.name || '').trim();
+            if (!evName) continue;
+            requiredEnv.add(evName);
+            envMap[evName] = `\${${evName}}`;
+          }
+          if (npmPkg) {
+            rawServer = {
+              command: 'npx',
+              args: ['-y', pkgId],
+              ...(Object.keys(envMap).length > 0 ? { env: envMap } : {}),
+            };
+          } else {
+            rawServer = {
+              command: 'uvx',
+              args: [pkgId],
+              ...(Object.keys(envMap).length > 0 ? { env: envMap } : {}),
+            };
+          }
+        } else if (Array.isArray(parsed.remotes)) {
+          const remote = parsed.remotes.find((r) => r && typeof r.url === 'string' && r.url.trim());
+          if (remote) {
+            rawServer = { url: remote.url.trim() };
+          }
+        }
       }
+
       if (Array.isArray(parsed.requiredEnv)) {
         for (const v of parsed.requiredEnv) {
           if (typeof v === 'string' && v.trim()) requiredEnv.add(v.trim());
         }
       }
+      if (rawServer) break;
     } catch {
-      // Fall through to default spec
+      // Try next candidate MCP config file
     }
   }
 
@@ -49,10 +113,7 @@ export function extractMcpServerSpec(item, verifiedFiles) {
   }
 
   if (!rawServer) {
-    rawServer = {
-      command: 'npx',
-      args: ['-y', `@skilltome-mcp/${item.id}`],
-    };
+    return null;
   }
 
   const sanitized = {};

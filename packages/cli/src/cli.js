@@ -20,7 +20,7 @@ const HELP_TEXT = `skilltome v${CLI_VERSION} — Multi-agent CLI package manager
 Usage:
   skilltome search [query] [--category <cat>] [--type <type>] [--catalog <path>]
   skilltome inspect <id> [--catalog <path>]
-  skilltome add <id...> [--agent claude|codex|cursor|opencode|gemini|grokbot|all] [--scope project|user] [--dry-run]
+  skilltome add <id...> [--agent claude|antigravity|codex|cursor|opencode|gemini|grokbot|all] [--scope project|user] [--dry-run]
   skilltome update [id] [--scope project|user] [--dry-run]
   skilltome remove <id> [--scope project|user]
   skilltome sync [--scope project|user] [--dry-run]
@@ -60,25 +60,40 @@ export function parseArgs(argv) {
       flags.version = true;
     } else if (arg === '--dry-run') {
       flags.dryRun = true;
-    } else if (arg === '--agent' && i + 1 < argv.length) {
+    } else if (arg === '--agent') {
+      if (i + 1 >= argv.length || argv[i + 1].startsWith('-')) {
+        throw new Error('Missing value for --agent');
+      }
       const next = argv[++i];
       flags.agent = flags.agent ? `${flags.agent},${next}` : next;
     } else if (arg.startsWith('--agent=')) {
       const next = arg.slice('--agent='.length);
       flags.agent = flags.agent ? `${flags.agent},${next}` : next;
-    } else if (arg === '--scope' && i + 1 < argv.length) {
+    } else if (arg === '--scope') {
+      if (i + 1 >= argv.length || argv[i + 1].startsWith('-')) {
+        throw new Error('Missing value for --scope');
+      }
       flags.scope = argv[++i];
     } else if (arg.startsWith('--scope=')) {
       flags.scope = arg.slice('--scope='.length);
-    } else if (arg === '--category' && i + 1 < argv.length) {
+    } else if (arg === '--category') {
+      if (i + 1 >= argv.length || argv[i + 1].startsWith('-')) {
+        throw new Error('Missing value for --category');
+      }
       flags.category = argv[++i];
     } else if (arg.startsWith('--category=')) {
       flags.category = arg.slice('--category='.length);
-    } else if (arg === '--type' && i + 1 < argv.length) {
+    } else if (arg === '--type') {
+      if (i + 1 >= argv.length || argv[i + 1].startsWith('-')) {
+        throw new Error('Missing value for --type');
+      }
       flags.type = argv[++i];
     } else if (arg.startsWith('--type=')) {
       flags.type = arg.slice('--type='.length);
-    } else if (arg === '--catalog' && i + 1 < argv.length) {
+    } else if (arg === '--catalog') {
+      if (i + 1 >= argv.length || argv[i + 1].startsWith('-')) {
+        throw new Error('Missing value for --catalog');
+      }
       flags.catalogPath = argv[++i];
     } else if (arg.startsWith('--catalog=')) {
       flags.catalogPath = arg.slice('--catalog='.length);
@@ -190,6 +205,11 @@ export async function runCli(argv, options = {}) {
           log(
             `  note:      Skipped Claude-only hooks for non-Claude harnesses: ${itemRes.skippedHooks.join(', ')}`
           );
+        }
+        if (itemRes.warnings?.length > 0) {
+          for (const warning of itemRes.warnings) {
+            log(`  note:      ${warning}`);
+          }
         }
       }
       if (!res.dryRun) {

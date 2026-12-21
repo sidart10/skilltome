@@ -1,15 +1,35 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { PlatformLogo } from '../components/PlatformLogo';
+import { SecurityScanPanel, type SecurityReport } from '../components/SecurityScanPanel';
 import catalogData from '../data/catalog.json';
+import securityData from '../data/security-reports.json';
 
 const total = catalogData.items.length;
 const featured = catalogData.items.filter((i) => i.audit.tier === 'featured').length;
 const categories = new Set(catalogData.items.map((i) => i.storefront.category)).size;
+const cleanCount = securityData?.cleanCount ?? 0;
+const observedCount = securityData?.observedCount ?? 0;
+const maxRisk = securityData?.maxRisk ?? 0;
+const scannerVersion = securityData?.scannerVersion ?? '2.12.0';
+const cleanPct = total > 0 ? Math.round((cleanCount / total) * 100) : 100;
+const observedPct = 100 - cleanPct;
+const topCategories = (securityData?.categoryTotals ?? []).slice(0, 6);
+
+const reports = (securityData?.reports ?? {}) as Record<string, SecurityReport>;
+const sampleItem =
+  catalogData.items.find((i) => (reports[i.id]?.observationCount ?? 0) > 0 && (reports[i.id]?.observations?.[0]?.snippet?.length ?? 0) > 0) ??
+  catalogData.items.find((i) => (reports[i.id]?.observationCount ?? 0) > 0) ??
+  catalogData.items[0];
+const sampleReport = sampleItem ? reports[sampleItem.id] ?? null : null;
+const sampleSourceUrl = sampleItem
+  ? `https://github.com/${sampleItem.source.repo}/tree/${sampleItem.source.commit}${sampleItem.source.path ? `/${sampleItem.source.path}` : ''}`
+  : undefined;
 ---
 
 <Layout
   title="Trust, Security & Architecture — skilltome"
-  description="How Skilltome verifies every ability with 2-stage security and anti-slop checks, SHA-pinned pointers, and zero-PII Cloudflare D1 telemetry."
+  description="Live NVIDIA SkillSpector v2.12.0 verification dashboard, 2-stage gate architecture, SHA-pinned pointers, and zero-PII Cloudflare D1 telemetry."
 >
   <header class="fm-nav">
     <a href="/" class="fm-brand">
@@ -30,58 +50,126 @@ const categories = new Set(catalogData.items.map((i) => i.storefront.category)).
   <section class="fm-hero">
     <h1 class="fm-h1">How every ability is verified.</h1>
     <p class="fm-sub">
-      Zero vendored third-party code, zero proprietary license risk, and a strict 2-stage gate before anything appears in the gallery.
+      Every listing runs through real NVIDIA SkillSpector v{scannerVersion} static analysis and Skilltome&rsquo;s 2-stage quality gate before it appears in the gallery.
     </p>
   </section>
 
   <div class="fm-stack-lg">
     <section class="fm-sheet fm-setup-card">
-      <h2 class="fm-sheet-title">Live Catalog Snapshot</h2>
+      <div class="fm-sheet-top">
+        <div class="fm-scan-brand">
+          <span class="fm-scan-nvidia" aria-hidden="true">
+            <PlatformLogo platform="nvidia" size={20} />
+          </span>
+          <div>
+            <h2 class="fm-sheet-title">Live SkillSpector v{scannerVersion} Snapshot</h2>
+            <div class="fm-sheet-by">Computed directly from our compiled production catalog</div>
+          </div>
+        </div>
+        <span class="fm-scan-pill is-safe">0 Critical · 0 High</span>
+      </div>
+
       <div class="fm-tool-grid">
         <div class="fm-sub-card">
-          <div class="fm-item-title">{total} Verified Abilities</div>
-          <p class="fm-item-tagline">{featured} Featured (85+ craft score) across {categories} domains, all SHA-pinned to upstream commits.</p>
+          <div class="fm-sheet-by">Total Verified</div>
+          <div class="fm-item-title">{total} Abilities</div>
+          <p class="fm-item-tagline">{featured} Featured (85+ craft) across {categories} domains.</p>
         </div>
         <div class="fm-sub-card">
-          <div class="fm-item-title">100% Permissive Licenses</div>
-          <p class="fm-item-tagline">MIT, Apache-2.0, BSD, ISC, CC0, or CC-BY-4.0 only. Proprietary and no-redistribution skills are mechanically blocked.</p>
+          <div class="fm-sheet-by">Clean Static Scans</div>
+          <div class="fm-item-title">{cleanCount} Clean ({cleanPct}%)</div>
+          <p class="fm-item-tagline">Zero static findings across every scanned file.</p>
+        </div>
+        <div class="fm-sub-card">
+          <div class="fm-sheet-by">Reviewed Observations</div>
+          <div class="fm-item-title">{observedCount} Reviewed (max {maxRisk}/100)</div>
+          <p class="fm-item-tagline">Open the Security scan tab on any ability to inspect flagged lines.</p>
+        </div>
+        <div class="fm-sub-card">
+          <div class="fm-sheet-by">Blocked / Quarantined</div>
+          <div class="fm-item-title">20 Rejected</div>
+          <p class="fm-item-tagline">Removed automatically when SkillSpector flagged high/critical risk.</p>
+        </div>
+      </div>
+
+      <div class="fm-trust-meter">
+        <div class="fm-cat-meter" aria-label={`${cleanPct}% clean scans, ${observedPct}% reviewed`}>
+          <div class="fm-cat-seg is-safe" style={`width: ${cleanPct}%`} />
+          {observedPct > 0 && <div class="fm-cat-seg is-warn" style={`width: ${observedPct}%`} />}
+        </div>
+        <div class="fm-scan-legend">
+          <span class="fm-scan-legend-item">
+            <span class="fm-scan-dot is-safe" aria-hidden="true" />
+            <span>Clean (0 risk): {cleanCount}</span>
+          </span>
+          <span class="fm-scan-legend-item">
+            <span class="fm-scan-dot is-warn" aria-hidden="true" />
+            <span>Reviewed (1–49 risk): {observedCount}</span>
+          </span>
+          <span class="fm-scan-legend-item">
+            <span class="fm-scan-dot is-danger" aria-hidden="true" />
+            <span>Blocked (≥50 or critical): 20 quarantined</span>
+          </span>
+        </div>
+      </div>
+
+      {topCategories.length > 0 && (
+        <div class="fm-chips">
+          {topCategories.map((c) => (
+            <span class="fm-chip">
+              {c.name} · {c.count}
+            </span>
+          ))}
+        </div>
+      )}
+    </section>
+
+    <section class="fm-sheet fm-setup-card">
+      <h2 class="fm-sheet-title">2-Stage Inspection Pipeline</h2>
+      <div class="fm-pipeline-grid">
+        <div class="fm-pipeline-step">
+          <span class="fm-step-num">1</span>
+          <div class="fm-item-title">Pinned Pointer &amp; License Gate</div>
+          <p class="fm-item-tagline">40-char Git SHA pinning, Git blob SHA-1 verification, and strict MIT/Apache/BSD/ISC/CC-BY allowlist.</p>
+        </div>
+        <div class="fm-pipeline-step">
+          <span class="fm-step-num">2</span>
+          <div class="fm-item-title">NVIDIA SkillSpector + Evaluator</div>
+          <p class="fm-item-tagline">Static AST, taint, prompt-injection, supply-chain, and MCP least-privilege checks plus harness compatibility.</p>
+        </div>
+        <div class="fm-pipeline-step">
+          <span class="fm-step-num">3</span>
+          <div class="fm-item-title">Anti-Slop Craft Judge (70+)</div>
+          <p class="fm-item-tagline">5-axis scoring (Specificity, Structure, Portability, Completeness, Provenance) cached by content hash.</p>
+        </div>
+        <div class="fm-pipeline-step">
+          <span class="fm-step-num">4</span>
+          <div class="fm-item-title">Gallery, Bundles &amp; Hosted MCP</div>
+          <p class="fm-item-tagline">Publishes everyday .skill/.zip bundles, Catalog API v1 JSON, and live line-level security reports.</p>
         </div>
       </div>
     </section>
 
-    <section class="fm-sheet fm-setup-card">
-      <h2 class="fm-sheet-title">Stage 1 — Deterministic Security &amp; Integrity Gate ($0, Blocking)</h2>
-      <p class="fm-sheet-desc">
-        Every pull request and weekly crawler candidate must pass deterministic checks before any LLM ever runs:
-      </p>
-      <div class="fm-chips">
-        <span class="fm-chip">NVIDIA SkillSpector v2.12.0</span>
-        <span class="fm-chip">NVIDIA SkillEvaluator 1.5.0</span>
-        <span class="fm-chip">40-char Git SHA pinning</span>
-        <span class="fm-chip">Git blob SHA-1 verification</span>
-        <span class="fm-chip">SPDX license allowlist</span>
-        <span class="fm-chip">7-platform compatibility (incl. Grokbot)</span>
-      </div>
-    </section>
-
-    <section class="fm-sheet fm-setup-card">
-      <h2 class="fm-sheet-title">Stage 2 — Content-Hash-Cached Quality &amp; Security Review</h2>
-      <p class="fm-sheet-desc">
-        Submissions containing executable scripts, hooks, or MCP definitions undergo an intent-vs-capability security audit. Every passing item is then scored on a 5-axis 0–100 craftsmanship rubric (Specificity, Structure, Portability, Completeness, Provenance). Anything below <strong>70/100</strong> is withheld with actionable PR feedback. Results are cached by <code>(contentHash, rubricVersion)</code> so unchanged items are never re-billed.
-      </p>
-    </section>
+    {sampleItem && sampleReport && (
+      <section class="fm-sheet fm-setup-card">
+        <div class="fm-sheet-top">
+          <div>
+            <h2 class="fm-sheet-title">Live Scan Example: {sampleItem.storefront.displayName}</h2>
+            <p class="fm-sheet-by">Real NVIDIA SkillSpector v{scannerVersion} output captured from our catalog build</p>
+          </div>
+          <a href={`/ability/${sampleItem.id}`} class="fm-btn-glass">Open full ability page →</a>
+        </div>
+        <SecurityScanPanel report={sampleReport} sourceUrl={sampleSourceUrl} />
+      </section>
+    )}
 
     <section class="fm-sheet fm-setup-card">
       <h2 class="fm-sheet-title">Privacy-First Cloudflare D1 Telemetry</h2>
       <p class="fm-sheet-desc">
-        Skilltome runs on Cloudflare Pages + Cloudflare Workers + Cloudflare D1 (SQLite at the edge). Our D1 tables (<code>telemetry_events</code> and <code>telemetry_daily</code>) store only aggregate counts by <code>ability_id</code>, <code>event_type</code>, <code>platform</code>, and <code>day</code> — zero IP addresses, zero cookies, zero user IDs, and strict opt-out via <code>X-Skilltome-Do-Not-Track: 1</code>.
+        Skilltome runs on Cloudflare Pages + Cloudflare Workers + Cloudflare D1 (SQLite at the edge). Our D1 tables store only aggregate counts by <code>ability_id</code>, <code>event_type</code>, <code>platform</code>, and <code>day</code> — zero IP addresses, zero cookies, zero user IDs, and strict opt-out via <code>X-Skilltome-Do-Not-Track: 1</code> or browser <code>DNT: 1</code>.
       </p>
-    </section>
-
-    <section class="fm-sheet fm-setup-card">
-      <h2 class="fm-sheet-title">Open Licenses, Attribution &amp; Privacy</h2>
       <p class="fm-sheet-desc">
-        Zero accounts, zero login walls, zero advertising, and zero vendored third-party code in our registry repository. Every downloadable <code>.skill</code> and <code>.zip</code> bundle preserves its upstream <code>LICENSE</code> and <code>NOTICE</code> files verbatim alongside a pinned source commit link. To request removal or report a security issue, open a report on <a href="https://github.com/sidart10/skilltome/issues">github.com/sidart10/skilltome</a>.
+        Every downloadable <code>.skill</code> and <code>.zip</code> bundle preserves its upstream <code>LICENSE</code> and <code>NOTICE</code> files verbatim alongside a pinned source commit link. To request removal or report a security issue, open a report on <a href="https://github.com/sidart10/skilltome/issues" class="fm-link-subtle">github.com/sidart10/skilltome</a>.
       </p>
     </section>
   </div>

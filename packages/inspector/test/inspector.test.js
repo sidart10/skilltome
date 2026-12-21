@@ -242,8 +242,11 @@ description: Design and build distinctive, accessible web interfaces with discip
     assert.equal(v2.findings.length, 1);
     assert.deepEqual(v2.findings[0], {
       ruleId: 'EXFIL-001',
+      category: 'Security Check',
+      title: 'EXFIL-001',
       severity: 'high',
       file: 'scripts/run.sh',
+      line: null,
       message: 'Sends env vars to remote endpoint',
     });
 
@@ -528,5 +531,57 @@ description: Design and build distinctive, accessible web interfaces with discip
       'gemini-cli': 'native',
       'copilot-cli': 'unsupported',
     });
+  });
+
+  it('prioritizes executable and config files in Stage 2 LLM judge sampling and caps verdict at reviewed on truncation (M4)', async () => {
+    const files = [];
+    for (let i = 0; i < 15; i++) {
+      files.push({ path: `docs/note-${String(i).padStart(2, '0')}.md`, text: `# Note ${i}\nPlain doc.\n` });
+    }
+    files.push({ path: 'scripts/run.sh', text: '#!/usr/bin/env bash\n' + 'echo check\n'.repeat(600) });
+
+    let promptSent = '';
+    const judge = createAnthropicJudge({
+      apiKey: 'test-key',
+      fetchImpl: async (_url, init) => {
+        const body = JSON.parse(init.body);
+        promptSent = body.messages[0].content;
+        return {
+          ok: true,
+          json: async () => ({
+            content: [
+              {
+                text: JSON.stringify({
+                  securityVerdict: 'pass',
+                  securityNotes: [],
+                  rubric: { specificity: 85, structure: 85, portability: 85, completeness: 85, provenance: 85 },
+                  craftScore: 85,
+                  feedback: [],
+                  storefront: {
+                    displayName: 'Exec Priority Demo',
+                    category: 'engineering',
+                    tagline: 'Checks shell script prioritization inside the LLM auditor.',
+                    plainSummary: 'Verifies that executable scripts are inspected first when context is capped.',
+                    highlights: ['Script priority', 'Safe fallback'],
+                    artifactSeed: 'layered-glass-planes',
+                  },
+                }),
+              },
+            ],
+          }),
+        };
+      },
+    });
+
+    const out = await judge({
+      manifest: baseManifest({ id: 'exec-priority' }),
+      files,
+      stage1: { needsAgenticSecurityAudit: true, security: { riskScore: 10, engine: 'mock', findings: [] } },
+    });
+
+    assert.ok(promptSent.indexOf('scripts/run.sh') !== -1);
+    assert.ok(promptSent.indexOf('scripts/run.sh') < promptSent.indexOf('docs/note-00.md'));
+    assert.equal(out.securityVerdict, 'reviewed');
+    assert.ok(out.securityNotes.some((n) => /capped at reviewed/i.test(n)));
   });
 });

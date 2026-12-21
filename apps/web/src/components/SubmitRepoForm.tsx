@@ -4,7 +4,24 @@ import {
   COMPONENT_TYPES,
   STOREFRONT_CATEGORIES,
 } from '@skilltome/schema';
+import GlassDropdown from './GlassDropdown';
 import { buildSubmissionPayload } from '../lib/submission.js';
+
+const CATEGORY_LABELS: Record<string, string> = {
+  product: 'Product & Strategy',
+  'video-film': 'Video & Film',
+  'audio-voice': 'Audio & Voice',
+  design: 'Design & UI',
+  engineering: 'Engineering',
+  research: 'Research & Docs',
+  writing: 'Writing & Notes',
+  'cloud-data': 'Cloud & Data',
+  automation: 'Web & Automation',
+  security: 'Security',
+  '3d-printing': '3D Printing & Maker',
+  everyday: 'Everyday & Personal',
+  'agent-teams': 'Agent Teams',
+};
 
 const TYPE_LABELS: Record<string, string> = {
   skill: 'Skill',
@@ -58,132 +75,6 @@ export default function SubmitRepoForm() {
 
   return (
     <div className="fm-submit-shell">
-      <style>{`
-        .fm-submit-shell {
-          display: flex;
-          flex-direction: column;
-          gap: var(--fm-space-6);
-        }
-        .fm-submit-grid {
-          display: grid;
-          grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-          gap: var(--fm-space-6);
-          align-items: start;
-        }
-        @media (max-width: 820px) {
-          .fm-submit-grid {
-            grid-template-columns: 1fr;
-          }
-        }
-        .fm-submit-form {
-          display: flex;
-          flex-direction: column;
-          gap: var(--fm-space-4);
-        }
-        .fm-field-row {
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: var(--fm-space-3);
-        }
-        @media (max-width: 560px) {
-          .fm-field-row {
-            grid-template-columns: 1fr;
-          }
-        }
-        .fm-field {
-          display: flex;
-          flex-direction: column;
-          gap: 6px;
-        }
-        .fm-label {
-          font-size: var(--fm-text-xs);
-          font-weight: var(--fm-weight-medium);
-          color: var(--fm-ink-secondary);
-        }
-        .fm-hint {
-          font-size: var(--fm-text-xs);
-          color: var(--fm-ink-muted);
-        }
-        .fm-input,
-        .fm-select {
-          width: 100%;
-          height: var(--fm-control-md);
-          padding: 0 var(--fm-space-3);
-          border-radius: var(--fm-radius-control);
-          border: 1px solid var(--fm-glass-edge);
-          background: var(--fm-glass-strong);
-          color: var(--fm-ink);
-          font-family: var(--fm-font-sans);
-          font-size: var(--fm-text-sm);
-          transition: background var(--fm-dur-base) var(--fm-ease-out),
-            box-shadow var(--fm-dur-base) var(--fm-ease-out);
-        }
-        .fm-input::placeholder {
-          color: var(--fm-ink-muted);
-        }
-        .fm-input:focus,
-        .fm-select:focus {
-          outline: none;
-          background: var(--fm-glass-hover);
-          box-shadow: var(--fm-shadow-pill);
-        }
-        .fm-status-list {
-          margin: 0;
-          padding-left: var(--fm-space-4);
-          display: flex;
-          flex-direction: column;
-          gap: 6px;
-          font-size: var(--fm-text-xs);
-          color: var(--fm-danger);
-        }
-        .fm-submit-actions {
-          display: flex;
-          flex-wrap: wrap;
-          align-items: center;
-          gap: var(--fm-space-2);
-          margin-top: var(--fm-space-2);
-        }
-        .fm-submit-summary {
-          display: flex;
-          flex-direction: column;
-          gap: var(--fm-space-4);
-        }
-        .fm-summary-title {
-          margin: 0;
-          font-size: var(--fm-text-lg);
-          font-weight: var(--fm-weight-medium);
-          color: var(--fm-ink);
-          letter-spacing: -0.02em;
-        }
-        .fm-summary-copy {
-          margin: 0;
-          font-size: var(--fm-text-sm);
-          color: var(--fm-ink-secondary);
-          line-height: var(--fm-leading-normal);
-        }
-        .fm-pill-group {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 6px;
-        }
-        .fm-disclosure {
-          border-top: 1px solid var(--fm-glass-edge);
-          padding-top: var(--fm-space-3);
-        }
-        .fm-disclosure summary {
-          cursor: pointer;
-          font-size: var(--fm-text-xs);
-          font-weight: var(--fm-weight-medium);
-          color: var(--fm-ink-secondary);
-          user-select: none;
-        }
-        .fm-disclosure pre {
-          margin: var(--fm-space-2) 0 0;
-          white-space: pre-wrap;
-          word-break: break-word;
-        }
-      `}</style>
-
       <header className="fm-nav">
         <a href="/" className="fm-brand">
           <span className="fm-brand-orb" aria-hidden="true"></span>
@@ -219,7 +110,14 @@ export default function SubmitRepoForm() {
       </section>
 
       <div className="fm-submit-grid">
-        <section className="fm-sheet" aria-label="Ability submission form">
+        <section className="fm-sheet fm-submit-card" aria-label="Ability submission form">
+          <div className="fm-submit-card-head">
+            <h2 className="fm-sheet-title">Repository details</h2>
+            <p className="fm-sheet-by">
+              Validates live against <code>@skilltome/schema</code> as you type.
+            </p>
+          </div>
+
           <form
             className="fm-submit-form"
             onSubmit={(e) => {
@@ -235,7 +133,7 @@ export default function SubmitRepoForm() {
               </label>
               <input
                 id="skilltome-repo-url"
-                className="fm-input"
+                className="fm-submit-input"
                 type="text"
                 placeholder="https://github.com/owner/repo or owner/repo"
                 value={repoUrl}
@@ -251,7 +149,7 @@ export default function SubmitRepoForm() {
                 </label>
                 <input
                   id="skilltome-path"
-                  className="fm-input"
+                  className="fm-submit-input"
                   type="text"
                   placeholder="skills/my-ability"
                   value={path}
@@ -265,9 +163,9 @@ export default function SubmitRepoForm() {
                 </label>
                 <input
                   id="skilltome-commit"
-                  className="fm-input"
+                  className="fm-submit-input"
                   type="text"
-                  placeholder="40-char SHA (pinned by CI if blank)"
+                  placeholder="40-char SHA (pinned automatically if blank)"
                   value={commit}
                   onChange={(e) => setCommit(e.target.value)}
                 />
@@ -275,60 +173,45 @@ export default function SubmitRepoForm() {
             </div>
 
             <div className="fm-field-row">
-              <div className="fm-field">
-                <label className="fm-label" htmlFor="skilltome-type">
-                  Component type
-                </label>
-                <select
-                  id="skilltome-type"
-                  className="fm-select"
+              <div className="fm-field fm-dd-field">
+                <span className="fm-label">Component type</span>
+                <GlassDropdown
+                  label="Component type"
                   value={type}
-                  onChange={(e) => setType(e.target.value)}
-                >
-                  {COMPONENT_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {TYPE_LABELS[t] ?? t}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setType}
+                  options={COMPONENT_TYPES.map((t) => ({
+                    id: t,
+                    label: TYPE_LABELS[t] ?? t,
+                  }))}
+                />
               </div>
 
-              <div className="fm-field">
-                <label className="fm-label" htmlFor="skilltome-category">
-                  Category
-                </label>
-                <select
-                  id="skilltome-category"
-                  className="fm-select"
+              <div className="fm-field fm-dd-field">
+                <span className="fm-label">Category</span>
+                <GlassDropdown
+                  label="Category"
                   value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                >
-                  {STOREFRONT_CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setCategory}
+                  options={STOREFRONT_CATEGORIES.map((c) => ({
+                    id: c,
+                    label: CATEGORY_LABELS[c] ?? c,
+                  }))}
+                />
               </div>
             </div>
 
             <div className="fm-field-row">
-              <div className="fm-field">
-                <label className="fm-label" htmlFor="skilltome-license">
-                  Permissive SPDX license
-                </label>
-                <select
-                  id="skilltome-license"
-                  className="fm-select"
+              <div className="fm-field fm-dd-field">
+                <span className="fm-label">Permissive SPDX license</span>
+                <GlassDropdown
+                  label="Permissive SPDX license"
                   value={license}
-                  onChange={(e) => setLicense(e.target.value)}
-                >
-                  {ALLOWED_SPDX_LICENSES.map((spdx) => (
-                    <option key={spdx} value={spdx}>
-                      {spdx}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setLicense}
+                  options={ALLOWED_SPDX_LICENSES.map((spdx) => ({
+                    id: spdx,
+                    label: spdx,
+                  }))}
+                />
               </div>
 
               <div className="fm-field">
@@ -337,7 +220,7 @@ export default function SubmitRepoForm() {
                 </label>
                 <input
                   id="skilltome-display-name"
-                  className="fm-input"
+                  className="fm-submit-input"
                   type="text"
                   placeholder="Meeting Notes Polisher"
                   value={displayName}
@@ -353,7 +236,7 @@ export default function SubmitRepoForm() {
               </label>
               <input
                 id="skilltome-tagline"
-                className="fm-input"
+                className="fm-submit-input"
                 type="text"
                 placeholder="Turns rough call notes into clear action items and owners."
                 value={tagline}
@@ -368,7 +251,7 @@ export default function SubmitRepoForm() {
               </label>
               <input
                 id="skilltome-highlights"
-                className="fm-input"
+                className="fm-submit-input"
                 type="text"
                 placeholder="Fast setup, Clear summaries, Team ready"
                 value={highlights}
@@ -387,7 +270,7 @@ export default function SubmitRepoForm() {
                   rel="noreferrer"
                   className="fm-btn-primary"
                 >
-                  Open pre-filled GitHub submission ↗
+                  Submit to verification gate ↗
                 </a>
               ) : (
                 <button type="submit" className="fm-btn-primary" disabled>
@@ -401,7 +284,7 @@ export default function SubmitRepoForm() {
                   className="fm-btn-glass"
                   onClick={handleCopyManifest}
                 >
-                  {copied ? 'Copied manifest' : 'Copy manifest JSON'}
+                  {copied ? 'Copied manifest ✓' : 'Copy manifest JSON'}
                 </button>
               )}
             </div>
@@ -421,19 +304,36 @@ export default function SubmitRepoForm() {
           </div>
 
           <h2 className="fm-summary-title">
-            {result.normalized ? result.normalized.displayName : 'How submission works'}
+            {result.normalized ? result.normalized.displayName : 'Where submissions go'}
           </h2>
 
           <p className="fm-summary-copy">
             {result.normalized
               ? result.normalized.tagline
-              : 'Fill in your public GitHub repository and everyday description. We generate a schema-checked pointer manifest and pre-fill a GitHub issue that enters our automated verification gate.'}
+              : 'Today, submitting opens a pre-validated GitHub issue on sidart10/skilltome with your pointer manifest ready for our automated inspection gate. Direct 1-click in-app submission with live status tracking arrives in Wave 2.'}
           </p>
+
+          <ol className="fm-submit-steps">
+            <li>
+              <span className="fm-step-num">1</span>
+              <span>Paste a public GitHub repository with an MIT, Apache-2.0, BSD, ISC, CC0, or CC-BY-4.0 license.</span>
+            </li>
+            <li>
+              <span className="fm-step-num">2</span>
+              <span>Our gate pins the commit SHA, runs NVIDIA SkillSpector v2.12.0, and checks the 70+ craftsmanship bar.</span>
+            </li>
+            <li>
+              <span className="fm-step-num">3</span>
+              <span>Approved abilities ship with downloadable bundles, line-level security scans, and hosted MCP access.</span>
+            </li>
+          </ol>
 
           {result.normalized && (
             <div className="fm-pill-group">
               <span className="fm-chip">{result.normalized.license}</span>
-              <span className="fm-chip">{result.normalized.category}</span>
+              <span className="fm-chip">
+                {CATEGORY_LABELS[result.normalized.category] ?? result.normalized.category}
+              </span>
               {result.normalized.highlights.map((chip) => (
                 <span key={chip} className="fm-chip">
                   {chip}
@@ -452,8 +352,7 @@ export default function SubmitRepoForm() {
 
           {result.needsCommitPinning && result.valid && (
             <span className="fm-hint">
-              No commit SHA supplied — Stage 1 CI will automatically pin the exact 40-character HEAD
-              commit SHA during review.
+              No commit SHA supplied — our ingestion gate will resolve and pin the exact 40-character HEAD commit SHA automatically.
             </span>
           )}
 

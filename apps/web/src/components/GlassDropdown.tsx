@@ -32,7 +32,18 @@ export default function GlassDropdown(props: GlassDropdownProps) {
   const [open, setOpen] = useState(false);
   const [focusIdx, setFocusIdx] = useState(-1);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
+
+  const onChangeRef = useRef(props.onChange);
+  onChangeRef.current = props.onChange;
+  const multi = Boolean(props.multi);
+  const valuesRef = useRef<string[]>(props.multi ? props.values : []);
+  valuesRef.current = props.multi ? props.values : [];
+
+  useEffect(() => {
+    setFocusIdx(open && options.length > 0 ? 0 : -1);
+  }, [open, options.length]);
 
   useEffect(() => {
     if (!open) return;
@@ -42,17 +53,45 @@ export default function GlassDropdown(props: GlassDropdownProps) {
       }
     }
     function onKeyDown(e: KeyboardEvent) {
+      if (!wrapRef.current?.contains(document.activeElement)) {
+        if (e.key === 'Escape') {
+          setOpen(false);
+        }
+        return;
+      }
       if (e.key === 'Escape') {
+        e.preventDefault();
         setOpen(false);
-      } else if (e.key === 'ArrowDown') {
+        triggerRef.current?.focus();
+      } else if (e.key === 'Tab') {
+        setOpen(false);
+      } else if (e.key === 'ArrowDown' && options.length > 0) {
         e.preventDefault();
         setFocusIdx((i) => (i + 1) % options.length);
-      } else if (e.key === 'ArrowUp') {
+      } else if (e.key === 'ArrowUp' && options.length > 0) {
         e.preventDefault();
         setFocusIdx((i) => (i <= 0 ? options.length - 1 : i - 1));
-      } else if (e.key === 'Enter' && focusIdx >= 0 && options[focusIdx]) {
+      } else if (e.key === 'Home' && options.length > 0) {
         e.preventDefault();
-        handleSelect(options[focusIdx].id);
+        setFocusIdx(0);
+      } else if (e.key === 'End' && options.length > 0) {
+        e.preventDefault();
+        setFocusIdx(options.length - 1);
+      } else if ((e.key === 'Enter' || e.key === ' ') && focusIdx >= 0 && options[focusIdx]) {
+        if (document.activeElement === triggerRef.current || e.key === 'Enter') {
+          e.preventDefault();
+          const id = options[focusIdx].id;
+          if (multi) {
+            const current = valuesRef.current;
+            const exists = current.includes(id);
+            const next = exists ? current.filter((v) => v !== id) : [...current, id];
+            (onChangeRef.current as (v: string[]) => void)(next);
+          } else {
+            (onChangeRef.current as (v: string) => void)(id);
+            setOpen(false);
+            triggerRef.current?.focus();
+          }
+        }
       }
     }
     window.addEventListener('mousedown', onPointerDown);
@@ -61,7 +100,7 @@ export default function GlassDropdown(props: GlassDropdownProps) {
       window.removeEventListener('mousedown', onPointerDown);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [open, focusIdx, options, props]);
+  }, [open, focusIdx, options, multi]);
 
   function handleSelect(id: string) {
     if (props.multi) {
@@ -71,6 +110,7 @@ export default function GlassDropdown(props: GlassDropdownProps) {
     } else {
       props.onChange(id);
       setOpen(false);
+      triggerRef.current?.focus();
     }
   }
 
@@ -95,15 +135,20 @@ export default function GlassDropdown(props: GlassDropdownProps) {
     triggerCount = selected?.count;
   }
 
+  const activeOptionId =
+    open && focusIdx >= 0 && options[focusIdx] ? `${menuId}-opt-${focusIdx}` : undefined;
+
   return (
     <div className="fm-dd" ref={wrapRef}>
       <button
+        ref={triggerRef}
         type="button"
         className={`fm-dd-trigger${open ? ' is-open' : ''}`}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-controls={menuId}
-        aria-label={label}
+        aria-controls={open ? menuId : undefined}
+        aria-activedescendant={activeOptionId}
+        aria-label={`${label}: ${triggerLabel}`}
         onClick={() => setOpen((v) => !v)}
       >
         <span className="fm-dd-trigger-text">
@@ -127,13 +172,7 @@ export default function GlassDropdown(props: GlassDropdownProps) {
       </button>
 
       {open && (
-        <div
-          id={menuId}
-          role="listbox"
-          aria-multiselectable={props.multi ? true : undefined}
-          aria-label={label}
-          className={`fm-dd-menu${align === 'right' ? ' is-right' : ''}`}
-        >
+        <div className={`fm-dd-menu${align === 'right' ? ' is-right' : ''}`}>
           {props.multi && (
             <div className="fm-dd-actions">
               <button
@@ -153,45 +192,50 @@ export default function GlassDropdown(props: GlassDropdownProps) {
             </div>
           )}
 
-          {options.map((opt, idx) => {
-            const isSelected = props.multi
-              ? props.values.length === 0 || props.values.includes(opt.id)
-              : opt.id === props.value;
-            const isExplicitlyChecked = props.multi
-              ? props.values.includes(opt.id)
-              : opt.id === props.value;
-            const isFocused = idx === focusIdx;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                role="option"
-                aria-selected={isSelected}
-                className={`fm-dd-item${isExplicitlyChecked ? ' is-selected' : ''}${isFocused ? ' is-focused' : ''}`}
-                onMouseEnter={() => setFocusIdx(idx)}
-                onClick={() => handleSelect(opt.id)}
-              >
-                <span className="fm-dd-check" aria-hidden="true">
-                  {isExplicitlyChecked && (
-                    <svg
-                      width="13"
-                      height="13"
-                      viewBox="0 0 16 16"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M3.5 8.5l3 3 6-6.5" />
-                    </svg>
-                  )}
-                </span>
-                <span className="fm-dd-label">{opt.label}</span>
-                {opt.count !== undefined && <span className="fm-dd-count">{opt.count}</span>}
-              </button>
-            );
-          })}
+          <div
+            id={menuId}
+            role="listbox"
+            aria-multiselectable={props.multi ? true : undefined}
+            aria-label={label}
+          >
+            {options.map((opt, idx) => {
+              const isExplicitlyChecked = props.multi
+                ? props.values.includes(opt.id)
+                : opt.id === props.value;
+              const isFocused = idx === focusIdx;
+              return (
+                <button
+                  key={opt.id}
+                  id={`${menuId}-opt-${idx}`}
+                  type="button"
+                  role="option"
+                  aria-selected={isExplicitlyChecked}
+                  className={`fm-dd-item${isExplicitlyChecked ? ' is-selected' : ''}${isFocused ? ' is-focused' : ''}`}
+                  onMouseEnter={() => setFocusIdx(idx)}
+                  onClick={() => handleSelect(opt.id)}
+                >
+                  <span className="fm-dd-check" aria-hidden="true">
+                    {isExplicitlyChecked && (
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M3.5 8.5l3 3 6-6.5" />
+                      </svg>
+                    )}
+                  </span>
+                  <span className="fm-dd-label">{opt.label}</span>
+                  {opt.count !== undefined && <span className="fm-dd-count">{opt.count}</span>}
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>

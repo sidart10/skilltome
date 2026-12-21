@@ -576,4 +576,167 @@ describe('@skilltome/cli end-to-end suite', () => {
     assert.equal(docRes.exitCode, 1);
     assert.match(docRes.stdout, /Broken symlink/i);
   });
+
+  it('rejects poisoned skilltome.lock.json traversal paths in removeAbility and flags them in runDoctor (H1)', async () => {
+    const victimDir = path.join(tmpRoot, 'outside-victim');
+    fs.mkdirSync(victimDir, { recursive: true });
+    fs.writeFileSync(path.join(victimDir, 'keep.txt'), 'do not delete', 'utf8');
+
+    const poisonedLock = {
+      version: '1.0',
+      abilities: {
+        'evil-entry': {
+          id: 'evil-entry',
+          type: 'skill',
+          scope: 'project',
+          repo: 'example/evil',
+          path: '',
+          commit: COMMIT_A,
+          license: 'MIT',
+          blobs: { '../../outside-victim/keep.txt': '0'.repeat(40) },
+          targets: ['claude'],
+          canonicalPath: '../outside-victim',
+          bridges: ['../outside-victim'],
+          nativePaths: ['../outside-victim'],
+        },
+      },
+    };
+    fs.writeFileSync(path.join(workspaceDir, 'skilltome.lock.json'), JSON.stringify(poisonedLock, null, 2));
+
+    await assert.rejects(
+      () => removeAbility({ id: 'evil-entry', cwd: workspaceDir, homeDir }),
+      (err) => err instanceof SecurityError && err.code === 'PATH_TRAVERSAL'
+    );
+    assert.equal(fs.existsSync(path.join(victimDir, 'keep.txt')), true);
+
+    const doc = await runDoctor({ cwd: workspaceDir, homeDir });
+    assert.equal(doc.healthy, false);
+    assert.ok(doc.issues.some((i) => i.kind === 'lockfile-invalid'));
+    assert.equal(fs.existsSync(path.join(victimDir, 'keep.txt')), true);
+
+    await assert.rejects(
+      () => syncAbilities({ cwd: workspaceDir, homeDir, fetchFiles: createMockFetcher('v1') }),
+      () => true
+    );
+  });
+
+  it('parses Official MCP Registry server.json packages/remotes and never emits fake @skilltome-mcp packages (H2)', async () => {
+    const { extractMcpServerSpec } = await import('../src/mcp-config.js');
+    const npmSpec = extractMcpServerSpec(
+      { id: 'demo-npm-mcp', type: 'mcp' },
+      [
+        {
+          path: 'server.json',
+          buffer: Buffer.from(
+            JSON.stringify({
+              packages: [
+                {
+                  registryType: 'npm',
+                  identifier: '@modelcontextprotocol/server-memory',
+                  environmentVariables: [{ name: 'MEMORY_FILE_PATH' }],
+                },
+              ],
+            })
+          ),
+        },
+      ]
+    );
+    assert.deepEqual(npmSpec.serverConfig, {
+      command: 'npx',
+      args: ['-y', '@modelcontextprotocol/server-memory'],
+      env: { MEMORY_FILE_PATH: '${MEMORY_FILE_PATH}' },
+    });
+    assert.deepEqual(npmSpec.requiredEnv, ['MEMORY_FILE_PATH']);
+
+    const remoteSpec = extractMcpServerSpec(
+      { id: 'demo-remote-mcp', type: 'mcp' },
+      [
+        {
+          path: 'server.json',
+          buffer: Buffer.from(
+            JSON.stringify({ remotes: [{ url: 'https://example.org/mcp' }] })
+          ),
+        },
+      ]
+    );
+    assert.deepEqual(remoteSpec.serverConfig, { url: 'https://example.org/mcp' });
+
+    const missingSpec = extractMcpServerSpec(
+      { id: 'readme-only-mcp', type: 'mcp' },
+      [{ path: 'README.md', buffer: Buffer.from('# Readme only MCP\n') }]
+    );
+    assert.equal(missingSpec, null);
+
+    // Installing an MCP without a launch spec keeps user configs untouched and prints guidance note
+    const catalog = makeCatalogFixture();
+    const res = await runCli(['add', 'supabase-db-mcp', '--agent', 'claude'], {
+      cwd: workspaceDir,
+      homeDir,
+      catalog,
+      fetchFiles: async () => makeSignedFiles({ 'README.md': '# Start manually\n' }),
+    });
+    assert.equal(res.exitCode, 0, res.stderr);
+    assert.equal(fs.existsSync(path.join(workspaceDir, '.mcp.json')), false);
+    assert.match(res.stdout, /No machine-readable mcp\.json\/server\.json/i);
+  });
+
+  it('bounds, filters, encodes, and handles single-file paths in fetchUpstreamAbilityFiles (H4)', async () => {
+    const { fetchUpstreamAbilityFiles } = await import('../src/catalog.js');
+    const prevFetch = globalThis.fetch;
+    const requestedUrls = [];
+    try {
+      globalThis.fetch = async (url) => {
+        requestedUrls.push(String(url));
+        if (String(url).includes('/git/trees/')) {
+          const blobs = [
+            { type: 'blob', path: 'README.md', sha: 'a'.repeat(40), size: 20 },
+            { type: 'blob', path: 'LICENSE', sha: 'b'.repeat(40), size: 15 },
+            { type: 'blob', path: 'src/big-app.js', sha: 'c'.repeat(40), size: 100 },
+            { type: 'blob', path: 'assets/logo.png', sha: 'd'.repeat(40), size: 100 },
+            { type: 'blob', path: 'docs/my file.md', sha: 'e'.repeat(40), size: 20 },
+          ];
+          return { ok: true, json: async () => ({ truncated: false, tree: blobs }) };
+        }
+        return { ok: true, arrayBuffer: async () => Buffer.from('ok', 'utf8') };
+      };
+
+      const rootRes = await fetchUpstreamAbilityFiles({
+        id: 'root-mcp',
+        source: { repo: 'example/repo', path: '', commit: COMMIT_A },
+      });
+      assert.deepEqual(
+        rootRes.files.map((f) => f.path).sort(),
+        ['LICENSE', 'README.md']
+      );
+
+      requestedUrls.length = 0;
+      const singleRes = await fetchUpstreamAbilityFiles({
+        id: 'single-doc',
+        source: { repo: 'example/repo', path: 'docs/my file.md', commit: COMMIT_A },
+      });
+      assert.deepEqual(
+        singleRes.files.map((f) => f.path).sort(),
+        ['LICENSE', 'my file.md']
+      );
+      assert.ok(requestedUrls.some((u) => u.includes('docs/my%20file.md')));
+    } finally {
+      globalThis.fetch = prevFetch;
+    }
+  });
+
+  it('installs skills into .agent/skills/<id> for --agent antigravity without colliding with canonical .agents/skills/', async () => {
+    const catalog = makeCatalogFixture();
+    const res = await runCli(['add', 'calm-writing-coach', '--agent', 'antigravity'], {
+      cwd: workspaceDir,
+      homeDir,
+      catalog,
+      fetchFiles: createMockFetcher('v1'),
+    });
+    assert.equal(res.exitCode, 0, res.stderr);
+    const canonical = path.join(workspaceDir, '.agents/skills/calm-writing-coach/SKILL.md');
+    const bridge = path.join(workspaceDir, '.agent/skills/calm-writing-coach');
+    assert.equal(fs.existsSync(canonical), true);
+    assert.equal(fs.lstatSync(bridge).isSymbolicLink(), true);
+    assert.equal(fs.readFileSync(path.join(bridge, 'SKILL.md'), 'utf8'), fs.readFileSync(canonical, 'utf8'));
+  });
 });

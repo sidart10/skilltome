@@ -22,9 +22,9 @@ const CLIENTS = [
     ),
   },
   {
-    id: 'cursor',
-    label: 'Cursor',
-    path: '.cursor/mcp.json',
+    id: 'antigravity',
+    label: 'Antigravity',
+    path: '~/.gemini/antigravity/mcp_config.json',
     snippet: JSON.stringify(
       {
         mcpServers: {
@@ -78,7 +78,7 @@ const MCP_TOOLS = [
   },
   {
     name: 'inspect_ability',
-    desc: 'Read full plain-English summary, highlights, license, pinned GitHub commit SHA, and 6-agent compatibility.',
+    desc: 'Read full plain-English summary, highlights, license, pinned GitHub commit SHA, and cross-platform compatibility.',
   },
   {
     name: 'list_categories',
@@ -93,7 +93,7 @@ const MCP_TOOLS = [
 const CLI_COMMANDS = [
   { cmd: 'npx skilltome search "video"', desc: 'Search verified abilities from your terminal' },
   { cmd: 'npx skilltome inspect studio-designer', desc: 'Inspect license, pinned SHA, and harness compatibility' },
-  { cmd: 'npx skilltome add studio-designer --agent claude', desc: 'Install canonically into .agents/skills/ + bridge into your harness' },
+  { cmd: 'npx skilltome add studio-designer --agent antigravity', desc: 'Install canonically into .agents/skills/ + bridge into your harness' },
   { cmd: 'npx skilltome sync', desc: 'Reproduce exact pinned versions from skilltome.lock.json' },
   { cmd: 'npx skilltome doctor', desc: 'Verify symlinks, lockfile SHAs, and MCP config health' },
 ];
@@ -166,12 +166,17 @@ export default function SetupGuide() {
 
   const current = CLIENTS.find((c) => c.id === activeClient) ?? CLIENTS[0];
 
-  function copy(text: string, key: string) {
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(text).catch(() => {});
+  async function copy(text: string, key: string) {
+    try {
+      if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) return;
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      window.setTimeout(() => {
+        setCopiedKey((current) => (current === key ? '' : current));
+      }, 1800);
+    } catch {
+      // Clipboard blocked or unavailable
     }
-    setCopiedKey(key);
-    window.setTimeout(() => setCopiedKey(''), 1800);
   }
 
   return (
@@ -190,7 +195,7 @@ export default function SetupGuide() {
               ? 'MCP Server Online'
               : mcpStatus === 'checking'
                 ? 'Checking MCP…'
-                : 'MCP Endpoint Ready'}
+                : 'MCP Unreachable'}
           </span>
         </div>
 
@@ -205,14 +210,13 @@ export default function SetupGuide() {
           </button>
         </div>
 
-        <div className="fm-apps" role="tablist" aria-label="Choose MCP client" style={{ justifyContent: 'flex-start' }}>
+        <div className="fm-apps" role="group" aria-label="Choose MCP client" style={{ justifyContent: 'flex-start' }}>
           {CLIENTS.map((c) => (
             <button
               key={c.id}
               type="button"
-              role="tab"
               className="fm-pill-tab"
-              aria-selected={activeClient === c.id}
+              aria-pressed={activeClient === c.id}
               onClick={() => setActiveClient(c.id)}
             >
               <PlatformLogo platform={c.id} size={15} />
@@ -283,8 +287,8 @@ export default function SetupGuide() {
             <p className="fm-item-tagline">Click any ability → Download <code>.skill</code> → drop into Settings → Capabilities or your skills folder.</p>
           </div>
           <div className="fm-sub-card">
-            <div className="fm-item-title">ChatGPT &amp; Gemini</div>
-            <p className="fm-item-tagline">Switch the platform bar to ChatGPT or Gemini → click Add → 1-click copy ready-to-paste Custom GPT or Gem instructions.</p>
+            <div className="fm-item-title">ChatGPT</div>
+            <p className="fm-item-tagline">Switch the platform bar to ChatGPT → click Add → 1-click copy ready-to-paste Custom GPT instructions.</p>
           </div>
         </div>
       </section>
@@ -293,11 +297,11 @@ export default function SetupGuide() {
       <section className="fm-sheet fm-setup-card">
         <h2 className="fm-sheet-title">3. Multi-Agent CLI &amp; Lockfile (For Developers)</h2>
         <p className="fm-sheet-desc">
-          Install once into <code>.agents/skills/</code> and bridge into Claude Code, Codex, Cursor, OpenCode, Gemini CLI, and Grokbot with SHA-1 blob verification and <code>skilltome.lock.json</code>.
+          Install once into <code>.agents/skills/</code> and bridge into Claude Code, Antigravity, Codex, Cursor, OpenCode, Gemini CLI, and Grokbot with SHA-1 blob verification and <code>skilltome.lock.json</code>.
         </p>
         <div className="fm-cli-list">
           {CLI_COMMANDS.map((row) => (
-            <div key={row.cmd} className="fm-cli-row">
+            <div key={row.cmd} className="fm-setup-cli-row">
               <div>
                 <code className="fm-code-inline">{row.cmd}</code>
                 <div className="fm-sheet-by">{row.desc}</div>

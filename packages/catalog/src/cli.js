@@ -12,12 +12,14 @@ const offline = args.has('--offline');
 const writeAudits = args.has('--write-audits');
 const skipBundles = args.has('--no-bundles');
 const requireExternalCli = args.has('--require-external-cli');
+const strict = args.has('--strict');
 const useLlm = args.has('--no-llm') ? false : args.has('--llm') ? true : 'auto';
 const { judge, rubricVersion, mode } = resolveStage2Judge({ useLlm });
 
 const result = await compileCatalog({
   registryDir: path.join(appRoot, 'registry'),
   catalogOutPath: path.join(appRoot, 'apps/web/src/data/catalog.json'),
+  securityReportsOutPath: path.join(appRoot, 'apps/web/src/data/security-reports.json'),
   bundlesDir: skipBundles ? null : path.join(appRoot, 'apps/web/public/bundles'),
   cacheRoot: path.join(appRoot, '.cache/upstream'),
   inspectionCachePath: path.join(appRoot, '.cache/inspection-cache.json'),
@@ -42,5 +44,8 @@ if (result.rejected.length > 0) {
   console.log('\nRejected:');
   for (const r of result.rejected) {
     console.log(`  - ${r.id}: ${r.reason}`);
+  }
+  if (strict) {
+    process.exitCode = 1;
   }
 }

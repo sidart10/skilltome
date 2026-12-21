@@ -17,6 +17,7 @@ export const ALLOWED_PLATFORMS = Object.freeze([
   'gemini-cli',
   'copilot-cli',
   'grokbot',
+  'antigravity',
   'claude-desktop',
   'claude-web',
   'chatgpt',
@@ -151,18 +152,30 @@ export function createMemoryD1() {
     prepare(sql) {
       return makeStatement(sql);
     },
+    async batch(statements) {
+      const out = [];
+      for (const stmt of statements) {
+        out.push(await stmt.run());
+      }
+      return out;
+    },
   };
 }
 
 /**
- * Checks whether the request explicitly opts out of telemetry via header.
+ * Checks whether the request explicitly opts out of telemetry via header
+ * (`X-Skilltome-Do-Not-Track: 1|true` or standard `DNT: 1`).
  * @param {Request} request
  */
 export function hasOptOutHeader(request) {
   const headerVal = request.headers.get('x-skilltome-do-not-track');
-  if (!headerVal) return false;
-  const norm = headerVal.trim().toLowerCase();
-  return norm === '1' || norm === 'true';
+  if (headerVal) {
+    const norm = headerVal.trim().toLowerCase();
+    if (norm === '1' || norm === 'true') return true;
+  }
+  const dnt = request.headers.get('dnt');
+  if (dnt && dnt.trim() === '1') return true;
+  return false;
 }
 
 /**
@@ -179,7 +192,7 @@ export function sanitizeTelemetryPayload(payload, options = {}) {
     return { valid: true, optOut: true };
   }
 
-  const { abilityId, eventType, platform = 'unknown', day } = payload;
+  const { abilityId, eventType, platform = 'unknown' } = payload;
 
   if (typeof abilityId !== 'string' || !ABILITY_ID_RE.test(abilityId)) {
     return { valid: false, error: 'abilityId must be a valid lowercase kebab-case slug' };
@@ -200,10 +213,8 @@ export function sanitizeTelemetryPayload(payload, options = {}) {
     };
   }
 
-  const resolvedDay =
-    typeof day === 'string' && DAY_RE.test(day)
-      ? day
-      : formatUtcDay(options.now ? options.now() : Date.now());
+  // Always derive day server-side so clients cannot poison trending rollups with future dates.
+  const resolvedDay = formatUtcDay(options.now ? options.now() : Date.now());
 
   // Strictly allowlisted object — all extra/PII fields are discarded.
   return {
@@ -220,9 +231,10 @@ export function sanitizeTelemetryPayload(payload, options = {}) {
 
 /**
  * Handles POST /api/v1/telemetry/event.
+ * Enforces opt-out headers, JSON parsing, body opt-out, and rate limiting BEFORE resolving catalog.
  * @param {Request} request
  * @param {{ TELEMETRY_DB?: any }} env
- * @param {{ rateLimiter?: ReturnType<typeof createRateLimiter>, knownAbilityIds?: Set<string> | null, now?: () => number }} [options]
+ * @param {{ rateLimiter?: ReturnType<typeof createRateLimiter>, knownAbilityIds?: Set<string> | null, resolveKnownAbilityIds?: () => Promise<Set<string> | null>, now?: () => number }} [options]
  */
 export async function handleTelemetryEvent(request, env, options = {}) {
   if (hasOptOutHeader(request)) {
@@ -236,16 +248,7 @@ export async function handleTelemetryEvent(request, env, options = {}) {
     return { status: 400, body: { error: 'Invalid JSON payload' } };
   }
 
-  const sanitized = sanitizeTelemetryPayload(rawBody, {
-    knownAbilityIds: options.knownAbilityIds ?? null,
-    now: options.now,
-  });
-
-  if (!sanitized.valid) {
-    return { status: 400, body: { error: sanitized.error } };
-  }
-
-  if (sanitized.optOut) {
+  if (rawBody && typeof rawBody === 'object' && !Array.isArray(rawBody) && rawBody.optOut === true) {
     return { status: 204, body: null };
   }
 
@@ -259,26 +262,51 @@ export async function handleTelemetryEvent(request, env, options = {}) {
     }
   }
 
+  // Syntactic check before touching any upstream catalog fetch
+  const syntaxCheck = sanitizeTelemetryPayload(rawBody, {
+    knownAbilityIds: null,
+    now: options.now,
+  });
+  if (!syntaxCheck.valid) {
+    return { status: 400, body: { error: syntaxCheck.error } };
+  }
+
+  const knownAbilityIds =
+    options.knownAbilityIds !== undefined
+      ? options.knownAbilityIds
+      : options.resolveKnownAbilityIds
+        ? await options.resolveKnownAbilityIds()
+        : null;
+
+  if (knownAbilityIds && !knownAbilityIds.has(syntaxCheck.record.abilityId)) {
+    return { status: 400, body: { error: `Unknown abilityId "${syntaxCheck.record.abilityId}"` } };
+  }
+
   const db = env?.TELEMETRY_DB;
   if (!db) {
     return { status: 503, body: { error: 'Telemetry database binding is not configured' } };
   }
 
-  const { abilityId, eventType, platform, day } = sanitized.record;
+  const { abilityId, eventType, platform, day } = syntaxCheck.record;
 
-  await db
+  const insertEvent = db
     .prepare(
       'INSERT INTO telemetry_events (ability_id, event_type, platform, day) VALUES (?, ?, ?, ?)'
     )
-    .bind(abilityId, eventType, platform, day)
-    .run();
+    .bind(abilityId, eventType, platform, day);
 
-  await db
+  const upsertDaily = db
     .prepare(
       'INSERT INTO telemetry_daily (day, ability_id, event_type, platform, count) VALUES (?, ?, ?, ?, 1) ON CONFLICT(day, ability_id, event_type, platform) DO UPDATE SET count = count + 1'
     )
-    .bind(day, abilityId, eventType, platform)
-    .run();
+    .bind(day, abilityId, eventType, platform);
+
+  if (typeof db.batch === 'function') {
+    await db.batch([insertEvent, upsertDaily]);
+  } else {
+    await insertEvent.run();
+    await upsertDaily.run();
+  }
 
   return {
     status: 202,

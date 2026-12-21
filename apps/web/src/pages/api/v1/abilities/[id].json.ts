@@ -1,4 +1,5 @@
 import catalogData from '../../../../data/catalog.json';
+import securityData from '../../../../data/security-reports.json';
 
 export function getStaticPaths() {
   return catalogData.items.map((item) => ({
@@ -9,10 +10,12 @@ export function getStaticPaths() {
 
 export function GET({ props }: { props: { item: (typeof catalogData.items)[number] } }) {
   const { item } = props;
+  const reports = (securityData?.reports ?? {}) as Record<string, unknown>;
   const payload = {
     version: catalogData.version,
     generatedAt: catalogData.generatedAt,
     ability: item,
+    securityReport: reports[item.id] ?? null,
     downloads: {
       skill: `/bundles/${item.id}.skill`,
       zip: `/bundles/${item.id}.zip`,

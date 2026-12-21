@@ -67,7 +67,8 @@ export async function fetchOfficialMcpRegistryCandidates({
     seenRepos.add(repoKey);
 
     const rawId = server?.name ? String(server.name).split('/').pop() : name;
-    const id = toSlug(`${name.toLowerCase().includes('mcp') ? name : `${rawId}-mcp`}`);
+    const baseSlug = toSlug(name.toLowerCase().includes('mcp') ? name : rawId);
+    const id = baseSlug.endsWith('-mcp') ? baseSlug : toSlug(`${baseSlug}-mcp`);
     if (!id || id.length < 3) continue;
 
     const rawDesc = String(server?.description ?? '').trim().replace(/\s+/g, ' ');

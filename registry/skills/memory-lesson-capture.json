@@ -26,7 +26,7 @@
     "artifactSeed": "sculpted-wave-ribbon"
   },
   "audit": {
-    "contentHash": "8b2c6758b980eafae813d1cc0b74794ff414de87eeb41baa9a411af2028ab433",
+    "contentHash": "151cee6570541c9d229e5807c7f504d4256e58d5865eded1ead1d8d7d8d48699",
     "rubricVersion": "1.0",
     "skillspectorRisk": 23,
     "securityVerdict": "reviewed",
@@ -39,7 +39,8 @@
       "opencode": "adapted",
       "gemini-cli": "native",
       "copilot-cli": "adapted",
-      "grokbot": "native"
+      "grokbot": "native",
+      "antigravity": "native"
     }
   }
 }

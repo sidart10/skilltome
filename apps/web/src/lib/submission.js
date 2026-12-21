@@ -284,7 +284,9 @@ export function buildSubmissionPayload(input, options = {}) {
     },
   };
 
-  const schemaCheck = validateManifest(manifestPreview);
+  const schemaCheck = validateManifest(manifestPreview, {
+    allowPlaceholderCommit: needsCommitPinning,
+  });
   if (!schemaCheck.valid) {
     return {
       valid: false,

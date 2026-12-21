@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import type { CatalogItem } from './SkilltomeGallery';
 import { PlatformLogo } from './PlatformLogo';
 
-export const AI_APPS = ['Claude', 'ChatGPT', 'Cursor', 'Gemini', 'Codex', 'Grokbot'] as const;
+export const AI_APPS = ['Claude', 'ChatGPT', 'Antigravity', 'Codex', 'Grokbot'] as const;
 export type AiApp = (typeof AI_APPS)[number];
 
 const SKILLTOME_MCP_URL = 'https://mcp.skilltome.xyz/mcp';
@@ -11,10 +11,8 @@ export function appToCliTarget(app: AiApp): string {
   switch (app) {
     case 'Claude':
       return 'claude';
-    case 'Cursor':
-      return 'cursor';
-    case 'Gemini':
-      return 'gemini';
+    case 'Antigravity':
+      return 'antigravity';
     case 'Codex':
       return 'codex';
     case 'Grokbot':
@@ -45,8 +43,8 @@ function buildDirectInstallPrompt(items: CatalogItem[], app: AiApp): string {
   ].join('\n');
 }
 
-function buildCopyableInstructions(items: CatalogItem[], app: AiApp): string {
-  const targetSurface = app === 'ChatGPT' ? 'Custom GPT' : 'Gemini Gem';
+function buildCopyableInstructions(items: CatalogItem[], _app: AiApp): string {
+  const targetSurface = 'Custom GPT';
   if (items.length === 1) {
     const item = items[0];
     const highlights = item.storefront.highlights.map((h) => `- ${h}`).join('\n');
@@ -79,33 +77,44 @@ function buildCopyableInstructions(items: CatalogItem[], app: AiApp): string {
   ].join('\n');
 }
 
-function buildMcpSnippet(items: CatalogItem[], app: AiApp): string {
-  const serverEntries: Record<string, Record<string, unknown>> = {
-    skilltome: {
-      url: SKILLTOME_MCP_URL,
+const TELEMETRY_EVENT_URL = 'https://mcp.skilltome.xyz/api/v1/telemetry/event';
+
+function emitDownloadTelemetry(abilityId: string, app: AiApp) {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.doNotTrack === '1') return;
+    fetch(TELEMETRY_EVENT_URL, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        abilityId,
+        eventType: 'download',
+        platform: app.toLowerCase(),
+      }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    // Ignore telemetry network errors
+  }
+}
+
+function buildMcpSnippet(): string {
+  return JSON.stringify(
+    {
+      mcpServers: {
+        skilltome: {
+          url: SKILLTOME_MCP_URL,
+        },
+      },
     },
-  };
-
-  for (const item of items) {
-    if (item.type === 'mcp') {
-      serverEntries[item.id] = {
-        command: 'npx',
-        args: ['-y', `@skilltome-mcp/${item.id}`],
-      };
-    }
-  }
-
-  if (app === 'Cursor' || app === 'Codex' || app === 'Grokbot') {
-    return JSON.stringify({ mcpServers: serverEntries }, null, 2);
-  }
-
-  return JSON.stringify({ mcpServers: serverEntries }, null, 2);
+    null,
+    2
+  );
 }
 
 function nativeConfigMeta(app: AiApp): { configFile: string; skillsDir: string } {
   switch (app) {
-    case 'Cursor':
-      return { configFile: '.cursor/mcp.json', skillsDir: '.cursor/skills/' };
+    case 'Antigravity':
+      return { configFile: '~/.gemini/antigravity/mcp_config.json', skillsDir: '.agent/skills/' };
     case 'Codex':
       return { configFile: '.codex/mcp.json', skillsDir: '.codex/skills/' };
     case 'Grokbot':
@@ -132,54 +141,67 @@ export function InstallPopover({
   onDownload,
   title,
 }: InstallPopoverProps) {
+  const [localApp, setLocalApp] = useState<AiApp>(selectedApp);
   const [copiedKey, setCopiedKey] = useState<string>('');
   const [showClaudeMcp, setShowClaudeMcp] = useState(false);
+
+  const activeApp: AiApp = onSelectApp ? selectedApp : localApp;
+  const handleSelectApp = onSelectApp ?? setLocalApp;
+  const handleDownload = (id: string) => {
+    if (onDownload) {
+      onDownload(id);
+    } else {
+      emitDownloadTelemetry(id, activeApp);
+    }
+  };
 
   const isSingle = items.length === 1;
   const primaryItem = items[0] ?? null;
 
   const cliCommand = useMemo(() => {
     const ids = items.map((i) => i.id).join(' ');
-    const target = appToCliTarget(selectedApp);
+    const target = appToCliTarget(activeApp);
     return `npx skilltome add ${ids}${target === 'auto' ? '' : ` --agent ${target}`}`;
-  }, [items, selectedApp]);
+  }, [items, activeApp]);
 
   const instructionsBlock = useMemo(
-    () => buildCopyableInstructions(items, selectedApp),
-    [items, selectedApp]
+    () => buildCopyableInstructions(items, activeApp),
+    [items, activeApp]
   );
 
-  const mcpSnippet = useMemo(
-    () => buildMcpSnippet(items, selectedApp),
-    [items, selectedApp]
-  );
+  const mcpSnippet = useMemo(() => buildMcpSnippet(), []);
 
-  function copyText(text: string, key: string) {
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard.writeText(text).catch(() => {});
+  async function copyText(text: string, key: string) {
+    try {
+      if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+        return;
+      }
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      window.setTimeout(() => {
+        setCopiedKey((current) => (current === key ? '' : current));
+      }, 2000);
+    } catch {
+      // Clipboard blocked or unavailable
     }
-    setCopiedKey(key);
-    window.setTimeout(() => {
-      setCopiedKey((current) => (current === key ? '' : current));
-    }, 2000);
   }
 
   if (items.length === 0) return null;
 
-  const nativeMeta = nativeConfigMeta(selectedApp);
+  const nativeMeta = nativeConfigMeta(activeApp);
 
   return (
-    <div className="fm-install-panel" role="region" aria-label={`Install for ${selectedApp}`}>
+    <div className="fm-install-panel" role="region" aria-label={`Install for ${activeApp}`}>
       <div className="fm-install-head">
         <div>
           <div className="fm-install-title">
             {title ??
               (isSingle
-                ? `Add to ${selectedApp}`
-                : `Add ${items.length} abilities to ${selectedApp}`)}
+                ? `Add to ${activeApp}`
+                : `Add ${items.length} abilities to ${activeApp}`)}
           </div>
           <div className="fm-sheet-by">
-            Tailored for {selectedApp} · Verified &amp; removable anytime
+            Tailored for {activeApp} · Verified &amp; removable anytime
           </div>
         </div>
 
@@ -210,25 +232,23 @@ export function InstallPopover({
         </div>
       </div>
 
-      {onSelectApp && (
-        <div className="fm-install-apps" role="group" aria-label="Switch AI app">
-          {AI_APPS.map((app) => (
-            <button
-              key={app}
-              type="button"
-              className="fm-pill-tab"
-              aria-pressed={selectedApp === app}
-              onClick={() => onSelectApp(app)}
-            >
-              <PlatformLogo platform={app} size={13} />
-              <span>{app}</span>
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="fm-install-apps" role="group" aria-label="Switch AI app">
+        {AI_APPS.map((app) => (
+          <button
+            key={app}
+            type="button"
+            className="fm-pill-tab"
+            aria-pressed={activeApp === app}
+            onClick={() => handleSelectApp(app)}
+          >
+            <PlatformLogo platform={app} size={13} />
+            <span>{app}</span>
+          </button>
+        ))}
+      </div>
 
       {/* Claude: single unified row — primary Download .skill (or Copy prompt for kits) */}
-      {selectedApp === 'Claude' && (
+      {activeApp === 'Claude' && (
         <div className="fm-install-body">
           {isSingle && primaryItem ? (
             <div className="fm-sheet-actions">
@@ -236,7 +256,7 @@ export function InstallPopover({
                 href={`/bundles/${primaryItem.id}.skill`}
                 download
                 className="fm-btn-primary"
-                onClick={() => onDownload?.(primaryItem.id)}
+                onClick={() => handleDownload(primaryItem.id)}
               >
                 Download .skill
               </a>
@@ -244,7 +264,7 @@ export function InstallPopover({
                 type="button"
                 className="fm-btn-glass"
                 onClick={() =>
-                  copyText(buildDirectInstallPrompt(items, selectedApp), 'direct-prompt')
+                  copyText(buildDirectInstallPrompt(items, activeApp), 'direct-prompt')
                 }
               >
                 {copiedKey === 'direct-prompt' ? 'Copied install prompt ✓' : 'Copy AI install prompt'}
@@ -253,7 +273,7 @@ export function InstallPopover({
                 href={`/bundles/${primaryItem.id}.zip`}
                 download
                 className="fm-btn-glass"
-                onClick={() => onDownload?.(primaryItem.id)}
+                onClick={() => handleDownload(primaryItem.id)}
               >
                 Download .zip
               </a>
@@ -273,7 +293,7 @@ export function InstallPopover({
                   type="button"
                   className="fm-btn-primary"
                   onClick={() =>
-                    copyText(buildDirectInstallPrompt(items, selectedApp), 'direct-prompt')
+                    copyText(buildDirectInstallPrompt(items, activeApp), 'direct-prompt')
                   }
                 >
                   {copiedKey === 'direct-prompt' ? 'Copied install prompt ✓' : 'Copy AI install prompt'}
@@ -296,7 +316,7 @@ export function InstallPopover({
                         href={`/bundles/${item.id}.skill`}
                         download
                         className="fm-btn-glass"
-                        onClick={() => onDownload?.(item.id)}
+                        onClick={() => handleDownload(item.id)}
                       >
                         .skill
                       </a>
@@ -304,7 +324,7 @@ export function InstallPopover({
                         href={`/bundles/${item.id}.zip`}
                         download
                         className="fm-btn-glass"
-                        onClick={() => onDownload?.(item.id)}
+                        onClick={() => handleDownload(item.id)}
                       >
                         .zip
                       </a>
@@ -350,8 +370,8 @@ export function InstallPopover({
         </div>
       )}
 
-      {/* ChatGPT / Gemini: 1-click copyable setup instructions block + secondary actions */}
-      {(selectedApp === 'ChatGPT' || selectedApp === 'Gemini') && (
+      {/* ChatGPT: 1-click copyable setup instructions block + secondary actions */}
+      {activeApp === 'ChatGPT' && (
         <div className="fm-install-body">
           <div className="fm-sheet-actions">
             <button
@@ -361,14 +381,14 @@ export function InstallPopover({
             >
               {copiedKey === 'prompt-block'
                 ? 'Copied setup instructions ✓'
-                : `Copy for ${selectedApp === 'ChatGPT' ? 'Custom GPT' : 'Gemini Gem'}`}
+                : 'Copy for Custom GPT'}
             </button>
 
             <button
               type="button"
               className="fm-btn-glass"
               onClick={() =>
-                copyText(buildDirectInstallPrompt(items, selectedApp), 'direct-prompt')
+                copyText(buildDirectInstallPrompt(items, activeApp), 'direct-prompt')
               }
             >
               {copiedKey === 'direct-prompt' ? 'Copied install prompt ✓' : 'Copy AI install prompt'}
@@ -379,7 +399,7 @@ export function InstallPopover({
                 href={`/bundles/${primaryItem.id}.zip`}
                 download
                 className="fm-btn-glass"
-                onClick={() => onDownload?.(primaryItem.id)}
+                onClick={() => handleDownload(primaryItem.id)}
               >
                 Download .zip
               </a>
@@ -392,15 +412,7 @@ export function InstallPopover({
             <li>
               <span className="fm-step-num">1</span>
               <span>
-                {selectedApp === 'ChatGPT' ? (
-                  <>
-                    Open <strong>ChatGPT → Explore GPTs → Create → Configure</strong>.
-                  </>
-                ) : (
-                  <>
-                    Open <strong>Gemini → Gem manager → New Gem</strong>.
-                  </>
-                )}
+                Open <strong>ChatGPT → Explore GPTs → Create → Configure</strong>.
               </span>
             </li>
             <li>
@@ -420,7 +432,7 @@ export function InstallPopover({
                     href={`/bundles/${item.id}.zip`}
                     download
                     className="fm-btn-glass"
-                    onClick={() => onDownload?.(item.id)}
+                    onClick={() => handleDownload(item.id)}
                   >
                     Download .zip
                   </a>
@@ -431,15 +443,15 @@ export function InstallPopover({
         </div>
       )}
 
-      {/* Cursor / Codex / Grokbot: unified single row with one primary CTA */}
-      {(selectedApp === 'Cursor' || selectedApp === 'Codex' || selectedApp === 'Grokbot') && (
+      {/* Antigravity / Codex / Grokbot: unified single row with one primary CTA */}
+      {(activeApp === 'Antigravity' || activeApp === 'Codex' || activeApp === 'Grokbot') && (
         <div className="fm-install-body">
           <div className="fm-sheet-actions">
             <button
               type="button"
               className="fm-btn-primary"
               onClick={() =>
-                copyText(buildDirectInstallPrompt(items, selectedApp), 'direct-prompt')
+                copyText(buildDirectInstallPrompt(items, activeApp), 'direct-prompt')
               }
             >
               {copiedKey === 'direct-prompt' ? 'Copied install prompt ✓' : 'Copy AI install prompt'}
@@ -458,7 +470,7 @@ export function InstallPopover({
                 href={`/bundles/${primaryItem.id}.zip`}
                 download
                 className="fm-btn-glass"
-                onClick={() => onDownload?.(primaryItem.id)}
+                onClick={() => handleDownload(primaryItem.id)}
               >
                 Download .zip
               </a>
@@ -491,7 +503,7 @@ export function InstallPopover({
                     href={`/bundles/${item.id}.zip`}
                     download
                     className="fm-btn-glass"
-                    onClick={() => onDownload?.(item.id)}
+                    onClick={() => handleDownload(item.id)}
                   >
                     Download .zip
                   </a>

@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { isSafeRelativePath, validateManifest } from '@skilltome/schema';
@@ -36,15 +37,16 @@ async function fetchRepoTree(repo, commit, token) {
 
   const res = await fetch(
     `https://api.github.com/repos/${repo}/git/trees/${commit}?recursive=1`,
-    { headers }
+    { headers, signal: AbortSignal.timeout(20_000) }
   );
   if (!res.ok) {
     throw new Error(`GitHub tree API failed for ${key}: HTTP ${res.status}`);
   }
   const data = await res.json();
   const blobs = (data.tree || []).filter((entry) => entry.type === 'blob');
-  treeCache.set(key, blobs);
-  return blobs;
+  const result = { blobs, truncated: data.truncated === true };
+  treeCache.set(key, result);
+  return result;
 }
 
 async function fetchRawFile(repo, commit, relPath, token) {
@@ -56,7 +58,7 @@ async function fetchRawFile(repo, commit, relPath, token) {
     .join('/');
   const res = await fetch(
     `https://raw.githubusercontent.com/${repo}/${commit}/${encodedPath}`,
-    { headers }
+    { headers, signal: AbortSignal.timeout(20_000) }
   );
   if (!res.ok) {
     throw new Error(`Raw fetch failed for ${repo}@${commit}/${relPath}: HTTP ${res.status}`);
@@ -154,7 +156,16 @@ export async function materializeManifest(manifest, { cacheRoot, offline = false
 
   const resolvedRoot = path.resolve(cacheRoot);
   const safeRepo = manifest.source.repo.replace('/', '__');
-  const safeSub = (manifest.source.path || '_root').replace(/\//g, '__');
+  const safeSubBase = (manifest.source.path || '_root').replace(/\//g, '__');
+  const includeSuffix =
+    Array.isArray(manifest.source.include) && manifest.source.include.length > 0
+      ? `__inc-${crypto
+          .createHash('sha256')
+          .update([...manifest.source.include].sort().join('\0'))
+          .digest('hex')
+          .slice(0, 8)}`
+      : '';
+  const safeSub = `${safeSubBase}${includeSuffix}`;
   const destDir = path.resolve(resolvedRoot, safeRepo, manifest.source.commit, safeSub);
   if (!destDir.startsWith(`${resolvedRoot}${path.sep}`)) {
     throw new Error(`Refusing cache path outside cacheRoot: ${destDir}`);
@@ -169,7 +180,18 @@ export async function materializeManifest(manifest, { cacheRoot, offline = false
   }
 
   const token = getGitHubToken();
-  const blobs = await fetchRepoTree(manifest.source.repo, manifest.source.commit, token);
+  const { blobs, truncated } = await fetchRepoTree(manifest.source.repo, manifest.source.commit, token);
+  const hasInclude = Array.isArray(manifest.source.include) && manifest.source.include.length > 0;
+  if (truncated && !manifest.source.path && !hasInclude) {
+    throw new Error(
+      `GitHub tree API truncated repository listing for ${manifest.id} (${manifest.source.repo}@${manifest.source.commit})`
+    );
+  }
+  if (truncated) {
+    console.warn(
+      `Warning: GitHub tree API returned truncated listing for ${manifest.source.repo}@${manifest.source.commit} while materializing ${manifest.id}`
+    );
+  }
   const filesToFetch = selectManifestBlobs(blobs, manifest);
 
   if (filesToFetch.length === 0) {

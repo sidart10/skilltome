@@ -3,14 +3,18 @@ import { ALLOWED_SPDX_LICENSES, isAllowedLicense, isBlockedProprietarySource } f
 export const COMPONENT_TYPES = Object.freeze(['skill', 'plugin', 'mcp', 'agent', 'team']);
 
 export const STOREFRONT_CATEGORIES = Object.freeze([
+  'product',
+  'video-film',
+  'audio-voice',
   'design',
-  'work',
-  'everyday',
-  'writing',
+  'engineering',
   'research',
-  'video',
-  'editing',
+  'writing',
+  'cloud-data',
+  'automation',
+  'security',
   '3d-printing',
+  'everyday',
   'agent-teams',
 ]);
 
@@ -44,6 +48,7 @@ const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$/;
 const CATEGORY_SLUG_RE = /^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/;
 const GITHUB_REPO_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}$/;
 const SHA40_RE = /^[0-9a-f]{40}$/;
+const PLACEHOLDER_SHA40 = '0'.repeat(40);
 const SHA256_RE = /^[0-9a-f]{64}$/;
 const SEMVER_SHORT_RE = /^\d+\.\d+(?:\.\d+)?$/;
 
@@ -66,8 +71,9 @@ export function isSafeRelativePath(p) {
  * Validates a single Skilltome pointer manifest.
  * Returns `{ valid: boolean, errors: string[] }`.
  * @param {unknown} manifest
+ * @param {{ allowPlaceholderCommit?: boolean }} [options]
  */
-export function validateManifest(manifest) {
+export function validateManifest(manifest, options = {}) {
   const errors = [];
 
   if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
@@ -95,6 +101,8 @@ export function validateManifest(manifest) {
     }
     if (typeof src.commit !== 'string' || !SHA40_RE.test(src.commit)) {
       errors.push('source.commit must be a pinned 40-character lowercase hex git SHA (never a branch or tag)');
+    } else if (src.commit === PLACEHOLDER_SHA40 && options.allowPlaceholderCommit !== true) {
+      errors.push('source.commit cannot be the all-zero pending placeholder SHA');
     }
     if (!isAllowedLicense(src.license)) {
       errors.push(`source.license must be an allowed permissive SPDX id (${ALLOWED_SPDX_LICENSES.join(', ')})`);

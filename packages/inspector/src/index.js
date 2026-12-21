@@ -27,12 +27,51 @@ export {
 export { computeGitBlobSha, verifyTreeBlobShas } from './materialize.js';
 export {
   checkLicenseCompliance,
+  extractCodeSnippet,
   parseSkillEvaluatorOutput,
   parseSkillSpectorOutput,
   runHarnessCheck,
   runSkillSpectorStatic,
   runStage1,
 } from './stage1.js';
+import { extractCodeSnippet } from './stage1.js';
+
+function buildSecurityReport(security, files) {
+  const findings = Array.isArray(security?.findings) ? security.findings : [];
+  const categoryMap = new Map();
+  for (const f of findings) {
+    const cat = String(f.category || 'Security Check').trim();
+    categoryMap.set(cat, (categoryMap.get(cat) ?? 0) + 1);
+  }
+  const categories = Array.from(categoryMap.entries())
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+
+  const observations = findings.slice(0, 12).map((f) => ({
+    ruleId: f.ruleId,
+    category: f.category || 'Security Check',
+    title: f.title || f.ruleId,
+    severity: f.severity || 'medium',
+    file: f.file || '',
+    line: f.line ?? null,
+    message: f.message || '',
+    ...(f.remediation ? { remediation: f.remediation } : {}),
+    snippet: extractCodeSnippet(files, f.file || '', f.line ?? null, 2),
+  }));
+
+  return {
+    engine: security?.engine || 'builtin-static',
+    scannerVersion: security?.scannerVersion || '2.12.0',
+    scannedAt: security?.scannedAt || new Date().toISOString().slice(0, 10),
+    riskScore: security?.riskScore ?? 0,
+    severity: security?.severity || (security?.riskScore === 0 ? 'NONE' : 'LOW'),
+    recommendation: security?.recommendation || 'ALLOW',
+    fileCount: security?.fileCount ?? files.length,
+    observationCount: findings.length,
+    categories,
+    observations,
+  };
+}
 export { runStage2 } from './stage2.js';
 
 export const PR_COMMENT_MARKER = '<!-- skilltome-inspect-report:v1 -->';
@@ -123,6 +162,8 @@ export async function inspectComponent({
     },
   };
 
+  const securityReport = buildSecurityReport(stage1.security, files);
+
   return {
     id: manifest.id,
     decision: 'publish',
@@ -132,6 +173,7 @@ export async function inspectComponent({
     contentHash,
     stage1,
     stage2,
+    securityReport,
     compiledManifest,
   };
 }

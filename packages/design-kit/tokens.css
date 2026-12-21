@@ -97,8 +97,11 @@
   --fm-action-ink: oklch(0.99 0 0);
 
   --fm-safe: oklch(0.42 0.12 155);
+  --fm-safe-soft: oklch(0.42 0.12 155 / 0.12);
   --fm-warn: oklch(0.47 0.14 68);
+  --fm-warn-soft: oklch(0.47 0.14 68 / 0.13);
   --fm-danger: oklch(0.48 0.18 22);
+  --fm-danger-soft: oklch(0.48 0.18 22 / 0.12);
 
   --fm-focus-ring: oklch(0.14 0.005 260);
 
@@ -149,8 +152,11 @@
   --fm-action-ink: oklch(0.12 0.005 260);
 
   --fm-safe: oklch(0.76 0.13 155);
+  --fm-safe-soft: oklch(0.76 0.13 155 / 0.16);
   --fm-warn: oklch(0.80 0.14 78);
+  --fm-warn-soft: oklch(0.80 0.14 78 / 0.16);
   --fm-danger: oklch(0.72 0.17 22);
+  --fm-danger-soft: oklch(0.72 0.17 22 / 0.16);
 
   --fm-focus-ring: oklch(0.96 0.003 260);
 
@@ -203,8 +209,11 @@
     --fm-action-ink: oklch(0.12 0.005 260);
 
     --fm-safe: oklch(0.76 0.13 155);
+    --fm-safe-soft: oklch(0.76 0.13 155 / 0.16);
     --fm-warn: oklch(0.80 0.14 78);
+    --fm-warn-soft: oklch(0.80 0.14 78 / 0.16);
     --fm-danger: oklch(0.72 0.17 22);
+    --fm-danger-soft: oklch(0.72 0.17 22 / 0.16);
 
     --fm-focus-ring: oklch(0.96 0.003 260);
 

@@ -80,7 +80,7 @@ await check('GET /api/v1/catalog.json validates strictly against @skilltome/sche
 
 await check('GET /api/v1/abilities/<id>.json returns 200 detail payload', async () => {
   assert.ok(firstId, 'No ability id available from catalog.json');
-  const res = await fetch(`${webUrl}/api/v1/abilities/${firstId}.json`);
+  const res = await fetch(`${webUrl}/api/v1/abilities/${firstId}.json`, { signal: t() });
   assert.equal(res.status, 200);
   const json = await res.json();
   assert.equal(json.ability?.id, firstId);
@@ -88,7 +88,10 @@ await check('GET /api/v1/abilities/<id>.json returns 200 detail payload', async 
 });
 
 await check('GET /llms.txt and /llms-full.txt return 200 agent feeds', async () => {
-  const [r1, r2] = await Promise.all([fetch(`${webUrl}/llms.txt`), fetch(`${webUrl}/llms-full.txt`)]);
+  const [r1, r2] = await Promise.all([
+    fetch(`${webUrl}/llms.txt`, { signal: t() }),
+    fetch(`${webUrl}/llms-full.txt`, { signal: t() }),
+  ]);
   assert.equal(r1.status, 200);
   assert.equal(r2.status, 200);
   assert.match(await r1.text(), /# Skilltome/);
@@ -97,7 +100,7 @@ await check('GET /llms.txt and /llms-full.txt return 200 agent feeds', async () 
 
 await check('GET /bundles/<id>.skill returns non-empty ZIP archive', async () => {
   assert.ok(firstId, 'No ability id available');
-  const res = await fetch(`${webUrl}/bundles/${firstId}.skill`);
+  const res = await fetch(`${webUrl}/bundles/${firstId}.skill`, { signal: t() });
   assert.equal(res.status, 200);
   const buf = Buffer.from(await res.arrayBuffer());
   assert.ok(buf.length > 200, `Expected non-empty bundle, got ${buf.length} bytes`);
@@ -119,6 +122,7 @@ if (mcpUrl) {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
+      signal: t(),
     });
     assert.equal(listRes.status, 200);
     const listJson = await listRes.json();
@@ -133,6 +137,7 @@ if (mcpUrl) {
         method: 'tools/call',
         params: { name: 'list_categories', arguments: {} },
       }),
+      signal: t(),
     });
     assert.equal(catRes.status, 200);
     const catJson = await catRes.json();
@@ -151,6 +156,7 @@ if (mcpUrl) {
         method: 'tools/call',
         params: { name: 'search_abilities', arguments: { type: 'team', platform: 'grokbot', limit: 10 } },
       }),
+      signal: t(),
     });
     assert.equal(searchRes.status, 200);
     const searchJson = await searchRes.json();
@@ -163,7 +169,7 @@ if (mcpUrl) {
   });
 
   await check('MCP Worker GET /api/v1/telemetry/trending returns 200 JSON', async () => {
-    const res = await fetch(`${mcpUrl}/api/v1/telemetry/trending`);
+    const res = await fetch(`${mcpUrl}/api/v1/telemetry/trending`, { signal: t() });
     assert.equal(res.status, 200);
     const json = await res.json();
     assert.ok(Array.isArray(json.items));

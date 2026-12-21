@@ -26,7 +26,7 @@
     "artifactSeed": "concentric-halo-disc"
   },
   "audit": {
-    "contentHash": "9f73f11b0cc1b155c8818b82aab4eb9886eeabd5851f7d704cf8caef4dc40de6",
+    "contentHash": "9c81de42be0ba1800a321ad0071c6e79c9b4dbaf8398de2abe50286784cd255d",
     "rubricVersion": "1.0",
     "skillspectorRisk": 27,
     "securityVerdict": "reviewed",
@@ -39,7 +39,8 @@
       "opencode": "native",
       "gemini-cli": "native",
       "copilot-cli": "native",
-      "grokbot": "native"
+      "grokbot": "native",
+      "antigravity": "native"
     }
   }
 }

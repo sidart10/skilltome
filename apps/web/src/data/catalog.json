@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-12-21T03:13:00.295Z",
+  "generatedAt": "2026-12-21T04:22:51.976Z",
   "items": [
     {
       "id": "audio-transcriber",
@@ -31,7 +31,7 @@
         "artifactSeed": "frosted-orb-ring"
       },
       "audit": {
-        "contentHash": "fdc91c9cad01ba7aed44c88cd844383a07144b72d86873a1deedb8da5d96ce90",
+        "contentHash": "24eab846c3ae2eb50a4e4209779cdb70956f43d943975bad6797127c418236d3",
         "rubricVersion": "1.0",
         "skillspectorRisk": 29,
         "securityVerdict": "reviewed",
@@ -44,7 +44,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -76,7 +77,7 @@
         "artifactSeed": "sculpted-wave-ribbon"
       },
       "audit": {
-        "contentHash": "c47e370174f30377e006f316b4f3b73407b9978fa1773c21898833130d2efadd",
+        "contentHash": "67997db5fb026a1b948954a557d734c97b14a15fd346c12fd323c3892d180907",
         "rubricVersion": "1.0",
         "skillspectorRisk": 32,
         "securityVerdict": "reviewed",
@@ -89,7 +90,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -122,7 +124,7 @@
         "artifactSeed": "concentric-halo-disc"
       },
       "audit": {
-        "contentHash": "e624bebac2eb96d2e80e7817742c4dc56097eae464956c04711284d670d2d62d",
+        "contentHash": "6af2ad79a6a89cdc345d1a280a9c24b53bdeb70db7a016887941e7f7c6cb0864",
         "rubricVersion": "1.0",
         "skillspectorRisk": 28,
         "securityVerdict": "reviewed",
@@ -135,7 +137,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -167,7 +170,7 @@
         "artifactSeed": "sculpted-wave-ribbon"
       },
       "audit": {
-        "contentHash": "53b34e9346f0a16fc05362a58040d003156bf65e67eb271d3a9f2d8d251521b9",
+        "contentHash": "45c211c13ef0b2753af78b3240db5e5681b2396cc7d79463d559b92d3ebd7fc2",
         "rubricVersion": "1.0",
         "skillspectorRisk": 21,
         "securityVerdict": "reviewed",
@@ -180,7 +183,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -212,7 +216,7 @@
         "artifactSeed": "frosted-orb-ring"
       },
       "audit": {
-        "contentHash": "a02c72003e0796f7dd262d7966150c18fc01b8ac11b4d2474e85d0296b2604fb",
+        "contentHash": "3f0db8687333bb0a302a21b160bc247211293f93e04cc628d0bc27acbb7fae73",
         "rubricVersion": "1.0",
         "skillspectorRisk": 22,
         "securityVerdict": "reviewed",
@@ -225,7 +229,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -257,7 +262,7 @@
         "artifactSeed": "faceted-crystal-cube"
       },
       "audit": {
-        "contentHash": "3881b1310f504d8d46da9d3f837643a2436f513a1accfe15c4622e567e11ae4a",
+        "contentHash": "a8bbd037067d153a89193bf5228ada4f74c10dcfe821a01ca4d9223008afb58b",
         "rubricVersion": "1.0",
         "skillspectorRisk": 12,
         "securityVerdict": "pass",
@@ -270,7 +275,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -302,7 +308,7 @@
         "artifactSeed": "layered-glass-planes"
       },
       "audit": {
-        "contentHash": "b7ffe761033c92b25d53d4c88c01f3802ce21f5265267dd3321e7fc950aa4d44",
+        "contentHash": "4e01d97165418f6f8b48c4eb44fa5da78ff76096be032f63167e534dc2b15304",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -315,7 +321,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -348,7 +355,7 @@
         "artifactSeed": "concentric-halo-disc"
       },
       "audit": {
-        "contentHash": "066d34d9ec2af3d556ea36b4cf0e792fdcb36701c62ec13603eff187a48a626e",
+        "contentHash": "83acfb5ae18b7f08bd526bf4eabcd567964ddfe4d01cff516f5c12935636e4e1",
         "rubricVersion": "1.0",
         "skillspectorRisk": 37,
         "securityVerdict": "reviewed",
@@ -361,7 +368,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -394,7 +402,7 @@
         "artifactSeed": "frosted-orb-ring"
       },
       "audit": {
-        "contentHash": "41df36c1a8d7803e87e9399f00a15b8a77e100735c5c5715ecdb94168d5823de",
+        "contentHash": "5b1752377110856357ee8349a9f5dcee4f3114baba1cf2b872db50c2a7271b8f",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -407,7 +415,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -441,7 +450,7 @@
         "artifactSeed": "layered-glass-planes"
       },
       "audit": {
-        "contentHash": "767d45030836af9778894d83bd8d7ff85feadc212d60eaac3879c95709406be7",
+        "contentHash": "c2faee516e30d3c49cedfd51ee0bb47c084ddfb791a18b9dc3d48a7eafc0f20a",
         "rubricVersion": "1.0",
         "skillspectorRisk": 38,
         "securityVerdict": "reviewed",
@@ -454,7 +463,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -486,7 +496,7 @@
         "artifactSeed": "faceted-crystal-cube"
       },
       "audit": {
-        "contentHash": "db9842ed160f115e32c2746ea395bf9e8b54266ac831f31ee4ca7add81b5e5aa",
+        "contentHash": "277137567ab0e9f80d8d79b269a3bab25ef7cecc2a815dbd46802c26be4469fb",
         "rubricVersion": "1.0",
         "skillspectorRisk": 43,
         "securityVerdict": "reviewed",
@@ -499,7 +509,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -531,7 +542,7 @@
         "artifactSeed": "layered-glass-planes"
       },
       "audit": {
-        "contentHash": "04880f0c0cf66117082e77ab2d2bc48c557b6fb644333941d28029a03f957f62",
+        "contentHash": "3da16199418ba88f61ba6a9e9bae7fd2af07d2a40e60501d9cda4f35bd95cf76",
         "rubricVersion": "1.0",
         "skillspectorRisk": 49,
         "securityVerdict": "reviewed",
@@ -544,7 +555,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -576,7 +588,7 @@
         "artifactSeed": "concentric-halo-disc"
       },
       "audit": {
-        "contentHash": "9f73f11b0cc1b155c8818b82aab4eb9886eeabd5851f7d704cf8caef4dc40de6",
+        "contentHash": "9c81de42be0ba1800a321ad0071c6e79c9b4dbaf8398de2abe50286784cd255d",
         "rubricVersion": "1.0",
         "skillspectorRisk": 27,
         "securityVerdict": "reviewed",
@@ -589,7 +601,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -623,7 +636,7 @@
         "artifactSeed": "frosted-orb-ring"
       },
       "audit": {
-        "contentHash": "775498ff604b00e40cacad99b301fb31d7ed6ce0d961125a3e79a94b25ce5b2c",
+        "contentHash": "fd7d7fabfb2d0a2ef88bcb5cd07c023c4a5167bb874fbfb293096c4d193a1add",
         "rubricVersion": "1.0",
         "skillspectorRisk": 24,
         "securityVerdict": "reviewed",
@@ -636,7 +649,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -668,7 +682,7 @@
         "artifactSeed": "sculpted-wave-ribbon"
       },
       "audit": {
-        "contentHash": "5b65844da481431583e60af243ccf2af2f13dc587c64ed5f1ddb1e8285e3d1df",
+        "contentHash": "89b5f6f2197dec8d586e2fa5c5e521961f9d4758e8d4e92f8db6a1b908e3181d",
         "rubricVersion": "1.0",
         "skillspectorRisk": 35,
         "securityVerdict": "reviewed",
@@ -681,7 +695,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -714,7 +729,7 @@
         "artifactSeed": "frosted-orb-ring"
       },
       "audit": {
-        "contentHash": "d48707caf69a8011069d87b80538d3a390fd77057740e55c0411889669c610a8",
+        "contentHash": "e1907915f7f2da4439e30440b9ddb08fb3f09107e0a364062dcdf1b32a7ee687",
         "rubricVersion": "1.0",
         "skillspectorRisk": 28,
         "securityVerdict": "reviewed",
@@ -727,7 +742,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -759,7 +775,7 @@
         "artifactSeed": "faceted-crystal-cube"
       },
       "audit": {
-        "contentHash": "f44865cf23336d8d79ea68bf854ed4828364eb325e43e00a2d7c3cdba67a3d35",
+        "contentHash": "d20a85daa64e395131e79d6084d559381d860d7f328e043cc947c907df84a3a6",
         "rubricVersion": "1.0",
         "skillspectorRisk": 23,
         "securityVerdict": "reviewed",
@@ -772,7 +788,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -806,7 +823,7 @@
         "artifactSeed": "translucent-hex-prism"
       },
       "audit": {
-        "contentHash": "9c0146688c89c51ea46be4f42c2c36a286af41b588307a6584d6be52318de208",
+        "contentHash": "c250f0022f2d03b193c61bae7822e4406b68957a1a0a52e17e6598878326c7b9",
         "rubricVersion": "1.0",
         "skillspectorRisk": 3,
         "securityVerdict": "pass",
@@ -819,7 +836,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -851,7 +869,7 @@
         "artifactSeed": "translucent-hex-prism"
       },
       "audit": {
-        "contentHash": "c77c7c3d55f7f219a1b74fa257dee99f2ab8272e75333025cffd305b034da1c0",
+        "contentHash": "2a1cf9b0c424360a6664a714a80f43a1e160f4f62485702c76c95d9abcb16a23",
         "rubricVersion": "1.0",
         "skillspectorRisk": 14,
         "securityVerdict": "pass",
@@ -864,7 +882,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -896,7 +915,7 @@
         "artifactSeed": "concentric-halo-disc"
       },
       "audit": {
-        "contentHash": "4e6826410e2fb95c40166e3af68abf47b597461d24420e6352e7b539bb480bb6",
+        "contentHash": "9f98c2e280269a1f015abc75941350ed3deee7a1c6ca7759858fec2ed4af3eb3",
         "rubricVersion": "1.0",
         "skillspectorRisk": 16,
         "securityVerdict": "reviewed",
@@ -909,7 +928,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -943,7 +963,7 @@
         "artifactSeed": "sculpted-wave-ribbon"
       },
       "audit": {
-        "contentHash": "ce479119cb652b316ff1c52fa2f0f1a4cb49ff0897df1fafd2faf3eee8be21e6",
+        "contentHash": "cfb6f7b75680949b0db7a6f513cd54929f23503745294157e7468c0d59fbf1ea",
         "rubricVersion": "1.0",
         "skillspectorRisk": 22,
         "securityVerdict": "reviewed",
@@ -956,7 +976,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -989,7 +1010,7 @@
         "artifactSeed": "translucent-hex-prism"
       },
       "audit": {
-        "contentHash": "33d1eb1f54c6b2a266d9db2517026345fab2738c4848f5a20322bbe53b5a7a1c",
+        "contentHash": "bc1b641ed73d3689d943c7ec54d83a609d09b49d822ab4d924959a811463937f",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -1002,7 +1023,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -1034,7 +1056,7 @@
         "artifactSeed": "translucent-hex-prism"
       },
       "audit": {
-        "contentHash": "30edf42b93c7e91d1eda15d3dbb9c8c5c677d6fed66cf12d1ccfd7905ef44220",
+        "contentHash": "253bf7a64af7422e15560e656e61e37e12638771d3ac3705659fc1381f2e5b96",
         "rubricVersion": "1.0",
         "skillspectorRisk": 10,
         "securityVerdict": "pass",
@@ -1047,7 +1069,8 @@
           "opencode": "adapted",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -1079,7 +1102,7 @@
         "artifactSeed": "concentric-halo-disc"
       },
       "audit": {
-        "contentHash": "a58a8bbdf5d4278519c7f0f933f45c4ca2c788ca8f19dc9d1475f6f13579340a",
+        "contentHash": "4d17479f16914b0cfc5d4fb1ceaeddea47571f670101766924b6d90383afc3e0",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -1092,7 +1115,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -1125,7 +1149,7 @@
         "artifactSeed": "faceted-crystal-cube"
       },
       "audit": {
-        "contentHash": "bfe710757a4d771e33fd77a01006587cb3aa0297628a878240d75c687390672d",
+        "contentHash": "66d25f3b239ac852f2461f2967afe0fc45020bb1f6d5a7a3f1bae30c83c0e8e5",
         "rubricVersion": "1.0",
         "skillspectorRisk": 8,
         "securityVerdict": "pass",
@@ -1138,7 +1162,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -1170,7 +1195,7 @@
         "artifactSeed": "translucent-hex-prism"
       },
       "audit": {
-        "contentHash": "ac1b502160eed651601ab17c37b7199b83c2b8e51c9882ee658da70eb53fb0a1",
+        "contentHash": "3e635d914713b30a9a0a2347feaff3a3735c467ee88e392810488cad1b010f87",
         "rubricVersion": "1.0",
         "skillspectorRisk": 7,
         "securityVerdict": "pass",
@@ -1183,7 +1208,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -1216,7 +1242,7 @@
         "artifactSeed": "concentric-halo-disc"
       },
       "audit": {
-        "contentHash": "9c3c86315dbd78680f0f2f912933cf2f8050de53cd45399c88d054684b5d5cad",
+        "contentHash": "c7d7c77af6b6cae69ee6c9cb5b20b52031b8bbeaccdc5fccc6a7b1aab125efd7",
         "rubricVersion": "1.0",
         "skillspectorRisk": 20,
         "securityVerdict": "reviewed",
@@ -1229,7 +1255,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -1262,7 +1289,7 @@
         "artifactSeed": "frosted-orb-ring"
       },
       "audit": {
-        "contentHash": "e29b04f0c8e9bbcf4898553b6c31029cbb2402ac5bac9e19737f081e440d0f2d",
+        "contentHash": "1f18015c697ccded644b397c81551a9bb95c683bfbb830b1a1c4029aa4679480",
         "rubricVersion": "1.0",
         "skillspectorRisk": 43,
         "securityVerdict": "reviewed",
@@ -1275,7 +1302,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -1307,7 +1335,7 @@
         "artifactSeed": "layered-glass-planes"
       },
       "audit": {
-        "contentHash": "d0f4438c06ee629183781ad97dbfa4e433b6a0bb9c95f56d6c6b5138d9b7b915",
+        "contentHash": "8e67f6d94ef6791df8b0b473dcc1519fb802655c06fdb43dd8c7a39058245599",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -1320,7 +1348,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -1353,7 +1382,7 @@
         "artifactSeed": "sculpted-wave-ribbon"
       },
       "audit": {
-        "contentHash": "cae673733ea42749013aaabda893bed2aa5531c5b0f2b0068c2eb046a07c4012",
+        "contentHash": "1ec3c3e6f352f622a620c5cddfd1277ff9ced51bc93f23844e2f44d571514e03",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -1366,7 +1395,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -1398,7 +1428,7 @@
         "artifactSeed": "frosted-orb-ring"
       },
       "audit": {
-        "contentHash": "49365ff567d3caef276638a7d8946bd6268b4e58491a448c43249cabf2e1ea9c",
+        "contentHash": "8c5ce38eb5934765d989fa7b6eb75e57c6bb76cec2d485c47d465e0a55142345",
         "rubricVersion": "1.0",
         "skillspectorRisk": 10,
         "securityVerdict": "pass",
@@ -1411,7 +1441,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -1443,7 +1474,7 @@
         "artifactSeed": "sculpted-wave-ribbon"
       },
       "audit": {
-        "contentHash": "992bf752bee04f8c6d3ed806cee7c491b1e96ee42585a925bea0c26e942b351e",
+        "contentHash": "a673c799fd1dd966e27178ec3541be1a52e7087a37a5780194b205a8819e3114",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -1456,7 +1487,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -1488,7 +1520,7 @@
         "artifactSeed": "sculpted-wave-ribbon"
       },
       "audit": {
-        "contentHash": "8538b581c1ed920b65072fffb0f1f37592c00bdfc108c06c41dea20f76a4c1c3",
+        "contentHash": "7a6b5fc9bb171e155f8048f58f3e0812a199df50589965c992c5f39c65f0b574",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -1501,7 +1533,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -1534,7 +1567,7 @@
         "artifactSeed": "translucent-hex-prism"
       },
       "audit": {
-        "contentHash": "9194732d3c0d8d5a8c1466d08b6bdb0777d52abf590321fc00ffc5ab41e78e9c",
+        "contentHash": "6b77b1de26ff8a29bb310ddefbb27cf2d8b96794d2dc32d2f12d27ec9b7a03ee",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -1547,7 +1580,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -1580,7 +1614,7 @@
         "artifactSeed": "concentric-halo-disc"
       },
       "audit": {
-        "contentHash": "bf18d7deafdbd691ec1162771b17e4b20236ee9ff7eca54a85944e361d884464",
+        "contentHash": "a88ef024b8648be6c68b026dc80d4d3a323a27bd7a3fc983c8d7e48bb204b110",
         "rubricVersion": "1.0",
         "skillspectorRisk": 20,
         "securityVerdict": "reviewed",
@@ -1593,7 +1627,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -1625,7 +1660,7 @@
         "artifactSeed": "faceted-crystal-cube"
       },
       "audit": {
-        "contentHash": "37cfb034682f2e4744f8f3ecea24552544646e328adda983d00ce0330e565ddc",
+        "contentHash": "1114d89fb5b5f270e34f077578de77e2369ccf057ed8fb3a764f6951b6830130",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -1638,7 +1673,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -1670,7 +1706,7 @@
         "artifactSeed": "faceted-crystal-cube"
       },
       "audit": {
-        "contentHash": "4e54328e2ee94e6fb898da40ac40853c03ac9d25603454319ee61472901846ee",
+        "contentHash": "dde17221844b1641a233b39f23dab4ebb98db063680f373406bfe72e87894c94",
         "rubricVersion": "1.0",
         "skillspectorRisk": 17,
         "securityVerdict": "reviewed",
@@ -1683,7 +1719,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -1716,7 +1753,7 @@
         "artifactSeed": "sculpted-wave-ribbon"
       },
       "audit": {
-        "contentHash": "7365d1dee9d705801ba3649c4e925ca0ccd85f28cf22fcfc2f20e7c8221a604b",
+        "contentHash": "a93260f6b982ad314ba35b65fadddc20e0461f45dc69e41881a02cddfda963e8",
         "rubricVersion": "1.0",
         "skillspectorRisk": 18,
         "securityVerdict": "reviewed",
@@ -1729,7 +1766,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -1761,7 +1799,7 @@
         "artifactSeed": "concentric-halo-disc"
       },
       "audit": {
-        "contentHash": "e2bd0dcaf28f78060bd2c6e6c7630541aa1f0ec88caf7caf3a5924809f3705d0",
+        "contentHash": "5e063c1abea6bce22d99f92589b6ad0ba611d4e00436519a557e1b906a8fc42b",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -1774,7 +1812,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -1806,7 +1845,7 @@
         "artifactSeed": "frosted-orb-ring"
       },
       "audit": {
-        "contentHash": "12f8a61d509544a7654da115509d4f79f420eb75951803814cb8e0346c3ef3b3",
+        "contentHash": "1923a3c9b2c3cee896be9270daa7a0bd5989ebbfb1d48114c40c1a6b9d935adf",
         "rubricVersion": "1.0",
         "skillspectorRisk": 12,
         "securityVerdict": "pass",
@@ -1819,7 +1858,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -1852,7 +1892,7 @@
         "artifactSeed": "frosted-orb-ring"
       },
       "audit": {
-        "contentHash": "b9d22e7a3f0733fd54fef4344146d5b56ba8d994d7fff07ce55b760670dcf982",
+        "contentHash": "a256a0a8bb8e4d84e842befd5d751bcd9958dee986de342f60c6e4a6a3ca15ee",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -1865,7 +1905,8 @@
           "opencode": "adapted",
           "gemini-cli": "adapted",
           "copilot-cli": "native",
-          "grokbot": "adapted"
+          "grokbot": "adapted",
+          "antigravity": "adapted"
         }
       }
     },
@@ -1898,7 +1939,7 @@
         "artifactSeed": "translucent-hex-prism"
       },
       "audit": {
-        "contentHash": "732f1aa8c5f57cbe207c53726f410a0deef3016fc02e1b821fc0ca3fa8ecd23f",
+        "contentHash": "ff51cd8222ff714b1469fbe0df44b2eaefb1cafbe466361aca528eb884a40453",
         "rubricVersion": "1.0",
         "skillspectorRisk": 48,
         "securityVerdict": "reviewed",
@@ -1911,7 +1952,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -1943,7 +1985,7 @@
         "artifactSeed": "translucent-hex-prism"
       },
       "audit": {
-        "contentHash": "a89efe76817c5aa31503d7cb0480564a27986846a8030bd873b652f0d78a68c3",
+        "contentHash": "8e846e83e2891eb40e7870ba2dd0372d265470ed63879a0b6da56130fb437de1",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -1956,7 +1998,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -1988,7 +2031,7 @@
         "artifactSeed": "concentric-halo-disc"
       },
       "audit": {
-        "contentHash": "1a082ee9e43d1c8bd0f8fea14f7d7906da9197cf706a80a1dd223e79eec17699",
+        "contentHash": "133e8e4833eb1b9a39185df823d93cffa0925d32b6c07e19b5b4147385f87c6d",
         "rubricVersion": "1.0",
         "skillspectorRisk": 23,
         "securityVerdict": "reviewed",
@@ -2001,7 +2044,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -2034,7 +2078,7 @@
         "artifactSeed": "sculpted-wave-ribbon"
       },
       "audit": {
-        "contentHash": "a3211b295e2cf95fd85e031fdeb1aff7ebf1fc5cd24476ab9231cb52bf87838f",
+        "contentHash": "a42944be90ca7e8d472bb7226006a2d57d4af86e1af9db6e056aeee6040412ff",
         "rubricVersion": "1.0",
         "skillspectorRisk": 46,
         "securityVerdict": "reviewed",
@@ -2047,7 +2091,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -2081,7 +2126,7 @@
         "artifactSeed": "frosted-orb-ring"
       },
       "audit": {
-        "contentHash": "0ab76b8eb4202cc5f198934756e8d31d3b90a835cb3bde7a0846e944241feda2",
+        "contentHash": "0da76e2dbeff0df2d105966fcaf2925661dcd70363c3332e4dbafb13d222dcfd",
         "rubricVersion": "1.0",
         "skillspectorRisk": 7,
         "securityVerdict": "pass",
@@ -2094,7 +2139,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -2126,7 +2172,7 @@
         "artifactSeed": "concentric-halo-disc"
       },
       "audit": {
-        "contentHash": "e6bec952557d56c7c9885a0ce0a74bc9fe19db529b6c6b5c57175a35b37cef04",
+        "contentHash": "eec8786d1a8fbaa01dd0373cf042546260cb9771127ff04bd410ee228d9adc42",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -2139,7 +2185,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -2172,7 +2219,7 @@
         "artifactSeed": "translucent-hex-prism"
       },
       "audit": {
-        "contentHash": "2fc8166fce743e11385e9ad1d65f89a4fa296ed2425d16ac2074e891a98a6b8a",
+        "contentHash": "863b3d77b72cb2d070ea2fe6218d590acf85858f0014196e4035113b22af468c",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -2185,7 +2232,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -2218,7 +2266,7 @@
         "artifactSeed": "concentric-halo-disc"
       },
       "audit": {
-        "contentHash": "a0c5e8baafd256474cb9b02dd61091adf4a8b0e7c27e4efb24c77901ce42dfc1",
+        "contentHash": "4138cf1686cf36b7e25300ffc71c3f5a45ab6119e762afccfe0fb92423a04e07",
         "rubricVersion": "1.0",
         "skillspectorRisk": 12,
         "securityVerdict": "pass",
@@ -2231,7 +2279,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -2263,7 +2312,7 @@
         "artifactSeed": "layered-glass-planes"
       },
       "audit": {
-        "contentHash": "e8df8051d749bf5fd71b76b09ff1dad73ad259be7852819ae34d928d30f8969b",
+        "contentHash": "4a5ee104e493bf622476f467cc181064be66cf81e5f4e1745bc17dd4b8d36766",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -2276,7 +2325,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -2309,7 +2359,7 @@
         "artifactSeed": "concentric-halo-disc"
       },
       "audit": {
-        "contentHash": "aa85af9236fc5635c035e840ea7ac610b8f196a91380bffb9041775463084170",
+        "contentHash": "0d2c25661ea236354c4f30a7f36d4d1ab37a4b28a550cc15b939145512e24702",
         "rubricVersion": "1.0",
         "skillspectorRisk": 6,
         "securityVerdict": "pass",
@@ -2322,7 +2372,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -2354,7 +2405,7 @@
         "artifactSeed": "sculpted-wave-ribbon"
       },
       "audit": {
-        "contentHash": "c12679a1006781fa7ad30040d69aee35f4f2115eb244cb5b5f00a1fc15153424",
+        "contentHash": "907a0109b2286e88ea56cffb5f1ced5da2fb429336c9d129d531959124b4b0ff",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -2367,7 +2418,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -2399,7 +2451,7 @@
         "artifactSeed": "concentric-halo-disc"
       },
       "audit": {
-        "contentHash": "3b61d346eb4ff8656a73d3364d60e22c6e4d62134d80962710e09553e82731ad",
+        "contentHash": "fc35457b867cbe0c1539d1a671cf1408c601aefed02b4dc9f87f4863b65c1b17",
         "rubricVersion": "1.0",
         "skillspectorRisk": 7,
         "securityVerdict": "pass",
@@ -2412,7 +2464,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -2444,7 +2497,7 @@
         "artifactSeed": "translucent-hex-prism"
       },
       "audit": {
-        "contentHash": "04267ea433666292856edc8e14efbb6b979b2771acb56557bc4c376b461b89ad",
+        "contentHash": "313b10201f518ccd6fc42a06fd3848741042b3a00e7117749a8cb90fd4dde6f7",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -2457,7 +2510,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -2489,7 +2543,7 @@
         "artifactSeed": "layered-glass-planes"
       },
       "audit": {
-        "contentHash": "2c7fb82f2e8c915ac4bb9e6acca7b6e82350204bd8aacb4a44df85956d06e400",
+        "contentHash": "34671888c97cad9c069b9b38ae18c234bcdcc9f2dff5bdd9d9dc41baf28f3b89",
         "rubricVersion": "1.0",
         "skillspectorRisk": 30,
         "securityVerdict": "reviewed",
@@ -2502,7 +2556,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -2534,7 +2589,7 @@
         "artifactSeed": "faceted-crystal-cube"
       },
       "audit": {
-        "contentHash": "dff4d83dca1727b3f1ac604dba242c57b434c0684205dba4d6d5c23e92d46d7e",
+        "contentHash": "4af751278489f9b021ddaa989a9bab7c1901075b325479a621e0dc1bdd62fc46",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -2547,7 +2602,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -2580,7 +2636,7 @@
         "artifactSeed": "translucent-hex-prism"
       },
       "audit": {
-        "contentHash": "fd17c32eb63d2109c0c010d6538a1cc8fd9ca42d1fc0ebef348b8c9ae86fdd24",
+        "contentHash": "a5acb1099ccddc8b2f97278af52d4c5ed3a41b20ca7ede37ee2817f40703ff12",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -2593,7 +2649,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -2626,7 +2683,7 @@
         "artifactSeed": "layered-glass-planes"
       },
       "audit": {
-        "contentHash": "b6bf932c7184b8a28827f699d1eb49b2d89270a2215e022e68e53600ed41c904",
+        "contentHash": "cf83d06199f1f798e7f626e630c7a03f51e9b10df52d86cc23b3f4ae31d50ce9",
         "rubricVersion": "1.0",
         "skillspectorRisk": 13,
         "securityVerdict": "pass",
@@ -2639,7 +2696,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -2672,7 +2730,7 @@
         "artifactSeed": "frosted-orb-ring"
       },
       "audit": {
-        "contentHash": "6878c9f40f5ccf3339970a30ea95bc729bc95175dced2de17ec94aa75bc6cb6a",
+        "contentHash": "b651ead1f1a00c1ac2f920519ff70ac701672a6f35084e4f7601839dd7229602",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -2685,7 +2743,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -2717,7 +2776,7 @@
         "artifactSeed": "frosted-orb-ring"
       },
       "audit": {
-        "contentHash": "564505ea12e93a99a46a7c31f974098105aaf7cf297da86184bcdcf35ae265b2",
+        "contentHash": "fed5ddd836968d389b9c59d7a7934de63a190e007055d4ed5b0c511a0ab72cbf",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -2730,7 +2789,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -2762,7 +2822,7 @@
         "artifactSeed": "translucent-hex-prism"
       },
       "audit": {
-        "contentHash": "d1f62303112d03653864ceb4a34e2a79ee2fe87fa7cee6713775ae93ab16b829",
+        "contentHash": "945c7600e6d7d01e129a00fd001ef7c1c41cf93942de3597c38c7adf0840d2f7",
         "rubricVersion": "1.0",
         "skillspectorRisk": 33,
         "securityVerdict": "reviewed",
@@ -2775,7 +2835,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -2808,7 +2869,7 @@
         "artifactSeed": "layered-glass-planes"
       },
       "audit": {
-        "contentHash": "0ab4d059ba6e24cec6ae169bdd09d9ec41ec48b908c106e1b8d857028d426aec",
+        "contentHash": "ada79200e78f3ba1e4be911ac1e0b94fb2139a37c64d7ecbf4c16f1528092287",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -2821,7 +2882,8 @@
           "opencode": "adapted",
           "gemini-cli": "adapted",
           "copilot-cli": "native",
-          "grokbot": "adapted"
+          "grokbot": "adapted",
+          "antigravity": "adapted"
         }
       }
     },
@@ -2853,7 +2915,7 @@
         "artifactSeed": "layered-glass-planes"
       },
       "audit": {
-        "contentHash": "54e50811bd2fd473f00a0c4e36fd52ff71fb0f90cfd4f3616739006fed87a59b",
+        "contentHash": "a59f6e3f5b3b27ef8641ee6e293a6a3f7fcfedeb744cf456da43ee7e802c2136",
         "rubricVersion": "1.0",
         "skillspectorRisk": 7,
         "securityVerdict": "pass",
@@ -2866,7 +2928,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -2899,7 +2962,7 @@
         "artifactSeed": "translucent-hex-prism"
       },
       "audit": {
-        "contentHash": "81b2bf32f6e9d28b176eb2bbde411228eb3fa68608080fc1026767292fa0c0ca",
+        "contentHash": "164fc9f2b78191947031fecb82a3b62bad8ab19466e730a483146612fa305f00",
         "rubricVersion": "1.0",
         "skillspectorRisk": 33,
         "securityVerdict": "reviewed",
@@ -2912,7 +2975,8 @@
           "opencode": "adapted",
           "gemini-cli": "adapted",
           "copilot-cli": "adapted",
-          "grokbot": "adapted"
+          "grokbot": "adapted",
+          "antigravity": "adapted"
         }
       }
     },
@@ -2945,7 +3009,7 @@
         "artifactSeed": "faceted-crystal-cube"
       },
       "audit": {
-        "contentHash": "80ce10846939c2dbbc436f7b8e9311bc7d51c7301d7c6b1eb10b31c8418df03a",
+        "contentHash": "004399b54619aef60d81d108f29f6a0634dbde0b931f0cb3d47a30da6fdf6992",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -2958,7 +3022,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -2991,7 +3056,7 @@
         "artifactSeed": "sculpted-wave-ribbon"
       },
       "audit": {
-        "contentHash": "956eeb5d398b4696a467989d10b9a5c2a435c2353cffbee3ff0143e5a8a422d3",
+        "contentHash": "8eb1fc5fee0898adcfe86607a751315bea6e0b6249e014d10c3fc8369a175813",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -3004,7 +3069,8 @@
           "opencode": "native",
           "gemini-cli": "adapted",
           "copilot-cli": "native",
-          "grokbot": "adapted"
+          "grokbot": "adapted",
+          "antigravity": "adapted"
         }
       }
     },
@@ -3037,7 +3103,7 @@
         "artifactSeed": "sculpted-wave-ribbon"
       },
       "audit": {
-        "contentHash": "bf756e0579c532f3435e8ab855d46fffa4ff7946676815c2ccdbf3297aae117e",
+        "contentHash": "3be74bdec7de8a183f90b7c5a053baa9c804bfcbdb3977e976265cf0d183bd14",
         "rubricVersion": "1.0",
         "skillspectorRisk": 7,
         "securityVerdict": "pass",
@@ -3050,7 +3116,8 @@
           "opencode": "native",
           "gemini-cli": "adapted",
           "copilot-cli": "native",
-          "grokbot": "adapted"
+          "grokbot": "adapted",
+          "antigravity": "adapted"
         }
       }
     },
@@ -3082,7 +3149,7 @@
         "artifactSeed": "faceted-crystal-cube"
       },
       "audit": {
-        "contentHash": "45302d5b1c509ba0e9a194b73f21152bbd4a246e9fd3605b0c56e82ceb9c8876",
+        "contentHash": "9314fa041f20cc8034a1309d3354228f091e7140ef041e45e6cf95dd205b69a5",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -3095,7 +3162,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -3128,7 +3196,7 @@
         "artifactSeed": "layered-glass-planes"
       },
       "audit": {
-        "contentHash": "18ef6a60394df64954945057615579d6ca2603a082e82e725ae2fdbbee492920",
+        "contentHash": "47b9691302ee6736ab4f21dbe2ac59ea041cde03c9b521a016e6d0f623c6823b",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -3141,7 +3209,8 @@
           "opencode": "native",
           "gemini-cli": "adapted",
           "copilot-cli": "native",
-          "grokbot": "adapted"
+          "grokbot": "adapted",
+          "antigravity": "adapted"
         }
       }
     },
@@ -3174,7 +3243,7 @@
         "artifactSeed": "concentric-halo-disc"
       },
       "audit": {
-        "contentHash": "4654bd40abeccc461763e2893a791b01fe68ce1480f4065de80ebc6a2cbef1f4",
+        "contentHash": "0e2c9beb7a8f6c114916f6c90fe667f7c40a767a884ea2cad18ccc5ff824744a",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -3187,7 +3256,8 @@
           "opencode": "native",
           "gemini-cli": "adapted",
           "copilot-cli": "native",
-          "grokbot": "adapted"
+          "grokbot": "adapted",
+          "antigravity": "adapted"
         }
       }
     },
@@ -3220,7 +3290,7 @@
         "artifactSeed": "frosted-orb-ring"
       },
       "audit": {
-        "contentHash": "63d240671b7dcf11eb9047860adde910a25f7cf4ff0121a481b03e9b864c4db7",
+        "contentHash": "214761d75e820bf994dfb4b6da191d9f28e28e59eca0c7ddc705128684dea40d",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -3233,7 +3303,8 @@
           "opencode": "native",
           "gemini-cli": "adapted",
           "copilot-cli": "native",
-          "grokbot": "adapted"
+          "grokbot": "adapted",
+          "antigravity": "adapted"
         }
       }
     },
@@ -3265,7 +3336,7 @@
         "artifactSeed": "sculpted-wave-ribbon"
       },
       "audit": {
-        "contentHash": "8b2c6758b980eafae813d1cc0b74794ff414de87eeb41baa9a411af2028ab433",
+        "contentHash": "151cee6570541c9d229e5807c7f504d4256e58d5865eded1ead1d8d7d8d48699",
         "rubricVersion": "1.0",
         "skillspectorRisk": 23,
         "securityVerdict": "reviewed",
@@ -3278,7 +3349,8 @@
           "opencode": "adapted",
           "gemini-cli": "native",
           "copilot-cli": "adapted",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -3310,7 +3382,7 @@
         "artifactSeed": "layered-glass-planes"
       },
       "audit": {
-        "contentHash": "c9d0d34d1247e5ed17fcea7552c274e7d696375713c94a70f2ab814fd910497e",
+        "contentHash": "413cd34d5cc189bf2a1ea8e53078aaa366dcea1be31d3a0fed2770352610c977",
         "rubricVersion": "1.0",
         "skillspectorRisk": 23,
         "securityVerdict": "reviewed",
@@ -3323,7 +3395,8 @@
           "opencode": "adapted",
           "gemini-cli": "native",
           "copilot-cli": "adapted",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -3356,7 +3429,7 @@
         "artifactSeed": "translucent-hex-prism"
       },
       "audit": {
-        "contentHash": "a16f6d7ba94b3d78b918f09f2bbd09f20036617a4aaf39de850005c426995405",
+        "contentHash": "94596d80f2de9ddb95466b5261e769c48e172c4a4beaa6e034da2ca4f7eba42c",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -3369,7 +3442,8 @@
           "opencode": "native",
           "gemini-cli": "adapted",
           "copilot-cli": "native",
-          "grokbot": "adapted"
+          "grokbot": "adapted",
+          "antigravity": "adapted"
         }
       }
     },
@@ -3402,7 +3476,7 @@
         "artifactSeed": "frosted-orb-ring"
       },
       "audit": {
-        "contentHash": "db87e9343c8a0b6dfca9f3aa957334b4cc358b375e4e993cc82d95fd6d867e1b",
+        "contentHash": "afb88b1e73c122d0909709993594543331e6e81cf15af789b976d1f27ad22a3e",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -3415,7 +3489,8 @@
           "opencode": "native",
           "gemini-cli": "adapted",
           "copilot-cli": "native",
-          "grokbot": "adapted"
+          "grokbot": "adapted",
+          "antigravity": "adapted"
         }
       }
     },
@@ -3448,7 +3523,7 @@
         "artifactSeed": "faceted-crystal-cube"
       },
       "audit": {
-        "contentHash": "eec5638587ee39688764fa98f448b4037ea2edb8ffddac587e6cc42a936809c0",
+        "contentHash": "ae94f6dfb1ed12bf1a04cf21bffc6296f5ed0f1dc913cc46464fac12ff2098a1",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -3461,7 +3536,8 @@
           "opencode": "native",
           "gemini-cli": "adapted",
           "copilot-cli": "native",
-          "grokbot": "adapted"
+          "grokbot": "adapted",
+          "antigravity": "adapted"
         }
       }
     },
@@ -3493,7 +3569,7 @@
         "artifactSeed": "faceted-crystal-cube"
       },
       "audit": {
-        "contentHash": "808cba5e2ed6d007e1dfc871c6c4475d715e1b63d621cac8323aa01a75f006e8",
+        "contentHash": "58d5d46ceb08eb10823a600028195a638e1084933cf07af8599d7d486b7a38f7",
         "rubricVersion": "1.0",
         "skillspectorRisk": 23,
         "securityVerdict": "reviewed",
@@ -3506,7 +3582,8 @@
           "opencode": "adapted",
           "gemini-cli": "native",
           "copilot-cli": "adapted",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -3538,7 +3615,7 @@
         "artifactSeed": "layered-glass-planes"
       },
       "audit": {
-        "contentHash": "0b1193c9994db99e4695bfbc54b70e95e7ee38d74e39e0eb269e1db967f5b688",
+        "contentHash": "4fb452ddaaec88dc0924a9a298da62f8abf6ba58c5e365137be5a884b08fe6da",
         "rubricVersion": "1.0",
         "skillspectorRisk": 23,
         "securityVerdict": "reviewed",
@@ -3551,7 +3628,8 @@
           "opencode": "adapted",
           "gemini-cli": "native",
           "copilot-cli": "adapted",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -3584,7 +3662,7 @@
         "artifactSeed": "sculpted-wave-ribbon"
       },
       "audit": {
-        "contentHash": "1f77c6d5c9736d2641731d0b9c4b099adc98fe3e751bd54878afb7bd1dd3d695",
+        "contentHash": "193ffa878d5adde084f29a8d53dffd8b2b1287d74dbbc9a8c6616eaa8db07ff0",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -3597,7 +3675,8 @@
           "opencode": "native",
           "gemini-cli": "adapted",
           "copilot-cli": "native",
-          "grokbot": "adapted"
+          "grokbot": "adapted",
+          "antigravity": "adapted"
         }
       }
     },
@@ -3630,7 +3709,7 @@
         "artifactSeed": "translucent-hex-prism"
       },
       "audit": {
-        "contentHash": "07ed270bb9566cf26b9606cfccd8ef40d2d2a254ad8831a1bc5ea3dce2548e8e",
+        "contentHash": "4ba1b8c9588e4503f36683db0059affed1a7d5bcfddcd8ac4e55076edc59871e",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -3643,7 +3722,8 @@
           "opencode": "native",
           "gemini-cli": "adapted",
           "copilot-cli": "native",
-          "grokbot": "adapted"
+          "grokbot": "adapted",
+          "antigravity": "adapted"
         }
       }
     },
@@ -3675,7 +3755,7 @@
         "artifactSeed": "faceted-crystal-cube"
       },
       "audit": {
-        "contentHash": "a99e199e81172ce46f757e9f0b897c182ee629b4cbb5008c195a7c97a3c65fcc",
+        "contentHash": "d7c0a3722fe9527d08e09bf0c7a2a41e56ef71a42366cb75f83c13df80039dd2",
         "rubricVersion": "1.0",
         "skillspectorRisk": 23,
         "securityVerdict": "reviewed",
@@ -3688,7 +3768,8 @@
           "opencode": "adapted",
           "gemini-cli": "native",
           "copilot-cli": "adapted",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -3720,7 +3801,7 @@
         "artifactSeed": "layered-glass-planes"
       },
       "audit": {
-        "contentHash": "d46c8f4497182cff5870f69d74cc0309ff4e53b02a64e5847f531c0114b5cb74",
+        "contentHash": "7eaaeeeaa34361cae42404513dda6d22d0a69a2b64ca849e44a656463ad9bd1c",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -3733,7 +3814,8 @@
           "opencode": "adapted",
           "gemini-cli": "adapted",
           "copilot-cli": "native",
-          "grokbot": "adapted"
+          "grokbot": "adapted",
+          "antigravity": "adapted"
         }
       }
     },
@@ -3765,7 +3847,7 @@
         "artifactSeed": "concentric-halo-disc"
       },
       "audit": {
-        "contentHash": "735abc7d5d3950390f61c8aa7252bfb84bc54cd920e00bb9ede463706dd18e0c",
+        "contentHash": "1ebb027cb51b8973a5164c4e359aba63a1d71a750e42a7ed4007633ab45ab8b2",
         "rubricVersion": "1.0",
         "skillspectorRisk": 8,
         "securityVerdict": "pass",
@@ -3778,7 +3860,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -3811,7 +3894,7 @@
         "artifactSeed": "translucent-hex-prism"
       },
       "audit": {
-        "contentHash": "ebcc7c4ab54100e45e238424acab79caf1227adf852fe5f0aa6637cf15214ad2",
+        "contentHash": "ea8021c24320c2115e3c6bd34e95af16d600ae0f9576c8815e644573a5cee9f9",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -3824,7 +3907,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -3856,7 +3940,7 @@
         "artifactSeed": "frosted-orb-ring"
       },
       "audit": {
-        "contentHash": "1d715087920a6c68cbeabe3a73fd3816da64f10699b2aeaff96852e50c5e6528",
+        "contentHash": "fbc594de597ec52ef10d9298e87c4edfadbfdc3acdb28afcb9cf441d3d262421",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -3869,7 +3953,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -3901,7 +3986,7 @@
         "artifactSeed": "frosted-orb-ring"
       },
       "audit": {
-        "contentHash": "9352a1c7ba73db423ea015bf7e169c02ae0c917ab382738df534e5268396af75",
+        "contentHash": "b8f0bf96d852d39a3f768f647af019e7ef497cdeaebea4e7775a888a17b41f21",
         "rubricVersion": "1.0",
         "skillspectorRisk": 25,
         "securityVerdict": "reviewed",
@@ -3914,7 +3999,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -3946,7 +4032,7 @@
         "artifactSeed": "frosted-orb-ring"
       },
       "audit": {
-        "contentHash": "a7c5928403603581315bbaa7f9b33eec0c00ac9e71da78a0f2de61a13d8deefa",
+        "contentHash": "846e99b195d4f1bbb87fd7fabec2b4ecc22440c7b8d5fc1c2941b871d96a4be1",
         "rubricVersion": "1.0",
         "skillspectorRisk": 15,
         "securityVerdict": "reviewed",
@@ -3959,7 +4045,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -3991,7 +4078,7 @@
         "artifactSeed": "layered-glass-planes"
       },
       "audit": {
-        "contentHash": "a8893b387e32cc38d181f255ec8246b9541e5499f0702bd1584c756e9f7972e0",
+        "contentHash": "9586f942746b2e64ea7b383c5e256619fa1d5a720bde4c9d20db58898ce174e1",
         "rubricVersion": "1.0",
         "skillspectorRisk": 8,
         "securityVerdict": "pass",
@@ -4004,7 +4091,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -4036,7 +4124,7 @@
         "artifactSeed": "sculpted-wave-ribbon"
       },
       "audit": {
-        "contentHash": "56a8e4a60b242d2550698f05dc3272893688c31fa59609571b6709c2533df062",
+        "contentHash": "afbe7533ddbfdb8bd11b8cb5eb571e126f2fc2a7cb8b586dc5aabffb9b426dba",
         "rubricVersion": "1.0",
         "skillspectorRisk": 8,
         "securityVerdict": "pass",
@@ -4049,7 +4137,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -4081,7 +4170,7 @@
         "artifactSeed": "translucent-hex-prism"
       },
       "audit": {
-        "contentHash": "1c187e433b1fcf0ed0972a4bc8a6fa244d3adc2bf94a7ff8cefbc7ffcd1f9daf",
+        "contentHash": "4a865935972d9d186e9294ca41fbc354f50cecd3aad360c02c7160c25038fcbd",
         "rubricVersion": "1.0",
         "skillspectorRisk": 29,
         "securityVerdict": "reviewed",
@@ -4094,7 +4183,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -4126,7 +4216,7 @@
         "artifactSeed": "concentric-halo-disc"
       },
       "audit": {
-        "contentHash": "9e329b5b9ded19fd10d4c4a55526438b2843d2ffe40d70c9162937f2aa7673b9",
+        "contentHash": "19001cdf0f0af00c12b2d57b904b534fc5fd7711c43b96d308dedcbce798ded5",
         "rubricVersion": "1.0",
         "skillspectorRisk": 26,
         "securityVerdict": "reviewed",
@@ -4139,7 +4229,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -4171,7 +4262,7 @@
         "artifactSeed": "concentric-halo-disc"
       },
       "audit": {
-        "contentHash": "0ad902461a9a91638d8faa4c299bc126f24b131e5fbce6115a0db6645f54ae32",
+        "contentHash": "2a5480f78d8a550c820e0e8a4f3ed3d96e1255c18c2a7b976617f298822b092e",
         "rubricVersion": "1.0",
         "skillspectorRisk": 9,
         "securityVerdict": "pass",
@@ -4184,7 +4275,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -4216,7 +4308,7 @@
         "artifactSeed": "concentric-halo-disc"
       },
       "audit": {
-        "contentHash": "736c77b6b0b34786f340b523b62940118cbbdf4c39c9634e888de1382882f47c",
+        "contentHash": "c2c7d28eb03fa4f5c55d7df556026a14e3d321ce56df899cfac63ec29590e4aa",
         "rubricVersion": "1.0",
         "skillspectorRisk": 7,
         "securityVerdict": "pass",
@@ -4229,7 +4321,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -4261,7 +4354,7 @@
         "artifactSeed": "layered-glass-planes"
       },
       "audit": {
-        "contentHash": "761bf6fc3deeebfe73047e9c078ab549703455fa9cd04fbdad112e405e4e92f1",
+        "contentHash": "5f2a2f0b2e1c2ef8f8259db5b30970d249832acc549ec3c128b6fc5323521253",
         "rubricVersion": "1.0",
         "skillspectorRisk": 19,
         "securityVerdict": "reviewed",
@@ -4274,7 +4367,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -4306,7 +4400,7 @@
         "artifactSeed": "faceted-crystal-cube"
       },
       "audit": {
-        "contentHash": "ee46122efc2502c2f4a60458ec0f40b203578d495f3fdd6d1abaa07804a4d0d9",
+        "contentHash": "eac12a2479dd0a140001cd6cd92a87a273421d47aa5bc96db9942b0eb91599a7",
         "rubricVersion": "1.0",
         "skillspectorRisk": 32,
         "securityVerdict": "reviewed",
@@ -4319,7 +4413,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -4352,7 +4447,7 @@
         "artifactSeed": "translucent-hex-prism"
       },
       "audit": {
-        "contentHash": "8da14203962662a537ae3bf0bc2456f5af3d8172676b09e7bab1ade5703e7b70",
+        "contentHash": "8bdf6971bd959f09c4dad77ea4e41fd53b878e492982929c01bb2ec5104de9d5",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -4365,7 +4460,8 @@
           "opencode": "adapted",
           "gemini-cli": "adapted",
           "copilot-cli": "native",
-          "grokbot": "adapted"
+          "grokbot": "adapted",
+          "antigravity": "adapted"
         }
       }
     },
@@ -4397,7 +4493,7 @@
         "artifactSeed": "frosted-orb-ring"
       },
       "audit": {
-        "contentHash": "fffe37dd8795408aaeacf394f276f61f1e9c79fa0dc19902c4df3a6f6b472ea9",
+        "contentHash": "63cedf98ab53580a2baa1a431cb5114c87434b684c5d1f852448dbcb908e47fa",
         "rubricVersion": "1.0",
         "skillspectorRisk": 11,
         "securityVerdict": "pass",
@@ -4410,7 +4506,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -4443,7 +4540,7 @@
         "artifactSeed": "sculpted-wave-ribbon"
       },
       "audit": {
-        "contentHash": "70259f6e27bce12e26c704da4b346f5f13e338374f17063d5d532986964a26cc",
+        "contentHash": "c460b2c3f645fee2cf1e27ba7a3d54f79bd6015af692b4fd7c3cbc6c31e93f4b",
         "rubricVersion": "1.0",
         "skillspectorRisk": 5,
         "securityVerdict": "pass",
@@ -4456,7 +4553,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -4489,7 +4587,7 @@
         "artifactSeed": "frosted-orb-ring"
       },
       "audit": {
-        "contentHash": "c1c288daf104bd75a7da92e73b9cdfc5d9e8b42150ab53fc964da89bb9edce83",
+        "contentHash": "d675d8ef71ca64e58a08d6a86ec9ef98a3977ca9a9b657eaf457a707d3362cf7",
         "rubricVersion": "1.0",
         "skillspectorRisk": 43,
         "securityVerdict": "reviewed",
@@ -4502,7 +4600,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -4534,7 +4633,7 @@
         "artifactSeed": "concentric-halo-disc"
       },
       "audit": {
-        "contentHash": "f6754368bb71b94d467e1ce3ccd3675a9328a99e310aed416e968a252d2df7cd",
+        "contentHash": "e76a05c4e575b249de786d38fcffddb0bfb2a305c02fe24dc5a374ae9790f428",
         "rubricVersion": "1.0",
         "skillspectorRisk": 28,
         "securityVerdict": "reviewed",
@@ -4547,7 +4646,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -4579,7 +4679,7 @@
         "artifactSeed": "faceted-crystal-cube"
       },
       "audit": {
-        "contentHash": "732d3793aa46489d7690f2a64c3393c4a9f62cbc2f64a3f29a62c10eb0093a6d",
+        "contentHash": "9831d9ebff1e3b11cf1e1161650fbf341d9a0216fe4a32eec3d02fb9e41d58aa",
         "rubricVersion": "1.0",
         "skillspectorRisk": 11,
         "securityVerdict": "pass",
@@ -4592,7 +4692,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -4624,7 +4725,7 @@
         "artifactSeed": "sculpted-wave-ribbon"
       },
       "audit": {
-        "contentHash": "c83ffa1521975daacf5a925c368d260182b10200bd453a52df31c14cdda3c744",
+        "contentHash": "55ecf988f4a793af89f07f53d3d3595aad24c9d4f8b234f091c61606996bc7bf",
         "rubricVersion": "1.0",
         "skillspectorRisk": 43,
         "securityVerdict": "reviewed",
@@ -4637,7 +4738,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -4669,7 +4771,7 @@
         "artifactSeed": "frosted-orb-ring"
       },
       "audit": {
-        "contentHash": "305d278b7d8f50e5a5745d13f0b8eeaad3c18f29b0ad04d313fef1dffc73e200",
+        "contentHash": "a6bfcfaaabef00181e9700dded04ff1b547d6a7bcf30a0be9426c85abe1429c8",
         "rubricVersion": "1.0",
         "skillspectorRisk": 30,
         "securityVerdict": "reviewed",
@@ -4682,7 +4784,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -4714,7 +4817,7 @@
         "artifactSeed": "translucent-hex-prism"
       },
       "audit": {
-        "contentHash": "9722f99c65c532aa7fa81b570b852c61c076498b6bdd7bcf37c3b8930e1804b7",
+        "contentHash": "a2b4b69a2fff761857eb8d548adf653f14572523b0efb7a01281842550d8f9a1",
         "rubricVersion": "1.0",
         "skillspectorRisk": 46,
         "securityVerdict": "reviewed",
@@ -4727,7 +4830,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -4759,7 +4863,7 @@
         "artifactSeed": "layered-glass-planes"
       },
       "audit": {
-        "contentHash": "937794cac018eed34cdd5d106a07e5ec5a16a5023af989f81497d585e1dbd758",
+        "contentHash": "ad86c832f8f5091c8afd081c1abd2f52b3c6b7b8a1579396b9e491f3add1fc22",
         "rubricVersion": "1.0",
         "skillspectorRisk": 32,
         "securityVerdict": "reviewed",
@@ -4772,7 +4876,8 @@
           "opencode": "adapted",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -4805,7 +4910,7 @@
         "artifactSeed": "concentric-halo-disc"
       },
       "audit": {
-        "contentHash": "7146a71ab1fee8895dce07aac6fe1d1cc767d705f2a0e5e2a93596d6b996be67",
+        "contentHash": "46710e1b93309be02c864cd0a2ad8e4ccd02ed514189c65159e8be2e04cb2898",
         "rubricVersion": "1.0",
         "skillspectorRisk": 41,
         "securityVerdict": "reviewed",
@@ -4818,7 +4923,8 @@
           "opencode": "adapted",
           "gemini-cli": "adapted",
           "copilot-cli": "adapted",
-          "grokbot": "adapted"
+          "grokbot": "adapted",
+          "antigravity": "adapted"
         }
       }
     },
@@ -4850,7 +4956,7 @@
         "artifactSeed": "translucent-hex-prism"
       },
       "audit": {
-        "contentHash": "601a1944fabe740d64324752d47208ddf47b17e4ed554a370ac3b2fa2153916c",
+        "contentHash": "2f4a58090737450cee44613e467126cd7888ea5495fa69f5ab4a26f76f625b09",
         "rubricVersion": "1.0",
         "skillspectorRisk": 31,
         "securityVerdict": "reviewed",
@@ -4863,7 +4969,8 @@
           "opencode": "adapted",
           "gemini-cli": "adapted",
           "copilot-cli": "native",
-          "grokbot": "adapted"
+          "grokbot": "adapted",
+          "antigravity": "adapted"
         }
       }
     },
@@ -4895,7 +5002,7 @@
         "artifactSeed": "sculpted-wave-ribbon"
       },
       "audit": {
-        "contentHash": "bbaf4f02448af41af69cb78eb3a7d6e199017a14e32d9035676a32b22f0e5a18",
+        "contentHash": "b2dc8f071691ebc7b5fd2709ae1416e4a851c0061a555e284f725613aaffeb51",
         "rubricVersion": "1.0",
         "skillspectorRisk": 8,
         "securityVerdict": "pass",
@@ -4908,7 +5015,8 @@
           "opencode": "adapted",
           "gemini-cli": "adapted",
           "copilot-cli": "native",
-          "grokbot": "adapted"
+          "grokbot": "adapted",
+          "antigravity": "adapted"
         }
       }
     },
@@ -4940,7 +5048,7 @@
         "artifactSeed": "layered-glass-planes"
       },
       "audit": {
-        "contentHash": "a0daabd81b81697a03468ee15bc3a871f841377aa9f8afa339314c0d5346ff37",
+        "contentHash": "f87a62af1fbcd48578a94c738be548557c9c2e993020e87ea3d7b77fb2f11447",
         "rubricVersion": "1.0",
         "skillspectorRisk": 3,
         "securityVerdict": "pass",
@@ -4953,7 +5061,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -4986,7 +5095,7 @@
         "artifactSeed": "layered-glass-planes"
       },
       "audit": {
-        "contentHash": "e1a78b8f7a506df85a288947206cad81c1ff7289365237c17921b3a6a9b4fd63",
+        "contentHash": "35000607befa99643fbe7e4410ad9bf7b255a345e372b94f306c12d899ed487f",
         "rubricVersion": "1.0",
         "skillspectorRisk": 17,
         "securityVerdict": "reviewed",
@@ -4999,7 +5108,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -5031,7 +5141,7 @@
         "artifactSeed": "faceted-crystal-cube"
       },
       "audit": {
-        "contentHash": "409f5c6ff1cf06722c173891b570437349fe22b73873b9123f652f75e29e59f4",
+        "contentHash": "cbfd44ccc6e32265e6fd45b8e3af38463c07771af6c999d530ba897a91737b0a",
         "rubricVersion": "1.0",
         "skillspectorRisk": 25,
         "securityVerdict": "reviewed",
@@ -5044,7 +5154,8 @@
           "opencode": "adapted",
           "gemini-cli": "native",
           "copilot-cli": "adapted",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -5076,7 +5187,7 @@
         "artifactSeed": "translucent-hex-prism"
       },
       "audit": {
-        "contentHash": "8617a88e27944b5371b9371f15f8b0972fe3508cc96fccde1095458c1ba19417",
+        "contentHash": "04415d4562039c1c788728f1d3a6c8a0515d38b536f368f04ba21a68cc5700e8",
         "rubricVersion": "1.0",
         "skillspectorRisk": 7,
         "securityVerdict": "pass",
@@ -5089,7 +5200,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -5122,7 +5234,7 @@
         "artifactSeed": "frosted-orb-ring"
       },
       "audit": {
-        "contentHash": "d9ae40a6ff819b5b3340531d821e7dfe0d8a97944ad8791d2230847f90fe5f9c",
+        "contentHash": "0e40bb4baa7915c41bd043e010b2998404f8b2f446fb15e4dae35e0fa195ba16",
         "rubricVersion": "1.0",
         "skillspectorRisk": 17,
         "securityVerdict": "reviewed",
@@ -5135,7 +5247,8 @@
           "opencode": "adapted",
           "gemini-cli": "unsupported",
           "copilot-cli": "native",
-          "grokbot": "unsupported"
+          "grokbot": "unsupported",
+          "antigravity": "unsupported"
         }
       }
     },
@@ -5168,7 +5281,7 @@
         "artifactSeed": "faceted-crystal-cube"
       },
       "audit": {
-        "contentHash": "ee93e2e2ffced03fef9d35e4ca371cad17a6f300177dcc11e96e772e77136b9a",
+        "contentHash": "6b0b8c4f176da8a6c5d8cee6380f15955601ad841c994b63c470f6353e25406b",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -5181,7 +5294,8 @@
           "opencode": "adapted",
           "gemini-cli": "unsupported",
           "copilot-cli": "native",
-          "grokbot": "unsupported"
+          "grokbot": "unsupported",
+          "antigravity": "unsupported"
         }
       }
     },
@@ -5213,7 +5327,7 @@
         "artifactSeed": "translucent-hex-prism"
       },
       "audit": {
-        "contentHash": "15ed3229fb49dd1f86e90b15d693b05d2ccdbf454d609e431084e9ba0ed630b4",
+        "contentHash": "932e29ab315b9875cb5e1c5b8476136e48a813a349909572e6703b18758b5cd1",
         "rubricVersion": "1.0",
         "skillspectorRisk": 26,
         "securityVerdict": "reviewed",
@@ -5226,7 +5340,8 @@
           "opencode": "adapted",
           "gemini-cli": "unsupported",
           "copilot-cli": "native",
-          "grokbot": "unsupported"
+          "grokbot": "unsupported",
+          "antigravity": "unsupported"
         }
       }
     },
@@ -5258,7 +5373,7 @@
         "artifactSeed": "layered-glass-planes"
       },
       "audit": {
-        "contentHash": "ec01bfa4e0ee35c74aa2b113e0033ca46db4bde578f5480ece12c0bf73f62045",
+        "contentHash": "89314e63c482006618f640e7b80a24b7558950b50a50d503fcf616bb31539142",
         "rubricVersion": "1.0",
         "skillspectorRisk": 10,
         "securityVerdict": "pass",
@@ -5271,52 +5386,8 @@
           "opencode": "adapted",
           "gemini-cli": "unsupported",
           "copilot-cli": "native",
-          "grokbot": "unsupported"
-        }
-      }
-    },
-    {
-      "id": "bug-trap-tester",
-      "type": "skill",
-      "source": {
-        "repo": "off-grid-ai/skills",
-        "path": "testing/bug-trap",
-        "commit": "8bf93c18f393792313e8c7927d517b423d964874",
-        "license": "MIT"
-      },
-      "storefront": {
-        "displayName": "Bug Trap Regression",
-        "category": "engineering",
-        "tags": [
-          "testing",
-          "regression",
-          "debugging",
-          "quality-checks"
-        ],
-        "tagline": "Turns every real bug into a targeted test that stays red without the fix.",
-        "plainSummary": "Prevents repeat regressions by requiring a minimal failing reproduction before editing production code.",
-        "highlights": [
-          "Repro first",
-          "No repeat bugs",
-          "MIT licensed"
-        ],
-        "artifactSeed": "concentric-halo-disc"
-      },
-      "audit": {
-        "contentHash": "c213a8807201671abe999161944dc5a2f3f9a75ff2ae8acf3f5f7cfd2b7ce8f4",
-        "rubricVersion": "1.0",
-        "skillspectorRisk": 0,
-        "securityVerdict": "pass",
-        "craftScore": 76,
-        "tier": "listed",
-        "harnessCompat": {
-          "claude-code": "native",
-          "codex": "native",
-          "cursor": "native",
-          "opencode": "native",
-          "gemini-cli": "native",
-          "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "unsupported",
+          "antigravity": "unsupported"
         }
       }
     },
@@ -5348,7 +5419,7 @@
         "artifactSeed": "layered-glass-planes"
       },
       "audit": {
-        "contentHash": "c54c1e422cb918bd47a1c1da494688b424954ea20da8add9e5a4da3aae463e81",
+        "contentHash": "dfafcd5d334cd46791d32863ce31f36433939081dafe88b2f97e518259080f8d",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -5361,7 +5432,54 @@
           "opencode": "adapted",
           "gemini-cli": "unsupported",
           "copilot-cli": "native",
-          "grokbot": "unsupported"
+          "grokbot": "unsupported",
+          "antigravity": "unsupported"
+        }
+      }
+    },
+    {
+      "id": "bug-trap-tester",
+      "type": "skill",
+      "source": {
+        "repo": "off-grid-ai/skills",
+        "path": "testing/bug-trap",
+        "commit": "8bf93c18f393792313e8c7927d517b423d964874",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Bug Trap Regression",
+        "category": "engineering",
+        "tags": [
+          "testing",
+          "regression",
+          "debugging",
+          "quality-checks"
+        ],
+        "tagline": "Turns every real bug into a targeted test that stays red without the fix.",
+        "plainSummary": "Prevents repeat regressions by requiring a minimal failing reproduction before editing production code.",
+        "highlights": [
+          "Repro first",
+          "No repeat bugs",
+          "MIT licensed"
+        ],
+        "artifactSeed": "concentric-halo-disc"
+      },
+      "audit": {
+        "contentHash": "9c7874d977ccc63fa5b434b282c93b3a3eb8952bea5a62a70ba5001f7b335bb0",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 72,
+        "tier": "listed",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -5393,11 +5511,11 @@
         "artifactSeed": "faceted-crystal-cube"
       },
       "audit": {
-        "contentHash": "dbd08df51bf82fcb29afb517f4b9403669b7850c05282beccbe767692c9a683a",
+        "contentHash": "9c7874d977ccc63fa5b434b282c93b3a3eb8952bea5a62a70ba5001f7b335bb0",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
-        "craftScore": 76,
+        "craftScore": 72,
         "tier": "listed",
         "harnessCompat": {
           "claude-code": "native",
@@ -5406,7 +5524,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -5438,11 +5557,11 @@
         "artifactSeed": "frosted-orb-ring"
       },
       "audit": {
-        "contentHash": "7e15b7c23bf8793659542beafe2c4ff3a4f5da5ed21622f6267957b8f05a54d7",
+        "contentHash": "9c7874d977ccc63fa5b434b282c93b3a3eb8952bea5a62a70ba5001f7b335bb0",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
-        "craftScore": 76,
+        "craftScore": 72,
         "tier": "listed",
         "harnessCompat": {
           "claude-code": "native",
@@ -5451,7 +5570,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -5483,11 +5603,11 @@
         "artifactSeed": "sculpted-wave-ribbon"
       },
       "audit": {
-        "contentHash": "1bcf20a54a03e8d5970d4d79e2291ad7df6b5e208f17668d0d846f53b284ef2b",
+        "contentHash": "9c7874d977ccc63fa5b434b282c93b3a3eb8952bea5a62a70ba5001f7b335bb0",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
-        "craftScore": 76,
+        "craftScore": 72,
         "tier": "listed",
         "harnessCompat": {
           "claude-code": "native",
@@ -5496,7 +5616,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -5528,11 +5649,11 @@
         "artifactSeed": "translucent-hex-prism"
       },
       "audit": {
-        "contentHash": "9786c21b8f3e896b529793a457e56d0a95800c64f720392b5173fdb467a5aeed",
+        "contentHash": "9c7874d977ccc63fa5b434b282c93b3a3eb8952bea5a62a70ba5001f7b335bb0",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
-        "craftScore": 76,
+        "craftScore": 72,
         "tier": "listed",
         "harnessCompat": {
           "claude-code": "native",
@@ -5541,7 +5662,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -5573,11 +5695,11 @@
         "artifactSeed": "layered-glass-planes"
       },
       "audit": {
-        "contentHash": "47f35839698cf5a3e09c8407e1c8e7bfb3e523fefc43e6aa1641e5726e93d84b",
+        "contentHash": "9c7874d977ccc63fa5b434b282c93b3a3eb8952bea5a62a70ba5001f7b335bb0",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
-        "craftScore": 76,
+        "craftScore": 72,
         "tier": "listed",
         "harnessCompat": {
           "claude-code": "native",
@@ -5586,7 +5708,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },
@@ -5618,11 +5741,11 @@
         "artifactSeed": "faceted-crystal-cube"
       },
       "audit": {
-        "contentHash": "7d0c7857f14e66347aaff1acc565afb241a8f059885c487be97f89843732be5b",
+        "contentHash": "9c7874d977ccc63fa5b434b282c93b3a3eb8952bea5a62a70ba5001f7b335bb0",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
-        "craftScore": 76,
+        "craftScore": 72,
         "tier": "listed",
         "harnessCompat": {
           "claude-code": "native",
@@ -5631,7 +5754,8 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
-          "grokbot": "native"
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     }

@@ -457,4 +457,52 @@ export function ok() { return true; }
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it('ingestManifestObject resolves pending all-zero commit SHA via resolveHeadCommit (H6)', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-ingest-sha-'));
+    try {
+      const matDir = path.join(tmp, 'mat');
+      fs.mkdirSync(matDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(matDir, 'SKILL.md'),
+        `---\nname: resolved-skill\ndescription: Structured helper that validates API payloads clearly.\n---\n\n# Resolved Skill\n\n## Workflow\n1. Read the schema rules before writing code.\n2. Check required fields, types, and edge cases.\n3. Verify all boundary values with focused tests.\n4. Document any breaking changes clearly.\n\n## Checklist\n- [ ] Schema checked\n- [ ] Boundary tests pass\n\n\`\`\`json\n{ "ok": true }\n\`\`\`\n`,
+        'utf8'
+      );
+      fs.writeFileSync(path.join(matDir, 'LICENSE'), 'MIT License\n', 'utf8');
+
+      const resolvedSha = 'c'.repeat(40);
+      let materializedCommit = null;
+      const res = await ingestManifestObject({
+        appRoot: tmp,
+        preferExternalCli: false,
+        resolveHeadCommit: async () => resolvedSha,
+        materialize: async (m) => {
+          materializedCommit = m.source.commit;
+          return { dirPath: matDir };
+        },
+        manifest: {
+          id: 'resolved-skill',
+          type: 'skill',
+          source: {
+            repo: 'example/resolved',
+            path: 'skills/resolved',
+            commit: '0'.repeat(40),
+            license: 'MIT',
+          },
+          storefront: {
+            displayName: 'Resolved Skill',
+            category: 'engineering',
+            tagline: 'Validates API schemas and edge cases cleanly.',
+            highlights: ['Schema checks', 'Edge case tests'],
+            artifactSeed: 'layered-glass-planes',
+          },
+        },
+      });
+      assert.equal(materializedCommit, resolvedSha);
+      assert.equal(res.ok, true, JSON.stringify(res));
+      assert.equal(res.manifest.source.commit, resolvedSha);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });

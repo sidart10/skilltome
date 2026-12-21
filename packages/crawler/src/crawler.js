@@ -192,6 +192,30 @@ export async function runDiscovery({
 
     try {
       const { dirPath } = await materialize(candidate, { cacheRoot });
+      if (head.license === null) {
+        const licenseFiles = fs
+          .readdirSync(dirPath)
+          .filter((name) => /^(?:licen[cs]e|copying|notice)(?:\.[A-Za-z0-9]+)?$/i.test(name));
+        if (licenseFiles.length === 0) {
+          skipped.push({
+            id: m.id,
+            kind: 'update',
+            reason: 'Upstream license metadata missing and no LICENSE/COPYING/NOTICE file found',
+          });
+          continue;
+        }
+        const combined = licenseFiles
+          .map((name) => fs.readFileSync(path.join(dirPath, name), 'utf8'))
+          .join('\n');
+        if (/\b(?:GNU GENERAL PUBLIC LICENSE|AGPL|Affero General Public|All rights reserved\.\s*Additional restrictions)/i.test(combined)) {
+          skipped.push({
+            id: m.id,
+            kind: 'update',
+            reason: 'Upstream license file indicates copyleft or proprietary terms',
+          });
+          continue;
+        }
+      }
       const result = await inspectComponent({
         dirPath,
         manifest: candidate,

@@ -26,9 +26,10 @@ const PLATFORM_ALIASES = Object.freeze({
   gemini: { compatKey: 'gemini-cli', cliAgent: 'gemini', everyday: false },
   'gemini-cli': { compatKey: 'gemini-cli', cliAgent: 'gemini', everyday: false },
   'gemini-web': { compatKey: null, cliAgent: 'auto', everyday: true },
-  copilot: { compatKey: 'copilot-cli', cliAgent: 'all', everyday: false },
-  'copilot-cli': { compatKey: 'copilot-cli', cliAgent: 'all', everyday: false },
+  copilot: { compatKey: 'copilot-cli', cliAgent: 'auto', everyday: false },
+  'copilot-cli': { compatKey: 'copilot-cli', cliAgent: 'auto', everyday: false },
   grokbot: { compatKey: 'grokbot', cliAgent: 'grokbot', everyday: false },
+  antigravity: { compatKey: 'antigravity', cliAgent: 'antigravity', everyday: false },
   chatgpt: { compatKey: null, cliAgent: 'auto', everyday: true },
 });
 
@@ -71,7 +72,7 @@ export const MCP_TOOLS = Object.freeze([
         platform: {
           type: 'string',
           description:
-            'Filter by compatible AI harness or app (e.g. "claude-code", "codex", "cursor", "gemini-cli", "claude-desktop").',
+            'Filter by compatible AI harness or app (e.g. "claude-code", "antigravity", "codex", "cursor", "grokbot", "claude-desktop").',
         },
         limit: {
           type: 'integer',
@@ -132,7 +133,7 @@ export const MCP_TOOLS = Object.freeze([
           type: 'string',
           default: 'claude-code',
           description:
-            'Target AI app or coding agent (e.g. "claude-code", "codex", "cursor", "opencode", "gemini-cli", "claude-desktop", "chatgpt").',
+            'Target AI app or coding agent (e.g. "claude-code", "antigravity", "codex", "grokbot", "claude-desktop", "chatgpt").',
         },
       },
     },
@@ -152,6 +153,7 @@ function buildDownloadUrls(id, baseUrl) {
   const base = normalizeBaseUrl(baseUrl);
   return {
     bundleUrl: `${base}/bundles/${id}.skill`,
+    zipUrl: `${base}/bundles/${id}.zip`,
     pageUrl: `${base}/ability/${id}`,
     apiUrl: `${base}/api/v1/abilities/${id}.json`,
   };
@@ -392,6 +394,58 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl) {
       ? `npx skilltome add ${item.id}`
       : `npx skilltome add ${item.id} --agent ${cliAgent}`;
 
+  const isClaudeSurface =
+    normalizedPlatform === 'claude' ||
+    normalizedPlatform === 'claude-desktop' ||
+    normalizedPlatform === 'claude-code' ||
+    normalizedPlatform === 'claude-web';
+  const isPromptSurface =
+    normalizedPlatform === 'chatgpt' || normalizedPlatform === 'gemini-web';
+  const harnessDirs = {
+    cursor: '.cursor/skills/',
+    codex: '.codex/skills/',
+    opencode: '.opencode/skills/',
+    gemini: '.gemini/skills/',
+    'gemini-cli': '.gemini/skills/',
+    grokbot: '.grokbot/skills/',
+    antigravity: '.agent/skills/',
+  };
+
+  const everyday = isClaudeSurface
+    ? {
+        summary: `Download the verified .skill bundle and drop it into ${normalizedPlatform} or save it in My Kit.`,
+        downloadUrl: urls.bundleUrl,
+        storefrontUrl: urls.pageUrl,
+        steps: [
+          `Download ${urls.bundleUrl} (or open ${urls.pageUrl}).`,
+          'Open Claude → Settings → Capabilities → Skills.',
+          'Drop in the downloaded .skill file and start using it.',
+        ],
+      }
+    : isPromptSurface
+      ? {
+          summary: `Copy the formatted instructions from ${urls.pageUrl} into a ${normalizedPlatform === 'chatgpt' ? 'Custom GPT' : 'Gemini Gem'}.`,
+          downloadUrl: urls.zipUrl,
+          storefrontUrl: urls.pageUrl,
+          steps: [
+            `Open ${urls.pageUrl} and click "Copy for ${normalizedPlatform === 'chatgpt' ? 'Custom GPT' : 'Gemini Gem'}".`,
+            normalizedPlatform === 'chatgpt'
+              ? 'Open ChatGPT → Explore GPTs → Create → Configure.'
+              : 'Open Gemini → Gem manager → New Gem.',
+            'Paste the copied instructions and save.',
+          ],
+        }
+      : {
+          summary: `Download the verified .zip archive and extract it into ${harnessDirs[normalizedPlatform] || 'your agent skills directory'} (or connect the hosted Skilltome MCP).`,
+          downloadUrl: urls.zipUrl,
+          storefrontUrl: urls.pageUrl,
+          steps: [
+            `Download ${urls.zipUrl} (or open ${urls.pageUrl}).`,
+            `Extract the archive into ${harnessDirs[normalizedPlatform] || 'your agent skills directory'}.`,
+            'Start a new session and ask your agent to use the ability.',
+          ],
+        };
+
   return {
     isError: false,
     payload: {
@@ -401,16 +455,7 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl) {
       platform: normalizedPlatform,
       compatibilityStatus: platformStatus,
       license: item.source.license,
-      everyday: {
-        summary: `Download the verified .skill bundle and add it to ${normalizedPlatform} or save it in My Kit.`,
-        downloadUrl: urls.bundleUrl,
-        storefrontUrl: urls.pageUrl,
-        steps: [
-          `Open ${urls.pageUrl} or download ${urls.bundleUrl}.`,
-          `Import the downloaded .skill bundle into ${normalizedPlatform} (or drag it into your assistant's skills folder).`,
-          'Start a new conversation and ask your assistant to use the ability.',
-        ],
-      },
+      everyday,
       mcp: {
         summary: 'Connect the hosted Skilltome MCP endpoint so your assistant can inspect and recommend abilities in chat.',
         endpoint: `${mcpBase}/mcp`,
@@ -506,7 +551,7 @@ export function handleMcpRpc(rpcRequest, catalog, options = {}) {
     return jsonRpcError(id ?? null, -32600, 'Invalid Request: expected jsonrpc "2.0" and string method');
   }
 
-  if (method === 'notifications/initialized') {
+  if (method === 'notifications/initialized' || (id === undefined && method.startsWith('notifications/'))) {
     return null;
   }
 

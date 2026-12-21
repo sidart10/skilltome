@@ -26,7 +26,7 @@
     "artifactSeed": "layered-glass-planes"
   },
   "audit": {
-    "contentHash": "e8df8051d749bf5fd71b76b09ff1dad73ad259be7852819ae34d928d30f8969b",
+    "contentHash": "4a5ee104e493bf622476f467cc181064be66cf81e5f4e1745bc17dd4b8d36766",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",
@@ -39,7 +39,8 @@
       "opencode": "native",
       "gemini-cli": "native",
       "copilot-cli": "native",
-      "grokbot": "native"
+      "grokbot": "native",
+      "antigravity": "native"
     }
   }
 }

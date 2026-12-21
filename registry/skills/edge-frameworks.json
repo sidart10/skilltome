@@ -27,7 +27,7 @@
     "artifactSeed": "faceted-crystal-cube"
   },
   "audit": {
-    "contentHash": "bfe710757a4d771e33fd77a01006587cb3aa0297628a878240d75c687390672d",
+    "contentHash": "66d25f3b239ac852f2461f2967afe0fc45020bb1f6d5a7a3f1bae30c83c0e8e5",
     "rubricVersion": "1.0",
     "skillspectorRisk": 8,
     "securityVerdict": "pass",
@@ -40,7 +40,8 @@
       "opencode": "native",
       "gemini-cli": "native",
       "copilot-cli": "native",
-      "grokbot": "native"
+      "grokbot": "native",
+      "antigravity": "native"
     }
   }
 }

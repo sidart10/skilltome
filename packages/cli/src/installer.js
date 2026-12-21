@@ -2,12 +2,43 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { computeGitBlobSha } from '@skilltome/inspector';
 import { HARNESSES, detectInstalledHarnesses, resolveScopeRoot, resolveTargetHarnesses } from './harnesses.js';
-import { assertSafeAbilityId, verifyBundlePreflight } from './security.js';
+import { SecurityError, assertSafeAbilityId, assertSafeTargetPath, verifyBundlePreflight } from './security.js';
 import { getLockfilePath, readLockfile, writeLockfile } from './lockfile.js';
 import { extractMcpServerSpec, mergeHarnessMcpConfig, removeHarnessMcpConfig } from './mcp-config.js';
 import { fetchUpstreamAbilityFiles, findCatalogItem, loadCatalog } from './catalog.js';
 
 const CLAUDE_HOOK_FILE_RE = /(^|\/)(hooks\/|hooks\.json$|\.claude-plugin\/hooks\.json$|\.claude\/settings\.json$)/i;
+
+/**
+ * Validates untrusted `scope` and `targets[]` read from `skilltome.lock.json`.
+ * @param {any} entry
+ * @param {'project' | 'user'} fallbackScope
+ */
+function validateLockEntryScopeAndTargets(entry, fallbackScope) {
+  const scope = entry?.scope ?? fallbackScope;
+  if (scope !== 'project' && scope !== 'user') {
+    throw new SecurityError(
+      'INVALID_LOCKFILE',
+      `Invalid scope "${String(scope)}" in skilltome.lock.json for "${entry?.id || 'unknown'}".`
+    );
+  }
+  const targets = entry?.targets;
+  if (!Array.isArray(targets) || targets.length === 0) {
+    throw new SecurityError(
+      'INVALID_LOCKFILE',
+      `Invalid targets list in skilltome.lock.json for "${entry?.id || 'unknown'}".`
+    );
+  }
+  for (const target of targets) {
+    if (typeof target !== 'string' || !Object.prototype.hasOwnProperty.call(HARNESSES, target)) {
+      throw new SecurityError(
+        'INVALID_LOCKFILE',
+        `Unknown target harness "${String(target)}" in skilltome.lock.json for "${entry?.id || 'unknown'}".`
+      );
+    }
+  }
+  return { scope, targets };
+}
 
 /**
  * Checks whether a relative file path is a Claude-specific hook/settings artifact
@@ -91,6 +122,7 @@ async function installSingleAbility({
   let mcpServerKey = null;
   let requiredEnv = [];
   const skippedHooks = [];
+  const warnings = [];
   let usedCanonical = false;
 
   if (item.type === 'skill') {
@@ -110,24 +142,30 @@ async function installSingleAbility({
   } else if (item.type === 'mcp') {
     usedCanonical = true;
     const spec = extractMcpServerSpec(item, verifiedFiles);
-    mcpServerKey = spec.serverKey;
-    requiredEnv = spec.requiredEnv;
 
     if (!dryRun) {
       writeVerifiedFiles(canonicalAbs, verifiedFiles);
     }
 
-    for (const harnessId of targets) {
-      const mergeResult = mergeHarnessMcpConfig({
-        scopeRoot,
-        scope,
-        harnessId,
-        serverKey: spec.serverKey,
-        serverConfig: spec.serverConfig,
-        dryRun,
-      });
-      mcpConfigs.push(mergeResult.relConfigPath);
-      mcpPreviews.push(mergeResult);
+    if (spec) {
+      mcpServerKey = spec.serverKey;
+      requiredEnv = spec.requiredEnv;
+      for (const harnessId of targets) {
+        const mergeResult = mergeHarnessMcpConfig({
+          scopeRoot,
+          scope,
+          harnessId,
+          serverKey: spec.serverKey,
+          serverConfig: spec.serverConfig,
+          dryRun,
+        });
+        mcpConfigs.push(mergeResult.relConfigPath);
+        mcpPreviews.push(mergeResult);
+      }
+    } else {
+      warnings.push(
+        'No machine-readable mcp.json/server.json launch spec in upstream repo; see installed files for server startup instructions.'
+      );
     }
   } else {
     // plugin, agent, team
@@ -204,6 +242,7 @@ async function installSingleAbility({
     mcpServerKey,
     requiredEnv,
     skippedHooks,
+    warnings,
     lockEntry,
   };
 }
@@ -290,6 +329,8 @@ export async function syncAbilities({
   const results = [];
 
   for (const entry of entries) {
+    assertSafeAbilityId(entry.id);
+    const { scope: entryScope, targets: entryTargets } = validateLockEntryScopeAndTargets(entry, scope);
     const syntheticItem = {
       id: entry.id,
       type: entry.type,
@@ -303,8 +344,8 @@ export async function syncAbilities({
     const res = await installSingleAbility({
       item: syntheticItem,
       scopeRoot,
-      scope: entry.scope || scope,
-      targets: entry.targets,
+      scope: entryScope,
+      targets: entryTargets,
       dryRun,
       fetchFiles,
       expectedShasOverride: entry.blobs,
@@ -355,6 +396,7 @@ export async function updateAbilities({
     if (!existing) {
       throw new Error(`Ability "${targetId}" is not installed in ${path.basename(lockPath)}.`);
     }
+    const { scope: entryScope, targets: entryTargets } = validateLockEntryScopeAndTargets(existing, scope);
     const item = findCatalogItem(loadedCatalog, targetId);
     if (!item) {
       throw new Error(`Ability "${targetId}" is no longer present in the Skilltome catalog.`);
@@ -363,8 +405,8 @@ export async function updateAbilities({
     const res = await installSingleAbility({
       item,
       scopeRoot,
-      scope: existing.scope || scope,
-      targets: existing.targets,
+      scope: entryScope,
+      targets: entryTargets,
       dryRun,
       fetchFiles,
     });
@@ -417,7 +459,7 @@ export async function removeAbility({
   const cleanedMcpConfigs = [];
 
   for (const bridgeRel of entry.bridges || []) {
-    const abs = path.join(scopeRoot, bridgeRel);
+    const abs = assertSafeTargetPath(scopeRoot, bridgeRel);
     try {
       fs.lstatSync(abs);
       fs.rmSync(abs, { recursive: true, force: true });
@@ -428,7 +470,7 @@ export async function removeAbility({
   }
 
   for (const nativeRel of entry.nativePaths || []) {
-    const abs = path.join(scopeRoot, nativeRel);
+    const abs = assertSafeTargetPath(scopeRoot, nativeRel);
     if (fs.existsSync(abs)) {
       fs.rmSync(abs, { recursive: true, force: true });
       removedPaths.push(nativeRel);
@@ -436,7 +478,7 @@ export async function removeAbility({
   }
 
   if (entry.canonicalPath) {
-    const canonicalAbs = path.join(scopeRoot, entry.canonicalPath);
+    const canonicalAbs = assertSafeTargetPath(scopeRoot, entry.canonicalPath);
     if (fs.existsSync(canonicalAbs)) {
       fs.rmSync(canonicalAbs, { recursive: true, force: true });
       removedPaths.push(entry.canonicalPath);
@@ -444,10 +486,14 @@ export async function removeAbility({
   }
 
   if (entry.mcpConfigs && entry.mcpServerKey) {
+    const entryScope = entry.scope === 'user' || entry.scope === 'project' ? entry.scope : scope;
     for (const harnessId of entry.targets || []) {
+      if (typeof harnessId !== 'string' || !Object.prototype.hasOwnProperty.call(HARNESSES, harnessId)) {
+        continue;
+      }
       const h = HARNESSES[harnessId];
-      if (!h) continue;
-      const relConfigPath = entry.scope === 'user' ? h.mcpConfigUser : h.mcpConfigProject;
+      const relConfigPath = entryScope === 'user' ? h.mcpConfigUser : h.mcpConfigProject;
+      assertSafeTargetPath(scopeRoot, relConfigPath);
       if (entry.mcpConfigs.includes(relConfigPath)) {
         const res = removeHarnessMcpConfig({
           scopeRoot,
@@ -514,28 +560,62 @@ export async function runDoctor({
 
       // Verify blob SHAs on disk for canonical or native installation
       const verifyRoots = [];
-      if (entry.canonicalPath) verifyRoots.push(path.join(scopeRoot, entry.canonicalPath));
+      if (entry.canonicalPath) {
+        try {
+          verifyRoots.push({
+            rel: entry.canonicalPath,
+            abs: assertSafeTargetPath(scopeRoot, entry.canonicalPath),
+            isCanonical: true,
+          });
+        } catch (err) {
+          issues.push({
+            kind: 'lockfile-invalid',
+            ability: entry.id,
+            message: err instanceof Error ? err.message : String(err),
+          });
+        }
+      }
       for (const np of entry.nativePaths || []) {
-        verifyRoots.push(path.join(scopeRoot, np));
+        try {
+          verifyRoots.push({
+            rel: np,
+            abs: assertSafeTargetPath(scopeRoot, np),
+            isCanonical: false,
+          });
+        } catch (err) {
+          issues.push({
+            kind: 'lockfile-invalid',
+            ability: entry.id,
+            message: err instanceof Error ? err.message : String(err),
+          });
+        }
       }
 
-      for (const rootDir of verifyRoots) {
+      for (const { rel: rootRel, abs: rootDir, isCanonical } of verifyRoots) {
         if (!fs.existsSync(rootDir)) {
           issues.push({
             kind: 'missing-install-dir',
             ability: entry.id,
-            message: `Missing installed directory for "${entry.id}": ${path.relative(scopeRoot, rootDir)}`,
+            message: `Missing installed directory for "${entry.id}": ${rootRel}`,
           });
           continue;
         }
-        const isCanonicalAdapted =
-          entry.canonicalPath &&
-          rootDir === path.join(scopeRoot, entry.canonicalPath) &&
-          entry.skippedHooks?.length > 0;
+        const isCanonicalAdapted = isCanonical && entry.skippedHooks?.length > 0;
 
         for (const [relPath, expectedSha] of Object.entries(entry.blobs || {})) {
           if (isCanonicalAdapted && entry.skippedHooks.includes(relPath)) continue;
-          const fileAbs = path.join(rootDir, relPath);
+          let fileAbs;
+          try {
+            fileAbs = assertSafeTargetPath(rootDir, relPath);
+          } catch (err) {
+            issues.push({
+              kind: 'lockfile-invalid',
+              ability: entry.id,
+              path: relPath,
+              message: err instanceof Error ? err.message : String(err),
+            });
+            continue;
+          }
           if (!fs.existsSync(fileAbs)) {
             issues.push({
               kind: 'missing-file',
@@ -559,7 +639,18 @@ export async function runDoctor({
 
       // Check harness symlinks/bridges
       for (const bridgeRel of entry.bridges || []) {
-        const bridgeAbs = path.join(scopeRoot, bridgeRel);
+        let bridgeAbs;
+        try {
+          bridgeAbs = assertSafeTargetPath(scopeRoot, bridgeRel);
+        } catch (err) {
+          issues.push({
+            kind: 'lockfile-invalid',
+            ability: entry.id,
+            path: bridgeRel,
+            message: err instanceof Error ? err.message : String(err),
+          });
+          continue;
+        }
         try {
           const lstat = fs.lstatSync(bridgeAbs);
           if (lstat.isSymbolicLink() && !fs.existsSync(bridgeAbs)) {

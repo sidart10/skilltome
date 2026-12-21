@@ -199,10 +199,10 @@
   -webkit-backdrop-filter: var(--fm-blur-md);
   border: 1px solid var(--fm-glass-edge);
   box-shadow: var(--fm-shadow-plinth);
-  padding: var(--fm-space-5);
+  padding: var(--fm-space-4);
   display: flex;
   flex-direction: column;
-  gap: var(--fm-space-3);
+  gap: var(--fm-space-2);
   transition: transform var(--fm-dur-base) var(--fm-ease-out),
     box-shadow var(--fm-dur-base) var(--fm-ease-out),
     background var(--fm-dur-base) var(--fm-ease-out);
@@ -217,13 +217,18 @@
 }
 
 .fm-stage {
-  height: 132px;
+  height: 80px;
   border-radius: var(--fm-radius-stage);
-  background: radial-gradient(130px 92px at 50% 48%, var(--fm-stage-glow, var(--fm-stage-glow-default)), transparent 74%);
+  background: radial-gradient(96px 68px at 50% 50%, var(--fm-stage-glow, var(--fm-stage-glow-default)), transparent 74%);
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
+}
+
+.fm-stage .fm-artifact {
+  width: 48px;
+  height: 48px;
 }
 
 .fm-artifact {

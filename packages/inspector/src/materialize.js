@@ -15,7 +15,14 @@ export function readMaterializedDirectory(rootDir) {
       a.name.localeCompare(b.name)
     );
     for (const entry of entries) {
-      if (entry.name === '.git' || entry.name === 'node_modules' || entry.name === '.cache') continue;
+      if (
+        entry.name === '.git' ||
+        entry.name === 'node_modules' ||
+        entry.name === '.cache' ||
+        entry.name === '.skilltome-materialized.json'
+      ) {
+        continue;
+      }
       const fullPath = path.join(currentDir, entry.name);
       const relPath = prefix ? `${prefix}/${entry.name}` : entry.name;
       if (entry.isDirectory()) {

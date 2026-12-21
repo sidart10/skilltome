@@ -26,7 +26,7 @@
     "artifactSeed": "translucent-hex-prism"
   },
   "audit": {
-    "contentHash": "c77c7c3d55f7f219a1b74fa257dee99f2ab8272e75333025cffd305b034da1c0",
+    "contentHash": "2a1cf9b0c424360a6664a714a80f43a1e160f4f62485702c76c95d9abcb16a23",
     "rubricVersion": "1.0",
     "skillspectorRisk": 14,
     "securityVerdict": "pass",
@@ -39,7 +39,8 @@
       "opencode": "native",
       "gemini-cli": "native",
       "copilot-cli": "native",
-      "grokbot": "native"
+      "grokbot": "native",
+      "antigravity": "native"
     }
   }
 }

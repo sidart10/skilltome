@@ -89,10 +89,68 @@ function tryRunCli(cmd, args) {
 }
 
 /**
- * Parses NVIDIA SkillSpector JSON output supporting both v2.12.0
- * (`risk_assessment.score`, `issues[]`) and legacy (`risk_score`, `findings[]`) shapes.
+ * Extracts a bounded line-numbered code excerpt around `lineNumber` from materialized files.
+ * @param {Array<{ path: string, text: string }>} files
+ * @param {string} relFile
+ * @param {number | null} lineNumber
+ * @param {number} [radius]
  */
-function parseSkillSpectorOutput(stdout) {
+export function extractCodeSnippet(files, relFile, lineNumber, radius = 2) {
+  if (!Array.isArray(files) || !relFile || !Number.isInteger(lineNumber) || lineNumber < 1) {
+    return [];
+  }
+  const normalizedTarget = relFile.replace(/^\.?\//, '');
+  const match = files.find(
+    (f) => f.path === normalizedTarget || f.path.endsWith(`/${normalizedTarget}`)
+  );
+  if (!match || typeof match.text !== 'string') return [];
+  const allLines = match.text.split(/\r?\n/);
+  const start = Math.max(1, lineNumber - radius);
+  const end = Math.min(allLines.length, lineNumber + radius);
+  const out = [];
+  for (let ln = start; ln <= end; ln++) {
+    out.push({
+      line: ln,
+      text: allLines[ln - 1].slice(0, 160),
+      highlight: ln === lineNumber,
+    });
+  }
+  return out;
+}
+
+function normalizeFindingFile(rawFile, scanDir = '') {
+  let clean = String(rawFile ?? '').replace(/\\/g, '/').trim();
+  const prefixes = [];
+  if (scanDir) {
+    prefixes.push(path.resolve(scanDir));
+    try {
+      prefixes.push(fs.realpathSync(scanDir));
+    } catch {
+      // Ignore missing dir during unit tests
+    }
+  }
+  for (const p of prefixes) {
+    const normScan = p.replace(/\\/g, '/').replace(/\/+$/, '') + '/';
+    if (clean.startsWith(normScan)) {
+      clean = clean.slice(normScan.length);
+      break;
+    }
+  }
+  clean = clean.replace(/^\/?(?:private\/)?(?:tmp|var\/folders)\/[^/]+(?:\/[^/]+)*?\/skilltome-sp-[^/]+\//, '');
+  clean = clean.replace(/^\.?\//, '');
+  // Never leak absolute host paths into published security reports
+  if (/^(?:[A-Za-z]:\/|Users\/|home\/|private\/|var\/|tmp\/|opt\/|etc\/)/.test(clean)) {
+    return path.posix.basename(clean);
+  }
+  return clean;
+}
+
+/**
+ * Parses NVIDIA SkillSpector JSON output supporting both v2.12.0
+ * (`risk_assessment.score`, `issues[]`, `location`, `pattern`, `explanation`, `remediation`, `metadata`)
+ * and legacy (`risk_score`, `findings[]`) shapes.
+ */
+function parseSkillSpectorOutput(stdout, scanDir = '') {
   const parsed = JSON.parse(stdout);
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error('SkillSpector JSON output must be an object');
@@ -113,13 +171,41 @@ function parseSkillSpectorOutput(stdout) {
     : Array.isArray(parsed.findings)
       ? parsed.findings
       : [];
-  const findings = rawItems.map((item) => ({
-    ruleId: String(item?.rule_id ?? item?.ruleId ?? item?.id ?? 'unknown'),
-    severity: String(item?.severity ?? 'medium').toLowerCase(),
-    file: String(item?.file ?? item?.file_path ?? item?.location?.file ?? ''),
-    message: String(item?.message ?? item?.description ?? item?.title ?? ''),
-  }));
-  const result = { riskScore, findings };
+  const findings = rawItems.map((item) => {
+    const ruleId = String(item?.rule_id ?? item?.ruleId ?? item?.id ?? 'unknown');
+    const rawLine = item?.location?.start_line ?? item?.line_number ?? item?.line;
+    const line =
+      typeof rawLine === 'number' && Number.isInteger(rawLine) && rawLine > 0 ? rawLine : null;
+    const category = String(item?.category ?? item?.type ?? item?.rule_category ?? 'Security Check').trim();
+    const title = String(item?.pattern ?? item?.title ?? item?.name ?? item?.rule_name ?? ruleId).trim();
+    const file = normalizeFindingFile(item?.location?.file ?? item?.file ?? item?.file_path ?? '', scanDir);
+    const message = String(item?.explanation ?? item?.message ?? item?.description ?? '').trim();
+    const remediation = item?.remediation ? String(item.remediation).trim() : null;
+    return {
+      ruleId,
+      category,
+      title,
+      severity: String(item?.severity ?? 'medium').toLowerCase(),
+      file,
+      line,
+      message,
+      ...(remediation ? { remediation } : {}),
+    };
+  });
+  const scannerVersion = String(
+    parsed.metadata?.skillspector_version ?? parsed.scanner_version ?? parsed.version ?? '2.12.0'
+  );
+  const rawScannedAt = String(parsed.skill?.scanned_at ?? '');
+  const scannedAt = /^\d{4}-\d{2}-\d{2}/.test(rawScannedAt)
+    ? rawScannedAt.slice(0, 10)
+    : new Date().toISOString().slice(0, 10);
+  const result = {
+    riskScore,
+    findings,
+    scannerVersion,
+    scannedAt,
+    fileCount: Array.isArray(parsed.components) ? parsed.components.length : null,
+  };
   if (parsed.risk_assessment?.severity) {
     result.severity = String(parsed.risk_assessment.severity).toUpperCase();
   }
@@ -197,7 +283,7 @@ export function runSkillSpectorStatic(
       cleanup = staged.cleanup;
       const cli = tryRunCli('skillspector', ['scan', staged.scanDir, '--no-llm', '--format', 'json']);
       if (cli.available) {
-        const parsed = parseSkillSpectorOutput(cli.stdout);
+        const parsed = parseSkillSpectorOutput(cli.stdout, staged.scanDir);
         return { engine: 'nvidia-skillspector', exitCode: cli.exitCode, ...parsed };
       }
       failureReason = cli.error || 'skillspector CLI unavailable';
@@ -308,12 +394,16 @@ function computeBuiltinHarnessCompat(manifest, files) {
   }
   if (manifest.type === 'mcp') {
     compat.grokbot = 'native';
+    compat.antigravity = 'native';
   } else if (manifest.type === 'plugin' || hasPluginManifest) {
     compat.grokbot = hasSkillMd ? 'adapted' : 'unsupported';
+    compat.antigravity = hasSkillMd ? 'adapted' : 'unsupported';
   } else if (hasHooks || manifest.type === 'agent' || manifest.type === 'team') {
     compat.grokbot = 'adapted';
+    compat.antigravity = 'adapted';
   } else {
     compat.grokbot = 'native';
+    compat.antigravity = 'native';
   }
   return compat;
 }

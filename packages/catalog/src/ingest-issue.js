@@ -9,6 +9,61 @@ import { loadRegistryManifests } from './compile.js';
 import { materializeManifest } from './fetch-upstream.js';
 
 const GITHUB_REPO_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}$/;
+const PLACEHOLDER_SHA40 = '0'.repeat(40);
+const SHA40_RE = /^[0-9a-f]{40}$/;
+
+function getGitHubToken() {
+  if (process.env.GITHUB_TOKEN) return process.env.GITHUB_TOKEN;
+  if (process.env.GH_TOKEN) return process.env.GH_TOKEN;
+  try {
+    return execFileSync('gh', ['auth', 'token'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }).trim();
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Resolves the current HEAD commit SHA of a GitHub repository's default branch.
+ * Used when a web `/submit` issue leaves commit SHA blank (`0000...0000`).
+ */
+export async function resolveRepoHeadCommit(repo, { fetchImpl = globalThis.fetch, token = getGitHubToken() } = {}) {
+  if (!GITHUB_REPO_RE.test(repo)) {
+    throw new Error(`Invalid GitHub repo identifier: "${repo}"`);
+  }
+  const headers = {
+    'User-Agent': 'skilltome-issue-ingester/1.0',
+    Accept: 'application/vnd.github+json',
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const repoRes = await fetchImpl(`https://api.github.com/repos/${repo}`, {
+    headers,
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!repoRes.ok) {
+    throw new Error(`GitHub repo lookup failed for ${repo}: HTTP ${repoRes.status}`);
+  }
+  const repoInfo = await repoRes.json();
+  const branch = repoInfo?.default_branch || 'main';
+  const commitRes = await fetchImpl(
+    `https://api.github.com/repos/${repo}/commits/${encodeURIComponent(branch)}`,
+    {
+      headers,
+      signal: AbortSignal.timeout(15_000),
+    }
+  );
+  if (!commitRes.ok) {
+    throw new Error(`GitHub HEAD commit lookup failed for ${repo}@${branch}: HTTP ${commitRes.status}`);
+  }
+  const commitData = await commitRes.json();
+  if (typeof commitData?.sha !== 'string' || !SHA40_RE.test(commitData.sha)) {
+    throw new Error(`GitHub returned invalid HEAD SHA for ${repo}@${branch}`);
+  }
+  return commitData.sha;
+}
 
 const TYPE_SUBDIRS = {
   skill: 'skills',
@@ -50,11 +105,43 @@ export async function ingestManifestObject({
   requireExternalCli = false,
   useLlm = 'auto',
   materialize = materializeManifest,
+  resolveHeadCommit = null,
   judge: customJudge = null,
   rubricVersion: customRubricVersion = undefined,
 }) {
   const rawCandidate = { ...manifest };
   delete rawCandidate.audit;
+
+  if (rawCandidate.source && typeof rawCandidate.source === 'object' && rawCandidate.source.commit === PLACEHOLDER_SHA40) {
+    if (offline && !resolveHeadCommit) {
+      return {
+        ok: false,
+        decision: 'reject',
+        reason: 'Pending all-zero commit SHA cannot be resolved in --offline mode',
+        blockers: ['Provide a 40-character pinned commit SHA or run online so HEAD can be resolved.'],
+        feedback: [],
+        filePath: null,
+      };
+    }
+    try {
+      const resolver = resolveHeadCommit || resolveRepoHeadCommit;
+      const resolvedSha = await resolver(rawCandidate.source.repo);
+      if (typeof resolvedSha !== 'string' || !SHA40_RE.test(resolvedSha)) {
+        throw new Error(`Resolved commit SHA is invalid: "${String(resolvedSha)}"`);
+      }
+      rawCandidate.source = { ...rawCandidate.source, commit: resolvedSha };
+    } catch (err) {
+      return {
+        ok: false,
+        decision: 'reject',
+        reason: `Failed to resolve pending upstream HEAD commit: ${err.message}`,
+        blockers: [err.message],
+        feedback: [],
+        filePath: null,
+      };
+    }
+  }
+
   const schemaCheck = validateManifest(rawCandidate);
   if (!schemaCheck.valid) {
     return {

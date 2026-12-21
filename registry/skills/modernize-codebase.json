@@ -26,7 +26,7 @@
     "artifactSeed": "frosted-orb-ring"
   },
   "audit": {
-    "contentHash": "1d715087920a6c68cbeabe3a73fd3816da64f10699b2aeaff96852e50c5e6528",
+    "contentHash": "fbc594de597ec52ef10d9298e87c4edfadbfdc3acdb28afcb9cf441d3d262421",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",
@@ -39,7 +39,8 @@
       "opencode": "native",
       "gemini-cli": "native",
       "copilot-cli": "native",
-      "grokbot": "native"
+      "grokbot": "native",
+      "antigravity": "native"
     }
   }
 }

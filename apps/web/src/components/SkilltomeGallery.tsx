@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArtifactIcon, stageGlowVar, type ArtifactSeed } from './ArtifactIcon';
 import GlassDropdown from './GlassDropdown';
 import { AI_APPS, InstallPopover, type AiApp } from './InstallPopover';
 import { PlatformLogo } from './PlatformLogo';
+import { SecurityScanPanel, type SecurityReport } from './SecurityScanPanel';
 
 const TELEMETRY_BASE = 'https://mcp.skilltome.xyz/api/v1/telemetry';
 
@@ -131,6 +132,7 @@ function typeLabel(type: CatalogItem['type']): string {
 
 const HARNESS_LABELS: Record<string, string> = {
   'claude-code': 'Claude Code',
+  antigravity: 'Antigravity',
   codex: 'Codex',
   cursor: 'Cursor',
   opencode: 'OpenCode',
@@ -138,14 +140,6 @@ const HARNESS_LABELS: Record<string, string> = {
   'copilot-cli': 'Copilot CLI',
   grokbot: 'Grokbot',
 };
-
-function supportedHarnessList(compat?: Record<string, string>): string {
-  if (!compat) return 'Claude, ChatGPT, Cursor, Gemini & Codex';
-  const supported = Object.entries(compat)
-    .filter(([, state]) => state === 'native' || state === 'adapted')
-    .map(([id, state]) => `${HARNESS_LABELS[id] ?? id}${state === 'adapted' ? ' (adapted)' : ''}`);
-  return supported.length > 0 ? supported.join(', ') : 'Claude Code';
-}
 
 function portabilityScore(item: CatalogItem): number {
   const compat = item.audit.harnessCompat;
@@ -170,6 +164,12 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [copiedNotice, setCopiedNotice] = useState<string>('');
   const [trendingMap, setTrendingMap] = useState<Record<string, number>>({});
+  const [modalTab, setModalTab] = useState<'overview' | 'security' | 'compat'>('overview');
+  const [reportCache, setReportCache] = useState<Record<string, SecurityReport | null>>({});
+  const [reportLoading, setReportLoading] = useState(false);
+  const modalSheetRef = useRef<HTMLElement>(null);
+  const kitModalSheetRef = useRef<HTMLElement>(null);
+  const lastFocusedRef = useRef<HTMLElement | null>(null);
 
   // Load live anonymous D1 trending counts
   useEffect(() => {
@@ -234,9 +234,46 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
     setVisibleCount(PAGE_SIZE);
   }, [selectedCategories, selectedTypes, sortBy, query]);
 
-  // Close modal on Escape
+  // Reset modal tab and lazily load full SkillSpector report for the active ability
+  useEffect(() => {
+    setModalTab('overview');
+    if (!selectedId || Object.prototype.hasOwnProperty.call(reportCache, selectedId)) {
+      setReportLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setReportLoading(true);
+    fetch(`/api/v1/abilities/${selectedId}.json`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled) return;
+        setReportCache((prev) => ({
+          ...prev,
+          [selectedId]: (data?.securityReport as SecurityReport | undefined) ?? null,
+        }));
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setReportCache((prev) => ({ ...prev, [selectedId]: null }));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setReportLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedId]);
+
+  // Close modal on Escape, lock background scroll, and manage focus entry/restore
   useEffect(() => {
     if (!selectedId && !kitInstallOpen) return;
+    lastFocusedRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const targetRef = selectedId ? modalSheetRef.current : kitModalSheetRef.current;
+    targetRef?.focus();
+
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         setSelectedId(null);
@@ -244,7 +281,11 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
       }
     }
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+      lastFocusedRef.current?.focus();
+    };
   }, [selectedId, kitInstallOpen]);
 
   // Derive categories dynamically from catalog items so any new category works with zero code changes
@@ -362,12 +403,15 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
     });
   }
 
-  function flashCopy(text: string, label: string) {
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(text).catch(() => {});
+  async function flashCopy(text: string, label: string) {
+    try {
+      if (!navigator.clipboard?.writeText) return;
+      await navigator.clipboard.writeText(text);
+      setCopiedNotice(label);
+      window.setTimeout(() => setCopiedNotice(''), 2000);
+    } catch {
+      // Clipboard blocked or unavailable
     }
-    setCopiedNotice(label);
-    window.setTimeout(() => setCopiedNotice(''), 2000);
   }
 
   function copyShareableKitLink() {
@@ -568,7 +612,7 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
       <div className="fm-results-meta">
         <span>
           Showing {visibleItems.length} of {filteredItems.length} verified{' '}
-          {filteredItems.length === 1 ? 'ability' : 'abilities'} for {selectedApp}
+          {filteredItems.length === 1 ? 'ability' : 'abilities'} · Installing for {selectedApp}
         </span>
         {hasActiveFilters && (
           <button type="button" className="fm-link-reset" onClick={resetFilters}>
@@ -621,7 +665,19 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
                 </div>
 
                 <div className="fm-caption">
-                  <h2 className="fm-item-title">{item.storefront.displayName}</h2>
+                  <h2 className="fm-item-title">
+                    <button
+                      type="button"
+                      className="fm-card-title-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedId(item.id);
+                        recordAnonymousEvent(item.id, 'view', selectedApp);
+                      }}
+                    >
+                      {item.storefront.displayName}
+                    </button>
+                  </h2>
                   <p className="fm-item-tagline">{item.storefront.tagline}</p>
                 </div>
 
@@ -700,6 +756,8 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
           onClick={() => setSelectedId(null)}
         >
           <section
+            ref={modalSheetRef}
+            tabIndex={-1}
             className="fm-modal-sheet"
             onClick={(e) => e.stopPropagation()}
           >
@@ -724,99 +782,188 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
                 </div>
               </div>
 
-              <div className="fm-sheet-top">
-                <div>
-                  <h2 id="fm-modal-title" className="fm-sheet-title">
-                    {activeItem.storefront.displayName}
-                  </h2>
-                  <div className="fm-sheet-by">
-                    By {creatorLabel(activeItem.source.repo)} · {typeLabel(activeItem.type)} · Free &amp; Open ({activeItem.source.license})
-                  </div>
+              <div className="fm-sheet-title-stack">
+                <h2 id="fm-modal-title" className="fm-sheet-title">
+                  {activeItem.storefront.displayName}
+                </h2>
+                <div className="fm-sheet-by">
+                  By {creatorLabel(activeItem.source.repo)} · {typeLabel(activeItem.type)} · Free &amp; Open ({activeItem.source.license})
                 </div>
-                <span className="fm-trust">
-                  <svg
-                    className="fm-trust-icon"
-                    width="14"
-                    height="14"
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M8 2L13 4v4c0 3.2-2.2 5.5-5 6.5C5.2 13.5 3 11.2 3 8V4l5-2Z" />
-                    <path d="M5.8 8.2l1.5 1.5 3.1-3.2" />
-                  </svg>
-                  Safety &amp; quality verified
-                </span>
+                <div className="fm-trust-row">
+                  <span className="fm-trust">
+                    <svg
+                      className="fm-trust-icon"
+                      width="13"
+                      height="13"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M8 2L13 4v4c0 3.2-2.2 5.5-5 6.5C5.2 13.5 3 11.2 3 8V4l5-2Z" />
+                      <path d="M5.8 8.2l1.5 1.5 3.1-3.2" />
+                    </svg>
+                    Safety &amp; quality verified
+                  </span>
+                </div>
               </div>
             </div>
 
-            <div className="fm-sheet-content">
-
-              <p className="fm-sheet-desc">
-                {activeItem.storefront.plainSummary ?? activeItem.storefront.tagline}
-              </p>
-
-              <div className="fm-chips">
-                {activeItem.storefront.highlights.map((chip) => (
-                  <span key={chip} className="fm-chip">
-                    {chip}
+            <div className="fm-detail-tabs" role="tablist" aria-label="Ability details">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={modalTab === 'overview'}
+                className={`fm-detail-tab${modalTab === 'overview' ? ' is-active' : ''}`}
+                onClick={() => setModalTab('overview')}
+              >
+                Overview
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={modalTab === 'security'}
+                className={`fm-detail-tab${modalTab === 'security' ? ' is-active' : ''}`}
+                onClick={() => setModalTab('security')}
+              >
+                <span>Security scan</span>
+                {reportCache[activeItem.id]?.observationCount !== undefined && (
+                  <span className="fm-tab-badge">
+                    {reportCache[activeItem.id]?.observationCount}
                   </span>
-                ))}
-              </div>
+                )}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={modalTab === 'compat'}
+                className={`fm-detail-tab${modalTab === 'compat' ? ' is-active' : ''}`}
+                onClick={() => setModalTab('compat')}
+              >
+                <span>Compatibility</span>
+                <span className="fm-tab-badge">
+                  {
+                    Object.values(activeItem.audit.harnessCompat ?? {}).filter(
+                      (s) => s === 'native' || s === 'adapted'
+                    ).length
+                  }
+                  /{Object.keys(activeItem.audit.harnessCompat ?? {}).length}
+                </span>
+              </button>
+            </div>
 
-              <div className="fm-logo-strip" aria-label="Works with">
-                {Object.entries(activeItem.audit.harnessCompat ?? {})
-                  .filter(([, s]) => s === 'native' || s === 'adapted')
-                  .map(([harness, state]) => (
-                    <span
-                      key={harness}
-                      className="fm-logo-pill"
-                      title={`${HARNESS_LABELS[harness] ?? harness}${state === 'adapted' ? ' (adapted)' : ''}`}
-                    >
-                      <PlatformLogo platform={harness} size={13} />
-                      <span>
-                        {HARNESS_LABELS[harness] ?? harness}
-                        {state === 'adapted' ? ' · adapted' : ''}
-                      </span>
+            {modalTab === 'overview' && (
+              <div className="fm-sheet-content">
+                <p className="fm-sheet-desc">
+                  {activeItem.storefront.plainSummary ?? activeItem.storefront.tagline}
+                </p>
+
+                <div className="fm-chips">
+                  {activeItem.storefront.highlights.map((chip) => (
+                    <span key={chip} className="fm-chip">
+                      {chip}
                     </span>
                   ))}
-              </div>
-
-              <div className="fm-sheet-foot">
-                <div className="fm-sheet-actions">
-                  <button
-                    type="button"
-                    className={`fm-btn-glass${kitIds.includes(activeItem.id) ? ' is-added' : ''}`}
-                    onClick={() => toggleInKit(activeItem.id)}
-                  >
-                    {kitIds.includes(activeItem.id) ? 'Saved in My Kit' : 'Save to My Kit'}
-                  </button>
-                  <a href={`/ability/${activeItem.id}`} className="fm-link-subtle">
-                    Full page →
-                  </a>
-                  <a
-                    href={`https://github.com/${activeItem.source.repo}/tree/${activeItem.source.commit}${activeItem.source.path ? `/${activeItem.source.path}` : ''}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="fm-link-subtle"
-                  >
-                    Source ↗
-                  </a>
                 </div>
-                <span className="fm-trust">Pinned &amp; verified · Remove anytime</span>
-              </div>
 
-              <InstallPopover
-                items={[activeItem]}
-                selectedApp={selectedApp}
-                onSelectApp={setSelectedApp}
-                onDownload={(id) => recordAnonymousEvent(id, 'download', selectedApp)}
-              />
-            </div>
+                <div className="fm-logo-strip" aria-label="Works with">
+                  {Object.entries(activeItem.audit.harnessCompat ?? {})
+                    .filter(([, s]) => s === 'native' || s === 'adapted')
+                    .map(([harness, state]) => (
+                      <span
+                        key={harness}
+                        className="fm-logo-pill"
+                        title={`${HARNESS_LABELS[harness] ?? harness}${state === 'adapted' ? ' (adapted)' : ''}`}
+                      >
+                        <PlatformLogo platform={harness} size={13} />
+                        <span>
+                          {HARNESS_LABELS[harness] ?? harness}
+                          {state === 'adapted' ? ' · adapted' : ''}
+                        </span>
+                      </span>
+                    ))}
+                </div>
+
+                <div className="fm-sheet-foot">
+                  <div className="fm-sheet-actions">
+                    <button
+                      type="button"
+                      className={`fm-btn-glass${kitIds.includes(activeItem.id) ? ' is-added' : ''}`}
+                      onClick={() => toggleInKit(activeItem.id)}
+                    >
+                      {kitIds.includes(activeItem.id) ? 'Saved in My Kit' : 'Save to My Kit'}
+                    </button>
+                    <a href={`/ability/${activeItem.id}`} className="fm-link-subtle">
+                      Full page →
+                    </a>
+                    <a
+                      href={`https://github.com/${activeItem.source.repo}/tree/${activeItem.source.commit}${activeItem.source.path ? `/${activeItem.source.path}` : ''}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="fm-link-subtle"
+                    >
+                      Source ↗
+                    </a>
+                  </div>
+                  <span className="fm-trust">Pinned &amp; verified · Remove anytime</span>
+                </div>
+
+                <InstallPopover
+                  items={[activeItem]}
+                  selectedApp={selectedApp}
+                  onSelectApp={setSelectedApp}
+                  onDownload={(id) => recordAnonymousEvent(id, 'download', selectedApp)}
+                />
+              </div>
+            )}
+
+            {modalTab === 'security' && (
+              <div className="fm-tab-panel" role="tabpanel">
+                {reportLoading && !Object.prototype.hasOwnProperty.call(reportCache, activeItem.id) ? (
+                  <div className="fm-scan-card">
+                    <div className="fm-sheet-by">Loading NVIDIA SkillSpector report…</div>
+                  </div>
+                ) : (
+                  <SecurityScanPanel
+                    report={reportCache[activeItem.id] ?? null}
+                    sourceUrl={`https://github.com/${activeItem.source.repo}/tree/${activeItem.source.commit}${activeItem.source.path ? `/${activeItem.source.path}` : ''}`}
+                  />
+                )}
+              </div>
+            )}
+
+            {modalTab === 'compat' && (
+              <div className="fm-tab-panel" role="tabpanel">
+                <div className="fm-compat-grid">
+                  {Object.entries(activeItem.audit.harnessCompat ?? {}).map(([harness, state]) => (
+                    <div key={harness} className="fm-compat-card">
+                      <div className="fm-compat-logo">
+                        <PlatformLogo platform={harness} size={18} />
+                      </div>
+                      <div className="fm-compat-meta">
+                        <div className="fm-compat-name">{HARNESS_LABELS[harness] ?? harness}</div>
+                        <div className="fm-compat-status">
+                          <span
+                            className={`fm-compat-dot${state === 'native' ? ' is-native' : state === 'adapted' ? ' is-adapted' : ''}`}
+                            aria-hidden="true"
+                          />
+                          <span>
+                            {state === 'native'
+                              ? 'Native'
+                              : state === 'adapted'
+                                ? 'Adapted'
+                                : 'Not supported'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </section>
         </div>
       )}
@@ -831,6 +978,8 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
           onClick={() => setKitInstallOpen(false)}
         >
           <section
+            ref={kitModalSheetRef}
+            tabIndex={-1}
             className="fm-modal-sheet fm-kit-install-sheet"
             onClick={(e) => e.stopPropagation()}
           >

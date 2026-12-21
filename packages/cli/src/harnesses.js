@@ -91,6 +91,20 @@ export const HARNESSES = Object.freeze({
     nativeHooks: false,
     nativePlugins: false,
   },
+  antigravity: {
+    id: 'antigravity',
+    compatKey: 'antigravity',
+    label: 'Antigravity',
+    detectDir: '.agent',
+    skillsDir: '.agent/skills',
+    mcpConfigProject: '.antigravity/mcp.json',
+    mcpConfigUser: '.gemini/antigravity/mcp_config.json',
+    mcpRootKey: 'mcpServers',
+    pluginsDir: null,
+    agentsDir: '.agent/agents',
+    nativeHooks: false,
+    nativePlugins: false,
+  },
 });
 
 export const HARNESS_NAMES = Object.freeze(Object.keys(HARNESSES));
@@ -104,6 +118,7 @@ const AGENT_ALIASES = Object.freeze({
   gemini: 'gemini',
   'gemini-cli': 'gemini',
   grokbot: 'grokbot',
+  antigravity: 'antigravity',
 });
 
 /**

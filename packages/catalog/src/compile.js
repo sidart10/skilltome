@@ -111,6 +111,7 @@ export function buildEverydayBundles(item, materializedDir, bundlesDir) {
 export async function compileCatalog({
   registryDir,
   catalogOutPath,
+  securityReportsOutPath = null,
   bundlesDir = null,
   cacheRoot,
   inspectionCachePath,
@@ -127,6 +128,7 @@ export async function compileCatalog({
 
   const published = [];
   const pendingWrites = [];
+  const securityReportsMap = {};
   const withheld = [];
   const rejected = [];
 
@@ -151,13 +153,27 @@ export async function compileCatalog({
                 result.compiledManifest.storefront.tags.length > 0
               ? result.compiledManifest.storefront.tags
               : null;
+        const curatedSf = manifest.storefront || {};
         const compiled = {
           ...result.compiledManifest,
           storefront: {
             ...result.compiledManifest.storefront,
-            ...(manifest.storefront?.category ? { category: manifest.storefront.category } : {}),
+            ...(typeof curatedSf.displayName === 'string' && curatedSf.displayName.trim().length >= 2
+              ? { displayName: curatedSf.displayName.trim() }
+              : {}),
+            ...(typeof curatedSf.tagline === 'string' && curatedSf.tagline.trim().length >= 10
+              ? { tagline: curatedSf.tagline.trim() }
+              : {}),
+            ...(typeof curatedSf.plainSummary === 'string' && curatedSf.plainSummary.trim().length >= 20
+              ? { plainSummary: curatedSf.plainSummary.trim() }
+              : {}),
+            ...(Array.isArray(curatedSf.highlights) && curatedSf.highlights.length >= 2
+              ? { highlights: curatedSf.highlights }
+              : {}),
+            ...(curatedSf.artifactSeed ? { artifactSeed: curatedSf.artifactSeed } : {}),
+            ...(curatedSf.category ? { category: curatedSf.category } : {}),
             ...(mergedTags ? { tags: mergedTags } : {}),
-            ...(manifest.storefront?.experimental === true || manifest.type === 'team'
+            ...(curatedSf.experimental === true || manifest.type === 'team'
               ? { experimental: true }
               : {}),
           },
@@ -172,6 +188,9 @@ export async function compileCatalog({
           continue;
         }
         published.push(compiled);
+        if (result.securityReport) {
+          securityReportsMap[compiled.id] = result.securityReport;
+        }
         pendingWrites.push({ filePath, compiled, dirPath });
       } else if (result.decision === 'withhold') {
         withheld.push({ id: manifest.id, reason: result.reason, feedback: result.feedback });
@@ -216,8 +235,50 @@ export async function compileCatalog({
     fs.writeFileSync(catalogOutPath, JSON.stringify(catalog, null, 2) + '\n', 'utf8');
   }
 
+  let securityReportsSummary = null;
+  if (securityReportsOutPath) {
+    const orderedReports = {};
+    const catTotals = new Map();
+    let cleanCount = 0;
+    let observedCount = 0;
+    let maxRisk = 0;
+    let derivedVersion = '';
+    for (const item of published) {
+      const rep = securityReportsMap[item.id];
+      if (!rep) continue;
+      if (!derivedVersion && rep.scannerVersion) derivedVersion = rep.scannerVersion;
+      orderedReports[item.id] = rep;
+      if (rep.riskScore === 0 && rep.observationCount === 0) cleanCount += 1;
+      else observedCount += 1;
+      if (rep.riskScore > maxRisk) maxRisk = rep.riskScore;
+      for (const c of rep.categories || []) {
+        catTotals.set(c.name, (catTotals.get(c.name) ?? 0) + c.count);
+      }
+    }
+    const categoryTotals = Array.from(catTotals.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+    securityReportsSummary = {
+      generatedAt,
+      scannerVersion: derivedVersion || '2.12.0',
+      totalScanned: Object.keys(orderedReports).length,
+      cleanCount,
+      observedCount,
+      maxRisk,
+      categoryTotals,
+      reports: orderedReports,
+    };
+    fs.mkdirSync(path.dirname(securityReportsOutPath), { recursive: true });
+    fs.writeFileSync(
+      securityReportsOutPath,
+      JSON.stringify(securityReportsSummary, null, 2) + '\n',
+      'utf8'
+    );
+  }
+
   return {
     catalog,
+    securityReports: securityReportsSummary,
     counts: {
       total: entries.length,
       published: published.length,

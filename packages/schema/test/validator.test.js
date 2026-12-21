@@ -79,6 +79,11 @@ describe('@skilltome/schema validateManifest', () => {
       assert.equal(res.valid, false, `expected failure for commit ${badCommit}`);
       assert.ok(res.errors.some((e) => e.includes('40-character')));
     }
+
+    const zeroCommit = makeValidManifest();
+    zeroCommit.source.commit = '0'.repeat(40);
+    assert.equal(validateManifest(zeroCommit).valid, false);
+    assert.equal(validateManifest(zeroCommit, { allowPlaceholderCommit: true }).valid, true);
   });
 
   it('rejects path traversal in source.path and source.include', () => {

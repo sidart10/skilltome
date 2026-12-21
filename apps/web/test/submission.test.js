@@ -105,8 +105,9 @@ describe('@skilltome/web submission helper — URL parsing & validation', () => 
     assert.equal(res.needsCommitPinning, true);
     assert.equal(res.manifestPreview.source.commit, PLACEHOLDER_PENDING_COMMIT);
 
-    // Must strictly conform to @skilltome/schema
-    const schemaRes = validateManifest(res.manifestPreview);
+    // Pending placeholder SHA must be rejected by default and allowed only in preview mode
+    assert.equal(validateManifest(res.manifestPreview).valid, false);
+    const schemaRes = validateManifest(res.manifestPreview, { allowPlaceholderCommit: true });
     assert.equal(schemaRes.valid, true, schemaRes.errors.join('; '));
 
     // Pre-filled GitHub Issue URL checks

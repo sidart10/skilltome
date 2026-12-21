@@ -26,11 +26,11 @@
     "artifactSeed": "frosted-orb-ring"
   },
   "audit": {
-    "contentHash": "7e15b7c23bf8793659542beafe2c4ff3a4f5da5ed21622f6267957b8f05a54d7",
+    "contentHash": "9c7874d977ccc63fa5b434b282c93b3a3eb8952bea5a62a70ba5001f7b335bb0",
     "rubricVersion": "1.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",
-    "craftScore": 76,
+    "craftScore": 72,
     "tier": "listed",
     "harnessCompat": {
       "claude-code": "native",
@@ -39,7 +39,8 @@
       "opencode": "native",
       "gemini-cli": "native",
       "copilot-cli": "native",
-      "grokbot": "native"
+      "grokbot": "native",
+      "antigravity": "native"
     }
   }
 }

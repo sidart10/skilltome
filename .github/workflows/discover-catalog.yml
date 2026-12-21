@@ -26,18 +26,19 @@ concurrency:
 jobs:
   discover:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: 'npm'
 
       - name: Setup Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
@@ -60,7 +61,8 @@ jobs:
             node packages/crawler/src/cli.js --dry-run --require-external-cli --pr-body /tmp/skilltome-discovery-pr.md
           else
             node packages/crawler/src/cli.js --apply --require-external-cli --pr-body /tmp/skilltome-discovery-pr.md
-            node packages/catalog/src/cli.js --no-bundles --require-external-cli
+            node packages/catalog/src/cli.js --no-bundles --require-external-cli --strict
+            npm test
           fi
           if [ -f /tmp/skilltome-discovery-pr.md ]; then
             cat /tmp/skilltome-discovery-pr.md >> "$GITHUB_STEP_SUMMARY"

@@ -1,9 +1,10 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import { ArtifactIcon, stageGlowVar, type ArtifactSeed } from '../../components/ArtifactIcon';
-import { InstallPopover } from '../../components/InstallPopover';
-import { PlatformLogo } from '../../components/PlatformLogo';
+import { AbilityDetailTabs } from '../../components/AbilityDetailTabs';
+import type { SecurityReport } from '../../components/SecurityScanPanel';
 import catalogData from '../../data/catalog.json';
+import securityData from '../../data/security-reports.json';
 
 export function getStaticPaths() {
   return catalogData.items.map((item) => ({
@@ -14,21 +15,15 @@ export function getStaticPaths() {
 
 const { item } = Astro.props;
 const seed = item.storefront.artifactSeed as ArtifactSeed;
+const reports = (securityData?.reports ?? {}) as Record<string, SecurityReport>;
+const securityReport = reports[item.id] ?? null;
+
 const typeLabels: Record<string, string> = {
   skill: 'Skill',
   plugin: 'Plugin',
   mcp: 'MCP Server',
   agent: 'Agent',
   team: 'Agent Team (Experimental)',
-};
-const harnessLabels: Record<string, string> = {
-  'claude-code': 'Claude Code',
-  codex: 'Codex',
-  cursor: 'Cursor',
-  opencode: 'OpenCode',
-  'gemini-cli': 'Gemini CLI',
-  'copilot-cli': 'Copilot CLI',
-  grokbot: 'Grokbot',
 };
 const categoryLabels: Record<string, string> = {
   product: 'Product & Strategy',
@@ -47,7 +42,6 @@ const categoryLabels: Record<string, string> = {
   'agent-teams': 'Agent Teams',
 };
 
-const compatEntries = Object.entries(item.audit.harnessCompat ?? {});
 const sourceUrl = `https://github.com/${item.source.repo}/tree/${item.source.commit}${item.source.path ? `/${item.source.path}` : ''}`;
 const related = catalogData.items
   .filter((other) => other.id !== item.id && other.storefront.category === item.storefront.category)
@@ -76,7 +70,6 @@ const tags: string[] = Array.isArray((item.storefront as any).tags) ? (item.stor
   </header>
 
   <div class="fm-stack-lg">
-    {/* Primary Ability Hero + Interactive Install Panel */}
     <section class="fm-sheet fm-detail-sheet">
       <div class="fm-sheet-header">
         <div class="fm-sheet-stage" style={`--fm-stage-glow: ${stageGlowVar(seed)}`}>
@@ -85,54 +78,43 @@ const tags: string[] = Array.isArray((item.storefront as any).tags) ? (item.stor
           </div>
         </div>
 
-        <div class="fm-sheet-top">
-          <div>
-            <h1 class="fm-sheet-title">{item.storefront.displayName}</h1>
-            <div class="fm-sheet-by">
-              {item.source.repo} · {typeLabels[item.type] ?? item.type} · {categoryLabels[item.storefront.category] ?? item.storefront.category} · {item.source.license}
-            </div>
-          </div>
-          <span class="fm-trust">Safety &amp; quality verified</span>
-        </div>
-      </div>
-
-      <div class="fm-sheet-content">
-
-        <p class="fm-sheet-desc">{item.storefront.plainSummary ?? item.storefront.tagline}</p>
-
-        <div class="fm-chips">
-          {item.storefront.highlights.map((chip: string) => (
-            <span class="fm-chip">{chip}</span>
-          ))}
-        </div>
-
-        {tags.length > 0 && (
+        <div class="fm-sheet-title-stack">
+          <h1 class="fm-sheet-title">{item.storefront.displayName}</h1>
           <div class="fm-sheet-by">
-            Tags: {tags.map((t) => `#${t}`).join('  ')}
+            {item.source.repo} · {typeLabels[item.type] ?? item.type} · {categoryLabels[item.storefront.category] ?? item.storefront.category} · {item.source.license}
           </div>
-        )}
-
-        {compatEntries.length > 0 && (
-          <div class="fm-logo-strip" aria-label="Supported platforms">
-            {compatEntries
-              .filter(([, state]) => state === 'native' || state === 'adapted')
-              .map(([harness, state]) => (
-                <span
-                  class="fm-logo-pill"
-                  title={`${harnessLabels[harness] ?? harness} — ${state === 'native' ? 'Native support' : 'Adapted'}`}
-                >
-                  <PlatformLogo platform={harness} size={14} />
-                  <span>{harnessLabels[harness] ?? harness}</span>
-                </span>
-              ))}
+          <div class="fm-trust-row">
+            <span class="fm-trust">
+              <svg
+                class="fm-trust-icon"
+                width="13"
+                height="13"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M8 2L13 4v4c0 3.2-2.2 5.5-5 6.5C5.2 13.5 3 11.2 3 8V4l5-2Z" />
+                <path d="M5.8 8.2l1.5 1.5 3.1-3.2" />
+              </svg>
+              Safety &amp; quality verified
+            </span>
           </div>
-        )}
-
-        <InstallPopover client:load items={[item as any]} selectedApp="Claude" />
+        </div>
       </div>
+
+      <AbilityDetailTabs
+        client:load
+        item={item as any}
+        securityReport={securityReport}
+        sourceUrl={sourceUrl}
+        tags={tags}
+      />
     </section>
 
-    {/* Full Provenance, Audit & Security Details (More info than modal!) */}
     <section class="fm-sheet fm-setup-card">
       <div class="fm-sheet-top">
         <h2 class="fm-sheet-title">Verification &amp; Provenance</h2>
@@ -150,7 +132,7 @@ const tags: string[] = Array.isArray((item.storefront as any).tags) ? (item.stor
         <div class="fm-sub-card">
           <div class="fm-sheet-by">Security Verdict</div>
           <div class="fm-item-title">{item.audit.securityVerdict === 'pass' ? 'Passed Clean' : 'Reviewed'}</div>
-          <p class="fm-item-tagline">Static risk score {item.audit.skillspectorRisk}/100 · zero exfiltration patterns.</p>
+          <p class="fm-item-tagline">NVIDIA SkillSpector risk score {item.audit.skillspectorRisk}/100.</p>
         </div>
         <div class="fm-sub-card">
           <div class="fm-sheet-by">License &amp; Pinned Commit</div>
@@ -171,42 +153,6 @@ const tags: string[] = Array.isArray((item.storefront as any).tags) ? (item.stor
       </div>
     </section>
 
-    {/* 6-Harness Compatibility Matrix */}
-    <section class="fm-sheet fm-setup-card">
-      <div class="fm-sheet-top">
-        <h2 class="fm-sheet-title">Platform Compatibility</h2>
-        <span class="fm-sheet-by">
-          {compatEntries.filter(([, s]) => s === 'native').length} native · {compatEntries.filter(([, s]) => s === 'adapted').length} adapted
-        </span>
-      </div>
-      <div class="fm-compat-grid">
-        {compatEntries.map(([harness, state]) => (
-          <div class="fm-compat-card">
-            <div class="fm-compat-logo">
-              <PlatformLogo platform={harness} size={18} />
-            </div>
-            <div class="fm-compat-meta">
-              <div class="fm-compat-name">{harnessLabels[harness] ?? harness}</div>
-              <div class="fm-compat-status">
-                <span
-                  class={`fm-compat-dot${state === 'native' ? ' is-native' : state === 'adapted' ? ' is-adapted' : ''}`}
-                  aria-hidden="true"
-                />
-                <span>
-                  {state === 'native'
-                    ? 'Native'
-                    : state === 'adapted'
-                      ? 'Adapted'
-                      : 'Not supported'}
-                </span>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-    </section>
-
-    {/* Related Abilities */}
     {related.length > 0 && (
       <section class="fm-sheet fm-setup-card">
         <h2 class="fm-sheet-title">More in {categoryLabels[item.storefront.category] ?? item.storefront.category}</h2>
