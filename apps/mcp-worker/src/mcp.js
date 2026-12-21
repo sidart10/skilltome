@@ -13,7 +13,38 @@ const EVERYDAY_PLATFORMS = Object.freeze([
   'gemini-web',
 ]);
 
-const DEFAULT_BASE_URL = 'https://skilltome.dev';
+const DEFAULT_BASE_URL = 'https://skilltome.xyz';
+
+const PLATFORM_ALIASES = Object.freeze({
+  claude: { compatKey: 'claude-code', cliAgent: 'claude', everyday: false },
+  'claude-code': { compatKey: 'claude-code', cliAgent: 'claude', everyday: false },
+  'claude-desktop': { compatKey: null, cliAgent: 'claude', everyday: true },
+  'claude-web': { compatKey: null, cliAgent: 'claude', everyday: true },
+  codex: { compatKey: 'codex', cliAgent: 'codex', everyday: false },
+  cursor: { compatKey: 'cursor', cliAgent: 'cursor', everyday: false },
+  opencode: { compatKey: 'opencode', cliAgent: 'opencode', everyday: false },
+  gemini: { compatKey: 'gemini-cli', cliAgent: 'gemini', everyday: false },
+  'gemini-cli': { compatKey: 'gemini-cli', cliAgent: 'gemini', everyday: false },
+  'gemini-web': { compatKey: null, cliAgent: 'auto', everyday: true },
+  copilot: { compatKey: 'copilot-cli', cliAgent: 'all', everyday: false },
+  'copilot-cli': { compatKey: 'copilot-cli', cliAgent: 'all', everyday: false },
+  grokbot: { compatKey: 'grokbot', cliAgent: 'grokbot', everyday: false },
+  chatgpt: { compatKey: null, cliAgent: 'auto', everyday: true },
+});
+
+function normalizePlatform(raw) {
+  const key = String(raw || '').trim().toLowerCase();
+  const mapped = PLATFORM_ALIASES[key];
+  if (mapped) {
+    return { key, ...mapped };
+  }
+  return {
+    key,
+    compatKey: key || null,
+    cliAgent: HARNESS_IDS.includes(key) ? key : 'auto',
+    everyday: EVERYDAY_PLATFORMS.includes(key),
+  };
+}
 
 export const MCP_TOOLS = Object.freeze([
   {
@@ -127,12 +158,15 @@ function buildDownloadUrls(id, baseUrl) {
 }
 
 function isCompatibleWithPlatform(item, platform) {
-  const p = platform.toLowerCase();
+  const info = normalizePlatform(platform);
   const compat = item.audit?.harnessCompat ?? {};
-  if (p in compat) {
-    return compat[p] === 'native' || compat[p] === 'adapted';
+  if (info.compatKey && info.compatKey in compat) {
+    return compat[info.compatKey] === 'native' || compat[info.compatKey] === 'adapted';
   }
-  if (EVERYDAY_PLATFORMS.includes(p)) {
+  if (info.key in compat) {
+    return compat[info.key] === 'native' || compat[info.key] === 'adapted';
+  }
+  if (info.everyday) {
     return item.type === 'skill' || item.type === 'plugin';
   }
   return false;
@@ -315,7 +349,7 @@ function executeListCategories(args, catalog) {
   };
 }
 
-function executeGetInstallGuide(args, catalog, baseUrl) {
+function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl) {
   if (!args || typeof args !== 'object' || Array.isArray(args)) {
     throw invalidParamsError('get_install_guide arguments must be an object');
   }
@@ -337,18 +371,26 @@ function executeGetInstallGuide(args, catalog, baseUrl) {
     };
   }
 
-  const normalizedPlatform = platform.trim().toLowerCase();
+  const info = normalizePlatform(platform);
+  const normalizedPlatform = info.key;
   const base = normalizeBaseUrl(baseUrl);
+  const mcpBase = normalizeBaseUrl(mcpBaseUrl || baseUrl);
   const urls = buildDownloadUrls(item.id, base);
   const compatMap = item.audit?.harnessCompat ?? {};
   const platformStatus =
-    normalizedPlatform in compatMap
-      ? compatMap[normalizedPlatform]
-      : EVERYDAY_PLATFORMS.includes(normalizedPlatform) && (item.type === 'skill' || item.type === 'plugin')
-        ? 'adapted'
-        : 'unknown';
+    info.compatKey && info.compatKey in compatMap
+      ? compatMap[info.compatKey]
+      : normalizedPlatform in compatMap
+        ? compatMap[normalizedPlatform]
+        : info.everyday && (item.type === 'skill' || item.type === 'plugin')
+          ? 'adapted'
+          : 'unknown';
 
-  const cliTarget = HARNESS_IDS.includes(normalizedPlatform) ? normalizedPlatform : 'claude-code';
+  const cliAgent = info.cliAgent;
+  const cliCommand =
+    cliAgent === 'auto'
+      ? `npx skilltome add ${item.id}`
+      : `npx skilltome add ${item.id} --agent ${cliAgent}`;
 
   return {
     isError: false,
@@ -371,19 +413,22 @@ function executeGetInstallGuide(args, catalog, baseUrl) {
       },
       mcp: {
         summary: 'Connect the hosted Skilltome MCP endpoint so your assistant can inspect and recommend abilities in chat.',
-        endpoint: `${base}/mcp`,
+        endpoint: `${mcpBase}/mcp`,
         configSnippet: {
           mcpServers: {
             skilltome: {
-              url: `${base}/mcp`,
+              url: `${mcpBase}/mcp`,
             },
           },
         },
       },
       cli: {
-        summary: `Install directly into ${cliTarget} using the Skilltome CLI.`,
-        command: `npx skilltome add ${item.id} --target ${cliTarget}`,
-        verifyCommand: `npx skilltome list --target ${cliTarget}`,
+        summary:
+          cliAgent === 'auto'
+            ? 'Install into your auto-detected harnesses using the Skilltome CLI.'
+            : `Install directly into ${cliAgent} using the Skilltome CLI.`,
+        command: cliCommand,
+        verifyCommand: 'npx skilltome doctor',
       },
     },
   };
@@ -430,14 +475,14 @@ function toolContentResult(payload, isError = false) {
  * Returns discovery metadata for GET /mcp.
  * @param {string} [baseUrl]
  */
-export function getMcpDiscovery(baseUrl = DEFAULT_BASE_URL) {
-  const base = normalizeBaseUrl(baseUrl);
+export function getMcpDiscovery(mcpBaseUrl = DEFAULT_BASE_URL) {
+  const mcpBase = normalizeBaseUrl(mcpBaseUrl);
   return {
     name: MCP_SERVER_INFO.name,
     version: MCP_SERVER_INFO.version,
     protocolVersion: MCP_PROTOCOL_VERSION,
     transport: 'streamable-http',
-    endpoint: `${base}/mcp`,
+    endpoint: `${mcpBase}/mcp`,
     tools: MCP_TOOLS.map((t) => ({ name: t.name, description: t.description })),
   };
 }
@@ -446,10 +491,11 @@ export function getMcpDiscovery(baseUrl = DEFAULT_BASE_URL) {
  * Handles a single MCP JSON-RPC 2.0 request object against the compiled catalog.
  * @param {unknown} rpcRequest
  * @param {{ version: string, items: Array<any> }} catalog
- * @param {{ baseUrl?: string }} [options]
+ * @param {{ baseUrl?: string, mcpBaseUrl?: string }} [options]
  */
 export function handleMcpRpc(rpcRequest, catalog, options = {}) {
   const baseUrl = normalizeBaseUrl(options.baseUrl);
+  const mcpBaseUrl = normalizeBaseUrl(options.mcpBaseUrl || baseUrl);
 
   if (!rpcRequest || typeof rpcRequest !== 'object' || Array.isArray(rpcRequest)) {
     return jsonRpcError(null, -32600, 'Invalid Request: body must be a JSON-RPC 2.0 object');
@@ -508,7 +554,7 @@ export function handleMcpRpc(rpcRequest, catalog, options = {}) {
           return jsonRpcResult(id, toolContentResult(data));
         }
         case 'get_install_guide': {
-          const res = executeGetInstallGuide(toolArgs, catalog, baseUrl);
+          const res = executeGetInstallGuide(toolArgs, catalog, baseUrl, mcpBaseUrl);
           return jsonRpcResult(id, toolContentResult(res.payload, res.isError));
         }
         default:

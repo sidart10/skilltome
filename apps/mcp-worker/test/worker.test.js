@@ -17,7 +17,8 @@ function makeTestWorker(overrides = {}) {
   const worker = createWorkerHandler({ catalog, rateLimiter, now });
   const env = {
     TELEMETRY_DB: db,
-    PUBLIC_BASE_URL: 'https://skilltome.dev',
+    PUBLIC_BASE_URL: 'https://skilltome.xyz',
+    MCP_BASE_URL: 'https://mcp.skilltome.xyz',
   };
   return { worker, env, db, rateLimiter };
 }
@@ -58,7 +59,10 @@ describe('@skilltome/mcp-worker — health, catalog & CORS', () => {
     assert.equal(discRes.status, 200);
     const disc = await discRes.json();
     assert.equal(disc.transport, 'streamable-http');
-    assert.equal(disc.endpoint, 'https://skilltome.dev/mcp');
+    assert.equal(disc.endpoint, 'https://mcp.skilltome.xyz/mcp');
+    assert.ok(
+      preflight.headers.get('access-control-allow-headers')?.includes('Mcp-Session-Id')
+    );
     assert.deepEqual(
       disc.tools.map((t) => t.name),
       ['search_abilities', 'inspect_ability', 'list_categories', 'get_install_guide']
@@ -152,8 +156,8 @@ describe('@skilltome/mcp-worker — MCP JSON-RPC 2.0 against compiled catalog.js
     assert.equal(data.pinnedSource.commit, target.source.commit);
     assert.ok(data.pinnedSource.githubUrl.startsWith('https://github.com/'));
     assert.ok(Array.isArray(data.highlights) && data.highlights.length >= 2);
-    assert.equal(data.downloadUrls.bundleUrl, `https://skilltome.dev/bundles/${target.id}.skill`);
-    assert.equal(data.downloadUrls.pageUrl, `https://skilltome.dev/ability/${target.id}`);
+    assert.equal(data.downloadUrls.bundleUrl, `https://skilltome.xyz/bundles/${target.id}.skill`);
+    assert.equal(data.downloadUrls.pageUrl, `https://skilltome.xyz/ability/${target.id}`);
   });
 
   it('returns live dynamic categories and counts via list_categories', async () => {
@@ -188,8 +192,27 @@ describe('@skilltome/mcp-worker — MCP JSON-RPC 2.0 against compiled catalog.js
     assert.equal(data.id, target.id);
     assert.equal(data.platform, 'codex');
     assert.ok(data.everyday.downloadUrl.endsWith(`/${target.id}.skill`));
-    assert.equal(data.mcp.endpoint, 'https://skilltome.dev/mcp');
-    assert.equal(data.cli.command, `npx skilltome add ${target.id} --target codex`);
+    assert.equal(data.mcp.endpoint, 'https://mcp.skilltome.xyz/mcp');
+    assert.equal(data.cli.command, `npx skilltome add ${target.id} --agent codex`);
+    assert.equal(data.cli.verifyCommand, 'npx skilltome doctor');
+
+    const claudeRes = await rpcCall(worker, env, {
+      jsonrpc: '2.0',
+      id: 41,
+      method: 'tools/call',
+      params: {
+        name: 'get_install_guide',
+        arguments: { id: target.id, platform: 'claude' },
+      },
+    });
+    const claudeData = claudeRes.body.result.structuredContent;
+    assert.ok(
+      ['native', 'adapted'].includes(claudeData.compatibilityStatus),
+      `Expected native or adapted for claude, got ${claudeData.compatibilityStatus}`
+    );
+    assert.equal(claudeData.mcp.endpoint, 'https://mcp.skilltome.xyz/mcp');
+    assert.equal(claudeData.cli.command, `npx skilltome add ${target.id} --agent claude`);
+    assert.equal(claudeData.cli.verifyCommand, 'npx skilltome doctor');
   });
 
   it('returns clean JSON-RPC and tool errors on invalid inputs', async () => {
@@ -306,7 +329,20 @@ describe('@skilltome/mcp-worker — anonymous D1 telemetry API', () => {
       env
     );
 
-    // Trending rollup orders idA (2) ahead of idB (1)
+    // Everyday platform aliases ("claude", "gemini") must be accepted with 202
+    for (const aliasPlatform of ['claude', 'gemini']) {
+      const aliasRes = await worker.fetch(
+        new Request('https://skilltome.dev/api/v1/telemetry/event', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ abilityId: idB, eventType: 'view', platform: aliasPlatform }),
+        }),
+        env
+      );
+      assert.equal(aliasRes.status, 202, `Expected 202 for telemetry platform "${aliasPlatform}"`);
+    }
+
+    // Trending rollup orders idB (3) ahead of idA (2)
     const trendRes = await worker.fetch(
       new Request('https://skilltome.dev/api/v1/telemetry/trending?days=7&limit=10'),
       env
@@ -314,8 +350,8 @@ describe('@skilltome/mcp-worker — anonymous D1 telemetry API', () => {
     assert.equal(trendRes.status, 200);
     const trending = await trendRes.json();
     assert.equal(trending.items.length, 2);
-    assert.deepEqual(trending.items[0], { abilityId: idA, count: 2 });
-    assert.deepEqual(trending.items[1], { abilityId: idB, count: 1 });
+    assert.deepEqual(trending.items[0], { abilityId: idB, count: 3 });
+    assert.deepEqual(trending.items[1], { abilityId: idA, count: 2 });
 
     // Filtered by eventType
     const cliTrendRes = await worker.fetch(

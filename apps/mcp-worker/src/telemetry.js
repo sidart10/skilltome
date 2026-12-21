@@ -8,10 +8,12 @@ export const ALLOWED_EVENT_TYPES = Object.freeze([
 
 export const ALLOWED_PLATFORMS = Object.freeze([
   'web',
+  'claude',
   'claude-code',
   'codex',
   'cursor',
   'opencode',
+  'gemini',
   'gemini-cli',
   'copilot-cli',
   'grokbot',

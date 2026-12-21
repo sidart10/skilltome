@@ -8,7 +8,8 @@ import {
 const CORS_HEADERS = Object.freeze({
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET, POST, OPTIONS',
-  'access-control-allow-headers': 'Content-Type, Accept, X-Skilltome-Do-Not-Track',
+  'access-control-allow-headers':
+    'Content-Type, Accept, X-Skilltome-Do-Not-Track, Mcp-Session-Id, MCP-Protocol-Version',
 });
 
 function jsonResponse(body, status = 200, extraHeaders = {}) {
@@ -65,6 +66,7 @@ export function createWorkerHandler(options = {}) {
       const url = new URL(request.url);
       const pathname = url.pathname;
       const baseUrl = env?.PUBLIC_BASE_URL || `${url.protocol}//${url.host}`;
+      const mcpBaseUrl = env?.MCP_BASE_URL || `${url.protocol}//${url.host}`;
 
       if (pathname === '/health' && request.method === 'GET') {
         const catalog = await resolveCatalog(env, options);
@@ -84,7 +86,7 @@ export function createWorkerHandler(options = {}) {
       }
 
       if (pathname === '/mcp' && request.method === 'GET') {
-        return jsonResponse(getMcpDiscovery(baseUrl));
+        return jsonResponse(getMcpDiscovery(mcpBaseUrl));
       }
 
       if (pathname === '/mcp' && request.method === 'POST') {
@@ -103,7 +105,7 @@ export function createWorkerHandler(options = {}) {
         }
 
         const catalog = await resolveCatalog(env, options);
-        const rpcResponse = handleMcpRpc(rpcPayload, catalog, { baseUrl });
+        const rpcResponse = handleMcpRpc(rpcPayload, catalog, { baseUrl, mcpBaseUrl });
         if (rpcResponse === null) {
           return emptyResponse(202);
         }

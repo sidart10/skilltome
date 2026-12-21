@@ -189,6 +189,22 @@ export default function SubmitRepoForm() {
           <span className="fm-brand-orb" aria-hidden="true"></span>
           <span>skilltome</span>
         </a>
+
+        <nav className="fm-nav-links" aria-label="Primary">
+          <a href="/" className="fm-nav-link">
+            Explore
+          </a>
+          <a href="/setup" className="fm-nav-link">
+            Setup &amp; MCP
+          </a>
+          <a href="/trust" className="fm-nav-link">
+            Trust
+          </a>
+          <a href="/submit" className="fm-nav-link is-active" aria-current="page">
+            Submit
+          </a>
+        </nav>
+
         <a href="/" className="fm-btn-glass">
           ← Back to gallery
         </a>

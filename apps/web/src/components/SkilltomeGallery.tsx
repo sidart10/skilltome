@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArtifactIcon, stageGlowVar, type ArtifactSeed } from './ArtifactIcon';
 import GlassDropdown from './GlassDropdown';
 import { AI_APPS, InstallPopover, type AiApp } from './InstallPopover';
+import { PlatformLogo } from './PlatformLogo';
 
 const TELEMETRY_BASE = 'https://mcp.skilltome.xyz/api/v1/telemetry';
 
@@ -172,14 +173,14 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
 
   // Load live anonymous D1 trending counts
   useEffect(() => {
-    fetch(`${TELEMETRY_BASE}/trending?days=30&limit=100`)
+    fetch(`${TELEMETRY_BASE}/trending?days=30&limit=50`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (!data || !Array.isArray(data.items)) return;
         const map: Record<string, number> = {};
         for (const row of data.items) {
-          if (row?.abilityId && typeof row.total === 'number') {
-            map[row.abilityId] = row.total;
+          if (row?.abilityId && typeof row.count === 'number') {
+            map[row.abilityId] = row.count;
           }
         }
         setTrendingMap(map);
@@ -472,7 +473,8 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
               aria-pressed={selectedApp === app}
               onClick={() => setSelectedApp(app)}
             >
-              {app}
+              <PlatformLogo platform={app} size={14} />
+              <span>{app}</span>
             </button>
           ))}
         </div>
@@ -604,7 +606,10 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
               <article
                 key={item.id}
                 className={`fm-plinth fm-plinth-interactive${open ? ' is-open' : ''}`}
-                onClick={() => setSelectedId(item.id)}
+                onClick={() => {
+                  setSelectedId(item.id);
+                  recordAnonymousEvent(item.id, 'view', selectedApp);
+                }}
               >
                 <div
                   className="fm-stage"
@@ -621,24 +626,40 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
                 </div>
 
                 <div className="fm-plinth-foot">
-                  <span className="fm-trust">
-                    <svg
-                      className="fm-trust-icon"
-                      width="13"
-                      height="13"
-                      viewBox="0 0 16 16"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M5.2 8.2l2 2 3.8-4.2" />
-                      <circle cx="8" cy="8" r="6" />
-                    </svg>
-                    Verified
-                  </span>
+                  <div className="fm-card-meta">
+                    <span className="fm-trust">
+                      <svg
+                        className="fm-trust-icon"
+                        width="13"
+                        height="13"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M5.2 8.2l2 2 3.8-4.2" />
+                        <circle cx="8" cy="8" r="6" />
+                      </svg>
+                      Verified
+                    </span>
+                    <div className="fm-card-logos" aria-label="Compatible platforms">
+                      {Object.entries(item.audit.harnessCompat ?? {})
+                        .filter(([, s]) => s === 'native')
+                        .slice(0, 4)
+                        .map(([harness]) => (
+                          <span
+                            key={harness}
+                            className="fm-card-logo-item"
+                            title={HARNESS_LABELS[harness] ?? harness}
+                          >
+                            <PlatformLogo platform={harness} size={12} />
+                          </span>
+                        ))}
+                    </div>
+                  </div>
                   <button
                     type="button"
                     className={`fm-btn-glass${added ? ' is-added' : ''}`}
@@ -744,8 +765,22 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
                 ))}
               </div>
 
-              <div className="fm-sheet-by">
-                Works with: {supportedHarnessList(activeItem.audit.harnessCompat)}
+              <div className="fm-logo-strip" aria-label="Works with">
+                {Object.entries(activeItem.audit.harnessCompat ?? {})
+                  .filter(([, s]) => s === 'native' || s === 'adapted')
+                  .map(([harness, state]) => (
+                    <span
+                      key={harness}
+                      className="fm-logo-pill"
+                      title={`${HARNESS_LABELS[harness] ?? harness}${state === 'adapted' ? ' (adapted)' : ''}`}
+                    >
+                      <PlatformLogo platform={harness} size={13} />
+                      <span>
+                        {HARNESS_LABELS[harness] ?? harness}
+                        {state === 'adapted' ? ' · adapted' : ''}
+                      </span>
+                    </span>
+                  ))}
               </div>
 
               <div className="fm-sheet-foot">
@@ -776,6 +811,7 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
                 items={[activeItem]}
                 selectedApp={selectedApp}
                 onSelectApp={setSelectedApp}
+                onDownload={(id) => recordAnonymousEvent(id, 'download', selectedApp)}
               />
             </div>
           </section>

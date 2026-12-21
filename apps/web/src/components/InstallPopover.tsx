@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import type { CatalogItem } from './SkilltomeGallery';
+import { PlatformLogo } from './PlatformLogo';
 
 export const AI_APPS = ['Claude', 'ChatGPT', 'Cursor', 'Gemini', 'Codex', 'Grokbot'] as const;
 export type AiApp = (typeof AI_APPS)[number];
@@ -119,6 +120,7 @@ export interface InstallPopoverProps {
   selectedApp: AiApp;
   onSelectApp?: (app: AiApp) => void;
   onClose?: () => void;
+  onDownload?: (id: string) => void;
   title?: string;
 }
 
@@ -127,6 +129,7 @@ export function InstallPopover({
   selectedApp,
   onSelectApp,
   onClose,
+  onDownload,
   title,
 }: InstallPopoverProps) {
   const [copiedKey, setCopiedKey] = useState<string>('');
@@ -212,7 +215,8 @@ export function InstallPopover({
               aria-pressed={selectedApp === app}
               onClick={() => onSelectApp(app)}
             >
-              {app}
+              <PlatformLogo platform={app} size={13} />
+              <span>{app}</span>
             </button>
           ))}
         </div>
@@ -246,6 +250,7 @@ export function InstallPopover({
                 href={`/bundles/${primaryItem.id}.skill`}
                 download
                 className="fm-btn-primary"
+                onClick={() => onDownload?.(primaryItem.id)}
               >
                 Download .skill
               </a>
@@ -253,6 +258,7 @@ export function InstallPopover({
                 href={`/bundles/${primaryItem.id}.zip`}
                 download
                 className="fm-btn-glass"
+                onClick={() => onDownload?.(primaryItem.id)}
               >
                 Download .zip
               </a>
@@ -272,10 +278,20 @@ export function InstallPopover({
                   <div key={item.id} className="fm-install-bundle-row">
                     <span className="fm-install-bundle-name">{item.storefront.displayName}</span>
                     <div className="fm-sheet-actions">
-                      <a href={`/bundles/${item.id}.skill`} download className="fm-btn-glass">
+                      <a
+                        href={`/bundles/${item.id}.skill`}
+                        download
+                        className="fm-btn-glass"
+                        onClick={() => onDownload?.(item.id)}
+                      >
                         .skill
                       </a>
-                      <a href={`/bundles/${item.id}.zip`} download className="fm-btn-glass">
+                      <a
+                        href={`/bundles/${item.id}.zip`}
+                        download
+                        className="fm-btn-glass"
+                        onClick={() => onDownload?.(item.id)}
+                      >
                         .zip
                       </a>
                     </div>
@@ -345,7 +361,12 @@ export function InstallPopover({
             </button>
 
             {isSingle && primaryItem && (
-              <a href={`/bundles/${primaryItem.id}.zip`} download className="fm-btn-glass">
+              <a
+                href={`/bundles/${primaryItem.id}.zip`}
+                download
+                className="fm-btn-glass"
+                onClick={() => onDownload?.(primaryItem.id)}
+              >
                 Download .zip
               </a>
             )}
@@ -381,7 +402,12 @@ export function InstallPopover({
               {items.map((item) => (
                 <div key={item.id} className="fm-install-bundle-row">
                   <span className="fm-install-bundle-name">{item.storefront.displayName}</span>
-                  <a href={`/bundles/${item.id}.zip`} download className="fm-btn-glass">
+                  <a
+                    href={`/bundles/${item.id}.zip`}
+                    download
+                    className="fm-btn-glass"
+                    onClick={() => onDownload?.(item.id)}
+                  >
                     Download .zip
                   </a>
                 </div>
@@ -404,7 +430,12 @@ export function InstallPopover({
             </button>
 
             {isSingle && primaryItem && (
-              <a href={`/bundles/${primaryItem.id}.zip`} download className="fm-btn-glass">
+              <a
+                href={`/bundles/${primaryItem.id}.zip`}
+                download
+                className="fm-btn-glass"
+                onClick={() => onDownload?.(primaryItem.id)}
+              >
                 Download .zip
               </a>
             )}
@@ -432,7 +463,12 @@ export function InstallPopover({
               {items.map((item) => (
                 <div key={item.id} className="fm-install-bundle-row">
                   <span className="fm-install-bundle-name">{item.storefront.displayName}</span>
-                  <a href={`/bundles/${item.id}.zip`} download className="fm-btn-glass">
+                  <a
+                    href={`/bundles/${item.id}.zip`}
+                    download
+                    className="fm-btn-glass"
+                    onClick={() => onDownload?.(item.id)}
+                  >
                     Download .zip
                   </a>
                 </div>

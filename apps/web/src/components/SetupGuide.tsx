@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { PlatformLogo } from './PlatformLogo';
 
 const MCP_URL = 'https://mcp.skilltome.xyz/mcp';
 const HEALTH_URL = 'https://mcp.skilltome.xyz/health';
@@ -101,6 +102,61 @@ export default function SetupGuide() {
   const [activeClient, setActiveClient] = useState<(typeof CLIENTS)[number]['id']>('claude');
   const [copiedKey, setCopiedKey] = useState<string>('');
   const [mcpStatus, setMcpStatus] = useState<'checking' | 'online' | 'offline'>('checking');
+  const [testState, setTestState] = useState<{
+    running: boolean;
+    error: string | null;
+    result: { toolCount: number; categoryCount: number; abilityCount: number; latencyMs: number; tools: string[] } | null;
+  }>({ running: false, error: null, result: null });
+
+  async function runLiveMcpTest() {
+    setTestState({ running: true, error: null, result: null });
+    const started = performance.now();
+    try {
+      const [listRes, catRes] = await Promise.all([
+        fetch(MCP_URL, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
+        }),
+        fetch(MCP_URL, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 2,
+            method: 'tools/call',
+            params: { name: 'list_categories', arguments: {} },
+          }),
+        }),
+      ]);
+      if (!listRes.ok || !catRes.ok) {
+        throw new Error(`HTTP ${listRes.status} / ${catRes.status}`);
+      }
+      const listJson = await listRes.json();
+      const catJson = await catRes.json();
+      const tools = (listJson.result?.tools ?? []).map((t: { name: string }) => t.name);
+      const catPayload = catJson.result?.structuredContent ?? {};
+      const latencyMs = Math.max(1, Math.round(performance.now() - started));
+      setMcpStatus('online');
+      setTestState({
+        running: false,
+        error: null,
+        result: {
+          toolCount: tools.length,
+          categoryCount: Array.isArray(catPayload.categories) ? catPayload.categories.length : 0,
+          abilityCount: Number(catPayload.totalAbilities ?? 0),
+          latencyMs,
+          tools,
+        },
+      });
+    } catch (err) {
+      setTestState({
+        running: false,
+        error: err instanceof Error ? err.message : 'Unable to reach MCP server',
+        result: null,
+      });
+    }
+  }
 
   useEffect(() => {
     fetch(HEALTH_URL)
@@ -159,7 +215,8 @@ export default function SetupGuide() {
               aria-selected={activeClient === c.id}
               onClick={() => setActiveClient(c.id)}
             >
-              {c.label}
+              <PlatformLogo platform={c.id} size={15} />
+              <span>{c.label}</span>
             </button>
           ))}
         </div>
@@ -174,7 +231,35 @@ export default function SetupGuide() {
           >
             {copiedKey === 'mcp-json' ? 'Copied JSON config' : `Copy ${current.label} config`}
           </button>
+          <button
+            type="button"
+            className="fm-btn-glass"
+            disabled={testState.running}
+            onClick={runLiveMcpTest}
+          >
+            {testState.running ? 'Testing MCP…' : 'Test live MCP server'}
+          </button>
         </div>
+
+        {(testState.result || testState.error) && (
+          <div className="fm-mcp-tester" role="status">
+            {testState.error ? (
+              <div className="fm-sheet-by">Test failed: {testState.error}</div>
+            ) : (
+              testState.result && (
+                <>
+                  <div className="fm-item-title">
+                    Live MCP verified in {testState.result.latencyMs}ms
+                  </div>
+                  <div className="fm-sheet-by">
+                    {testState.result.toolCount} tools · {testState.result.categoryCount} categories ·{' '}
+                    {testState.result.abilityCount} abilities ({testState.result.tools.join(', ')})
+                  </div>
+                </>
+              )
+            )}
+          </div>
+        )}
 
         <div className="fm-tool-grid">
           {MCP_TOOLS.map((t) => (

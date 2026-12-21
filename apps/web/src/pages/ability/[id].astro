@@ -2,6 +2,7 @@
 import Layout from '../../layouts/Layout.astro';
 import { ArtifactIcon, stageGlowVar, type ArtifactSeed } from '../../components/ArtifactIcon';
 import { InstallPopover } from '../../components/InstallPopover';
+import { PlatformLogo } from '../../components/PlatformLogo';
 import catalogData from '../../data/catalog.json';
 
 export function getStaticPaths() {
@@ -104,6 +105,22 @@ const tags: string[] = Array.isArray((item.storefront as any).tags) ? (item.stor
           </div>
         )}
 
+        {compatEntries.length > 0 && (
+          <div class="fm-logo-strip" aria-label="Supported platforms">
+            {compatEntries
+              .filter(([, state]) => state === 'native' || state === 'adapted')
+              .map(([harness, state]) => (
+                <span
+                  class="fm-logo-pill"
+                  title={`${harnessLabels[harness] ?? harness} — ${state === 'native' ? 'Native support' : 'Adapted'}`}
+                >
+                  <PlatformLogo platform={harness} size={14} />
+                  <span>{harnessLabels[harness] ?? harness}</span>
+                </span>
+              ))}
+          </div>
+        )}
+
         <InstallPopover client:load items={[item as any]} selectedApp="Claude" />
       </div>
     </section>
@@ -149,17 +166,33 @@ const tags: string[] = Array.isArray((item.storefront as any).tags) ? (item.stor
 
     {/* 6-Harness Compatibility Matrix */}
     <section class="fm-sheet fm-setup-card">
-      <h2 class="fm-sheet-title">Platform Compatibility</h2>
-      <div class="fm-tool-grid">
+      <div class="fm-sheet-top">
+        <h2 class="fm-sheet-title">Platform Compatibility</h2>
+        <span class="fm-sheet-by">
+          {compatEntries.filter(([, s]) => s === 'native').length} native · {compatEntries.filter(([, s]) => s === 'adapted').length} adapted
+        </span>
+      </div>
+      <div class="fm-compat-grid">
         {compatEntries.map(([harness, state]) => (
-          <div class="fm-sub-card">
-            <div class="fm-item-title">{harnessLabels[harness] ?? harness}</div>
-            <div class="fm-sheet-by">
-              {state === 'native'
-                ? 'Native support'
-                : state === 'adapted'
-                  ? 'Adapted (portable files bridged)'
-                  : 'Not supported natively'}
+          <div class="fm-compat-card">
+            <div class="fm-compat-logo">
+              <PlatformLogo platform={harness} size={18} />
+            </div>
+            <div class="fm-compat-meta">
+              <div class="fm-compat-name">{harnessLabels[harness] ?? harness}</div>
+              <div class="fm-compat-status">
+                <span
+                  class={`fm-compat-dot${state === 'native' ? ' is-native' : state === 'adapted' ? ' is-adapted' : ''}`}
+                  aria-hidden="true"
+                />
+                <span>
+                  {state === 'native'
+                    ? 'Native'
+                    : state === 'adapted'
+                      ? 'Adapted'
+                      : 'Not supported'}
+                </span>
+              </div>
             </div>
           </div>
         ))}

@@ -16,8 +16,15 @@ describe('@skilltome/web storefront contracts', () => {
     assert.ok(raw.items.length >= 6, 'Expected at least 6 curated fixture items');
   });
 
-  it('app.css and SkilltomeGallery.tsx contain zero hardcoded hex/rgb/hsl color literals', () => {
-    const filesToCheck = ['src/styles/app.css', 'src/components/SkilltomeGallery.tsx'];
+  it('UI stylesheet and React components contain zero hardcoded hex/rgb/hsl color literals', () => {
+    const filesToCheck = [
+      'src/styles/app.css',
+      'src/components/SkilltomeGallery.tsx',
+      'src/components/PlatformLogo.tsx',
+      'src/components/GlassDropdown.tsx',
+      'src/components/InstallPopover.tsx',
+      'src/components/SetupGuide.tsx',
+    ];
     for (const rel of filesToCheck) {
       const content = fs
         .readFileSync(path.join(webRoot, rel), 'utf8')
