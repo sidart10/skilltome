@@ -180,11 +180,31 @@ export async function inspectComponent({
 
 function escapeMarkdownCell(value) {
   return String(value ?? '')
-    .replace(/\r?\n/g, ' ')
+    .replace(/[\r\n\t\x00-\x1f\x7f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]+/g, ' ')
+    .replace(/\\/g, '\\\\')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\|/g, '\\|')
+    .replace(/`/g, '\\`')
+    .replace(/\[/g, '\\[')
+    .replace(/\]/g, '\\]')
+    .replace(/!/g, '\\!')
+    .replace(/\*/g, '\\*')
+    .replace(/_/g, '\\_')
+    .replace(/@(?=[A-Za-z0-9_])/g, '@\u200b')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function escapeMarkdownCode(value) {
+  return String(value ?? '')
+    .replace(/[\r\n\t\x00-\x1f\x7f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069`\\]+/g, ' ')
     .replace(/\|/g, '\\|')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/`/g, '\\`')
+    .replace(/@(?=[A-Za-z0-9_])/g, '@\u200b')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
@@ -201,7 +221,7 @@ export function formatPrReviewComment(results, meta = {}) {
   ];
   if (meta.stage2Mode || meta.rubricVersion) {
     const modeLabel = escapeMarkdownCell(meta.stage2Mode || 'default');
-    const rubLabel = escapeMarkdownCell(meta.rubricVersion || 'default');
+    const rubLabel = escapeMarkdownCode(meta.rubricVersion || 'default');
     lines.push(`Stage 2: **${modeLabel}** (rubric \`${rubLabel}\`)`, '');
   }
   lines.push(
@@ -228,7 +248,7 @@ export function formatPrReviewComment(results, meta = {}) {
         ? r.feedback.join(' ')
         : r.reason;
     lines.push(
-      `| \`${escapeMarkdownCell(r.id)}\` | **${escapeMarkdownCell(r.decision)}** | ${escapeMarkdownCell(sec)} | ${escapeMarkdownCell(craft)} | ${escapeMarkdownCell(cacheLabel)} | ${escapeMarkdownCell(notes)} |`
+      `| \`${escapeMarkdownCode(r.id)}\` | **${escapeMarkdownCell(r.decision)}** | ${escapeMarkdownCell(sec)} | ${escapeMarkdownCell(craft)} | ${escapeMarkdownCell(cacheLabel)} | ${escapeMarkdownCell(notes)} |`
     );
   }
 

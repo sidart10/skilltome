@@ -13,7 +13,13 @@ import {
 } from '@skilltome/schema';
 import { buildEverydayBundles, compileCatalog, loadRegistryManifests } from '../src/compile.js';
 import { detectChangedRegistryFiles, inspectManifestFiles } from '../src/pr-inspect.js';
-import { extractManifestFromIssueBody, ingestManifestObject } from '../src/ingest-issue.js';
+import {
+  INGEST_COMMENT_MARKER,
+  extractManifestFromIssueBody,
+  formatIssueIngestComment,
+  formatSubmissionPrBody,
+  ingestManifestObject,
+} from '../src/ingest-issue.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const appRoot = path.resolve(__dirname, '../../..');
@@ -432,6 +438,7 @@ export function ok() { return true; }
       let matCalled = false;
       const res = await ingestManifestObject({
         appRoot: tmp,
+        useLlm: false,
         manifest: {
           id: 'demo-skill',
           type: 'plugin',
@@ -475,6 +482,7 @@ export function ok() { return true; }
       const res = await ingestManifestObject({
         appRoot: tmp,
         preferExternalCli: false,
+        useLlm: false,
         resolveHeadCommit: async () => resolvedSha,
         materialize: async (m) => {
           materializedCommit = m.source.commit;
@@ -504,5 +512,447 @@ export function ok() { return true; }
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
+  });
+
+  it('ingestManifestObject supports dryRun without writing to registry/', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-ingest-dry-'));
+    try {
+      const matDir = path.join(tmp, 'mat');
+      fs.mkdirSync(matDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(matDir, 'SKILL.md'),
+        `---\nname: dry-run-skill\ndescription: Structured helper tested in dry-run mode.\n---\n\n# Dry Run Skill\n\n## Workflow\n1. Inspect inputs carefully.\n2. Run deterministic checks.\n3. Confirm outputs match schema.\n4. Report results concisely.\n\n## Checklist\n- [ ] Schema verified\n- [ ] Dry run leaves disk untouched\n\n\`\`\`json\n{ "dryRun": true }\n\`\`\`\n`,
+        'utf8'
+      );
+      fs.writeFileSync(path.join(matDir, 'LICENSE'), 'MIT License\n', 'utf8');
+
+      const res = await ingestManifestObject({
+        appRoot: tmp,
+        dryRun: true,
+        preferExternalCli: false,
+        useLlm: false,
+        materialize: async () => ({ dirPath: matDir }),
+        manifest: {
+          id: 'dry-run-skill',
+          type: 'skill',
+          source: {
+            repo: 'example/dry-run',
+            path: 'skills/dry-run',
+            commit: 'f'.repeat(40),
+            license: 'MIT',
+          },
+          storefront: {
+            displayName: 'Dry Run Skill',
+            category: 'engineering',
+            tagline: 'Validates dry-run ingestion without touching registry/.',
+            highlights: ['Zero writes', 'Full gate'],
+            artifactSeed: 'layered-glass-planes',
+          },
+        },
+      });
+      assert.equal(res.ok, true, JSON.stringify(res));
+      assert.equal(res.relPath, 'registry/skills/dry-run-skill.json');
+      assert.equal(res.filePath, null);
+      assert.equal(fs.existsSync(path.join(tmp, 'registry/skills/dry-run-skill.json')), false);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('formatIssueIngestComment and formatSubmissionPrBody cover all verdicts and neutralize untrusted input', () => {
+    const pubMd = formatIssueIngestComment(
+      {
+        ok: true,
+        decision: 'publish',
+        id: 'safe-skill',
+        relPath: 'registry/skills/safe-skill.json',
+        reason: 'Verified (featured, craft 90/100)',
+        stage2Mode: 'deterministic',
+        rubricVersion: '1.0',
+        manifest: {
+          source: {
+            repo: 'example/safe',
+            path: 'skills/safe',
+            commit: 'a'.repeat(40),
+            license: 'MIT',
+          },
+        },
+        inspectionResult: {
+          stage1: { security: { engine: 'nvidia-skillspector', riskScore: 12 } },
+          stage2: { securityVerdict: 'pass', craftScore: 90, tier: 'featured' },
+        },
+      },
+      { issueNumber: 42, prUrl: 'https://github.com/sidart10/skilltome/pull/99' }
+    );
+    assert.ok(pubMd.startsWith(INGEST_COMMENT_MARKER));
+    assert.ok(pubMd.includes('https://github.com/sidart10/skilltome/pull/99'));
+    assert.ok(pubMd.includes('registry/skills/safe-skill.json'));
+    assert.ok(pubMd.includes('12/100'));
+    assert.ok(pubMd.includes('90/100'));
+
+    const withheldMd = formatIssueIngestComment({
+      ok: false,
+      decision: 'withhold',
+      id: 'weak-skill',
+      reason: 'Below 70 bar',
+      feedback: [
+        'Add concrete steps instead of <script>alert(1)</script> @admin [phish](https://evil.test) ![x](https://evil.test/x.png) \\| pipe',
+      ],
+    });
+    assert.ok(withheldMd.includes('withhold'));
+    assert.equal(withheldMd.includes('<script>'), false);
+    assert.ok(withheldMd.includes('&lt;script&gt;'));
+    assert.equal(withheldMd.includes('@admin'), false);
+    assert.equal(withheldMd.includes('[phish]('), false);
+    assert.equal(withheldMd.includes('![x]('), false);
+    assert.ok(withheldMd.includes('\\\\\\| pipe'));
+
+    const pendingMd = formatIssueIngestComment(
+      {
+        ok: true,
+        decision: 'publish',
+        id: 'pending-skill',
+        relPath: 'registry/skills/pending-skill.json',
+        reason: 'Verified',
+      },
+      { issueNumber: 42, dryRun: true, prPending: true }
+    );
+    assert.ok(pendingMd.includes('Pending PR creation'));
+    assert.equal(pendingMd.includes('(Dry Run)'), false);
+    assert.equal(pendingMd.includes('without `--dry-run`'), false);
+
+    const rejectMd = formatIssueIngestComment(
+      {
+        ok: false,
+        decision: 'reject',
+        id: 'evil-skill',
+        reason: 'License blocked',
+        blockers: ['Disallowed license GPL-3.0 <img src=x> @everyone'],
+      },
+      { prUrl: 'javascript:alert(1)' }
+    );
+    assert.ok(rejectMd.includes('reject'));
+    assert.equal(rejectMd.includes('javascript:alert(1)'), false);
+    assert.equal(rejectMd.includes('<img'), false);
+    assert.equal(rejectMd.includes('@everyone'), false);
+
+    const prBody = formatSubmissionPrBody(
+      {
+        ok: true,
+        decision: 'publish',
+        id: 'safe-skill',
+        displayName: 'Safe Skill',
+        relPath: 'registry/skills/safe-skill.json',
+        stage2Mode: 'deterministic',
+        rubricVersion: '1.0',
+        manifest: {
+          source: {
+            repo: 'example/safe',
+            path: 'skills/safe',
+            commit: 'a'.repeat(40),
+            license: 'MIT',
+          },
+          storefront: { displayName: 'Safe Skill' },
+        },
+        inspectionResult: {
+          id: 'safe-skill',
+          decision: 'publish',
+          reason: 'Verified @reviewer [link](https://evil.test)',
+          blockers: [],
+          feedback: [],
+          stage1: { security: { engine: 'nvidia-skillspector', riskScore: 12 } },
+          stage2: { securityVerdict: 'pass', craftScore: 90, tier: 'featured', cacheHit: false },
+        },
+      },
+      { issueNumber: 42, snapshotAt: '2026-12-21T08:00:00Z' }
+    );
+    assert.ok(prBody.includes('Closes #42'));
+    assert.ok(prBody.includes('2026-12-21T08:00:00Z'));
+    assert.ok(prBody.includes('<!-- skilltome-inspect-report:v1 -->'));
+    assert.ok(prBody.includes('a'.repeat(40)));
+    assert.ok(prBody.includes('MIT'));
+    assert.equal(prBody.includes('@reviewer'), false);
+    assert.equal(prBody.includes('[link]('), false);
+  });
+
+  it('ingestManifestObject refuses to overwrite an existing file or follow a symlink outside registry/', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-ingest-guard-'));
+    try {
+      const regDir = path.join(tmp, 'registry/skills');
+      const outsideDir = path.join(tmp, 'outside');
+      fs.mkdirSync(regDir, { recursive: true });
+      fs.mkdirSync(outsideDir, { recursive: true });
+      fs.writeFileSync(path.join(regDir, 'clash-skill.json'), '{ "id": "other-id" }\n', 'utf8');
+      const clash = await ingestManifestObject({
+        appRoot: tmp,
+        preferExternalCli: false,
+        useLlm: false,
+        materialize: async () => ({ dirPath: tmp }),
+        manifest: {
+          id: 'clash-skill',
+          type: 'skill',
+          source: { repo: 'example/clash', path: 'skills/clash', commit: 'a'.repeat(40), license: 'MIT' },
+          storefront: {
+            displayName: 'Clash Skill',
+            category: 'work',
+            tagline: 'Should never overwrite an existing file on disk.',
+            highlights: ['Blocked', 'Overwrite'],
+            artifactSeed: 'layered-glass-planes',
+          },
+        },
+      });
+      assert.equal(clash.ok, false);
+      assert.match(clash.reason, /already exists/i);
+
+      fs.symlinkSync(outsideDir, path.join(tmp, 'registry/plugins'));
+      const sym = await ingestManifestObject({
+        appRoot: tmp,
+        preferExternalCli: false,
+        useLlm: false,
+        materialize: async () => ({ dirPath: tmp }),
+        manifest: {
+          id: 'sym-plugin',
+          type: 'plugin',
+          source: { repo: 'example/sym', path: 'plugins/sym', commit: 'b'.repeat(40), license: 'MIT' },
+          storefront: {
+            displayName: 'Sym Plugin',
+            category: 'work',
+            tagline: 'Should never follow a symlink outside registry/.',
+            highlights: ['Blocked', 'Symlink'],
+            artifactSeed: 'layered-glass-planes',
+          },
+        },
+      });
+      assert.equal(sym.ok, false);
+      assert.match(sym.reason, /symlink/i);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('ingestManifestObject blocks duplicate source paths and rejects pending SHA in offline mode without API calls', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-ingest-dup-src-'));
+    try {
+      const regDir = path.join(tmp, 'registry/skills');
+      fs.mkdirSync(regDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(regDir, 'orig-skill.json'),
+        JSON.stringify({
+          id: 'orig-skill',
+          type: 'skill',
+          source: { repo: 'orig/repo', path: 'skills/demo', commit: 'a'.repeat(40), license: 'MIT' },
+          storefront: {
+            displayName: 'Orig Skill',
+            category: 'work',
+            tagline: 'Existing curated skill.',
+            highlights: ['Original', 'Pinned'],
+            artifactSeed: 'layered-glass-planes',
+          },
+        }),
+        'utf8'
+      );
+      const dupSrc = await ingestManifestObject({
+        appRoot: tmp,
+        offline: true,
+        preferExternalCli: false,
+        useLlm: false,
+        manifest: {
+          id: 'renamed-dup',
+          type: 'skill',
+          source: { repo: 'ORIG/REPO', path: 'skills/demo', commit: '0'.repeat(40), license: 'MIT' },
+          storefront: {
+            displayName: 'Renamed Dup',
+            category: 'work',
+            tagline: 'Duplicate source with pending SHA.',
+            highlights: ['Duplicate', 'Blocked'],
+            artifactSeed: 'layered-glass-planes',
+          },
+        },
+      });
+      assert.equal(dupSrc.ok, false);
+      assert.match(dupSrc.reason, /already registered/i);
+
+      const badPathDup = await ingestManifestObject({
+        appRoot: tmp,
+        offline: true,
+        preferExternalCli: false,
+        useLlm: false,
+        manifest: {
+          id: 'renamed-dup-slash',
+          type: 'skill',
+          source: { repo: 'ORIG/REPO', path: './skills/demo/', commit: '0'.repeat(40), license: 'MIT' },
+          storefront: {
+            displayName: 'Renamed Dup Slash',
+            category: 'work',
+            tagline: 'Non-canonical path rejected by schema validation.',
+            highlights: ['Schema', 'Blocked'],
+            artifactSeed: 'layered-glass-planes',
+          },
+        },
+      });
+      assert.equal(badPathDup.ok, false);
+      assert.match(badPathDup.reason, /schema\/license validation/i);
+
+      const offPending = await ingestManifestObject({
+        appRoot: tmp,
+        offline: true,
+        preferExternalCli: false,
+        useLlm: false,
+        manifest: {
+          id: 'fresh-pending',
+          type: 'skill',
+          source: { repo: 'fresh/repo', path: 'skills/fresh', commit: '0'.repeat(40), license: 'MIT' },
+          storefront: {
+            displayName: 'Fresh Pending',
+            category: 'work',
+            tagline: 'Pending SHA cannot resolve offline.',
+            highlights: ['Offline', 'Rejected'],
+            artifactSeed: 'layered-glass-planes',
+          },
+        },
+      });
+      assert.equal(offPending.ok, false);
+      assert.match(offPending.reason, /offline/i);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('ingestManifestObject returns withhold decision on low-craft submissions', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-ingest-withhold-'));
+    try {
+      const matDir = path.join(tmp, 'mat');
+      fs.mkdirSync(matDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(matDir, 'SKILL.md'),
+        'Act as an expert. You are a helpful assistant. Always write great code.',
+        'utf8'
+      );
+      fs.writeFileSync(path.join(matDir, 'LICENSE'), 'MIT License\n', 'utf8');
+      const res = await ingestManifestObject({
+        appRoot: tmp,
+        preferExternalCli: false,
+        useLlm: false,
+        materialize: async () => ({ dirPath: matDir }),
+        manifest: {
+          id: 'low-craft-skill',
+          type: 'skill',
+          source: { repo: 'example/low', path: 'skills/low', commit: 'd'.repeat(40), license: 'MIT' },
+          storefront: {
+            displayName: 'Low Craft',
+            category: 'work',
+            tagline: 'Generic prompt below the 70-point bar.',
+            highlights: ['Generic', 'Withheld'],
+            artifactSeed: 'frosted-orb-ring',
+          },
+        },
+      });
+      assert.equal(res.ok, false);
+      assert.equal(res.decision, 'withhold');
+      assert.ok(Array.isArray(res.feedback) && res.feedback.length > 0);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('ingest-issue CLI writes structured JSON and comment markdown on malformed issue input and supports --render-comment-from', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-ingest-cli-'));
+    try {
+      const badIssue = path.join(tmp, 'bad-issue.md');
+      const jsonOut = path.join(tmp, 'result.json');
+      const commentOut = path.join(tmp, 'comment.md');
+      const rerenderOut = path.join(tmp, 'comment2.md');
+      fs.writeFileSync(badIssue, 'No JSON block here!', 'utf8');
+
+      let exitStatus = 0;
+      try {
+        execFileSync(
+          'node',
+          [
+            path.join(appRoot, 'packages/catalog/src/ingest-issue.js'),
+            '--file',
+            badIssue,
+            '--json-out',
+            jsonOut,
+            '--comment-out',
+            commentOut,
+          ],
+          { encoding: 'utf8', stdio: 'pipe' }
+        );
+      } catch (err) {
+        exitStatus = err.status || 1;
+      }
+      assert.notEqual(exitStatus, 0);
+      const parsed = JSON.parse(fs.readFileSync(jsonOut, 'utf8'));
+      assert.equal(parsed.ok, false);
+      assert.equal(parsed.decision, 'reject');
+      const md = fs.readFileSync(commentOut, 'utf8');
+      assert.ok(md.startsWith(INGEST_COMMENT_MARKER));
+      assert.match(md, /no fenced/i);
+
+      execFileSync(
+        'node',
+        [
+          path.join(appRoot, 'packages/catalog/src/ingest-issue.js'),
+          '--render-comment-from',
+          jsonOut,
+          '--issue',
+          '7',
+          '--comment-out',
+          rerenderOut,
+        ],
+        { encoding: 'utf8', stdio: 'pipe' }
+      );
+      assert.ok(fs.readFileSync(rerenderOut, 'utf8').startsWith(INGEST_COMMENT_MARKER));
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('ingest-submission.yml splits least-privilege jobs, pins SkillSpector, forbids run interpolation, and guards branch pushes', () => {
+    const wfPath = path.join(appRoot, '.github/workflows/ingest-submission.yml');
+    const wf = fs.readFileSync(wfPath, 'utf8');
+    const parsedJson = execFileSync(
+      'ruby',
+      ['-ryaml', '-rjson', '-e', 'puts JSON.generate(YAML.load_file(ARGV[0]))', wfPath],
+      { encoding: 'utf8' }
+    );
+    const doc = JSON.parse(parsedJson);
+    assert.ok(doc.jobs?.inspect, 'Expected inspect job');
+    assert.ok(doc.jobs?.publish_and_report, 'Expected publish_and_report job');
+    assert.deepEqual(doc.permissions, {});
+    assert.equal(doc.jobs.inspect.permissions.contents, 'read');
+    assert.equal(doc.jobs.inspect.permissions.issues, 'read');
+    assert.equal(doc.jobs.inspect.permissions['pull-requests'], undefined);
+    assert.equal(doc.jobs.publish_and_report.permissions.contents, 'write');
+    assert.equal(doc.jobs.publish_and_report.permissions['pull-requests'], 'write');
+    assert.equal(doc.jobs.publish_and_report.permissions.issues, 'write');
+
+    for (const [jobName, job] of Object.entries(doc.jobs)) {
+      for (const step of job.steps || []) {
+        if (typeof step.run === 'string') {
+          assert.equal(
+            step.run.includes('${{'),
+            false,
+            `Unsafe expression interpolation inside ${jobName}/${step.name} run block`
+          );
+        }
+        if (step.run && /\bnpm test\b/.test(step.run)) {
+          assert.equal(step.env, undefined, 'npm test step must not receive secret env vars');
+        }
+      }
+    }
+    assert.match(wf, /BUNDLE_DIR:\s*\$\{\{\s*runner\.temp\s*\}\}\/ingest/);
+    assert.match(wf, /GIT_CONFIG_VALUE_0=/);
+    assert.match(wf, /RENDER_COMMENT_OUTCOME/);
+    assert.match(wf, /persist-credentials:\s*false/);
+    assert.match(wf, /github\.ref == 'refs\/heads\/main'/);
+    assert.match(wf, /ready-for-pr/);
+    assert.match(wf, /github\.repository_owner/);
+    assert.match(wf, /!github\.event\.issue\.pull_request/);
+    assert.match(wf, /c7958a3268d9498644b22edb75d0f051bbc8cbfc/);
+    assert.match(wf, /--require-external-cli/);
+    assert.match(wf, /--force-with-lease/);
+    assert.match(wf, /c\.body\.startsWith\(marker\)/);
   });
 });

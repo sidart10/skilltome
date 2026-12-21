@@ -1,0 +1,488 @@
+name: Skilltome Auto-PR Submission Ingester
+
+on:
+  issues:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: 'GitHub issue number containing a fenced JSON submission manifest'
+        required: true
+        type: string
+      dry_run:
+        description: 'Run full inspection without pushing a branch, opening a PR, or commenting'
+        required: false
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
+
+permissions: {}
+
+concurrency:
+  group: skilltome-ingest-issue-${{ github.event.issue.number || github.event.inputs.issue_number }}
+  cancel-in-progress: false
+
+jobs:
+  # Job 1: Least-privilege read-only inspection (no write tokens persisted or exposed to untrusted scanning / npm test)
+  inspect:
+    if: >-
+      (github.event_name == 'workflow_dispatch' &&
+        github.actor == github.repository_owner &&
+        github.ref == 'refs/heads/main') ||
+      (github.event_name == 'issues' &&
+        github.event.label.name == 'ready-for-pr' &&
+        github.event.sender.login == github.repository_owner &&
+        !github.event.issue.pull_request)
+    permissions:
+      contents: read
+      issues: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      parsed: ${{ steps.parse_result.outcome == 'success' && 'true' || 'false' }}
+      ok: ${{ steps.parse_result.outputs.ok }}
+      decision: ${{ steps.parse_result.outputs.decision }}
+      rel_path: ${{ steps.parse_result.outputs.rel_path }}
+      ability_id: ${{ steps.parse_result.outputs.ability_id }}
+      display_name: ${{ steps.parse_result.outputs.display_name }}
+      issue_number: ${{ steps.validate_target.outputs.issue_number }}
+      dry_run: ${{ steps.validate_target.outputs.dry_run }}
+    steps:
+      - name: Validate issue target
+        id: validate_target
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RAW_ISSUE_NUMBER: ${{ github.event.issue.number || github.event.inputs.issue_number }}
+          RAW_DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: |
+          if ! [[ "$RAW_ISSUE_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+            echo "Invalid issue number." >&2
+            exit 1
+          fi
+          IS_PR=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${RAW_ISSUE_NUMBER}" --jq 'has("pull_request")')
+          if [ "$IS_PR" = "true" ]; then
+            echo "Target #${RAW_ISSUE_NUMBER} is a pull request, not an issue." >&2
+            exit 1
+          fi
+          DRY="false"
+          if [ "$RAW_DRY_RUN" = "true" ]; then
+            DRY="true"
+          fi
+          echo "issue_number=${RAW_ISSUE_NUMBER}" >> "$GITHUB_OUTPUT"
+          echo "dry_run=${DRY}" >> "$GITHUB_OUTPUT"
+          echo "ISSUE_NUMBER=${RAW_ISSUE_NUMBER}" >> "$GITHUB_ENV"
+          echo "DRY_RUN=${DRY}" >> "$GITHUB_ENV"
+
+      - name: Checkout repository (read-only, no persisted credentials)
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install NVIDIA SkillSpector v2.12.0 & SkillEvaluator 1.5.0
+        run: |
+          pip install --quiet "git+https://github.com/NVIDIA/skillspector.git@c7958a3268d9498644b22edb75d0f051bbc8cbfc" skillevaluator==1.5.0
+          skillspector --version
+          skillevaluator --version
+
+      - name: Ingest and inspect submitted manifest (dry-run write isolation)
+        id: ingest
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          EXTRA_ARGS=(--dry-run)
+          if [ "$DRY_RUN" != "true" ]; then
+            EXTRA_ARGS+=(--pr-pending)
+          fi
+          node packages/catalog/src/ingest-issue.js \
+            --issue "$ISSUE_NUMBER" \
+            --repo "$GITHUB_REPOSITORY" \
+            --require-external-cli \
+            "${EXTRA_ARGS[@]}" \
+            --json-out "$RUNNER_TEMP/ingest-result.json" \
+            --comment-out "$RUNNER_TEMP/ingest-comment.md" \
+            --pr-body "$RUNNER_TEMP/ingest-pr.md"
+          if [ -f "$RUNNER_TEMP/ingest-comment.md" ]; then
+            cat "$RUNNER_TEMP/ingest-comment.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Run workspace test suite (no tokens exposed)
+        run: npm test
+
+      - name: Parse ingestion result safely
+        id: parse_result
+        run: |
+          node -e '
+          const crypto = require("node:crypto");
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const p = path.join(process.env.RUNNER_TEMP, "ingest-result.json");
+          if (!fs.existsSync(p)) {
+            console.error("Missing ingest-result.json");
+            process.exit(1);
+          }
+          const res = JSON.parse(fs.readFileSync(p, "utf8"));
+          if (!["publish", "withhold", "reject"].includes(res.decision)) {
+            console.error("Invalid decision:", res.decision);
+            process.exit(1);
+          }
+          const ok = res.ok === true && res.decision === "publish";
+          const relPath = typeof res.relPath === "string" ? res.relPath : "";
+          const abilityId = typeof res.id === "string" ? res.id : "";
+          if (ok) {
+            if (!/^[a-z0-9-]+$/.test(abilityId)) {
+              console.error("Unsafe abilityId:", abilityId);
+              process.exit(1);
+            }
+            if (!/^registry\/(skills|plugins|mcps|agents|teams)\/[a-z0-9-]+\.json$/.test(relPath) || !relPath.endsWith(`/${abilityId}.json`)) {
+              console.error("Unsafe or mismatched relPath:", relPath, abilityId);
+              process.exit(1);
+            }
+          }
+          const displayName = String(res.displayName || abilityId || "submission")
+            .replace(/[\r\n\t\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]+/g, " ")
+            .replace(/\s+/g, " ")
+            .trim()
+            .slice(0, 80);
+          const outPath = process.env.GITHUB_OUTPUT;
+          const emit = (k, v) => {
+            const delim = "EOF_" + crypto.randomBytes(8).toString("hex");
+            fs.appendFileSync(outPath, `${k}<<${delim}\n${String(v)}\n${delim}\n`);
+          };
+          emit("ok", ok ? "true" : "false");
+          emit("decision", res.decision);
+          emit("rel_path", relPath);
+          emit("ability_id", abilityId);
+          emit("display_name", displayName);
+          '
+
+      - name: Upload inspection result bundle
+        if: always() && steps.parse_result.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ingest-bundle-${{ github.run_id }}
+          retention-days: 1
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/ingest-result.json
+            ${{ runner.temp }}/ingest-comment.md
+            ${{ runner.temp }}/ingest-pr.md
+
+      - name: Fail dry-run job if submission was withheld or rejected
+        if: env.DRY_RUN == 'true' && steps.parse_result.outputs.ok != 'true'
+        run: exit 1
+
+  # Job 2: Privileged publisher & reporter (no SkillSpector, no untrusted upstream execution, no ANTHROPIC_API_KEY)
+  publish_and_report:
+    needs: inspect
+    if: always() && needs.inspect.outputs.parsed == 'true' && needs.inspect.outputs.dry_run != 'true'
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ISSUE_NUMBER: ${{ needs.inspect.outputs.issue_number }}
+      INGEST_OK: ${{ needs.inspect.outputs.ok }}
+      DECISION: ${{ needs.inspect.outputs.decision }}
+      REL_PATH: ${{ needs.inspect.outputs.rel_path }}
+      ABILITY_ID: ${{ needs.inspect.outputs.ability_id }}
+      DISPLAY_NAME: ${{ needs.inspect.outputs.display_name }}
+    steps:
+      - name: Checkout main (no persisted credentials)
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Download inspection result bundle
+        uses: actions/download-artifact@v8
+        with:
+          name: ingest-bundle-${{ github.run_id }}
+          path: ${{ runner.temp }}/ingest
+
+      - name: Write manifest, push branch, and open or update PR
+        id: open_pr
+        if: env.INGEST_OK == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BUNDLE_DIR: ${{ runner.temp }}/ingest
+        run: |
+          node -e '
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const TYPE_SUBDIRS = {
+            skill: "skills",
+            plugin: "plugins",
+            mcp: "mcps",
+            agent: "agents",
+            team: "teams",
+          };
+          const res = JSON.parse(fs.readFileSync(path.join(process.env.BUNDLE_DIR, "ingest-result.json"), "utf8"));
+          const abilityId = process.env.ABILITY_ID;
+          const relPath = process.env.REL_PATH;
+          if (
+            res.ok !== true ||
+            res.decision !== "publish" ||
+            !res.manifest ||
+            typeof res.manifest !== "object" ||
+            Array.isArray(res.manifest)
+          ) {
+            throw new Error("Result bundle is not a valid publish payload");
+          }
+          const subdir = Object.prototype.hasOwnProperty.call(TYPE_SUBDIRS, res.manifest.type)
+            ? TYPE_SUBDIRS[res.manifest.type]
+            : null;
+          if (!subdir) {
+            throw new Error(`Unsupported manifest type: ${String(res.manifest.type)}`);
+          }
+          const expectedRel = `registry/${subdir}/${abilityId}.json`;
+          if (!/^[a-z0-9-]+$/.test(abilityId) || relPath !== expectedRel || res.relPath !== expectedRel) {
+            throw new Error("Unsafe or mismatched relPath/abilityId/type");
+          }
+          if (res.manifest.id !== abilityId) {
+            throw new Error("Manifest id mismatch");
+          }
+          const regRoot = fs.realpathSync(path.resolve("registry"));
+          const targetAbs = path.resolve(relPath);
+          const parentDir = path.dirname(targetAbs);
+          let parentStat = null;
+          try {
+            parentStat = fs.lstatSync(parentDir);
+          } catch (err) {
+            if (err && err.code !== "ENOENT") throw err;
+          }
+          if (parentStat) {
+            if (parentStat.isSymbolicLink()) {
+              throw new Error("Registry subdir must not be a symlink");
+            }
+            const realParent = fs.realpathSync(parentDir);
+            if (!realParent.startsWith(regRoot + path.sep)) {
+              throw new Error("Registry subdir escapes registry/");
+            }
+          } else {
+            fs.mkdirSync(parentDir, { recursive: true });
+            const realParent = fs.realpathSync(parentDir);
+            if (!realParent.startsWith(regRoot + path.sep)) {
+              throw new Error("Registry subdir escapes registry/");
+            }
+          }
+          fs.writeFileSync(targetAbs, JSON.stringify(res.manifest, null, 2) + "\n", { encoding: "utf8", flag: "wx" });
+          '
+
+          BRANCH="submission/issue-${ISSUE_NUMBER}"
+          PR_TITLE="feat(catalog): add ${DISPLAY_NAME} (#${ISSUE_NUMBER})"
+          git config user.name "skilltome-ingest-bot"
+          git config user.email "skilltome-ingest-bot@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add -- "$REL_PATH"
+          git commit -m "feat(catalog): add ${ABILITY_ID} (#${ISSUE_NUMBER})"
+
+          AUTH_B64=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic ${AUTH_B64}"
+          REMOTE_SHA=$(git ls-remote --heads origin "refs/heads/${BRANCH}" | awk '{print $1}')
+          if [ -n "$REMOTE_SHA" ]; then
+            git fetch --depth=1 origin "refs/heads/${BRANCH}"
+            REMOTE_AUTHOR=$(git log -1 --format='%an' FETCH_HEAD)
+            if [ "$REMOTE_AUTHOR" != "skilltome-ingest-bot" ]; then
+              echo "Refusing to overwrite branch ${BRANCH} — latest commit is authored by ${REMOTE_AUTHOR}." >&2
+              exit 1
+            fi
+            git push --force-with-lease="refs/heads/${BRANCH}:${REMOTE_SHA}" origin "HEAD:refs/heads/${BRANCH}"
+          else
+            git push origin "HEAD:refs/heads/${BRANCH}"
+          fi
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 AUTH_B64
+
+          EXISTING_NUM=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$EXISTING_NUM" ]; then
+            gh pr edit "$EXISTING_NUM" --title "$PR_TITLE" --body-file "$BUNDLE_DIR/ingest-pr.md"
+            PR_URL=$(gh pr view "$EXISTING_NUM" --json url --jq '.url')
+          else
+            PR_URL=$(gh pr create \
+              --title "$PR_TITLE" \
+              --body-file "$BUNDLE_DIR/ingest-pr.md" \
+              --head "$BRANCH" \
+              --base main)
+          fi
+
+          PR_URL="$PR_URL" node -e '
+          const crypto = require("node:crypto");
+          const fs = require("node:fs");
+          const url = (process.env.PR_URL || "").trim();
+          const repo = process.env.GITHUB_REPOSITORY;
+          const esc = repo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          const re = new RegExp(`^https://github\\.com/${esc}/pull/[1-9]\\d*$`);
+          if (!re.test(url)) {
+            throw new Error(`Unexpected PR URL: ${url}`);
+          }
+          const delim = "EOF_" + crypto.randomBytes(8).toString("hex");
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `pr_url<<${delim}\n${url}\n${delim}\n`);
+          '
+
+      - name: Update issue comment with PR link
+        id: render_comment
+        if: steps.open_pr.outcome == 'success' && env.INGEST_OK == 'true'
+        env:
+          PR_URL: ${{ steps.open_pr.outputs.pr_url }}
+        run: |
+          node -e '
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const url = (process.env.PR_URL || "").trim();
+          const repo = process.env.GITHUB_REPOSITORY;
+          const esc = repo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          if (!new RegExp(`^https://github\\.com/${esc}/pull/[1-9]\\d*$`).test(url)) {
+            throw new Error(`Unexpected PR URL: ${url}`);
+          }
+          const commentPath = path.join(process.env.RUNNER_TEMP, "ingest", "ingest-comment.md");
+          let md = fs.readFileSync(commentPath, "utf8");
+          md = md.replace(
+            "**Pull Request:** Pending PR creation",
+            `**Pull Request:** [Review PR](${url})`
+          );
+          md = md.replace(
+            "1. Automated PR creation is running in the publish job.\n2. Once opened, review the PR diff, merge into `main`, and run `release.yml`.",
+            `1. Review and merge ${url}.\n2. Run the **Skilltome Release** workflow (\`release.yml\`) to publish updated bundles and pages to \`skilltome.xyz\`.`
+          );
+          if (!md.includes(url)) {
+            md += `\n\n**Pull Request:** [Review PR](${url})\n`;
+          }
+          fs.writeFileSync(commentPath, md, "utf8");
+          '
+
+      - name: Post or update issue report comment and swap labels
+        if: always()
+        uses: actions/github-script@v9
+        env:
+          PR_URL: ${{ steps.open_pr.outputs.pr_url || '' }}
+          OPEN_PR_OUTCOME: ${{ steps.open_pr.outcome }}
+          RENDER_COMMENT_OUTCOME: ${{ steps.render_comment.outcome }}
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            const issueNumber = Number(process.env.ISSUE_NUMBER);
+            const decision = process.env.DECISION;
+            const ingestOk = process.env.INGEST_OK === 'true';
+            const prUrl = (process.env.PR_URL || '').trim();
+            const openPrOutcome = process.env.OPEN_PR_OUTCOME;
+            const renderCommentOutcome = process.env.RENDER_COMMENT_OUTCOME;
+            const commentPath = path.join(process.env.RUNNER_TEMP, 'ingest', 'ingest-comment.md');
+            const marker = '<!-- skilltome-ingest-report:v1 -->';
+
+            if (!fs.existsSync(commentPath)) {
+              core.warning('Missing ingest-comment.md; skipping issue comment.');
+              return;
+            }
+            let body = fs.readFileSync(commentPath, 'utf8');
+            const prCreatedCleanly =
+              ingestOk &&
+              Boolean(prUrl) &&
+              openPrOutcome === 'success' &&
+              renderCommentOutcome === 'success';
+            if (ingestOk && !prCreatedCleanly) {
+              body += `\n\n> **Warning:** Manifest passed inspection, but PR creation/finalization did not finish cleanly (open_pr: \`${openPrOutcome}\`, render_comment: \`${renderCommentOutcome}\`).${prUrl ? ` PR URL: ${prUrl}` : ''} Check the Actions run log.`;
+            }
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issueNumber,
+            });
+            const existing = comments.find(
+              (c) =>
+                c.user?.type === 'Bot' &&
+                c.user?.login === 'github-actions[bot]' &&
+                typeof c.body === 'string' &&
+                c.body.startsWith(marker)
+            );
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issueNumber,
+                body,
+              });
+            }
+
+            const removeLabel = async (name) => {
+              try {
+                await github.rest.issues.removeLabel({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: issueNumber,
+                  name,
+                });
+              } catch (err) {
+                if (err.status !== 404) throw err;
+              }
+            };
+            const addLabels = async (targetNum, labels) => {
+              if (!labels.length) return;
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: targetNum,
+                labels,
+              });
+            };
+
+            if (prCreatedCleanly) {
+              const prNum = Number(prUrl.split('/').pop());
+              if (Number.isInteger(prNum) && prNum > 0) {
+                await addLabels(prNum, ['ability-submission', 'auto-pr']);
+              }
+              await addLabels(issueNumber, ['pr-opened']);
+              await removeLabel('ready-for-pr');
+              await removeLabel('needs-changes');
+              await removeLabel('rejected');
+            } else if (decision === 'withhold') {
+              await addLabels(issueNumber, ['needs-changes']);
+              await removeLabel('ready-for-pr');
+              await removeLabel('rejected');
+            } else if (decision === 'reject') {
+              await addLabels(issueNumber, ['rejected']);
+              await removeLabel('ready-for-pr');
+              await removeLabel('needs-changes');
+            }
+
+      - name: Fail job if PR creation did not succeed
+        if: env.INGEST_OK == 'true' && (steps.open_pr.outcome != 'success' || steps.open_pr.outputs.pr_url == '' || steps.render_comment.outcome != 'success')
+        run: exit 1
