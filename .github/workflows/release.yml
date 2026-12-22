@@ -16,12 +16,30 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build_and_verify:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      generated_at: ${{ steps.ts.outputs.generated_at }}
+    steps:
+      - name: Emit deterministic build timestamp for shard merge
+        id: ts
+        run: echo "generated_at=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)" >> "$GITHUB_OUTPUT"
+
+  scan_shards:
+    needs: prepare
     if: github.ref == 'refs/heads/main'
     permissions:
       contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -39,16 +57,17 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Restore & save inspection, budget, and upstream cache
+      - name: Restore & save shard inspection, budget, and upstream cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             .cache/inspection-cache.json
             .cache/spend-budget.json
             .cache/upstream
-          key: skilltome-release-cache-${{ hashFiles('packages/inspector/src/stage2.js', 'registry/**/*.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: skilltome-release-shard-${{ matrix.shard }}-${{ hashFiles('packages/inspector/src/stage2.js', 'registry/**/*.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            skilltome-release-cache-${{ hashFiles('packages/inspector/src/stage2.js', 'registry/**/*.json') }}-
+            skilltome-release-shard-${{ matrix.shard }}-${{ hashFiles('packages/inspector/src/stage2.js', 'registry/**/*.json') }}-
+            skilltome-release-shard-${{ matrix.shard }}-
             skilltome-release-cache-
 
       - name: Install dependencies
@@ -60,14 +79,67 @@ jobs:
           skillspector --version
           skillevaluator --version
 
-      - name: Run full test suite
-        run: npm test
-
-      - name: Compile catalog and everyday bundles with real SkillSpector
+      - name: Compile catalog shard with real SkillSpector
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: node packages/catalog/src/cli.js --require-external-cli --strict --budget-file .cache/spend-budget.json
+          SHARD_INDEX: ${{ matrix.shard }}
+          BUILD_GENERATED_AT: ${{ needs.prepare.outputs.generated_at }}
+        run: |
+          node packages/catalog/src/cli.js \
+            --shard "${SHARD_INDEX}/4" \
+            --shard-out ".cache/shards/shard-${SHARD_INDEX}.json" \
+            --generated-at "$BUILD_GENERATED_AT" \
+            --require-external-cli \
+            --strict \
+            --budget-file .cache/spend-budget.json
+
+      - name: Upload shard report and bundles
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: skilltome-shard-${{ github.run_id }}-${{ matrix.shard }}
+          path: |
+            .cache/shards/shard-${{ matrix.shard }}.json
+            apps/web/public/bundles
+          retention-days: 1
+          if-no-files-found: error
+
+  build_and_verify:
+    needs: [prepare, scan_shards]
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download compiled shard artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: skilltome-shard-${{ github.run_id }}-*
+          merge-multiple: true
+          path: .
+
+      - name: Merge 4 catalog shards and write split security reports
+        env:
+          BUILD_GENERATED_AT: ${{ needs.prepare.outputs.generated_at }}
+        run: node packages/catalog/src/cli.js --merge-shards .cache/shards --generated-at "$BUILD_GENERATED_AT" --strict
+
+      - name: Run full test suite
+        run: npm test
 
       - name: Verify compiled catalog invariants
         run: node --test packages/catalog/test/catalog.test.js

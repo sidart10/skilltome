@@ -104,6 +104,7 @@ export class SpendCircuitBreaker {
     now = () => Date.now(),
     onSoftAlert = null,
     onHardStop = null,
+    shardDivisor = 1,
   } = {}) {
     this.ledgerPath = ledgerPath;
     this.dailyCallCap = Number.isFinite(Number(dailyCallCap))
@@ -115,6 +116,9 @@ export class SpendCircuitBreaker {
     this.hardMonthlyUsd = Number.isFinite(Number(hardMonthlyUsd))
       ? Math.max(0, Number(hardMonthlyUsd))
       : HARD_MONTHLY_USD_STOP;
+    this.shardDivisor = Number.isInteger(Number(shardDivisor)) && Number(shardDivisor) >= 1
+      ? Number(shardDivisor)
+      : 1;
     this.pricing = pricing;
     this.now = now;
     this.onSoftAlert = onSoftAlert;
@@ -127,6 +131,28 @@ export class SpendCircuitBreaker {
       months: {},
     };
     this.#load();
+    this.initialDayCalls = new Map();
+    this.initialMonthUsd = new Map();
+    for (const [k, b] of Object.entries(this.state.days)) {
+      this.initialDayCalls.set(k, nonNegInt(b.stage2Calls));
+    }
+    for (const [k, b] of Object.entries(this.state.months)) {
+      this.initialMonthUsd.set(k, nonNegFloat(b.estimatedUsd));
+    }
+  }
+
+  #effectiveCaps(dayKey, monthKey) {
+    if (this.shardDivisor <= 1) {
+      return { dailyCap: this.dailyCallCap, hardUsd: this.hardMonthlyUsd };
+    }
+    const baseCalls = this.initialDayCalls.get(dayKey) ?? 0;
+    const baseUsd = this.initialMonthUsd.get(monthKey) ?? 0;
+    return {
+      dailyCap: baseCalls + Math.floor(Math.max(0, this.dailyCallCap - baseCalls) / this.shardDivisor),
+      hardUsd: Number(
+        (baseUsd + Math.max(0, this.hardMonthlyUsd - baseUsd) / this.shardDivisor).toFixed(6)
+      ),
+    };
   }
 
   #load() {
@@ -230,8 +256,9 @@ export class SpendCircuitBreaker {
     const monthKey = utcMonthKey(atMs);
     const day = this.#ensureDay(dayKey);
     const month = this.#ensureMonth(monthKey);
+    const { dailyCap, hardUsd } = this.#effectiveCaps(dayKey, monthKey);
 
-    if (nonNegFloat(month.estimatedUsd) >= this.hardMonthlyUsd) {
+    if (nonNegFloat(month.estimatedUsd) >= hardUsd) {
       const shouldNotify = !month.hardStopTriggered;
       month.hardStopTriggered = true;
       this.#persist();
@@ -240,15 +267,15 @@ export class SpendCircuitBreaker {
         this.#safeNotify(this.onHardStop, { code: 'MONTHLY_HARD_STOP', snapshot });
       }
       throw new SpendCapExceededError(
-        `Monthly Stage 2 spend hard stop reached ($${snapshot.monthlyUsd.toFixed(4)} >= $${this.hardMonthlyUsd})`,
+        `Monthly Stage 2 spend hard stop reached ($${snapshot.monthlyUsd.toFixed(4)} >= $${hardUsd})`,
         { code: 'MONTHLY_HARD_STOP', snapshot }
       );
     }
 
-    if (nonNegInt(day.stage2Calls) >= this.dailyCallCap) {
+    if (nonNegInt(day.stage2Calls) >= dailyCap) {
       const snapshot = this.getSnapshot(atMs);
       throw new SpendCapExceededError(
-        `Daily Stage 2 call cap reached (${snapshot.dailyCalls} >= ${this.dailyCallCap})`,
+        `Daily Stage 2 call cap reached (${snapshot.dailyCalls} >= ${dailyCap})`,
         { code: 'DAILY_CALL_CAP', snapshot }
       );
     }

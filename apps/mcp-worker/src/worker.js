@@ -1,4 +1,4 @@
-import { getStarterKitBySlug } from '@skilltome/schema';
+import { COMPONENT_TYPES, getStarterKitBySlug } from '@skilltome/schema';
 import {
   createAuth,
   getEnabledProviders,
@@ -31,6 +31,7 @@ import {
   MCP_SUPPORTED_PROTOCOL_VERSIONS,
   getMcpDiscovery,
   handleMcpRequest,
+  isCompatibleWithPlatform,
   renderFallbackShortDoc,
   writeMcpCallLog,
 } from './mcp.js';
@@ -68,6 +69,15 @@ import {
   normalizeClientIp,
   stableClientBucketKey,
 } from './telemetry.js';
+import {
+  getAbilityFromMirror,
+  isD1FtsEnabled,
+  listCategoriesFromMirror,
+  searchCatalogFts,
+  syncCatalogToD1,
+} from './catalog-fts.js';
+import { isR2BundlesEnabled, serveR2Bundle } from './r2-bundles.js';
+import { listPublicTombstones, resolveTombstoneOrRedirect } from './tombstones.js';
 import {
   createPersonalMcpToken,
   listPersonalMcpTokens,
@@ -1110,6 +1120,107 @@ export function createWorkerHandler(options = {}) {
           );
         }
 
+        if (pathname === '/api/v1/tombstones' && request.method === 'GET') {
+          const lifecycleMap = await resolveLifecycle(env);
+          const rawLimit = Number(url.searchParams.get('limit') ?? '50');
+          const rawOffset = Number(url.searchParams.get('offset') ?? '0');
+          const limit = Number.isInteger(rawLimit) && rawLimit >= 1 ? Math.min(200, rawLimit) : 50;
+          const offset = Number.isInteger(rawOffset) && rawOffset >= 0 ? rawOffset : 0;
+          return jsonResponse(
+            {
+              generatedAt: new Date(nowFn()).toISOString(),
+              ...listPublicTombstones(lifecycleMap, { limit, offset }),
+            },
+            200,
+            corsHeaders,
+            { 'cache-control': 'public, max-age=15' }
+          );
+        }
+
+        if (pathname === '/api/v1/search' && request.method === 'GET') {
+          const rawQuery = url.searchParams.get('q') ?? '';
+          const category = url.searchParams.get('category') ?? '';
+          const type = (url.searchParams.get('type') ?? '').trim();
+          const platform = url.searchParams.get('platform') ?? '';
+          if (type && !COMPONENT_TYPES.includes(type)) {
+            return jsonResponse(
+              { error: `type must be one of: ${COMPONENT_TYPES.join(', ')}` },
+              400,
+              corsHeaders
+            );
+          }
+          const rawLimit = Number(url.searchParams.get('limit') ?? '20');
+          const rawOffset = Number(url.searchParams.get('offset') ?? '0');
+          const limit = Number.isInteger(rawLimit) && rawLimit >= 1 ? Math.min(50, rawLimit) : 20;
+          const offset = Number.isInteger(rawOffset) && rawOffset >= 0 ? rawOffset : 0;
+          const lifecycleMap = await resolveLifecycle(env);
+
+          if (isD1FtsEnabled(env)) {
+            const ftsRes = await searchCatalogFts(env.TELEMETRY_DB, {
+              query: rawQuery.slice(0, 200),
+              category,
+              type,
+              platform,
+              limit,
+              offset,
+              lifecycleMap,
+            });
+            return jsonResponse(
+              {
+                source: ftsRes.source,
+                totalMatches: ftsRes.totalMatches,
+                returned: ftsRes.returned,
+                limit,
+                offset,
+                items: ftsRes.items,
+              },
+              200,
+              corsHeaders,
+              { 'cache-control': 'public, max-age=15' }
+            );
+          }
+
+          const catalog = await resolveCatalog(env);
+          const activeCatalog = filterActiveCatalog(catalog, lifecycleMap);
+          const q = rawQuery.trim().slice(0, 200).toLowerCase();
+          const cat = category.trim().toLowerCase();
+          const plat = platform.trim().toLowerCase();
+          const matched = (activeCatalog.items || []).filter((item) => {
+            if (type && item.type !== type) return false;
+            if (cat && String(item.storefront?.category || '').toLowerCase() !== cat) return false;
+            if (plat && !isCompatibleWithPlatform(item, plat)) return false;
+            if (!q) return true;
+            const hay = [
+              item.id,
+              item.type,
+              item.storefront?.displayName ?? '',
+              item.storefront?.category ?? '',
+              item.storefront?.tagline ?? '',
+              item.storefront?.plainSummary ?? '',
+              ...(item.storefront?.tags ?? []),
+              item.source?.repo ?? '',
+              item.source?.vendor ?? '',
+            ]
+              .join(' ')
+              .toLowerCase();
+            return hay.includes(q);
+          });
+          const sliced = matched.slice(offset, offset + limit);
+          return jsonResponse(
+            {
+              source: 'catalog-json',
+              totalMatches: matched.length,
+              returned: sliced.length,
+              limit,
+              offset,
+              items: sliced,
+            },
+            200,
+            corsHeaders,
+            { 'cache-control': 'public, max-age=15' }
+          );
+        }
+
         // Runtime-suppressed per-ability API, bundle, page, and short-doc routes
         const isGetOrHead = request.method === 'GET' || request.method === 'HEAD';
         const isHead = request.method === 'HEAD';
@@ -1122,55 +1233,55 @@ export function createWorkerHandler(options = {}) {
         }
         const isSameBaseOrigin = Boolean(baseUrlOrigin && baseUrlOrigin === url.origin);
 
+        const sendTombstoneResult = (res) => {
+          if (res.redirectLocation) {
+            return new Response(null, {
+              status: res.status,
+              headers: {
+                ...SECURITY_HEADERS,
+                ...corsHeaders,
+                ...(res.extraHeaders || {}),
+                location: res.redirectLocation,
+              },
+            });
+          }
+          const extraHeaders = {
+            ...NO_STORE_HEADERS,
+            ...(res.extraHeaders || {}),
+            'content-type': res.contentType || 'application/json; charset=utf-8',
+          };
+          if (isHead) {
+            return emptyResponse(res.status, corsHeaders, extraHeaders);
+          }
+          const serialized =
+            typeof res.body === 'string' ? res.body : JSON.stringify(res.body, null, 2);
+          return new Response(serialized, {
+            status: res.status,
+            headers: {
+              ...SECURITY_HEADERS,
+              ...corsHeaders,
+              ...extraHeaders,
+            },
+          });
+        };
+
         const abilityApiMatch = pathname.match(/^\/api\/v1\/abilities\/([a-z0-9][a-z0-9-]{1,62}[a-z0-9])\.json$/);
         if (abilityApiMatch && isGetOrHead) {
           const id = abilityApiMatch[1];
           const catalog = await resolveCatalog(env);
           const lifecycleMap = await resolveLifecycle(env);
           const item = (catalog.items || []).find((entry) => entry.id === id) ?? null;
+          const tombstoneRes = await resolveTombstoneOrRedirect({
+            id,
+            catalogItem: item,
+            lifecycleMap,
+            db: env?.TELEMETRY_DB ?? null,
+            routeKind: 'api',
+            baseOrigin: cleanBaseOrigin,
+          });
+          if (tombstoneRes) return sendTombstoneResult(tombstoneRes);
           const lc = resolveAbilityLifecycle(id, item, lifecycleMap);
           const advice = buildLifecycleAdvice(lc);
-          if (lc.state === 'quarantined') {
-            return isHead
-              ? emptyResponse(200, corsHeaders, NO_STORE_HEADERS)
-              : jsonResponse(
-                  { status: 'quarantined', id, reason: lc.reason, effectiveAt: lc.effectiveAt, advice },
-                  200,
-                  corsHeaders,
-                  NO_STORE_HEADERS
-                );
-          }
-          if (lc.state === 'tombstoned') {
-            if (lc.supersededBy) {
-              return new Response(null, {
-                status: 301,
-                headers: {
-                  ...SECURITY_HEADERS,
-                  ...corsHeaders,
-                  'cache-control': 'public, max-age=60',
-                  location: `${cleanBaseOrigin}/api/v1/abilities/${encodeURIComponent(lc.supersededBy)}.json`,
-                },
-              });
-            }
-            return isHead
-              ? emptyResponse(410, corsHeaders, NO_STORE_HEADERS)
-              : jsonResponse(
-                  { status: 'tombstoned', id, reason: lc.reason, effectiveAt: lc.effectiveAt, advice },
-                  410,
-                  corsHeaders,
-                  NO_STORE_HEADERS
-                );
-          }
-          if (lc.state === 'removed') {
-            return isHead
-              ? emptyResponse(410, corsHeaders, NO_STORE_HEADERS)
-              : jsonResponse(
-                  { status: 'removed', id, effectiveAt: lc.effectiveAt, advice },
-                  410,
-                  corsHeaders,
-                  NO_STORE_HEADERS
-                );
-          }
           if (!item) {
             return isHead
               ? emptyResponse(404, corsHeaders)
@@ -1208,53 +1319,29 @@ export function createWorkerHandler(options = {}) {
           const catalog = await resolveCatalog(env);
           const lifecycleMap = await resolveLifecycle(env);
           const item = (catalog.items || []).find((entry) => entry.id === id) ?? null;
-          const lc = resolveAbilityLifecycle(id, item, lifecycleMap);
-          const advice = buildLifecycleAdvice(lc);
-          if (lc.state === 'quarantined') {
-            return isHead
-              ? emptyResponse(410, corsHeaders, NO_STORE_HEADERS)
-              : jsonResponse(
-                  { error: advice, status: 'quarantined', id, reason: lc.reason, effectiveAt: lc.effectiveAt },
-                  410,
-                  corsHeaders,
-                  NO_STORE_HEADERS
-                );
-          }
-          if (lc.state === 'removed') {
-            return isHead
-              ? emptyResponse(410, corsHeaders, NO_STORE_HEADERS)
-              : jsonResponse(
-                  { error: advice, status: 'removed', id, effectiveAt: lc.effectiveAt },
-                  410,
-                  corsHeaders,
-                  NO_STORE_HEADERS
-                );
-          }
-          if (lc.state === 'tombstoned') {
-            if (lc.supersededBy) {
-              return new Response(null, {
-                status: 301,
-                headers: {
-                  ...SECURITY_HEADERS,
-                  ...corsHeaders,
-                  'cache-control': 'public, max-age=60',
-                  location: `${cleanBaseOrigin}/bundles/${encodeURIComponent(lc.supersededBy)}.${ext}`,
-                },
-              });
-            }
-            return isHead
-              ? emptyResponse(410, corsHeaders, NO_STORE_HEADERS)
-              : jsonResponse(
-                  { error: advice, status: 'tombstoned', id, reason: lc.reason, effectiveAt: lc.effectiveAt },
-                  410,
-                  corsHeaders,
-                  NO_STORE_HEADERS
-                );
-          }
+          const tombstoneRes = await resolveTombstoneOrRedirect({
+            id,
+            catalogItem: item,
+            lifecycleMap,
+            db: env?.TELEMETRY_DB ?? null,
+            routeKind: 'bundle',
+            ext,
+            baseOrigin: cleanBaseOrigin,
+          });
+          if (tombstoneRes) return sendTombstoneResult(tombstoneRes);
           if (!item) {
             return isHead
               ? emptyResponse(404, corsHeaders)
               : jsonResponse({ error: 'Bundle not found' }, 404, corsHeaders);
+          }
+          if (isR2BundlesEnabled(env)) {
+            return serveR2Bundle(request, env, {
+              item,
+              id,
+              ext,
+              corsHeaders,
+              securityHeaders: SECURITY_HEADERS,
+            });
           }
           if (isSameBaseOrigin) {
             if (env?.ASSETS?.fetch) {
@@ -1285,45 +1372,16 @@ export function createWorkerHandler(options = {}) {
           const catalog = await resolveCatalog(env);
           const lifecycleMap = await resolveLifecycle(env);
           const item = (catalog.items || []).find((entry) => entry.id === id) ?? null;
-          const lc = resolveAbilityLifecycle(id, item, lifecycleMap);
-          const advice = buildLifecycleAdvice(lc);
-          if (lc.state === 'tombstoned' && lc.supersededBy) {
-            return new Response(null, {
-              status: 301,
-              headers: {
-                ...SECURITY_HEADERS,
-                ...corsHeaders,
-                'cache-control': 'public, max-age=60',
-                location: `${cleanBaseOrigin}/ability/${encodeURIComponent(lc.supersededBy)}`,
-              },
-            });
-          }
-          if (lc.state === 'tombstoned' || lc.state === 'removed') {
-            return isHead
-              ? emptyResponse(410, corsHeaders, { ...NO_STORE_HEADERS, 'x-robots-tag': 'noindex' })
-              : jsonResponse(
-                  {
-                    status: lc.state,
-                    id,
-                    ...(lc.state === 'tombstoned' ? { reason: lc.reason } : {}),
-                    effectiveAt: lc.effectiveAt,
-                    advice,
-                  },
-                  410,
-                  corsHeaders,
-                  { ...NO_STORE_HEADERS, 'x-robots-tag': 'noindex' }
-                );
-          }
-          if (lc.state === 'quarantined') {
-            return isHead
-              ? emptyResponse(200, corsHeaders, { ...NO_STORE_HEADERS, 'x-robots-tag': 'noindex' })
-              : jsonResponse(
-                  { status: 'quarantined', id, reason: lc.reason, effectiveAt: lc.effectiveAt, advice },
-                  200,
-                  corsHeaders,
-                  { ...NO_STORE_HEADERS, 'x-robots-tag': 'noindex' }
-                );
-          }
+          const tombstoneRes = await resolveTombstoneOrRedirect({
+            id,
+            catalogItem: item,
+            lifecycleMap,
+            db: env?.TELEMETRY_DB ?? null,
+            routeKind: 'page',
+            baseOrigin: cleanBaseOrigin,
+            acceptHeader: request.headers.get('accept') || '',
+          });
+          if (tombstoneRes) return sendTombstoneResult(tombstoneRes);
           if (!item) {
             return isHead
               ? emptyResponse(404, corsHeaders)
@@ -1358,41 +1416,15 @@ export function createWorkerHandler(options = {}) {
           const catalog = await resolveCatalog(env);
           const lifecycleMap = await resolveLifecycle(env);
           const item = (catalog.items || []).find((entry) => entry.id === id) ?? null;
-          const lc = resolveAbilityLifecycle(id, item, lifecycleMap);
-          const advice = buildLifecycleAdvice(lc);
-          if (lc.state === 'quarantined' || lc.state === 'removed') {
-            return new Response(isHead ? null : `${advice}\n`, {
-              status: 410,
-              headers: {
-                ...SECURITY_HEADERS,
-                ...corsHeaders,
-                ...NO_STORE_HEADERS,
-                'content-type': 'text/plain; charset=utf-8',
-              },
-            });
-          }
-          if (lc.state === 'tombstoned') {
-            if (lc.supersededBy) {
-              return new Response(null, {
-                status: 301,
-                headers: {
-                  ...SECURITY_HEADERS,
-                  ...corsHeaders,
-                  'cache-control': 'public, max-age=60',
-                  location: `${cleanBaseOrigin}/s/${encodeURIComponent(lc.supersededBy)}`,
-                },
-              });
-            }
-            return new Response(isHead ? null : `${advice}\n`, {
-              status: 410,
-              headers: {
-                ...SECURITY_HEADERS,
-                ...corsHeaders,
-                ...NO_STORE_HEADERS,
-                'content-type': 'text/plain; charset=utf-8',
-              },
-            });
-          }
+          const tombstoneRes = await resolveTombstoneOrRedirect({
+            id,
+            catalogItem: item,
+            lifecycleMap,
+            db: env?.TELEMETRY_DB ?? null,
+            routeKind: 'short',
+            baseOrigin: cleanBaseOrigin,
+          });
+          if (tombstoneRes) return sendTombstoneResult(tombstoneRes);
           if (!item) {
             return new Response(isHead ? null : 'Not found\n', {
               status: 404,
@@ -1514,6 +1546,25 @@ export function createWorkerHandler(options = {}) {
             const cappedLimit = Number.isInteger(rawLimit) && rawLimit >= 0 ? Math.min(500, rawLimit) : 50;
             const res = await checkAndIncrementQuota(env.TELEMETRY_DB, quotaKey, cappedLimit, nowFn());
             return jsonResponse(res, res.allowed ? 200 : 429, corsHeaders, NO_STORE_HEADERS);
+          }
+          if (pathname === '/api/v1/admin/catalog/sync' && request.method === 'POST') {
+            const parsed = await readJsonWithLimit(request, 4_000_000);
+            if (!parsed.ok) {
+              return jsonResponse({ error: parsed.error }, parsed.status, corsHeaders, NO_STORE_HEADERS);
+            }
+            if (!parsed.data || !Array.isArray(parsed.data.items)) {
+              return jsonResponse(
+                { error: 'Expected JSON body with items[] array.' },
+                400,
+                corsHeaders,
+                NO_STORE_HEADERS
+              );
+            }
+            const res = await syncCatalogToD1(env.TELEMETRY_DB, parsed.data, {
+              nowMs: nowFn(),
+              allowEmpty: parsed.data?.allowEmpty === true,
+            });
+            return jsonResponse(res, res.ok ? 200 : (res.status || 400), corsHeaders, NO_STORE_HEADERS);
           }
           return jsonResponse({ error: 'Not found' }, 404, corsHeaders, NO_STORE_HEADERS);
         }
@@ -2193,7 +2244,15 @@ export function createWorkerHandler(options = {}) {
               );
             }
 
-            const catalog = await resolveCatalog(env);
+            const useFts = isD1FtsEnabled(env);
+            const ftsOnlyTool =
+              toolName === 'search_abilities' ||
+              toolName === 'inspect_ability' ||
+              toolName === 'list_categories';
+            const catalog =
+              useFts && ftsOnlyTool
+                ? { version: '1.0', generatedAt: '', items: [] }
+                : await resolveCatalog(env);
             const lifecycleMap = await resolveLifecycle(env);
             const mcpRes = await handleMcpRequest(rpcPayload, catalog, {
               baseUrl,
@@ -2203,6 +2262,15 @@ export function createWorkerHandler(options = {}) {
               db: env?.TELEMETRY_DB ?? null,
               lifecycleMap,
               loadShortDoc: (item) => loadShortDocForAbility(item, baseUrl, url.origin),
+              ...(useFts
+                ? {
+                    ftsSearch: (params) =>
+                      searchCatalogFts(env.TELEMETRY_DB, { ...params, lifecycleMap }),
+                    mirrorLookup: (id) => getAbilityFromMirror(env.TELEMETRY_DB, id),
+                    mirrorCategories: ({ type }) =>
+                      listCategoriesFromMirror(env.TELEMETRY_DB, { type, lifecycleMap }),
+                  }
+                : {}),
             });
 
             await recordCall({

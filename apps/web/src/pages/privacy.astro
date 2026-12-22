@@ -127,9 +127,9 @@ import {
               <td>Measure aggregate popularity and trending lists in <code>telemetry_daily</code> with <strong>zero PII</strong> — no IP addresses, no cookies, no user IDs (Art. 6(1)(f) legitimate interest). New events are written only to <code>telemetry_daily</code>; legacy <code>telemetry_events</code> rows older than 30 days are purged daily.</td>
             </tr>
             <tr>
-              <td><strong>Catalog operations</strong><br /><code>ability_lifecycle</code>, <code>runtime_config</code>, <code>canonical_aliases</code>, <code>seen_repos</code>, <code>remote_mcp_health</code>, <code>budget_ledger</code>, <code>quota_counters</code>, <code>scheduler_runs</code></td>
-              <td>Public ability IDs, lifecycle states/reasons, runtime feature flags, canonical alias keys, public GitHub repository metadata, remote MCP probe health counters, aggregate spend/token budget ledger, daily discovery quota counters, and cron run status logs</td>
-              <td>Enforce safety holds, quarantine takedowns, deduplication, discovery scheduling, remote endpoint health checks, and spend circuit breakers with <strong>zero personal data</strong> (Art. 6(1)(f) legitimate interest in platform safety).</td>
+              <td><strong>Catalog operations</strong><br /><code>ability_lifecycle</code>, <code>runtime_config</code>, <code>canonical_aliases</code>, <code>seen_repos</code>, <code>remote_mcp_health</code>, <code>budget_ledger</code>, <code>quota_counters</code>, <code>scheduler_runs</code>, <code>abilities_mirror</code>, <code>abilities_fts</code></td>
+              <td>Public ability IDs, lifecycle states/reasons, runtime feature flags, canonical alias keys, public GitHub repository metadata, remote MCP probe health counters, aggregate spend/token budget ledger, daily discovery quota counters, cron run status logs, and public catalog search mirror/FTS5 index entries</td>
+              <td>Enforce safety holds, quarantine takedowns, deduplication, discovery scheduling, remote endpoint health checks, spend circuit breakers, and fast public catalog search with <strong>zero personal data</strong> (Art. 6(1)(f) legitimate interest in platform safety).</td>
             </tr>
           </tbody>
         </table>

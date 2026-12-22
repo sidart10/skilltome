@@ -5,6 +5,7 @@ dist/
 .cache/
 apps/web/public/bundles/
 apps/web/src/data/short-docs/
+apps/web/src/data/security-reports/
 .env
 .env.*
 !.env.example

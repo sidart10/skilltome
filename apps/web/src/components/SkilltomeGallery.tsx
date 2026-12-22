@@ -169,7 +169,32 @@ function launchSafeHref(href: string, { external = false, download = false } = {
   document.body.removeChild(a);
 }
 
-export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
+export default function SkilltomeGallery({
+  items: itemsProp,
+  initialItems,
+  totalCount,
+  indexUrl,
+}: {
+  items?: CatalogItem[];
+  initialItems?: CatalogItem[];
+  totalCount?: number;
+  indexUrl?: string;
+}) {
+  const [catalogItems, setCatalogItems] = useState<CatalogItem[]>(
+    () => itemsProp ?? initialItems ?? []
+  );
+  const [catalogLoaded, setCatalogLoaded] = useState<boolean>(
+    () => Boolean(itemsProp || !indexUrl)
+  );
+  const [indexFailed, setIndexFailed] = useState(false);
+  const items = catalogItems;
+  const displayTotalCount = catalogLoaded ? items.length : (totalCount ?? items.length);
+  const catalogItemsRef = useRef<CatalogItem[]>(catalogItems);
+  const catalogLoadedRef = useRef<boolean>(catalogLoaded);
+  const indexFailedRef = useRef<boolean>(indexFailed);
+  catalogItemsRef.current = catalogItems;
+  catalogLoadedRef.current = catalogLoaded;
+  indexFailedRef.current = indexFailed;
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
   const [selectedCreators, setSelectedCreators] = useState<string[]>([]);
@@ -263,7 +288,42 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
       .catch(() => {});
   }, []);
 
-  // Hydrate theme + My Kit from URL hash (#kit=...) or localStorage
+  // Fetch slim catalog-index.json once on mount when decoupled from index.html
+  useEffect(() => {
+    if (itemsProp) {
+      setCatalogItems(itemsProp);
+      setCatalogLoaded(true);
+      setIndexFailed(false);
+      return;
+    }
+    if (!indexUrl) {
+      setCatalogLoaded(true);
+      setIndexFailed(false);
+      return;
+    }
+    let cancelled = false;
+    fetch(indexUrl)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled) return;
+        if (data && Array.isArray(data.items)) {
+          setCatalogItems(data.items as CatalogItem[]);
+          setCatalogLoaded(true);
+          setIndexFailed(false);
+        } else {
+          setIndexFailed(true);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setIndexFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [itemsProp, indexUrl]);
+
+  // Mount-only hydration: theme, one-time #kit= drawer preview, and initial localStorage read.
+  // Never re-runs on catalogLoaded so in-memory guest edits and closed drawers are never clobbered.
   useEffect(() => {
     const attrTheme = document.documentElement.getAttribute('data-theme');
     if (attrTheme === 'dark' || attrTheme === 'light') {
@@ -272,7 +332,6 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
       setTheme('dark');
     }
 
-    const validIds = new Set(items.map((i) => i.id));
     const hashMatch = window.location.hash.match(/kit=([a-z0-9,-]+)/i);
     if (hashMatch) {
       const fromUrl = Array.from(
@@ -280,7 +339,7 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
           hashMatch[1]
             .split(',')
             .map((s) => s.trim())
-            .filter((s) => validIds.has(s))
+            .filter(Boolean)
         )
       );
       if (fromUrl.length > 0) {
@@ -294,15 +353,31 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
-          setKitIds(parsed.filter((id) => typeof id === 'string' && validIds.has(id)));
+          const loaded = parsed.filter((id) => typeof id === 'string');
+          setKitIds(loaded);
+          kitIdsRef.current = loaded;
         }
       }
     } catch {}
-  }, [items]);
+  }, []);
 
-  // Persist guest My Kit to localStorage ONLY after auth resolves and user is signed out
+  // Once the full catalog index loads, prune any stale unknown IDs without overwriting live toggles.
   useEffect(() => {
-    if (!authResolved || authUser) return;
+    if (!catalogLoaded) return;
+    const validIds = new Set(items.map((i) => i.id));
+    setKitIds((prev) => {
+      const next = prev.filter((id) => validIds.has(id));
+      return next.length === prev.length ? prev : next;
+    });
+    setSharedPreviewIds((prev) => {
+      const next = prev.filter((id) => validIds.has(id));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [items, catalogLoaded]);
+
+  // Persist guest My Kit to localStorage after auth resolves AND either full catalog loaded or fetch failed
+  useEffect(() => {
+    if (!authResolved || (!catalogLoaded && !indexFailed) || authUser) return;
     try {
       if (kitIds.length === 0) {
         localStorage.removeItem(STORAGE_KEY);
@@ -310,11 +385,12 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(kitIds));
       }
     } catch {}
-  }, [kitIds, authUser, authResolved]);
+  }, [kitIds, authUser, authResolved, catalogLoaded, indexFailed]);
 
-  // Sync & merge local guest Kit with cloud Kit when authenticated; clear state on sign-out
+  // Sync & merge local guest Kit with cloud Kit once (single fetchMe() on mount); defer guest merge if catalog still loading
+  const pendingMergeUserRef = useRef<AuthUser | null>(null);
+  const pendingGuestIdsRef = useRef<string[]>([]);
   useEffect(() => {
-    const validIds = new Set(items.map((i) => i.id));
     let cancelled = false;
 
     async function syncUserKit(nextUser: AuthUser | null, isExplicitEvent = false) {
@@ -324,6 +400,8 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
       authUserRef.current = nextUser;
 
       if (!nextUser) {
+        pendingMergeUserRef.current = null;
+        pendingGuestIdsRef.current = [];
         setCloudKit(null);
         if (isExplicitEvent && previousUser) {
           setKitIds([]);
@@ -335,10 +413,28 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
         return;
       }
 
+      if (!catalogLoadedRef.current && !indexFailedRef.current) {
+        pendingMergeUserRef.current = nextUser;
+        pendingGuestIdsRef.current = previousUser ? [] : [...kitIdsRef.current];
+        try {
+          const remote = await fetchCloudKit();
+          if (cancelled || gen !== syncGenRef.current) return;
+          setCloudKit(remote);
+          setKitIds(remote.abilityIds);
+          kitIdsRef.current = remote.abilityIds;
+        } catch {
+          // Wait for catalog load before retrying merge
+        }
+        return;
+      }
+
+      pendingMergeUserRef.current = null;
+      pendingGuestIdsRef.current = [];
+      const validIds = new Set(catalogItemsRef.current.map((i) => i.id));
       try {
         const guestIds = previousUser
           ? []
-          : kitIdsRef.current.filter((id) => validIds.has(id));
+          : kitIdsRef.current.filter((id) => !catalogLoadedRef.current || validIds.has(id));
         const remote = await fetchCloudKit();
         if (cancelled || gen !== syncGenRef.current) return;
         const missingLocal = guestIds.filter((id) => !remote.abilityIds.includes(id));
@@ -374,7 +470,30 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
       cancelled = true;
       window.removeEventListener('skilltome-auth-changed', onAuthChanged);
     };
-  }, [items]);
+  }, []);
+
+  // Flush any deferred guest-to-cloud merge once full catalog resolves
+  useEffect(() => {
+    const user = pendingMergeUserRef.current;
+    if (!user || (!catalogLoaded && !indexFailed)) return;
+    pendingMergeUserRef.current = null;
+    const captured = pendingGuestIdsRef.current;
+    pendingGuestIdsRef.current = [];
+    const validIds = new Set(catalogItemsRef.current.map((i) => i.id));
+    const guestIds = captured.filter((id) => !catalogLoaded || validIds.has(id));
+    if (guestIds.length === 0) return;
+    mergeCloudKit(guestIds)
+      .then(({ kit }) => {
+        if (authUserRef.current?.id !== user.id) return;
+        setCloudKit(kit);
+        setKitIds(kit.abilityIds);
+        kitIdsRef.current = kit.abilityIds;
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch {}
+      })
+      .catch(() => {});
+  }, [catalogLoaded, indexFailed]);
 
   // Reset pagination whenever filters/search/sort change
   useEffect(() => {
@@ -1236,9 +1355,10 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
       <div className="fm-results-meta">
         <span>
           {viewMode === 'trending'
-            ? `Top ${leaderboardItems.length} of ${filteredItems.length}`
-            : `Showing ${visibleItems.length} of ${filteredItems.length}`}{' '}
-          {filteredItems.length === 1 ? 'ability' : 'abilities'} · {selectedApp}
+            ? `Top ${leaderboardItems.length} of ${catalogLoaded || hasActiveFilters ? filteredItems.length : displayTotalCount}`
+            : `Showing ${visibleItems.length} of ${catalogLoaded || hasActiveFilters ? filteredItems.length : displayTotalCount}`}{' '}
+          {(catalogLoaded || hasActiveFilters ? filteredItems.length : displayTotalCount) === 1 ? 'ability' : 'abilities'}
+          {!catalogLoaded && !indexFailed && hasActiveFilters ? ' (loading full catalog…)' : ''} · {selectedApp}
         </span>
         <div className="fm-results-actions">
           {hasActiveFilters &&
@@ -1372,7 +1492,7 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
                 No abilities match {query ? `“${query}”` : 'these filters'} yet.
               </p>
               <p className="fm-item-tagline" style={{ marginTop: 'var(--fm-space-2)' }}>
-                Try another keyword or reset your filters to browse all {items.length} abilities.
+                Try another keyword or reset your filters to browse all {displayTotalCount} abilities.
               </p>
               {hasActiveFilters && (
                 <button

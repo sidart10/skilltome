@@ -3,40 +3,33 @@ import Layout from '../layouts/Layout.astro';
 import AccountControl from '../components/AccountControl';
 import { SkilltomeMark } from '../components/SkilltomeMark';
 import { PlatformLogo } from '../components/PlatformLogo';
-import { SecurityScanPanel, type SecurityReport } from '../components/SecurityScanPanel';
+import { SecurityScanPanel } from '../components/SecurityScanPanel';
+import { loadSecuritySummary } from '../lib/security-reports';
 import catalogData from '../data/catalog.json';
-import securityData from '../data/security-reports.json';
 
 const total = catalogData.items.length;
 const featured = catalogData.items.filter((i) => i.audit.tier === 'featured').length;
 const categories = new Set(catalogData.items.map((i) => i.storefront.category)).size;
-const cleanCount = securityData?.cleanCount ?? 0;
-const observedCount = securityData?.observedCount ?? 0;
-const maxRisk = securityData?.maxRisk ?? 0;
-const scannerVersion = securityData?.scannerVersion ?? '2.12.0';
+const securitySummary = loadSecuritySummary();
+const cleanCount = securitySummary.cleanCount;
+const observedCount = securitySummary.observedCount;
+const maxRisk = securitySummary.maxRisk;
+const scannerVersion = securitySummary.scannerVersion;
 const cleanPct = total > 0 ? Math.round((cleanCount / total) * 100) : 100;
 const observedPct = 100 - cleanPct;
-const topCategories = (securityData?.categoryTotals ?? []).slice(0, 6);
+const topCategories = securitySummary.categoryTotals.slice(0, 6);
 
-const reports = (securityData?.reports ?? {}) as Record<string, SecurityReport>;
-const allReports = Object.values(reports);
-const criticalOverallCount = allReports.filter((r) => String(r?.severity).toUpperCase() === 'CRITICAL').length;
-const highOverallCount = allReports.filter((r) => String(r?.severity).toUpperCase() === 'HIGH').length;
-const highObsCount = allReports.reduce(
-  (sum, r) => sum + (r?.observations ?? []).filter((o) => String(o?.severity).toLowerCase() === 'high').length,
-  0
-);
-const abilitiesWithHighObs = allReports.filter((r) =>
-  (r?.observations ?? []).some((o) => String(o?.severity).toLowerCase() === 'high')
-).length;
-const sampleItem =
-  catalogData.items.find((i) => (reports[i.id]?.observationCount ?? 0) > 0 && (reports[i.id]?.observations?.[0]?.snippet?.length ?? 0) > 0) ??
-  catalogData.items.find((i) => (reports[i.id]?.observationCount ?? 0) > 0) ??
-  catalogData.items[0];
-const sampleReport = sampleItem ? reports[sampleItem.id] ?? null : null;
-const sampleSourceUrl = sampleItem
+const criticalOverallCount = securitySummary.criticalOverallCount;
+const highOverallCount = securitySummary.highOverallCount;
+const highObsCount = securitySummary.highObsCount;
+const abilitiesWithHighObs = securitySummary.abilitiesWithHighObs;
+const sampleItem = securitySummary.sampleId
+  ? catalogData.items.find((i) => i.id === securitySummary.sampleId) ?? catalogData.items[0]
+  : catalogData.items[0];
+const sampleReport = securitySummary.sampleReport;
+const sampleSourceUrl = sampleItem?.source?.repo
   ? `https://github.com/${sampleItem.source.repo}/tree/${sampleItem.source.commit}${sampleItem.source.path ? `/${sampleItem.source.path}` : ''}`
-  : undefined;
+  : (sampleItem?.source as { remoteUrl?: string } | undefined)?.remoteUrl;
 ---
 
 <Layout

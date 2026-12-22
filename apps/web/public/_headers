@@ -60,6 +60,8 @@
   Cache-Control: public, max-age=0, must-revalidate
 /llms.txt
   Cache-Control: public, max-age=0, must-revalidate
+/llms-*.txt
+  Cache-Control: public, max-age=0, must-revalidate
 /llms-full.txt
   Cache-Control: public, max-age=0, must-revalidate
 /_astro/*

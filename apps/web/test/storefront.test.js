@@ -21,6 +21,9 @@ describe('@skilltome/web storefront contracts', () => {
       'src/styles/app.css',
       'src/lib/install-actions.ts',
       'src/lib/bundle-meta.ts',
+      'src/lib/catalog-index.ts',
+      'src/lib/security-reports.ts',
+      'src/lib/llms-feeds.ts',
       'src/components/AbilitySheet.tsx',
       'src/components/ActionToast.tsx',
       'src/components/GrokbotHub.tsx',
@@ -119,6 +122,8 @@ describe('@skilltome/web storefront contracts', () => {
       'budget_ledger',
       'quota_counters',
       'scheduler_runs',
+      'abilities_mirror',
+      'abilities_fts',
     ]) {
       assert.ok(privacy.includes(table), `privacy.astro must disclose D1 table ${table}`);
     }
@@ -532,6 +537,75 @@ describe('@skilltome/web storefront contracts', () => {
 
     for (const status of ['drift-hold', 'quarantined', 'tombstoned', 'removed']) {
       assert.ok(lifecycleSrc.includes(status), `KitLifecycleBadge missing status ${status}`);
+    }
+  });
+
+  it('uses split security reports, decouples index.html to 18 SSR cards + slim catalog-index.json, and emits sharded llms-*.txt feeds (Ticket 27)', async () => {
+    for (const rel of [
+      'src/pages/trust.astro',
+      'src/pages/ability/[id].astro',
+      'src/pages/api/v1/abilities/[id].json.ts',
+    ]) {
+      const src = fs.readFileSync(path.join(webRoot, rel), 'utf8');
+      assert.equal(
+        src.includes("data/security-reports.json"),
+        false,
+        `${rel} must not import monolithic security-reports.json directly`
+      );
+    }
+
+    assert.equal(fs.existsSync(path.join(webRoot, 'src/data/security-summary.json')), true);
+    const summary = JSON.parse(fs.readFileSync(path.join(webRoot, 'src/data/security-summary.json'), 'utf8'));
+    const catalog = JSON.parse(fs.readFileSync(path.join(webRoot, 'src/data/catalog.json'), 'utf8'));
+    assert.equal(summary.totalScanned, catalog.items.length);
+    assert.ok(fs.statSync(path.join(webRoot, 'src/data/security-summary.json')).size < 25_000);
+
+    const headers = fs.readFileSync(path.join(webRoot, 'public/_headers'), 'utf8');
+    assert.match(headers, /^\/llms-\*\.txt$/m);
+
+    const llmsMod = await import('../src/lib/llms-feeds.ts');
+    const compactOut = llmsMod.renderCompactLlmsTxt(
+      {
+        version: '1.0',
+        generatedAt: '2026-12-22T00:00:00.000Z',
+        items: Array.from({ length: 450 }, (_, idx) => ({
+          id: `item-${idx}`,
+          type: 'skill',
+          source: { kind: 'git', repo: 'acme/skills', commit: 'a'.repeat(40), license: 'MIT' },
+          storefront: { displayName: `Item ${idx}`, category: 'engineering', tagline: 'Test item.', highlights: ['Fast'] },
+          audit: { tier: idx < 5 ? 'featured' : 'listed', craftScore: 85, harnessCompat: {} },
+        })),
+      },
+      [],
+      { compactThreshold: 400 }
+    );
+    assert.match(compactOut, /Compact Mode/);
+    assert.match(compactOut, /\/llms-skills\.txt/);
+    assert.match(compactOut, /\/llms-routines\.txt/);
+    assert.equal(compactOut.includes('Item 449'), false, 'Compact mode should omit non-featured tail items');
+
+    // When dist/ is built, verify decoupled index.html, minified catalog-index.json, and 6 llms shards
+    const distDir = path.join(webRoot, 'dist');
+    if (fs.existsSync(path.join(distDir, 'index.html'))) {
+      const indexHtml = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
+      const cardMatches = indexHtml.match(/class="fm-clean-card-top"/g) || [];
+      assert.equal(cardMatches.length, 18, `Expected exactly 18 SSR cards in dist/index.html, got ${cardMatches.length}`);
+      assert.equal(
+        indexHtml.includes('plainSummary'),
+        false,
+        'dist/index.html must not embed full monolithic catalog plainSummary data'
+      );
+
+      const slimRaw = fs.readFileSync(path.join(distDir, 'api/v1/catalog-index.json'), 'utf8');
+      assert.equal(slimRaw.includes('\n'), false, 'catalog-index.json must be minified');
+      const slim = JSON.parse(slimRaw);
+      assert.equal(slim.totalCount, catalog.items.length);
+      assert.equal(slim.items.length, catalog.items.length);
+
+      for (const shard of ['skills', 'plugins', 'mcps', 'agents', 'teams', 'routines']) {
+        const shardPath = path.join(distDir, `llms-${shard}.txt`);
+        assert.equal(fs.existsSync(shardPath), true, `Missing built /llms-${shard}.txt`);
+      }
     }
   });
 });

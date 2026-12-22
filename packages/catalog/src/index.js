@@ -5,7 +5,21 @@ export {
   buildMcpbBundle,
   buildInstallReadme,
   buildEverydayBundles,
+  buildSecuritySummary,
+  writeSplitSecurityReports,
+  finalizeCompiledCatalog,
   compileCatalog,
 } from './compile.js';
+export {
+  computeShardIndex,
+  filterEntriesForShard,
+  compileCatalogShard,
+  mergeCatalogShards,
+} from './shard.js';
 export { selectManifestBlobs, materializeManifest } from './fetch-upstream.js';
-export { OUTDATED_MARKER, checkUpstreamDrift, formatOutdatedMarkdown } from './check-outdated.js';
+export {
+  OUTDATED_MARKER,
+  checkUpstreamDrift,
+  fetchRepoHeadsGraphQL,
+  formatOutdatedMarkdown,
+} from './check-outdated.js';

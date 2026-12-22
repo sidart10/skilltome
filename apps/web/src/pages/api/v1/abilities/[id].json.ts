@@ -1,5 +1,5 @@
 import catalogData from '../../../../data/catalog.json';
-import securityData from '../../../../data/security-reports.json';
+import { loadSecurityReportById } from '../../../../lib/security-reports';
 
 export function getStaticPaths() {
   return catalogData.items.map((item) => ({
@@ -10,14 +10,14 @@ export function getStaticPaths() {
 
 export function GET({ props }: { props: { item: (typeof catalogData.items)[number] } }) {
   const { item } = props;
-  const reports = (securityData?.reports ?? {}) as Record<string, unknown>;
+  const securityReport = loadSecurityReportById(item.id);
   const install = (item as { install?: { hasSkillMd?: boolean; mcpbUrl?: string } }).install;
   const hasSkillMd = item.type !== 'mcp' && install?.hasSkillMd !== false;
   const payload = {
     version: catalogData.version,
     generatedAt: catalogData.generatedAt,
     ability: item,
-    securityReport: reports[item.id] ?? null,
+    securityReport,
     downloads: {
       skill: hasSkillMd ? `/bundles/${item.id}.skill` : null,
       zip: hasSkillMd ? null : `/bundles/${item.id}.zip`,

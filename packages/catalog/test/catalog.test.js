@@ -16,8 +16,11 @@ import {
   buildEverydayBundles,
   buildMcpbBundle,
   compileCatalog,
+  compileCatalogShard,
   loadRegistryManifests,
-} from '../src/compile.js';
+  mergeCatalogShards,
+  writeSplitSecurityReports,
+} from '../src/index.js';
 import { selectManifestBlobs } from '../src/fetch-upstream.js';
 import { detectChangedRegistryFiles, inspectManifestFiles } from '../src/pr-inspect.js';
 import {
@@ -32,6 +35,11 @@ import {
   checkUpstreamDrift,
   formatOutdatedMarkdown,
 } from '../src/check-outdated.js';
+import {
+  DEFAULT_DAILY_STAGE2_CALL_CAP,
+  SpendCapExceededError,
+  SpendCircuitBreaker,
+} from '@skilltome/inspector';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const appRoot = path.resolve(__dirname, '../../..');
@@ -1056,6 +1064,9 @@ export function ok() { return true; }
 
     assert.match(releaseWf, /actions\/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9/);
     assert.match(releaseWf, /github\.run_id \}\}-\$\{\{ github\.run_attempt/);
+    assert.match(releaseWf, /shard: \[0, 1, 2, 3\]/);
+    assert.match(releaseWf, /--shard "\$\{SHARD_INDEX\}\/4"/);
+    assert.match(releaseWf, /--merge-shards \.cache\/shards/);
     assert.match(releaseWf, /--budget-file \.cache\/spend-budget\.json/);
     assert.equal(releaseWf.includes('wrangler pages deployment rollback'), false, 'Nonexistent wrangler pages deployment rollback must not be used');
     assert.match(releaseWf, /\/pages\/projects\/skilltome\/deployments\/\$\{PREV_PAGES\}\/rollback/);
@@ -1638,6 +1649,290 @@ export function ok() { return true; }
         execFileSync('unzip', ['-l', localBuilt.mcpbPath], { encoding: 'utf8' }),
         /dist\/index\.js/
       );
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('produces byte-equivalent catalog, split security reports, summary, and short-docs across single-pass and 4-way shard+merge', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-shard-eq-'));
+    try {
+      const regDir = path.join(tmp, 'registry/skills');
+      const cacheRoot = path.join(tmp, 'cache');
+      fs.mkdirSync(regDir, { recursive: true });
+
+      const fixtureIds = [
+        'alpha-helper',
+        'beta-writer',
+        'gamma-review',
+        'delta-notes',
+        'epsilon-plan',
+        'zeta-brief',
+      ];
+      for (let i = 0; i < fixtureIds.length; i++) {
+        const id = fixtureIds[i];
+        const commit = String(i + 1).repeat(40);
+        const manifest = {
+          id,
+          type: 'skill',
+          source: { repo: `acme/repo-${i}`, path: `skills/${id}`, commit, license: 'MIT' },
+          storefront: {
+            displayName: `Fixture ${id}`,
+            category: 'engineering',
+            tagline: `Deterministic shard equivalence fixture for ${id}.`,
+            plainSummary: `Ensures single-pass and sharded catalog compilation produce byte-identical outputs for ${id}.`,
+            highlights: ['Byte identical', 'Deterministic sort'],
+            artifactSeed: 'layered-glass-planes',
+          },
+        };
+        fs.writeFileSync(path.join(regDir, `${id}.json`), JSON.stringify(manifest, null, 2));
+
+        const pathHash = crypto.createHash('sha256').update(`skills/${id}`).digest('hex').slice(0, 8);
+        const matDir = path.join(cacheRoot, `acme__repo-${i}`, commit, `skills_${id}_${pathHash}_std`);
+        fs.mkdirSync(matDir, { recursive: true });
+        fs.writeFileSync(path.join(matDir, 'LICENSE'), 'MIT License\n', 'utf8');
+        fs.writeFileSync(
+          path.join(matDir, 'SKILL.md'),
+          `---\nname: ${id}\ndescription: Fixture ${id}.\n---\n\n# ${id}\n\nConcise deterministic instructions.\n`,
+          'utf8'
+        );
+        fs.writeFileSync(
+          path.join(matDir, '.skilltome-materialized.json'),
+          JSON.stringify({ repo: `acme/repo-${i}`, commit, path: `skills/${id}`, fetchMode: 'std' }),
+          'utf8'
+        );
+      }
+
+      const fixedTs = '2026-12-22T12:00:00.000Z';
+      const deterministicJudge = async ({ manifest }) => ({
+        securityVerdict: 'pass',
+        securityNotes: 'Clean test fixture.',
+        rubric: { specificity: 86, structure: 86, portability: 86, completeness: 86, provenance: 92 },
+        craftScore: 86,
+        feedback: [],
+        storefront: {
+          displayName: manifest.storefront.displayName,
+          category: manifest.storefront.category,
+          tagline: manifest.storefront.tagline,
+          plainSummary: manifest.storefront.plainSummary,
+          highlights: manifest.storefront.highlights,
+          artifactSeed: manifest.storefront.artifactSeed,
+        },
+      });
+
+      // Seed orphan split report to prove orphan pruning
+      const singleDir = path.join(tmp, 'single');
+      const mergedDir = path.join(tmp, 'merged');
+      fs.mkdirSync(path.join(singleDir, 'security-reports'), { recursive: true });
+      fs.writeFileSync(path.join(singleDir, 'security-reports/stale-orphan.json'), '{}', 'utf8');
+      fs.mkdirSync(path.join(mergedDir, 'security-reports'), { recursive: true });
+      fs.writeFileSync(path.join(mergedDir, 'security-reports/stale-orphan.json'), '{}', 'utf8');
+
+      await compileCatalog({
+        registryDir: path.join(tmp, 'registry'),
+        catalogOutPath: path.join(singleDir, 'catalog.json'),
+        securityReportsOutPath: path.join(singleDir, 'security-reports.json'),
+        securityReportsDir: path.join(singleDir, 'security-reports'),
+        securitySummaryOutPath: path.join(singleDir, 'security-summary.json'),
+        shortDocsDir: path.join(singleDir, 'short-docs'),
+        cacheRoot,
+        inspectionCachePath: path.join(tmp, 'single-cache.json'),
+        offline: true,
+        preferExternalCli: false,
+        judge: deterministicJudge,
+        generatedAt: fixedTs,
+      });
+
+      const shardPaths = [];
+      for (let s = 0; s < 4; s++) {
+        const shardOut = path.join(tmp, `shards/shard-${s}.json`);
+        shardPaths.push(shardOut);
+        await compileCatalogShard({
+          shardIndex: s,
+          totalShards: 4,
+          shardOutPath: shardOut,
+          registryDir: path.join(tmp, 'registry'),
+          cacheRoot,
+          inspectionCachePath: path.join(tmp, `shard-cache-${s}.json`),
+          offline: true,
+          preferExternalCli: false,
+          judge: deterministicJudge,
+          generatedAt: fixedTs,
+        });
+      }
+
+      mergeCatalogShards({
+        shardPaths,
+        catalogOutPath: path.join(mergedDir, 'catalog.json'),
+        securityReportsOutPath: path.join(mergedDir, 'security-reports.json'),
+        securityReportsDir: path.join(mergedDir, 'security-reports'),
+        securitySummaryOutPath: path.join(mergedDir, 'security-summary.json'),
+        shortDocsDir: path.join(mergedDir, 'short-docs'),
+        generatedAt: fixedTs,
+      });
+
+      for (const file of ['catalog.json', 'security-reports.json', 'security-summary.json']) {
+        assert.equal(
+          Buffer.compare(
+            fs.readFileSync(path.join(singleDir, file)),
+            fs.readFileSync(path.join(mergedDir, file))
+          ),
+          0,
+          `${file} differed between single-pass and 4-way shard+merge`
+        );
+      }
+
+      const singleReports = fs.readdirSync(path.join(singleDir, 'security-reports')).sort();
+      const mergedReports = fs.readdirSync(path.join(mergedDir, 'security-reports')).sort();
+      assert.equal(singleReports.includes('stale-orphan.json'), false);
+      assert.deepEqual(singleReports, mergedReports);
+      for (const f of singleReports) {
+        assert.equal(
+          Buffer.compare(
+            fs.readFileSync(path.join(singleDir, 'security-reports', f)),
+            fs.readFileSync(path.join(mergedDir, 'security-reports', f))
+          ),
+          0,
+          `security-reports/${f} differed`
+        );
+      }
+
+      const singleDocs = fs.readdirSync(path.join(singleDir, 'short-docs')).sort();
+      const mergedDocs = fs.readdirSync(path.join(mergedDir, 'short-docs')).sort();
+      assert.deepEqual(singleDocs, mergedDocs);
+      for (const f of singleDocs) {
+        assert.equal(
+          Buffer.compare(
+            fs.readFileSync(path.join(singleDir, 'short-docs', f)),
+            fs.readFileSync(path.join(mergedDir, 'short-docs', f))
+          ),
+          0,
+          `short-docs/${f} differed`
+        );
+      }
+
+      // Direct writeSplitSecurityReports helper check
+      const splitTestDir = path.join(tmp, 'direct-split');
+      const secObj = JSON.parse(fs.readFileSync(path.join(singleDir, 'security-reports.json'), 'utf8'));
+      const catObj = JSON.parse(fs.readFileSync(path.join(singleDir, 'catalog.json'), 'utf8'));
+      const written = writeSplitSecurityReports(secObj, {
+        summaryOutPath: path.join(splitTestDir, 'security-summary.json'),
+        reportsDir: path.join(splitTestDir, 'reports'),
+        catalogItems: catObj.items,
+      });
+      assert.equal(written.writtenFiles.length, fixtureIds.length);
+      assert.equal(written.summary.totalScanned, fixtureIds.length);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('batches checkUpstreamDrift via parameterized GitHub GraphQL queries with REST fallback', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-gql-drift-'));
+    try {
+      fs.mkdirSync(path.join(tmp, 'skills'), { recursive: true });
+      const oldSha = '1'.repeat(40);
+      const newSha = '2'.repeat(40);
+      for (let i = 0; i < 60; i++) {
+        fs.writeFileSync(
+          path.join(tmp, `skills/item-${String(i).padStart(2, '0')}.json`),
+          JSON.stringify({
+            id: `gql-item-${String(i).padStart(2, '0')}`,
+            type: 'skill',
+            source: { repo: `org${i}/repo${i}`, path: 'skills/demo', commit: oldSha, license: 'MIT' },
+          })
+        );
+      }
+
+      const gqlCalls = [];
+      const restCalls = [];
+      const mockFetch = async (url, opts) => {
+        if (url === 'https://api.github.com/graphql') {
+          const body = JSON.parse(opts.body);
+          gqlCalls.push(body);
+          // Ensure repo names are passed via GraphQL variables, never interpolated into query text
+          assert.equal(/org\d+\/repo\d+/.test(body.query), false);
+          assert.equal(/\$o0/.test(body.query), true);
+          const data = {};
+          const keys = Object.keys(body.variables).filter((k) => k.startsWith('o'));
+          for (const ok of keys) {
+            const idx = ok.slice(1);
+            const owner = body.variables[ok];
+            const name = body.variables[`n${idx}`];
+            if (owner === 'org59') {
+              data[`r${idx}`] = null; // trigger REST fallback for one missing repo
+            } else {
+              data[`r${idx}`] = {
+                nameWithOwner: `${owner}/${name}`,
+                isArchived: owner === 'org0',
+                defaultBranchRef: {
+                  name: 'main',
+                  target: { oid: owner === 'org0' ? newSha : oldSha },
+                },
+              };
+            }
+          }
+          return { ok: true, json: async () => ({ data }) };
+        }
+        restCalls.push(url);
+        return { ok: false, status: 404, json: async () => ({}) };
+      };
+
+      const res = await checkUpstreamDrift({
+        registryDir: tmp,
+        fetchImpl: mockFetch,
+        token: 'ghp_mock_token',
+        mode: 'auto',
+        graphqlThreshold: 50,
+        graphqlBatchSize: 50,
+      });
+
+      assert.equal(res.strategy, 'graphql');
+      assert.equal(gqlCalls.length, 2, 'Expected 60 repos to batch into 2 GraphQL requests');
+      assert.equal(restCalls.length, 1, 'Expected only the single missing repo to fall back to REST');
+      assert.equal(res.upToDateCount, 58);
+      assert.equal(res.outdatedCount, 1);
+      assert.equal(res.outdated[0].archived, true);
+      assert.equal(res.errors.length, 1);
+
+      // Without token, must fall back to REST strategy
+      const noTokenRes = await checkUpstreamDrift({
+        registryDir: tmp,
+        fetchImpl: mockFetch,
+        token: '',
+        mode: 'auto',
+      });
+      assert.equal(noTokenRes.strategy, 'rest');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('caps each parallel shard SpendCircuitBreaker to 1/N of remaining daily and monthly budget headroom', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-shard-budget-'));
+    try {
+      const ledgerPath = path.join(tmp, 'budget.json');
+      const nowMs = Date.parse('2026-12-22T12:00:00.000Z');
+      fs.writeFileSync(
+        ledgerPath,
+        JSON.stringify({
+          days: { '2026-12-22': { stage2Calls: 20, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, estimatedUsd: 10, softAlertSent: false, hardStopTriggered: false } },
+          months: { '2026-12': { stage2Calls: 20, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, estimatedUsd: 10, softAlertSent: false, hardStopTriggered: false } },
+        })
+      );
+
+      // With $10 spent of $25 limit ($15 remaining), 4 shards each get $3.75 headroom (cap at $13.75)
+      // and with 20 calls used of 100/day (80 remaining), each shard gets 20 calls (cap at 40)
+      const breaker = new SpendCircuitBreaker({
+        ledgerPath,
+        dailyCallCap: DEFAULT_DAILY_STAGE2_CALL_CAP,
+        hardMonthlyUsd: 25,
+        shardDivisor: 4,
+        now: () => nowMs,
+      });
+      assert.doesNotThrow(() => breaker.checkCanSpend(nowMs));
+      breaker.recordUsage({ inputTokens: 3_750_000 }, nowMs); // $3.75 => $13.75 total
+      assert.throws(() => breaker.checkCanSpend(nowMs), SpendCapExceededError);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

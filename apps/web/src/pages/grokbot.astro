@@ -3,46 +3,21 @@ import { getStarterKitBySlug, resolveStarterKit } from '@skilltome/schema';
 import Layout from '../layouts/Layout.astro';
 import GrokbotHub, { type StarterKitStrip } from '../components/GrokbotHub';
 import { resolveBuildTimeHasSkillMd } from '../lib/bundle-meta';
-import type { CatalogItem } from '../lib/install-actions';
+import {
+  grokCompatRank,
+  projectSlimCatalogItem,
+  SSR_INITIAL_CARD_COUNT,
+} from '../lib/catalog-index';
 import catalogData from '../data/catalog.json';
 
-const items = catalogData.items.map((raw) => {
-  const i = raw as any;
-  const source: CatalogItem['source'] = {
-    ...(i.source?.kind ? { kind: i.source.kind } : {}),
-    ...(i.source?.repo ? { repo: i.source.repo } : {}),
-    ...(i.source?.path !== undefined ? { path: i.source.path } : {}),
-    ...(i.source?.commit ? { commit: i.source.commit } : {}),
-    ...(i.source?.remoteUrl ? { remoteUrl: i.source.remoteUrl } : {}),
-    ...(i.source?.vendor ? { vendor: i.source.vendor } : {}),
-    ...(i.source?.license ? { license: i.source.license } : {}),
-  };
-  return {
-    id: i.id,
-    type: i.type,
-    ...(i.addedAt ? { addedAt: i.addedAt } : {}),
-    source,
-    install: {
-      ...(i.install ?? {}),
-      hasSkillMd: resolveBuildTimeHasSkillMd(i),
-    },
-    storefront: {
-      displayName: i.storefront.displayName,
-      category: i.storefront.category,
-      ...(i.storefront.tags ? { tags: i.storefront.tags } : {}),
-      tagline: i.storefront.tagline,
-      ...(i.storefront.plainSummary ? { plainSummary: i.storefront.plainSummary } : {}),
-      highlights: i.storefront.highlights,
-      artifactSeed: i.storefront.artifactSeed,
-    },
-    audit: {
-      tier: i.audit.tier,
-      craftScore: i.audit.craftScore,
-      securityVerdict: i.audit.securityVerdict,
-      ...(i.audit.harnessCompat ? { harnessCompat: i.audit.harnessCompat } : {}),
-    },
-  };
-}) as CatalogItem[];
+const projected = catalogData.items
+  .map((raw) => projectSlimCatalogItem(raw, resolveBuildTimeHasSkillMd))
+  .sort(
+    (a, b) =>
+      grokCompatRank(b) - grokCompatRank(a) ||
+      b.audit.craftScore - a.audit.craftScore
+  );
+const initialItems = projected.slice(0, SSR_INITIAL_CARD_COUNT);
 
 const kitDef = getStarterKitBySlug('daily-grokbot-kit');
 const resolvedKit = kitDef ? resolveStarterKit(kitDef, catalogData, 'https://skilltome.xyz') : null;
@@ -60,5 +35,11 @@ const starterKit: StarterKitStrip | null = resolvedKit
   title="Grokbot — skilltome"
   description="Skills, routines, MCP servers, and plugins for Grok Bot and Grok Build CLI — ready in one click."
 >
-  <GrokbotHub client:load items={items} starterKit={starterKit} />
+  <GrokbotHub
+    client:load
+    initialItems={initialItems}
+    totalCount={projected.length}
+    indexUrl="/api/v1/catalog-index.json"
+    starterKit={starterKit}
+  />
 </Layout>

@@ -189,6 +189,7 @@ export function createMemoryD1() {
   const oauthTokens = new Map();
   const mcpCallLogs = [];
   const abilityLifecycle = new Map();
+  const canonicalAliases = new Map();
   const runtimeConfig = new Map([
     ['auto_merge_enabled', { key: 'auto_merge_enabled', value: '0', updated_at: 0 }],
   ]);
@@ -973,6 +974,11 @@ export function createMemoryD1() {
             .sort((a, b) => a.ability_id.localeCompare(b.ability_id))
             .map((r) => ({ ...r }));
           return { success: true, results };
+        }
+        if (normalized.startsWith('SELECT canonical_id FROM canonical_aliases WHERE alias_key = ?')) {
+          const [alias_key] = boundParams;
+          const row = canonicalAliases.get(alias_key);
+          return { success: true, results: row ? [{ canonical_id: row.canonical_id }] : [] };
         }
         if (normalized.startsWith('SELECT value FROM runtime_config WHERE key = ?')) {
           const [key] = boundParams;

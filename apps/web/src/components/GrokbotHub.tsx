@@ -82,12 +82,34 @@ function launchSafeHref(href: string, { external = false, download = false } = {
 }
 
 export default function GrokbotHub({
-  items,
+  items: itemsProp,
+  initialItems,
+  totalCount: _totalCount,
+  indexUrl,
   starterKit,
 }: {
-  items: CatalogItem[];
+  items?: CatalogItem[];
+  initialItems?: CatalogItem[];
+  totalCount?: number;
+  indexUrl?: string;
   starterKit: StarterKitStrip | null;
 }) {
+  const [catalogItems, setCatalogItems] = useState<CatalogItem[]>(
+    () => itemsProp ?? initialItems ?? []
+  );
+  const [catalogLoaded, setCatalogLoaded] = useState<boolean>(
+    () => Boolean(itemsProp || !indexUrl)
+  );
+  const [indexFailed, setIndexFailed] = useState(false);
+  const items = catalogItems;
+  const catalogItemsRef = useRef<CatalogItem[]>(catalogItems);
+  const catalogLoadedRef = useRef<boolean>(catalogLoaded);
+  const indexFailedRef = useRef<boolean>(indexFailed);
+  const pendingMergeUserRef = useRef<AuthUser | null>(null);
+  const pendingGuestIdsRef = useRef<string[]>([]);
+  catalogItemsRef.current = catalogItems;
+  catalogLoadedRef.current = catalogLoaded;
+  indexFailedRef.current = indexFailed;
   const [grokMode, setGrokMode] = useState<GrokMode>('cloud');
   const [category, setCategory] = useState<string>('all');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -116,6 +138,40 @@ export default function GrokbotHub({
   );
 
   useEffect(() => {
+    if (itemsProp) {
+      setCatalogItems(itemsProp);
+      setCatalogLoaded(true);
+      setIndexFailed(false);
+      return;
+    }
+    if (!indexUrl) {
+      setCatalogLoaded(true);
+      setIndexFailed(false);
+      return;
+    }
+    let cancelled = false;
+    fetch(indexUrl)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled) return;
+        if (data && Array.isArray(data.items)) {
+          setCatalogItems(data.items as CatalogItem[]);
+          setCatalogLoaded(true);
+          setIndexFailed(false);
+        } else {
+          setIndexFailed(true);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setIndexFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [itemsProp, indexUrl]);
+
+  // Mount-only hydration so live guest toggles are never overwritten when index resolves
+  useEffect(() => {
     const attrTheme = document.documentElement.getAttribute('data-theme');
     if (attrTheme === 'dark' || attrTheme === 'light') {
       setTheme(attrTheme);
@@ -123,22 +179,29 @@ export default function GrokbotHub({
       setTheme('dark');
     }
 
-    const validIds = new Set(items.map((i) => i.id));
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
-          const valid = parsed.filter((id) => typeof id === 'string' && validIds.has(id));
+          const valid = parsed.filter((id) => typeof id === 'string');
           setKitIds(valid);
           kitIdsRef.current = valid;
         }
       }
     } catch {}
-  }, [items]);
+  }, []);
 
   useEffect(() => {
+    if (!catalogLoaded) return;
     const validIds = new Set(items.map((i) => i.id));
+    setKitIds((prev) => {
+      const next = prev.filter((id) => validIds.has(id));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [items, catalogLoaded]);
+
+  useEffect(() => {
     let cancelled = false;
 
     async function syncUserKit(nextUser: AuthUser | null, isExplicitEvent = false) {
@@ -148,6 +211,8 @@ export default function GrokbotHub({
       authUserRef.current = nextUser;
 
       if (!nextUser) {
+        pendingMergeUserRef.current = null;
+        pendingGuestIdsRef.current = [];
         if (isExplicitEvent && previousUser) {
           setKitIds([]);
           kitIdsRef.current = [];
@@ -158,10 +223,27 @@ export default function GrokbotHub({
         return;
       }
 
+      if (!catalogLoadedRef.current && !indexFailedRef.current) {
+        pendingMergeUserRef.current = nextUser;
+        pendingGuestIdsRef.current = previousUser ? [] : [...kitIdsRef.current];
+        try {
+          const remote = await fetchCloudKit();
+          if (cancelled || gen !== syncGenRef.current) return;
+          setKitIds(remote.abilityIds);
+          kitIdsRef.current = remote.abilityIds;
+        } catch {
+          // Wait for catalog load before retrying merge
+        }
+        return;
+      }
+
+      pendingMergeUserRef.current = null;
+      pendingGuestIdsRef.current = [];
+      const validIds = new Set(catalogItemsRef.current.map((i) => i.id));
       try {
         const guestIds = previousUser
           ? []
-          : kitIdsRef.current.filter((id) => validIds.has(id));
+          : kitIdsRef.current.filter((id) => !catalogLoadedRef.current || validIds.has(id));
         const remote = await fetchCloudKit();
         if (cancelled || gen !== syncGenRef.current) return;
         const missingLocal = guestIds.filter((id) => !remote.abilityIds.includes(id));
@@ -195,15 +277,36 @@ export default function GrokbotHub({
       cancelled = true;
       window.removeEventListener('skilltome-auth-changed', onAuthChanged);
     };
-  }, [items]);
+  }, []);
 
   useEffect(() => {
-    if (!authResolved || authUser) return;
+    const user = pendingMergeUserRef.current;
+    if (!user || (!catalogLoaded && !indexFailed)) return;
+    pendingMergeUserRef.current = null;
+    const captured = pendingGuestIdsRef.current;
+    pendingGuestIdsRef.current = [];
+    const validIds = new Set(catalogItemsRef.current.map((i) => i.id));
+    const guestIds = captured.filter((id) => !catalogLoaded || validIds.has(id));
+    if (guestIds.length === 0) return;
+    mergeCloudKit(guestIds)
+      .then(({ kit }) => {
+        if (authUserRef.current?.id !== user.id) return;
+        setKitIds(kit.abilityIds);
+        kitIdsRef.current = kit.abilityIds;
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch {}
+      })
+      .catch(() => {});
+  }, [catalogLoaded, indexFailed]);
+
+  useEffect(() => {
+    if (!authResolved || (!catalogLoaded && !indexFailed) || authUser) return;
     try {
       if (kitIds.length === 0) localStorage.removeItem(STORAGE_KEY);
       else localStorage.setItem(STORAGE_KEY, JSON.stringify(kitIds));
     } catch {}
-  }, [kitIds, authUser, authResolved]);
+  }, [kitIds, authUser, authResolved, catalogLoaded, indexFailed]);
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);

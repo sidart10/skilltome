@@ -160,7 +160,7 @@ jobs:
               import { REGISTRY_MANIFEST_PATH_RE } from "./packages/schema/src/index.js";
               const out = execFileSync(
                 "git",
-                ["status", "--porcelain", "registry/", "apps/web/src/data/catalog.json", "apps/web/src/data/security-reports.json"],
+                ["status", "--porcelain", "registry/", "apps/web/src/data/catalog.json", "apps/web/src/data/security-reports.json", "apps/web/src/data/security-summary.json"],
                 { encoding: "utf8" }
               );
               const lines = out.split("\n").filter(Boolean);
@@ -169,7 +169,10 @@ jobs:
               for (const line of lines) {
                 const rel = line.slice(3).trim();
                 const isManifest = REGISTRY_MANIFEST_PATH_RE.test(rel);
-                const isData = rel === "apps/web/src/data/catalog.json" || rel === "apps/web/src/data/security-reports.json";
+                const isData =
+                  rel === "apps/web/src/data/catalog.json" ||
+                  rel === "apps/web/src/data/security-reports.json" ||
+                  rel === "apps/web/src/data/security-summary.json";
                 if (!isManifest && !isData) continue;
                 const st = fs.lstatSync(rel);
                 if (st.isSymbolicLink() || !st.isFile()) continue;
@@ -267,7 +270,8 @@ jobs:
                   const isManifest = REGISTRY_MANIFEST_PATH_RE.test(rel);
                   const isCatalog = rel === "apps/web/src/data/catalog.json";
                   const isReports = rel === "apps/web/src/data/security-reports.json";
-                  if (!isManifest && !isCatalog && !isReports) {
+                  const isSummary = rel === "apps/web/src/data/security-summary.json";
+                  if (!isManifest && !isCatalog && !isReports && !isSummary) {
                     throw new Error(`Unexpected file in discovery bundle: ${rel}`);
                   }
                   const raw = fs.readFileSync(full, "utf8");
@@ -288,6 +292,10 @@ jobs:
                   } else if (isReports) {
                     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || !parsed.reports || typeof parsed.reports !== "object" || Array.isArray(parsed.reports)) {
                       throw new Error("Invalid security-reports.json structure");
+                    }
+                  } else if (isSummary) {
+                    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || typeof parsed.totalScanned !== "number") {
+                      throw new Error("Invalid security-summary.json structure");
                     }
                   }
                   const dest = path.resolve(repoRoot, rel);

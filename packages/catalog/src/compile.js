@@ -356,6 +356,302 @@ export function buildEverydayBundles(item, materializedDir, bundlesDir, { mcpbMa
 }
 
 /**
+ * Selects a representative sample item for `/trust` using the exact priority order:
+ * first item with observations + code snippet, else first with observations, else first item.
+ */
+function pickSampleSecurityItem(catalogItems, reportsMap) {
+  const list = Array.isArray(catalogItems) ? catalogItems : [];
+  return (
+    list.find(
+      (i) =>
+        (reportsMap[i.id]?.observationCount ?? 0) > 0 &&
+        (reportsMap[i.id]?.observations?.[0]?.snippet?.length ?? 0) > 0
+    ) ??
+    list.find((i) => (reportsMap[i.id]?.observationCount ?? 0) > 0) ??
+    list[0] ??
+    null
+  );
+}
+
+/**
+ * Builds the compact `security-summary.json` aggregate payload (plus one representative
+ * sample report for `/trust`) from a compiled `securityReports` object and ordered catalog items.
+ */
+export function buildSecuritySummary(securityReportsData, catalogItems = []) {
+  const reports =
+    securityReportsData?.reports && typeof securityReportsData.reports === 'object'
+      ? securityReportsData.reports
+      : {};
+  const orderedIds =
+    Array.isArray(catalogItems) && catalogItems.length > 0
+      ? catalogItems.map((i) => i.id).filter((id) => Boolean(reports[id]))
+      : Object.keys(reports);
+  const allReports = orderedIds.map((id) => reports[id]);
+
+  let cleanCount = 0;
+  let observedCount = 0;
+  let maxRisk = 0;
+  let criticalOverallCount = 0;
+  let highOverallCount = 0;
+  let highObsCount = 0;
+  let abilitiesWithHighObs = 0;
+  let derivedVersion =
+    typeof securityReportsData?.scannerVersion === 'string'
+      ? securityReportsData.scannerVersion
+      : '';
+  const catTotals = new Map();
+
+  for (const rep of allReports) {
+    if (!derivedVersion && rep?.scannerVersion) derivedVersion = rep.scannerVersion;
+    if (rep.riskScore === 0 && rep.observationCount === 0) cleanCount += 1;
+    else observedCount += 1;
+    if (rep.riskScore > maxRisk) maxRisk = rep.riskScore;
+    const overallSev = String(rep?.severity ?? '').toUpperCase();
+    if (overallSev === 'CRITICAL') criticalOverallCount += 1;
+    if (overallSev === 'HIGH') highOverallCount += 1;
+    const obsList = Array.isArray(rep?.observations) ? rep.observations : [];
+    const itemHighObs = obsList.filter((o) => String(o?.severity ?? '').toLowerCase() === 'high').length;
+    highObsCount += itemHighObs;
+    if (itemHighObs > 0) abilitiesWithHighObs += 1;
+    for (const c of rep?.categories || []) {
+      catTotals.set(c.name, (catTotals.get(c.name) ?? 0) + c.count);
+    }
+  }
+
+  const categoryTotals = Array.from(catTotals.entries())
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+
+  const sampleItems =
+    Array.isArray(catalogItems) && catalogItems.length > 0
+      ? catalogItems
+      : orderedIds.map((id) => ({ id }));
+  const sampleItem = pickSampleSecurityItem(sampleItems, reports);
+  const sampleId = sampleItem?.id ?? null;
+  const sampleReport = sampleId ? reports[sampleId] ?? null : null;
+
+  return {
+    generatedAt: securityReportsData?.generatedAt ?? new Date().toISOString(),
+    scannerVersion: derivedVersion || '2.12.0',
+    totalScanned: orderedIds.length,
+    cleanCount,
+    observedCount,
+    maxRisk,
+    criticalOverallCount,
+    highOverallCount,
+    highObsCount,
+    abilitiesWithHighObs,
+    categoryTotals,
+    sampleId,
+    sampleReport,
+  };
+}
+
+/**
+ * Writes minified `security-summary.json` and per-item `<reportsDir>/<id>.json` files,
+ * pruning any orphaned `.json` files left behind by removed or withheld abilities.
+ */
+export function writeSplitSecurityReports(
+  securityReportsData,
+  { summaryOutPath = null, reportsDir = null, catalogItems = [] } = {}
+) {
+  const reports =
+    securityReportsData?.reports && typeof securityReportsData.reports === 'object'
+      ? securityReportsData.reports
+      : {};
+  const summary = buildSecuritySummary(securityReportsData, catalogItems);
+
+  if (summaryOutPath) {
+    fs.mkdirSync(path.dirname(summaryOutPath), { recursive: true });
+    fs.writeFileSync(summaryOutPath, JSON.stringify(summary) + '\n', 'utf8');
+  }
+
+  const writtenFiles = [];
+  if (reportsDir) {
+    fs.mkdirSync(reportsDir, { recursive: true });
+    const expectedFiles = new Set();
+    const ids = Object.keys(reports).sort((a, b) => a.localeCompare(b));
+    for (const id of ids) {
+      if (!SLUG_RE.test(id)) {
+        throw new Error(`Unsafe ability id for split security report: "${String(id)}"`);
+      }
+      const fileName = `${id}.json`;
+      fs.writeFileSync(path.join(reportsDir, fileName), JSON.stringify(reports[id]) + '\n', 'utf8');
+      expectedFiles.add(fileName);
+      writtenFiles.push(fileName);
+    }
+    for (const entry of fs.readdirSync(reportsDir, { withFileTypes: true })) {
+      if (entry.isDirectory()) continue;
+      if (!entry.name.endsWith('.json')) continue;
+      if (!expectedFiles.has(entry.name)) {
+        fs.rmSync(path.join(reportsDir, entry.name), { force: true });
+      }
+    }
+  }
+
+  return { summary, writtenFiles };
+}
+
+/**
+ * Shared finalization pipeline used by both single-pass `compileCatalog()` and
+ * sharded `mergeCatalogShards()` to guarantee byte-equivalent output.
+ */
+export function finalizeCompiledCatalog({
+  published,
+  securityReportsMap,
+  shortDocsMap = null,
+  expectedBundleFiles = null,
+  catalogOutPath = null,
+  securityReportsOutPath = null,
+  securityReportsDir = null,
+  securitySummaryOutPath = null,
+  bundlesDir = null,
+  shortDocsDir = null,
+  generatedAt = new Date().toISOString(),
+  totalCount = published.length,
+  withheld = [],
+  rejected = [],
+  onBeforeWrite = null,
+}) {
+  // Validate final published requires graph so no dangling/cyclic dependencies enter catalog.json
+  const graphCheck = validateRequiresGraph(published);
+  if (!graphCheck.valid) {
+    throw new Error(`Compiled catalog source.requires invalid:\n- ${graphCheck.errors.join('\n- ')}`);
+  }
+
+  // Deterministic sort: featured first, then craftScore desc, then displayName asc
+  const orderedPublished = [...published].sort((a, b) => {
+    if (a.audit.tier !== b.audit.tier) return a.audit.tier === 'featured' ? -1 : 1;
+    if (b.audit.craftScore !== a.audit.craftScore) return b.audit.craftScore - a.audit.craftScore;
+    return a.storefront.displayName.localeCompare(b.storefront.displayName);
+  });
+
+  const catalog = {
+    version: '1.0',
+    generatedAt,
+    items: orderedPublished,
+  };
+
+  const validation = validateCatalogIndex(catalog);
+  if (!validation.valid) {
+    throw new Error(`Compiled catalog failed schema validation:\n- ${validation.errors.join('\n- ')}`);
+  }
+
+  let bundleSet = expectedBundleFiles;
+  if (typeof onBeforeWrite === 'function') {
+    const res = onBeforeWrite(orderedPublished);
+    if (res?.expectedBundleFiles) bundleSet = res.expectedBundleFiles;
+  }
+
+  // Write short docs and prune orphaned short docs
+  if (shortDocsDir) {
+    const expectedShortDocs = new Set();
+    if (shortDocsMap instanceof Map) {
+      const sortedShortIds = Array.from(shortDocsMap.keys()).sort((a, b) => a.localeCompare(b));
+      for (const id of sortedShortIds) {
+        if (!SLUG_RE.test(id)) {
+          throw new Error(`Unsafe ability id for short doc: "${String(id)}"`);
+        }
+        const content = shortDocsMap.get(id);
+        if (typeof content !== 'string') continue;
+        fs.mkdirSync(shortDocsDir, { recursive: true });
+        const docName = `${id}.md`;
+        fs.writeFileSync(path.join(shortDocsDir, docName), content, 'utf8');
+        expectedShortDocs.add(docName);
+      }
+    }
+    if (fs.existsSync(shortDocsDir)) {
+      for (const entry of fs.readdirSync(shortDocsDir, { withFileTypes: true })) {
+        if (entry.isDirectory()) continue;
+        if (!entry.name.endsWith('.md')) continue;
+        if (!expectedShortDocs.has(entry.name)) {
+          fs.rmSync(path.join(shortDocsDir, entry.name), { force: true });
+        }
+      }
+    }
+  }
+
+  // Prune orphaned bundles left behind by removed/withheld abilities or changed archive types
+  if (bundlesDir && bundleSet instanceof Set && fs.existsSync(bundlesDir)) {
+    for (const entry of fs.readdirSync(bundlesDir, { withFileTypes: true })) {
+      if (entry.isDirectory()) continue;
+      if (!/\.(skill|zip|mcpb)$/i.test(entry.name)) continue;
+      if (!bundleSet.has(entry.name)) {
+        fs.rmSync(path.join(bundlesDir, entry.name), { force: true });
+      }
+    }
+  }
+
+  if (catalogOutPath) {
+    fs.mkdirSync(path.dirname(catalogOutPath), { recursive: true });
+    fs.writeFileSync(catalogOutPath, JSON.stringify(catalog) + '\n', 'utf8');
+  }
+
+  let securityReportsSummary = null;
+  if (securityReportsOutPath || securityReportsDir || securitySummaryOutPath) {
+    const orderedReports = {};
+    const catTotals = new Map();
+    let cleanCount = 0;
+    let observedCount = 0;
+    let maxRisk = 0;
+    let derivedVersion = '';
+    for (const item of orderedPublished) {
+      const rep = securityReportsMap[item.id];
+      if (!rep) continue;
+      if (!derivedVersion && rep.scannerVersion) derivedVersion = rep.scannerVersion;
+      orderedReports[item.id] = rep;
+      if (rep.riskScore === 0 && rep.observationCount === 0) cleanCount += 1;
+      else observedCount += 1;
+      if (rep.riskScore > maxRisk) maxRisk = rep.riskScore;
+      for (const c of rep.categories || []) {
+        catTotals.set(c.name, (catTotals.get(c.name) ?? 0) + c.count);
+      }
+    }
+    const categoryTotals = Array.from(catTotals.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+    securityReportsSummary = {
+      generatedAt,
+      scannerVersion: derivedVersion || '2.12.0',
+      totalScanned: Object.keys(orderedReports).length,
+      cleanCount,
+      observedCount,
+      maxRisk,
+      categoryTotals,
+      reports: orderedReports,
+    };
+    if (securityReportsOutPath) {
+      fs.mkdirSync(path.dirname(securityReportsOutPath), { recursive: true });
+      fs.writeFileSync(
+        securityReportsOutPath,
+        JSON.stringify(securityReportsSummary) + '\n',
+        'utf8'
+      );
+    }
+    if (securityReportsDir || securitySummaryOutPath) {
+      writeSplitSecurityReports(securityReportsSummary, {
+        summaryOutPath: securitySummaryOutPath,
+        reportsDir: securityReportsDir,
+        catalogItems: orderedPublished,
+      });
+    }
+  }
+
+  return {
+    catalog,
+    securityReports: securityReportsSummary,
+    counts: {
+      total: totalCount,
+      published: orderedPublished.length,
+      withheld: withheld.length,
+      rejected: rejected.length,
+    },
+    withheld,
+    rejected,
+  };
+}
+
+/**
  * Compiles all registry pointer manifests through `@skilltome/inspector`, validates
  * the resulting Catalog API v1 payload, and optionally builds everyday bundles.
  */
@@ -363,6 +659,8 @@ export async function compileCatalog({
   registryDir,
   catalogOutPath,
   securityReportsOutPath = null,
+  securityReportsDir = null,
+  securitySummaryOutPath = null,
   bundlesDir = null,
   shortDocsDir = null,
   publicBaseUrl = DEFAULT_PUBLIC_BASE_URL,
@@ -384,6 +682,7 @@ export async function compileCatalog({
   const published = [];
   const pendingWrites = [];
   const securityReportsMap = {};
+  const shortDocsMap = new Map();
   const withheld = [];
   const rejected = [];
 
@@ -475,134 +774,42 @@ export async function compileCatalog({
     }
   }
 
-  // Validate final published requires graph so no dangling/cyclic dependencies enter catalog.json
-  const graphCheck = validateRequiresGraph(published);
-  if (!graphCheck.valid) {
-    throw new Error(`Compiled catalog source.requires invalid:\n- ${graphCheck.errors.join('\n- ')}`);
-  }
-
-  // Deterministic sort: featured first, then craftScore desc, then displayName asc
-  published.sort((a, b) => {
-    if (a.audit.tier !== b.audit.tier) return a.audit.tier === 'featured' ? -1 : 1;
-    if (b.audit.craftScore !== a.audit.craftScore) return b.audit.craftScore - a.audit.craftScore;
-    return a.storefront.displayName.localeCompare(b.storefront.displayName);
-  });
-
-  const catalog = {
-    version: '1.0',
+  return finalizeCompiledCatalog({
+    published,
+    securityReportsMap,
+    shortDocsMap,
+    catalogOutPath,
+    securityReportsOutPath,
+    securityReportsDir,
+    securitySummaryOutPath,
+    bundlesDir,
+    shortDocsDir,
     generatedAt,
-    items: published,
-  };
-
-  const validation = validateCatalogIndex(catalog);
-  if (!validation.valid) {
-    throw new Error(`Compiled catalog failed schema validation:\n- ${validation.errors.join('\n- ')}`);
-  }
-
-  // Defer registry writes, bundle builds & short-docs until catalog schema passes atomically
-  const expectedBundleFiles = new Set();
-  const expectedShortDocs = new Set();
-  for (const { filePath, compiled, dirPath, rootSkill, mcpbManifest } of pendingWrites) {
-    if (writeAudits) {
-      fs.writeFileSync(filePath, JSON.stringify(compiled, null, 2) + '\n', 'utf8');
-    }
-    if (bundlesDir) {
-      const built = buildEverydayBundles(compiled, dirPath, bundlesDir, { mcpbManifest });
-      expectedBundleFiles.add(path.basename(built.bundlePath));
-      if (built.mcpbPath) {
-        expectedBundleFiles.add(path.basename(built.mcpbPath));
-      }
-    }
-    if (shortDocsDir && compiled.type !== 'mcp' && rootSkill?.found && rootSkill.filename) {
-      fs.mkdirSync(shortDocsDir, { recursive: true });
-      const rawContent = fs
-        .readFileSync(path.join(dirPath, rootSkill.filename), 'utf8')
-        .replace(/\r\n/g, '\n')
-        .trimEnd();
-      const docName = `${compiled.id}.md`;
-      fs.writeFileSync(path.join(shortDocsDir, docName), `${rawContent}\n`, 'utf8');
-      expectedShortDocs.add(docName);
-    }
-  }
-
-  // Prune orphaned bundles left behind by removed/withheld abilities or changed archive types
-  if (bundlesDir && fs.existsSync(bundlesDir)) {
-    for (const entry of fs.readdirSync(bundlesDir, { withFileTypes: true })) {
-      if (entry.isDirectory()) continue;
-      if (!/\.(skill|zip|mcpb)$/i.test(entry.name)) continue;
-      if (!expectedBundleFiles.has(entry.name)) {
-        fs.rmSync(path.join(bundlesDir, entry.name), { force: true });
-      }
-    }
-  }
-
-  // Prune orphaned short docs
-  if (shortDocsDir && fs.existsSync(shortDocsDir)) {
-    for (const entry of fs.readdirSync(shortDocsDir, { withFileTypes: true })) {
-      if (entry.isDirectory()) continue;
-      if (!entry.name.endsWith('.md')) continue;
-      if (!expectedShortDocs.has(entry.name)) {
-        fs.rmSync(path.join(shortDocsDir, entry.name), { force: true });
-      }
-    }
-  }
-
-  if (catalogOutPath) {
-    fs.mkdirSync(path.dirname(catalogOutPath), { recursive: true });
-    fs.writeFileSync(catalogOutPath, JSON.stringify(catalog) + '\n', 'utf8');
-  }
-
-  let securityReportsSummary = null;
-  if (securityReportsOutPath) {
-    const orderedReports = {};
-    const catTotals = new Map();
-    let cleanCount = 0;
-    let observedCount = 0;
-    let maxRisk = 0;
-    let derivedVersion = '';
-    for (const item of published) {
-      const rep = securityReportsMap[item.id];
-      if (!rep) continue;
-      if (!derivedVersion && rep.scannerVersion) derivedVersion = rep.scannerVersion;
-      orderedReports[item.id] = rep;
-      if (rep.riskScore === 0 && rep.observationCount === 0) cleanCount += 1;
-      else observedCount += 1;
-      if (rep.riskScore > maxRisk) maxRisk = rep.riskScore;
-      for (const c of rep.categories || []) {
-        catTotals.set(c.name, (catTotals.get(c.name) ?? 0) + c.count);
-      }
-    }
-    const categoryTotals = Array.from(catTotals.entries())
-      .map(([name, count]) => ({ name, count }))
-      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-    securityReportsSummary = {
-      generatedAt,
-      scannerVersion: derivedVersion || '2.12.0',
-      totalScanned: Object.keys(orderedReports).length,
-      cleanCount,
-      observedCount,
-      maxRisk,
-      categoryTotals,
-      reports: orderedReports,
-    };
-    fs.mkdirSync(path.dirname(securityReportsOutPath), { recursive: true });
-    fs.writeFileSync(
-      securityReportsOutPath,
-      JSON.stringify(securityReportsSummary) + '\n',
-      'utf8'
-    );
-  }
-
-  return {
-    catalog,
-    securityReports: securityReportsSummary,
-    counts: {
-      total: entries.length,
-      published: published.length,
-      withheld: withheld.length,
-      rejected: rejected.length,
-    },
+    totalCount: entries.length,
     withheld,
     rejected,
-  };
+    onBeforeWrite: () => {
+      const expectedBundleFiles = new Set();
+      for (const { filePath, compiled, dirPath, rootSkill, mcpbManifest } of pendingWrites) {
+        if (writeAudits) {
+          fs.writeFileSync(filePath, JSON.stringify(compiled, null, 2) + '\n', 'utf8');
+        }
+        if (bundlesDir) {
+          const built = buildEverydayBundles(compiled, dirPath, bundlesDir, { mcpbManifest });
+          expectedBundleFiles.add(path.basename(built.bundlePath));
+          if (built.mcpbPath) {
+            expectedBundleFiles.add(path.basename(built.mcpbPath));
+          }
+        }
+        if (shortDocsDir && compiled.type !== 'mcp' && rootSkill?.found && rootSkill.filename) {
+          const rawContent = fs
+            .readFileSync(path.join(dirPath, rootSkill.filename), 'utf8')
+            .replace(/\r\n/g, '\n')
+            .trimEnd();
+          shortDocsMap.set(compiled.id, `${rawContent}\n`);
+        }
+      }
+      return { expectedBundleFiles };
+    },
+  });
 }

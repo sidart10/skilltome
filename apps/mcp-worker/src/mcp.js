@@ -607,7 +607,7 @@ function buildDownloadUrls(itemOrId, baseUrl) {
   };
 }
 
-function isCompatibleWithPlatform(item, platform) {
+export function isCompatibleWithPlatform(item, platform) {
   const info = normalizePlatform(platform);
   const compat = item.audit?.harnessCompat ?? {};
   if (info.compatKey && Object.hasOwn(compat, info.compatKey)) {
@@ -1225,6 +1225,9 @@ export async function handleMcpRequest(rpcRequest, catalog, options = {}) {
   const db = options.db ?? null;
   const lifecycleMap = options.lifecycleMap ?? null;
   const loadShortDoc = options.loadShortDoc ?? null;
+  const ftsSearch = typeof options.ftsSearch === 'function' ? options.ftsSearch : null;
+  const mirrorLookup = typeof options.mirrorLookup === 'function' ? options.mirrorLookup : null;
+  const mirrorCategories = typeof options.mirrorCategories === 'function' ? options.mirrorCategories : null;
   const activeCatalog = filterActiveCatalog(catalog, lifecycleMap);
 
   if (Array.isArray(rpcRequest)) {
@@ -1382,7 +1385,56 @@ export async function handleMcpRequest(rpcRequest, catalog, options = {}) {
     try {
       switch (name) {
         case 'search_abilities': {
-          const data = executeSearchAbilities(toolArgs, activeCatalog, baseUrl);
+          let data;
+          if (ftsSearch) {
+            const params = toolArgs ?? {};
+            if (typeof params !== 'object' || Array.isArray(params)) {
+              throw invalidParamsError('search_abilities arguments must be an object');
+            }
+            assertNoUnknownKeys(params, new Set(['query', 'category', 'type', 'platform', 'limit']), 'search_abilities');
+            const { query, category, type, platform, limit = 10 } = params;
+            if (query !== undefined && (typeof query !== 'string' || query.length > 200)) {
+              throw invalidParamsError('query must be a string up to 200 characters');
+            }
+            if (category !== undefined && typeof category !== 'string') {
+              throw invalidParamsError('category must be a string');
+            }
+            if (type !== undefined && (typeof type !== 'string' || !COMPONENT_TYPES.includes(type))) {
+              throw invalidParamsError(`type must be one of: ${COMPONENT_TYPES.join(', ')}`);
+            }
+            if (platform !== undefined && (typeof platform !== 'string' || platform.trim().length === 0)) {
+              throw invalidParamsError('platform must be a non-empty string');
+            }
+            if (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 1 || limit > 50) {
+              throw invalidParamsError('limit must be an integer between 1 and 50');
+            }
+            const normalizedQuery = query ? query.trim().toLowerCase() : '';
+            const normalizedCategory = category ? category.trim().toLowerCase() : '';
+            const normalizedPlatform = platform ? platform.trim().toLowerCase() : '';
+            const ftsRes = await ftsSearch({
+              query: normalizedQuery,
+              category: normalizedCategory,
+              type: type || '',
+              platform: normalizedPlatform,
+              limit,
+              offset: 0,
+            });
+            const sliced = (ftsRes.items || []).map((item) => summarizeItem(item, baseUrl));
+            data = {
+              totalMatches: ftsRes.totalMatches,
+              returned: sliced.length,
+              filters: {
+                query: normalizedQuery || null,
+                category: normalizedCategory || null,
+                type: type || null,
+                platform: normalizedPlatform || null,
+                limit,
+              },
+              items: sliced,
+            };
+          } else {
+            data = executeSearchAbilities(toolArgs, activeCatalog, baseUrl);
+          }
           return {
             status: 200,
             rpc: jsonRpcResult(id, toolContentResult(data)),
@@ -1395,7 +1447,14 @@ export async function handleMcpRequest(rpcRequest, catalog, options = {}) {
           };
         }
         case 'inspect_ability': {
-          const res = executeInspectAbility(toolArgs, catalog, baseUrl, lifecycleMap);
+          let inspectCatalog = catalog;
+          if (mirrorLookup && toolArgs && typeof toolArgs === 'object' && typeof toolArgs.id === 'string') {
+            const lookedUp = await mirrorLookup(toolArgs.id.trim());
+            if (lookedUp) {
+              inspectCatalog = { ...catalog, items: [lookedUp] };
+            }
+          }
+          const res = executeInspectAbility(toolArgs, inspectCatalog, baseUrl, lifecycleMap);
           return {
             status: 200,
             rpc: jsonRpcResult(id, toolContentResult(res.payload, res.isError)),
@@ -1408,7 +1467,20 @@ export async function handleMcpRequest(rpcRequest, catalog, options = {}) {
           };
         }
         case 'list_categories': {
-          const data = executeListCategories(toolArgs, activeCatalog);
+          let data;
+          if (mirrorCategories) {
+            const params = toolArgs ?? {};
+            if (typeof params !== 'object' || Array.isArray(params)) {
+              throw invalidParamsError('list_categories arguments must be an object');
+            }
+            assertNoUnknownKeys(params, new Set(['type']), 'list_categories');
+            if (params.type !== undefined && (typeof params.type !== 'string' || !COMPONENT_TYPES.includes(params.type))) {
+              throw invalidParamsError(`type must be one of: ${COMPONENT_TYPES.join(', ')}`);
+            }
+            data = await mirrorCategories({ type: params.type ?? null });
+          } else {
+            data = executeListCategories(toolArgs, activeCatalog);
+          }
           return {
             status: 200,
             rpc: jsonRpcResult(id, toolContentResult(data)),

@@ -90,3 +90,26 @@ Run `node scripts/rollback-dry-run.mjs` anytime to print and verify the complete
    ```bash
    node scripts/smoke-test.mjs --web-url https://skilltome.xyz --mcp-url https://mcp.skilltome.xyz
    ```
+
+## 8. Phase B Scaling Activation (`~1,000+` Items — Owner Approval Required)
+
+**Do NOT enable Phase B prior to reaching `~1,000` abilities and obtaining explicit owner approval for Cloudflare Workers Paid (`$5/mo`).** Both flags remain OFF by default in `apps/mcp-worker/wrangler.jsonc`.
+
+1. **Upgrade Worker plan (`$5/mo` Workers Paid) in Cloudflare Dashboard** to lift the `10 ms` Free CPU limit and raise D1 / subrequest ceilings.
+2. **Apply migration `0009_catalog_fts5.sql` remotely & seed D1 FTS5 mirror:**
+   ```bash
+   cd apps/mcp-worker
+   /opt/homebrew/bin/wrangler d1 migrations apply skilltome-db --remote
+   curl -sfS -X POST "https://mcp.skilltome.xyz/api/v1/admin/catalog/sync" \
+     -H "Authorization: Bearer ${ADMIN_API_TOKEN}" \
+     -H "Content-Type: application/json" \
+     --data-binary @../web/src/data/catalog.json
+   ```
+   Then set `"ENABLE_D1_FTS_SEARCH": "true"` in `apps/mcp-worker/wrangler.jsonc` and deploy the Worker.
+3. **Provision Cloudflare R2 Free Tier (`10 GB`, `$0` egress) & plan canonical uploads:**
+   ```bash
+   /opt/homebrew/bin/wrangler r2 bucket create skilltome-bundles
+   node packages/catalog/src/r2-sync.js --json   # dry-run plan (one .zip per .skill/.zip)
+   ```
+   Upload planned objects with `/opt/homebrew/bin/wrangler r2 object put skilltome-bundles/<r2Key> --file <localPath>`, bind `BUNDLES_BUCKET` (`r2_buckets`) in `wrangler.jsonc`, and set `"ENABLE_R2_BUNDLES": "true"`.
+4. **Rollback Phase B anytime in `<60 s`:** Set `"ENABLE_D1_FTS_SEARCH": "false"` and `"ENABLE_R2_BUNDLES": "false"` and redeploy — Pages static bundles and `catalog.json` remain active fallbacks.

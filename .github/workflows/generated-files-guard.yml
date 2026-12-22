@@ -6,6 +6,8 @@ on:
     paths:
       - 'apps/web/src/data/catalog.json'
       - 'apps/web/src/data/security-reports.json'
+      - 'apps/web/src/data/security-summary.json'
+      - 'apps/web/src/data/security-reports/**'
       - 'apps/web/public/bundles/**'
 
 permissions: {}
@@ -42,6 +44,8 @@ jobs:
             const generatedPatterns = [
               /^apps\/web\/src\/data\/catalog\.json$/,
               /^apps\/web\/src\/data\/security-reports\.json$/,
+              /^apps\/web\/src\/data\/security-summary\.json$/,
+              /^apps\/web\/src\/data\/security-reports\//,
               /^apps\/web\/public\/bundles\//,
             ];
 
@@ -95,8 +99,8 @@ jobs:
               '',
               '```bash',
               'git fetch origin main',
-              'git checkout origin/main -- apps/web/src/data/catalog.json apps/web/src/data/security-reports.json',
-              'git rm -rf --ignore-unmatch apps/web/public/bundles',
+              'git checkout origin/main -- apps/web/src/data/catalog.json apps/web/src/data/security-reports.json apps/web/src/data/security-summary.json',
+              'git rm -rf --ignore-unmatch apps/web/public/bundles apps/web/src/data/security-reports',
               'git commit -m "chore: remove generated catalog files"',
               'git push',
               '```',

@@ -66,14 +66,104 @@ async function fetchJson(url, { fetchImpl, headers }) {
 }
 
 /**
+ * Fetches default-branch HEAD SHAs and `isArchived` status in batches using
+ * parameterized GitHub GraphQL variables (never interpolating repo names into the query).
+ */
+export async function fetchRepoHeadsGraphQL(
+  repoList,
+  { fetchImpl = globalThis.fetch, token = '', batchSize = 50 } = {}
+) {
+  const headByKey = new Map();
+  const failedRepos = [];
+  if (!token || !Array.isArray(repoList) || repoList.length === 0) {
+    return { headByKey, failedRepos: repoList || [] };
+  }
+
+  const safeBatchSize = Number.isInteger(batchSize) && batchSize >= 1 && batchSize <= 100 ? batchSize : 50;
+  const headers = {
+    'User-Agent': 'skilltome-upstream-drift-checker/1.0',
+    Accept: 'application/vnd.github+json',
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${token}`,
+  };
+
+  const validRepos = [];
+  for (const entry of repoList) {
+    if (isValidRepo(entry?.[1])) validRepos.push(entry);
+    else failedRepos.push(entry);
+  }
+
+  for (let i = 0; i < validRepos.length; i += safeBatchSize) {
+    const batch = validRepos.slice(i, i + safeBatchSize);
+    const varDecls = [];
+    const fields = [];
+    const variables = {};
+
+    batch.forEach(([, repo], idx) => {
+      const [owner, name] = repo.split('/');
+      varDecls.push(`$o${idx}: String!, $n${idx}: String!`);
+      fields.push(
+        `r${idx}: repository(owner: $o${idx}, name: $n${idx}) { nameWithOwner isArchived defaultBranchRef { name target { oid } } }`
+      );
+      variables[`o${idx}`] = owner;
+      variables[`n${idx}`] = name;
+    });
+
+    const query = `query(${varDecls.join(', ')}) { ${fields.join(' ')} }`;
+    try {
+      const res = await fetchImpl('https://api.github.com/graphql', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ query, variables }),
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (!res.ok) {
+        failedRepos.push(...batch);
+        continue;
+      }
+      const payload = await res.json();
+      const data = payload?.data;
+      if (!data || typeof data !== 'object') {
+        failedRepos.push(...batch);
+        continue;
+      }
+      batch.forEach(([key, repo], idx) => {
+        const node = data[`r${idx}`];
+        const sha = node?.defaultBranchRef?.target?.oid;
+        const defaultBranch = node?.defaultBranchRef?.name || 'main';
+        if (!node || !isSha40(sha)) {
+          failedRepos.push([key, repo]);
+          return;
+        }
+        headByKey.set(key, {
+          repo: node.nameWithOwner || repo,
+          defaultBranch,
+          head: sha.toLowerCase(),
+          archived: Boolean(node.isArchived),
+        });
+      });
+    } catch {
+      failedRepos.push(...batch);
+    }
+  }
+
+  return { headByKey, failedRepos };
+}
+
+/**
  * Checks all manifests in `registryDir` against upstream GitHub default-branch HEAD SHAs.
- * Deduplicates API calls by lowercase `owner/repo`.
+ * Deduplicates API calls by lowercase `owner/repo` and automatically switches to
+ * parameterized GraphQL batching (`50` repos/query) when `token` is available and
+ * unique repositories meet `graphqlThreshold`.
  */
 export async function checkUpstreamDrift({
   registryDir,
   fetchImpl = globalThis.fetch,
   token = getGitHubToken(),
   concurrency = 6,
+  mode = 'auto',
+  graphqlThreshold = 50,
+  graphqlBatchSize = 50,
 } = {}) {
   const entries = loadRegistryManifests(registryDir);
   const headers = {
@@ -93,9 +183,26 @@ export async function checkUpstreamDrift({
   const headByKey = new Map();
   const errors = [];
   const repoList = [...reposByKey.entries()];
+  const useGraphQL =
+    Boolean(token) &&
+    (mode === 'graphql' || (mode === 'auto' && repoList.length >= graphqlThreshold));
+  const strategy = useGraphQL ? 'graphql' : 'rest';
 
-  for (let i = 0; i < repoList.length; i += concurrency) {
-    const batch = repoList.slice(i, i + concurrency);
+  let restQueue = repoList;
+  if (useGraphQL) {
+    const gqlRes = await fetchRepoHeadsGraphQL(repoList, {
+      fetchImpl,
+      token,
+      batchSize: graphqlBatchSize,
+    });
+    for (const [k, v] of gqlRes.headByKey.entries()) {
+      headByKey.set(k, v);
+    }
+    restQueue = gqlRes.failedRepos;
+  }
+
+  for (let i = 0; i < restQueue.length; i += concurrency) {
+    const batch = restQueue.slice(i, i + concurrency);
     await Promise.all(
       batch.map(async ([key, repo]) => {
         try {
@@ -114,6 +221,7 @@ export async function checkUpstreamDrift({
             repo,
             defaultBranch,
             head: commit.sha.toLowerCase(),
+            archived: Boolean(info?.archived),
           });
         } catch (err) {
           errors.push({
@@ -155,6 +263,7 @@ export async function checkUpstreamDrift({
       defaultBranch: upstream.defaultBranch,
       pinned,
       head: upstream.head,
+      archived: Boolean(upstream.archived),
       compareUrl: `https://github.com/${repo}/compare/${pinned}...${upstream.head}`,
     });
   }
@@ -164,6 +273,7 @@ export async function checkUpstreamDrift({
 
   return {
     checkedAt: new Date().toISOString(),
+    strategy,
     totalManifests: entries.length,
     uniqueRepos: repoList.length,
     upToDateCount,
@@ -229,8 +339,10 @@ if (isMain) {
   const jsonMode = process.argv.includes('--json');
   const markdownOut = getArg('--markdown-out', null);
   const countOut = getArg('--count-out', null);
+  const modeArg = getArg('--mode', 'auto');
+  const mode = ['auto', 'rest', 'graphql'].includes(modeArg) ? modeArg : 'auto';
 
-  checkUpstreamDrift({ registryDir })
+  checkUpstreamDrift({ registryDir, mode })
     .then((result) => {
       const md = formatOutdatedMarkdown(result);
       if (markdownOut) {
