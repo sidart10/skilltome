@@ -15,6 +15,8 @@ import {
   validateManifest,
 } from '@skilltome/schema';
 import { fetchOfficialMcpRegistryCandidates } from './mcp-registry.js';
+import { disambiguateSlug } from './dedup.js';
+import { classifyTrustTier, evaluateTierADiffGuard } from './trust-tier.js';
 
 const TYPE_SUBDIRS = COMPONENT_TYPE_SUBDIRS;
 
@@ -76,6 +78,12 @@ export function createGitHubClient({ fetchImpl = globalThis.fetch, token = getGi
       const entries = await api(`repos/${repo}/contents/${encoded}?ref=${encodeURIComponent(ref)}`);
       if (!Array.isArray(entries)) return [];
       return entries.filter((e) => e.type === 'dir').map((e) => e.path);
+    },
+    async compareCommits(repo, baseSha, headSha) {
+      const data = await api(
+        `repos/${repo}/compare/${encodeURIComponent(baseSha)}...${encodeURIComponent(headSha)}`
+      );
+      return Array.isArray(data?.files) ? data.files : [];
     },
   };
 }
@@ -266,12 +274,38 @@ export async function runDiscovery({
           });
           continue;
         }
+        const baseTier = classifyTrustTier({
+          repo: m.source.repo,
+          sourceKind: m.source.kind || 'git',
+          isCleanUpdate: true,
+        });
+        let diffGuard = { safeForTierA: true, demoted: false, tier: baseTier, reasons: [], flaggedFiles: [] };
+        if (typeof github.compareCommits === 'function') {
+          try {
+            const changedFiles = await github.compareCommits(m.source.repo, m.source.commit, head.sha);
+            diffGuard = evaluateTierADiffGuard(changedFiles);
+          } catch (err) {
+            diffGuard = {
+              safeForTierA: false,
+              demoted: true,
+              tier: 'B',
+              reasons: [`compare-failed:${err.message}`],
+              flaggedFiles: [],
+            };
+          }
+        }
         updates.push({
           id: m.id,
           filePath: entry.filePath,
           previousCommit: m.source.commit,
           nextCommit: head.sha,
           craftScore: updatedManifest.audit.craftScore,
+          trustTier: diffGuard.tier,
+          diffGuard,
+          llmReviewed: Boolean(result.llmReviewed),
+          autoMergeEligible: Boolean(result.autoMergeEligible && diffGuard.safeForTierA),
+          partialScan: Boolean(result.securityReport?.partialScan),
+          decision: result.decision,
           manifest: updatedManifest,
         });
         if (!dryRun) {
@@ -337,10 +371,16 @@ export async function runDiscovery({
       }
 
       const baseSlug = toSlug(path.posix.basename(subPath));
-      if (!baseSlug || baseSlug.length < 3 || existingIds.has(baseSlug)) continue;
+      if (!baseSlug || baseSlug.length < 3) continue;
+      const candidateSlug = disambiguateSlug(baseSlug, {
+        owner: src.repo.split('/')[0] || '',
+        parentDir: path.posix.dirname(subPath).split('/').pop() || '',
+        canonicalKeyStr: `git:${src.repo.toLowerCase()}:${subPath}`,
+        existingIds,
+      });
 
       const candidate = {
-        id: baseSlug,
+        id: candidateSlug,
         type: src.type || 'skill',
         source: {
           repo: src.repo,
@@ -403,6 +443,9 @@ export async function runDiscovery({
           existingIds.add(candidate.id);
           existingBySource.set(sourceKey(src.repo, subPath), { filePath: outPath, manifest: result.compiledManifest });
 
+          const trustTier = src.trustTier === 'B'
+            ? 'B'
+            : classifyTrustTier({ repo: src.repo, sourceKind: 'git' });
           additions.push({
             id: candidate.id,
             filePath: outPath,
@@ -410,6 +453,11 @@ export async function runDiscovery({
             path: subPath,
             commit: head.sha,
             craftScore: result.compiledManifest.audit.craftScore,
+            trustTier,
+            llmReviewed: Boolean(result.llmReviewed),
+            autoMergeEligible: Boolean(result.autoMergeEligible && trustTier === 'A'),
+            partialScan: Boolean(result.securityReport?.partialScan),
+            decision: result.decision,
             manifest: result.compiledManifest,
           });
 
@@ -550,6 +598,11 @@ export async function runDiscovery({
     updates,
     additions,
     skipped,
+    tierAUpdates: updates.filter((u) => u.trustTier === 'A'),
+    tierBItems: [
+      ...updates.filter((u) => u.trustTier !== 'A'),
+      ...additions.filter((a) => a.trustTier !== 'A'),
+    ],
     hasChanges: updates.length > 0 || additions.length > 0,
   };
 }

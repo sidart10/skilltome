@@ -1,8 +1,42 @@
 {
-  "version": "1.1",
+  "version": "2.0",
   "mcpRegistry": {
     "enabled": true,
-    "maxCandidates": 20
+    "baseUrl": "https://registry.modelcontextprotocol.io/v0.1/servers",
+    "maxCandidates": 50
+  },
+  "marketplaces": [
+    {
+      "id": "anthropic-official",
+      "repo": "anthropics/claude-plugins-official",
+      "manifestPath": ".claude-plugin/marketplace.json",
+      "rootLicense": "Apache-2.0",
+      "kind": "anthropic-marketplace"
+    },
+    {
+      "id": "google-skills",
+      "repo": "google/skills",
+      "indexPath": "index.json",
+      "manifestPath": ".claude-plugin/marketplace.json",
+      "rootLicense": "Apache-2.0",
+      "kind": "google-skills-catalog"
+    },
+    {
+      "id": "xai-plugin-marketplace",
+      "repo": "xai-org/plugin-marketplace",
+      "manifestPath": ".claude-plugin/marketplace.json",
+      "rootLicense": "Apache-2.0",
+      "kind": "xai-marketplace"
+    }
+  ],
+  "viralScouts": {
+    "tierBBatchCap": 15,
+    "skillsMpDailyCap": 50,
+    "githubQueries": [
+      "topic:gemini-cli-extension",
+      "topic:agent-skills",
+      "topic:mcp-server"
+    ]
   },
   "sources": [
     {
@@ -240,6 +274,46 @@
       "defaultLicense": "Apache-2.0",
       "type": "skill",
       "scanDir": "skills/analytics",
+      "excludePaths": []
+    },
+    {
+      "repo": "google-labs-code/jules-skills",
+      "defaultLicense": "Apache-2.0",
+      "type": "skill",
+      "scanDir": "skills",
+      "trustTier": "A",
+      "excludePaths": []
+    },
+    {
+      "repo": "cobusgreyling/grok-bot-templates",
+      "defaultLicense": "MIT",
+      "type": "agent",
+      "scanDir": ".",
+      "trustTier": "B",
+      "excludePaths": []
+    },
+    {
+      "repo": "ofershap/grok-bot-skills",
+      "defaultLicense": "MIT",
+      "type": "skill",
+      "scanDir": "skills",
+      "trustTier": "B",
+      "excludePaths": []
+    },
+    {
+      "repo": "useorgx/orgx-grokbot-plugin",
+      "defaultLicense": "MIT",
+      "type": "plugin",
+      "scanDir": ".",
+      "trustTier": "B",
+      "excludePaths": []
+    },
+    {
+      "repo": "jeffhuber/grokbot-imessage-skill",
+      "defaultLicense": "MIT",
+      "type": "skill",
+      "scanDir": ".",
+      "trustTier": "B",
       "excludePaths": []
     }
   ]
