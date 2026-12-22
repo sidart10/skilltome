@@ -1038,18 +1038,46 @@ export function ok() { return true; }
   });
 
   it('discover-catalog.yml, release.yml, and rollback-dry-run.mjs satisfy Ticket 24 orchestration & <60s rollback contracts', () => {
-    const discoverWf = fs.readFileSync(path.join(appRoot, '.github/workflows/discover-catalog.yml'), 'utf8');
-    const releaseWf = fs.readFileSync(path.join(appRoot, '.github/workflows/release.yml'), 'utf8');
+    const discoverPath = path.join(appRoot, '.github/workflows/discover-catalog.yml');
+    const releasePath = path.join(appRoot, '.github/workflows/release.yml');
+    const discoverWf = fs.readFileSync(discoverPath, 'utf8');
+    const releaseWf = fs.readFileSync(releasePath, 'utf8');
 
     assert.equal(/\bon:\s*\n\s*schedule:/m.test(discoverWf), false, 'discover-catalog.yml must be workflow_dispatch-driven (no top-of-hour schedule)');
     assert.match(discoverWf, /actions\/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9/);
+    assert.match(discoverWf, /github\.run_id \}\}-\$\{\{ github\.run_attempt/);
+    assert.match(discoverWf, /--budget-file \.cache\/spend-budget\.json/);
+    assert.match(discoverWf, /--auto-merge-d1-flag/);
+    assert.match(discoverWf, /classifyTrustTier/);
     assert.match(discoverWf, /ops_alert:/);
+    assert.match(discoverWf, /TITLE='\[Skilltome critical\] Monthly Stage 2 spend hard stop \(\$25\)'/);
     assert.match(discoverWf, /gh pr merge "\$PR_NUM" --auto --squash/);
     assert.match(discoverWf, /AUTO_MERGE_ENABLED/);
 
     assert.match(releaseWf, /actions\/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9/);
-    assert.match(releaseWf, /pages deployment rollback/);
+    assert.match(releaseWf, /github\.run_id \}\}-\$\{\{ github\.run_attempt/);
+    assert.match(releaseWf, /--budget-file \.cache\/spend-budget\.json/);
+    assert.equal(releaseWf.includes('wrangler pages deployment rollback'), false, 'Nonexistent wrangler pages deployment rollback must not be used');
+    assert.match(releaseWf, /\/pages\/projects\/skilltome\/deployments\/\$\{PREV_PAGES\}\/rollback/);
     assert.match(releaseWf, /wrangler@4\.176\.0 rollback/);
+
+    // Verify bash syntax on every run: block in discover-catalog.yml & release.yml
+    for (const wfPath of [discoverPath, releasePath]) {
+      const parsedJson = execFileSync(
+        'ruby',
+        ['-ryaml', '-rjson', '-e', 'puts JSON.generate(YAML.load_file(ARGV[0]))', wfPath],
+        { encoding: 'utf8' }
+      );
+      const doc = JSON.parse(parsedJson);
+      for (const [jobName, job] of Object.entries(doc.jobs)) {
+        for (const step of job.steps || []) {
+          if (typeof step.run === 'string') {
+            execFileSync('bash', ['-n'], { input: step.run, stdio: 'pipe' });
+          }
+        }
+        assert.ok(jobName);
+      }
+    }
 
     const dryRunOut = execFileSync('node', [path.join(appRoot, 'scripts/rollback-dry-run.mjs'), '--json'], {
       encoding: 'utf8',
@@ -1058,7 +1086,8 @@ export function ok() { return true; }
     assert.equal(plan.ok, true);
     assert.equal(plan.mode, 'dry-run');
     assert.equal(plan.targetRtoSeconds, 60);
-    assert.ok(plan.steps.some((s) => s.id === 'rollback-pages'));
+    const pagesStep = plan.steps.find((s) => s.id === 'rollback-pages');
+    assert.ok(pagesStep && pagesStep.command.includes('/pages/projects/skilltome/deployments/'));
     assert.ok(plan.steps.some((s) => s.id === 'rollback-worker'));
     assert.ok(plan.steps.some((s) => s.id === 'quarantine-ability'));
     assert.ok(plan.steps.some((s) => s.id === 'disable-auto-merge-d1'));

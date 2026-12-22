@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Dry-run verifier for Skilltome's <60s incident rollback & emergency override plan.
- * Prints exact Pages rollback, Worker rollback, D1 quarantine override, and dual
- * AUTO_MERGE_ENABLED kill-switch commands without executing any mutating calls.
+ * Prints exact Cloudflare Pages REST API rollback, Worker rollback, D1 quarantine
+ * override, and dual AUTO_MERGE_ENABLED kill-switch commands without executing them.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,6 +11,41 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const appRoot = path.resolve(__dirname, '..');
 const asJson = process.argv.includes('--json');
+
+function stripJsoncComments(raw) {
+  let out = '';
+  let inString = false;
+  let escape = false;
+  for (let i = 0; i < raw.length; i += 1) {
+    const ch = raw[i];
+    const next = raw[i + 1];
+    if (inString) {
+      out += ch;
+      if (escape) escape = false;
+      else if (ch === '\\') escape = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+      out += ch;
+      continue;
+    }
+    if (ch === '/' && next === '/') {
+      while (i < raw.length && raw[i] !== '\n') i += 1;
+      out += '\n';
+      continue;
+    }
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i < raw.length && !(raw[i] === '*' && raw[i + 1] === '/')) i += 1;
+      i += 1;
+      continue;
+    }
+    out += ch;
+  }
+  return out.replace(/,(\s*[}\]])/g, '$1');
+}
 
 const requiredFiles = [
   'apps/mcp-worker/wrangler.jsonc',
@@ -23,10 +58,13 @@ const requiredFiles = [
 
 const missing = requiredFiles.filter((rel) => !fs.existsSync(path.join(appRoot, rel)));
 const wrangler = JSON.parse(
-  fs.readFileSync(path.join(appRoot, 'apps/mcp-worker/wrangler.jsonc'), 'utf8')
-    .replace(/^\s*\/\/.*$/gm, '')
+  stripJsoncComments(fs.readFileSync(path.join(appRoot, 'apps/mcp-worker/wrangler.jsonc'), 'utf8'))
 );
-const dbName = wrangler?.d1_databases?.[0]?.database_name || 'skilltome-db';
+const rawDbName = wrangler?.d1_databases?.[0]?.database_name || 'skilltome-db';
+if (!/^[a-z0-9-]+$/i.test(rawDbName)) {
+  throw new Error(`Invalid D1 database_name "${rawDbName}" in wrangler.jsonc`);
+}
+const dbName = rawDbName;
 
 const plan = {
   ok: missing.length === 0,
@@ -46,8 +84,8 @@ const plan = {
     },
     {
       id: 'rollback-pages',
-      description: 'Roll back Cloudflare Pages production storefront to previous deployment ID',
-      command: 'wrangler pages deployment rollback <PREVIOUS_DEPLOYMENT_ID> --project-name skilltome',
+      description: 'Roll back Cloudflare Pages production storefront via REST API (wrangler rollback is Workers-only)',
+      command: 'curl -sfS -X POST "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/pages/projects/skilltome/deployments/<PREVIOUS_DEPLOYMENT_ID>/rollback" -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" -H "Content-Type: application/json"',
     },
     {
       id: 'rollback-worker',

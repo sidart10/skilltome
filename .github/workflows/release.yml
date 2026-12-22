@@ -39,14 +39,16 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Restore inspection & upstream cache
+      - name: Restore & save inspection, budget, and upstream cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             .cache/inspection-cache.json
+            .cache/spend-budget.json
             .cache/upstream
-          key: skilltome-release-cache-${{ hashFiles('packages/inspector/src/stage2.js', 'registry/**/*.json') }}
+          key: skilltome-release-cache-${{ hashFiles('packages/inspector/src/stage2.js', 'registry/**/*.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
+            skilltome-release-cache-${{ hashFiles('packages/inspector/src/stage2.js', 'registry/**/*.json') }}-
             skilltome-release-cache-
 
       - name: Install dependencies
@@ -65,7 +67,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: node packages/catalog/src/cli.js --require-external-cli --strict
+        run: node packages/catalog/src/cli.js --require-external-cli --strict --budget-file .cache/spend-budget.json
 
       - name: Verify compiled catalog invariants
         run: node --test packages/catalog/test/catalog.test.js
@@ -127,12 +129,16 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_HIDE_BANNER: 'true'
         run: |
-          PREV_PAGES=$(npx --yes wrangler@4.176.0 pages deployment list --project-name skilltome --environment production --json | node --input-type=module -e 'import fs from "node:fs"; try { const d = JSON.parse(fs.readFileSync(0, "utf8")); console.log(d?.[0]?.id || d?.[0]?.Id || ""); } catch { console.log(""); }')
-          PREV_WORKER=$(cd apps/mcp-worker && npx --yes wrangler@4.176.0 deployments list --json | node --input-type=module -e 'import fs from "node:fs"; try { const d = JSON.parse(fs.readFileSync(0, "utf8")); const last = Array.isArray(d) ? d[d.length - 1] : null; console.log(last?.versions?.[0]?.version_id || ""); } catch { console.log(""); }')
+          PREV_PAGES=$(npx --yes wrangler@4.176.0 pages deployment list --project-name skilltome --environment production --json | node --input-type=module -e 'import fs from "node:fs"; const d = JSON.parse(fs.readFileSync(0, "utf8")); const id = String(d?.[0]?.id || d?.[0]?.Id || ""); console.log(/^[0-9a-f-]{8,64}$/i.test(id) ? id : "");')
+          PREV_WORKER=$(cd apps/mcp-worker && npx --yes wrangler@4.176.0 deployments list --json | node --input-type=module -e 'import fs from "node:fs"; const d = JSON.parse(fs.readFileSync(0, "utf8")); const last = Array.isArray(d) ? d[d.length - 1] : null; const id = String(last?.versions?.[0]?.version_id || ""); console.log(/^[0-9a-f-]{8,64}$/i.test(id) ? id : "");')
+          if [ -z "$PREV_PAGES" ] || [ -z "$PREV_WORKER" ]; then
+            echo "WARN: Incomplete rollback snapshot (prev_pages='$PREV_PAGES', prev_worker='$PREV_WORKER')." >&2
+          fi
           echo "prev_pages=${PREV_PAGES}" >> "$GITHUB_OUTPUT"
           echo "prev_worker=${PREV_WORKER}" >> "$GITHUB_OUTPUT"
 
       - name: Deploy storefront to Cloudflare Pages (skilltome.xyz)
+        id: deploy_pages
         working-directory: apps/web
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -141,6 +147,7 @@ jobs:
         run: npx --yes wrangler@4.176.0 pages deploy dist --project-name skilltome --branch main
 
       - name: Deploy hosted MCP Worker (mcp.skilltome.xyz)
+        id: deploy_worker
         working-directory: apps/mcp-worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -148,25 +155,40 @@ jobs:
           WRANGLER_HIDE_BANNER: 'true'
         run: npx --yes wrangler@4.176.0 deploy
 
-      - name: Run live production smoke tests (auto-rollback on failure)
+      - name: Run live production smoke tests
+        id: smoke
+        if: steps.deploy_pages.outcome == 'success' && steps.deploy_worker.outcome == 'success'
+        run: node scripts/smoke-test.mjs --web-url https://skilltome.xyz --mcp-url https://mcp.skilltome.xyz
+
+      - name: Execute <60s rollback on deploy or smoke-test failure
+        if: always() && (steps.deploy_worker.outcome == 'failure' || steps.smoke.outcome == 'failure')
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_HIDE_BANNER: 'true'
           PREV_PAGES: ${{ steps.snapshot.outputs.prev_pages }}
           PREV_WORKER: ${{ steps.snapshot.outputs.prev_worker }}
+          PAGES_OK: ${{ steps.deploy_pages.outcome }}
+          WORKER_OK: ${{ steps.deploy_worker.outcome }}
         run: |
-          set +e
-          node scripts/smoke-test.mjs --web-url https://skilltome.xyz --mcp-url https://mcp.skilltome.xyz
-          SMOKE_RC=$?
-          set -e
-          if [ "$SMOKE_RC" -ne 0 ]; then
-            echo "Smoke test failed (exit $SMOKE_RC) — executing <60s rollback." >&2
-            if [ -n "$PREV_PAGES" ]; then
-              npx --yes wrangler@4.176.0 pages deployment rollback "$PREV_PAGES" --project-name skilltome || true
+          RB_FAIL=0
+          if [ "$PAGES_OK" = "success" ] && [ -n "$PREV_PAGES" ]; then
+            echo "Rolling back Cloudflare Pages deployment to ${PREV_PAGES} via REST API..." >&2
+            RESP=$(curl -sS -w '\n%{http_code}' -X POST "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/pages/projects/skilltome/deployments/${PREV_PAGES}/rollback" -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" -H "Content-Type: application/json")
+            HTTP_CODE=$(echo "$RESP" | tail -n1)
+            BODY=$(echo "$RESP" | sed '$d')
+            OK=$(echo "$BODY" | node --input-type=module -e 'import fs from "node:fs"; try { const d = JSON.parse(fs.readFileSync(0, "utf8")); console.log(d?.success === true ? "true" : "false"); } catch { console.log("false"); }')
+            if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ] || [ "$OK" != "true" ]; then
+              echo "ERROR: Pages REST API rollback failed (HTTP $HTTP_CODE): $BODY" >&2
+              RB_FAIL=1
             fi
-            if [ -n "$PREV_WORKER" ]; then
-              (cd apps/mcp-worker && npx --yes wrangler@4.176.0 rollback "$PREV_WORKER" --yes) || true
-            fi
-            exit "$SMOKE_RC"
           fi
+          if [ "$WORKER_OK" = "success" ] && [ -n "$PREV_WORKER" ]; then
+            echo "Rolling back MCP Worker to ${PREV_WORKER}..." >&2
+            (cd apps/mcp-worker && npx --yes wrangler@4.176.0 rollback "$PREV_WORKER" --yes) || RB_FAIL=1
+          fi
+          if [ "$RB_FAIL" -ne 0 ]; then
+            echo "ERROR: One or more rollback commands failed." >&2
+            exit 1
+          fi
+          exit 1

@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS remote_mcp_health (
   last_checked_at INTEGER NOT NULL,
   last_status INTEGER,
   last_error TEXT,
-  tls_host_verified INTEGER NOT NULL DEFAULT 1
+  tls_host_verified INTEGER NOT NULL DEFAULT 1 CHECK (tls_host_verified IN (0, 1))
 );
 
 CREATE INDEX IF NOT EXISTS idx_remote_mcp_health_failures
@@ -26,8 +26,8 @@ CREATE TABLE IF NOT EXISTS budget_ledger (
   cache_read_tokens INTEGER NOT NULL DEFAULT 0,
   cache_write_tokens INTEGER NOT NULL DEFAULT 0,
   estimated_usd REAL NOT NULL DEFAULT 0,
-  soft_alert_sent INTEGER NOT NULL DEFAULT 0,
-  hard_stop_triggered INTEGER NOT NULL DEFAULT 0,
+  soft_alert_sent INTEGER NOT NULL DEFAULT 0 CHECK (soft_alert_sent IN (0, 1)),
+  hard_stop_triggered INTEGER NOT NULL DEFAULT 0 CHECK (hard_stop_triggered IN (0, 1)),
   updated_at INTEGER NOT NULL
 );
 

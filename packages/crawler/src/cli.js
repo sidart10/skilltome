@@ -2,14 +2,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {
-  SpendCapExceededError,
-  SpendCircuitBreaker,
-  resolveStage2Judge,
-} from '@skilltome/inspector';
+import { SpendCircuitBreaker, resolveStage2Judge } from '@skilltome/inspector';
 import { evaluateAutoMergeGate } from './auto-merge-gate.js';
 import { formatDiscoveryPrBody, runDiscovery } from './crawler.js';
 
+const ALLOWED_MODES = new Set(['official-sync', 'viral-scout', 'deep-audit', 'all']);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const appRoot = path.resolve(__dirname, '../../..');
 const argv = process.argv.slice(2);
@@ -26,20 +23,31 @@ function readArgValue(flagName, fallback = null) {
   return value;
 }
 
+function readBoolArg(flagName) {
+  const raw = readArgValue(flagName, 'false');
+  if (raw !== 'true' && raw !== 'false') {
+    console.error(`Invalid boolean value "${raw}" for ${flagName}; expected "true" or "false".`);
+    process.exit(1);
+  }
+  return raw === 'true';
+}
+
 const dryRun = !flags.has('--apply');
 const requireExternalCli = flags.has('--require-external-cli');
 const requireLlm = flags.has('--require-llm');
 const useLlm = flags.has('--no-llm') ? false : flags.has('--llm') ? true : 'auto';
 const mode = readArgValue('--mode', 'official-sync');
+if (!ALLOWED_MODES.has(mode)) {
+  console.error(`Invalid --mode "${mode}"; expected one of: ${[...ALLOWED_MODES].join(', ')}`);
+  process.exit(1);
+}
 const maxNewRaw = Number(readArgValue('--max-new', '15'));
-const maxNewPerRun = Number.isInteger(maxNewRaw) && maxNewRaw >= 0 ? Math.min(50, maxNewRaw) : 15;
+const maxNewPerRun = Number.isInteger(maxNewRaw) && maxNewRaw >= 0 ? Math.min(15, maxNewRaw) : 15;
 const prBodyOut = readArgValue('--pr-body', null);
 const gateOut = readArgValue('--gate-out', null);
 const budgetFile = readArgValue('--budget-file', path.join(appRoot, '.cache/spend-budget.json'));
-const autoMergeRepoVar =
-  flags.has('--auto-merge-repo-var') || readArgValue('--auto-merge-repo-var', 'false') === 'true';
-const autoMergeD1Flag =
-  flags.has('--auto-merge-d1-flag') || readArgValue('--auto-merge-d1-flag', 'false') === 'true';
+const autoMergeRepoVar = readBoolArg('--auto-merge-repo-var');
+const autoMergeD1Flag = readBoolArg('--auto-merge-d1-flag');
 
 let softAlertTriggered = false;
 let hardStopTriggered = false;
@@ -66,38 +74,22 @@ const sourcesConfig = JSON.parse(
   fs.readFileSync(path.join(__dirname, 'sources.json'), 'utf8')
 );
 
-let report;
-let haltedReason = null;
+const report = await runDiscovery({
+  registryDir: path.join(appRoot, 'registry'),
+  sourcesConfig,
+  cacheRoot: path.join(appRoot, '.cache/upstream'),
+  inspectionCachePath: path.join(appRoot, '.cache/inspection-cache.json'),
+  judge,
+  rubricVersion,
+  requireExternalCli,
+  mode,
+  dryRun,
+  maxNewPerRun,
+});
 
-try {
-  report = await runDiscovery({
-    registryDir: path.join(appRoot, 'registry'),
-    sourcesConfig,
-    cacheRoot: path.join(appRoot, '.cache/upstream'),
-    inspectionCachePath: path.join(appRoot, '.cache/inspection-cache.json'),
-    judge,
-    rubricVersion,
-    requireExternalCli,
-    dryRun,
-    maxNewPerRun,
-  });
-} catch (err) {
-  if (err instanceof SpendCapExceededError) {
-    haltedReason = err.message;
-    hardStopTriggered = hardStopTriggered || err.code === 'MONTHLY_HARD_STOP';
-    report = {
-      dryRun,
-      updates: [],
-      additions: [],
-      skipped: [{ id: 'spend-breaker', kind: 'budget', reason: err.message }],
-      hasChanges: false,
-    };
-  } else {
-    throw err;
-  }
-}
-
+const haltedReason = report.haltedReason || null;
 const budgetSnapshot = budgetBreaker.getSnapshot();
+const dailyCapReached = report.budgetHaltedCode === 'DAILY_CALL_CAP';
 const stagedItems = [...(report.updates || []), ...(report.additions || [])];
 const gate = evaluateAutoMergeGate({
   items: stagedItems,
@@ -112,10 +104,12 @@ const gatePayload = {
   ...gate,
   mode,
   haltedReason,
+  budgetHalted: Boolean(report.budgetHalted),
   budget: {
     ...budgetSnapshot,
-    softAlertTriggered: softAlertTriggered || budgetSnapshot.softAlertSent,
-    hardStopTriggered: hardStopTriggered || budgetSnapshot.hardStopTriggered,
+    softAlertTriggered,
+    hardStopTriggered: hardStopTriggered || budgetSnapshot.corruptLedger || report.budgetHaltedCode === 'MONTHLY_HARD_STOP' || report.budgetHaltedCode === 'CORRUPT_LEDGER',
+    dailyCapReached,
   },
 };
 

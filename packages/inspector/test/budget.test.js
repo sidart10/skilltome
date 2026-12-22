@@ -155,4 +155,66 @@ describe('Ticket 24 — Stage 2 spend circuit breakers', () => {
     assert.equal(freshBreaker.getSnapshot().dailyCalls, 1);
     assert.ok(freshBreaker.getSnapshot().monthlyUsd > 0);
   });
+
+  it('fails closed on corrupt ledger, writes 0600 atomically, survives throwing callbacks, and bills malformed HTTP 200 JSON', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-budget-hard-'));
+    try {
+      const corruptPath = path.join(tmp, 'corrupt.json');
+      fs.writeFileSync(corruptPath, '{not valid json', 'utf8');
+      const corruptBreaker = new SpendCircuitBreaker({ ledgerPath: corruptPath });
+      assert.throws(
+        () => corruptBreaker.checkCanSpend(),
+        (err) => err instanceof SpendCapExceededError && err.code === 'CORRUPT_LEDGER'
+      );
+
+      // Writes 0600 mode atomically
+      const goodPath = path.join(tmp, 'good.json');
+      const throwingBreaker = new SpendCircuitBreaker({
+        ledgerPath: goodPath,
+        softMonthlyUsd: 0.0001,
+        hardMonthlyUsd: 0.001,
+        onSoftAlert: () => {
+          throw new Error('alert boom');
+        },
+        onHardStop: () => {
+          throw new Error('hardstop boom');
+        },
+      });
+      const rec = throwingBreaker.recordUsage({ inputTokens: 1000, outputTokens: 500 });
+      assert.equal(rec.softAlertTriggered, true);
+      assert.equal(rec.hardStopTriggered, true);
+      assert.equal(fs.statSync(goodPath).mode & 0o777, 0o600);
+      assert.throws(
+        () => throwingBreaker.checkCanSpend(),
+        (err) => err instanceof SpendCapExceededError && err.code === 'MONTHLY_HARD_STOP'
+      );
+
+      // Malformed HTTP 200 JSON still bills conservative prompt-sized fallback in finally
+      const malformedBreaker = new SpendCircuitBreaker();
+      const badJudge = createAnthropicJudge({
+        apiKey: 'test-key',
+        budgetBreaker: malformedBreaker,
+        fetchImpl: async () => ({
+          ok: true,
+          json: async () => {
+            throw new SyntaxError('Unexpected end of JSON input');
+          },
+        }),
+      });
+      await assert.rejects(
+        () =>
+          badJudge({
+            manifest: { id: 'demo', type: 'skill', source: { repo: 'a/b', path: '', commit: 'a'.repeat(40), license: 'MIT' } },
+            files: [{ path: 'SKILL.md', text: '# Demo ' + 'word '.repeat(500) }],
+            stage1: { security: { riskScore: 0, engine: 'builtin-static', findings: [] }, harness: { harnessCompat: {} } },
+          }),
+        SyntaxError
+      );
+      const snap = malformedBreaker.getSnapshot();
+      assert.equal(snap.dailyCalls, 1);
+      assert.ok(snap.dailyUsd > 0.006, `Expected conservative prompt-sized estimate, got $${snap.dailyUsd}`);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });

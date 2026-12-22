@@ -17,6 +17,7 @@ import {
 } from '../src/scheduler.js';
 import { loadLifecycleMap, setAbilityLifecycle } from '../src/lifecycle.js';
 import { createMemoryD1 } from '../src/telemetry.js';
+import { createWorkerHandler, runScheduledCleanup } from '../src/worker.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const migrationsDir = path.resolve(__dirname, '../migrations');
@@ -84,7 +85,11 @@ describe('Ticket 24 — D1 migration 0008, CF Cron scheduler, remote-mcp health 
     };
 
     const failFetch = async () => ({ ok: false, status: 503, headers: new Headers() });
-    const okFetch = async () => ({ ok: true, status: 401, headers: new Headers() }); // 401 OK for oauth2
+    const okFetch = async () => ({
+      ok: true,
+      status: 401,
+      headers: new Headers({ 'www-authenticate': 'Bearer realm="mcp"' }),
+    });
 
     const t0 = Date.parse('2026-12-01T04:17:00Z');
     await runRemoteMcpHealthProbes(db, catalog, { fetchImpl: failFetch, nowMs: t0, alertFn });
@@ -235,5 +240,147 @@ describe('Ticket 24 — D1 migration 0008, CF Cron scheduler, remote-mcp health 
     assert.equal(enabledAlert.agentMail, 'sent');
     assert.equal(alertCalls.length, 1);
     assert.match(alertCalls[0].url, /api\.agentmail\.to/);
+  });
+
+  it('uses source.namespace, avoids DNS false quarantine, validates redirects/401/403, handles unknown cron, and exposes admin budget/quota routes', async () => {
+    const db = createMemoryD1();
+    const nsItem = {
+      id: 'ns-vendor-mcp',
+      source: {
+        kind: 'remote-mcp',
+        remoteUrl: 'https://mcp.stripe.com/mcp',
+        namespace: 'com.stripe/payments',
+        authMode: 'oauth2',
+      },
+    };
+
+    // DNS error must NOT be treated as TLS hijack
+    const dnsProbe = await probeRemoteMcpEndpoint(nsItem, {
+      fetchImpl: async () => {
+        throw new Error('Could not resolve hostname mcp.stripe.com');
+      },
+    });
+    assert.equal(dnsProbe.ok, false);
+    assert.equal(dnsProbe.hijack, false);
+
+    // 403 and 401 without WWW-Authenticate fail probe
+    const bare401 = await probeRemoteMcpEndpoint(nsItem, {
+      fetchImpl: async () => ({ ok: false, status: 401, headers: new Headers() }),
+    });
+    assert.equal(bare401.ok, false);
+    const blocked403 = await probeRemoteMcpEndpoint(nsItem, {
+      fetchImpl: async () => ({ ok: false, status: 403, headers: new Headers() }),
+    });
+    assert.equal(blocked403.ok, false);
+
+    // Follows 1 validated same-namespace redirect hop to 200 OK
+    let hopCount = 0;
+    const oneHop = await probeRemoteMcpEndpoint(nsItem, {
+      fetchImpl: async (url) => {
+        hopCount += 1;
+        if (hopCount === 1) {
+          return { status: 302, url, headers: new Headers({ location: 'https://api.stripe.com/mcp' }) };
+        }
+        return { ok: true, status: 200, url, headers: new Headers() };
+      },
+    });
+    assert.equal(oneHop.ok, true);
+    assert.equal(hopCount, 2);
+
+    // runRemoteMcpHealthProbes stores source.namespace and rejects repeat hijack alert spam
+    const alerts = [];
+    await runRemoteMcpHealthProbes(
+      db,
+      { items: [nsItem] },
+      {
+        fetchImpl: async () => {
+          throw new Error('ERR_TLS_CERT_ALTNAME_INVALID');
+        },
+        nowMs: 1000,
+        alertFn: async (_e, evt) => {
+          alerts.push(evt);
+          return { githubIssue: 'created', agentMail: 'disabled' };
+        },
+      }
+    );
+    assert.equal(db.remoteMcpHealth.get(nsItem.id).mcp_namespace, 'com.stripe/payments');
+    assert.equal(alerts.length, 1);
+
+    // Second hijack probe while already quarantined does NOT spam alertFn again
+    await runRemoteMcpHealthProbes(
+      db,
+      { items: [nsItem] },
+      {
+        fetchImpl: async () => {
+          throw new Error('ERR_TLS_CERT_ALTNAME_INVALID');
+        },
+        nowMs: 2000,
+        alertFn: async (_e, evt) => {
+          alerts.push(evt);
+          return { githubIssue: 'created', agentMail: 'disabled' };
+        },
+      }
+    );
+    assert.equal(alerts.length, 1);
+
+    // Unknown cron returns error instead of silently running cleanup
+    const badCron = await handleCronTrigger({ cron: '*/5 * * * *' }, { TELEMETRY_DB: db }, { nowMs: 100 });
+    assert.equal(badCron.status, 'error');
+    assert.equal(badCron.jobKind, 'unknown');
+
+    // runScheduledCleanup returns an object (never undefined)
+    const cleanupOut = await runScheduledCleanup({ TELEMETRY_DB: db }, 1000);
+    assert.deepEqual(cleanupOut, { ok: true, pruned: true });
+
+    // Admin budget & quota routes require ADMIN_API_TOKEN and operate on D1 ledger/quotas
+    const handler = createWorkerHandler();
+    const env = {
+      TELEMETRY_DB: db,
+      ADMIN_API_TOKEN: 'adm_secret_token_1234567890_abcdef',
+      PUBLIC_BASE_URL: 'https://skilltome.xyz',
+      MCP_BASE_URL: 'https://mcp.skilltome.xyz',
+    };
+    const unauth = await handler.fetch(new Request('https://mcp.skilltome.xyz/api/v1/admin/budget'), env);
+    assert.equal(unauth.status, 401);
+
+    const recRes = await handler.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/admin/budget/record', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer adm_secret_token_1234567890_abcdef',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ inputTokens: 1_000_000, outputTokens: 200_000 }),
+      }),
+      env
+    );
+    assert.equal(recRes.status, 200);
+    const recJson = await recRes.json();
+    assert.equal(recJson.monthlyUsd, 2);
+
+    const qRes = await handler.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/admin/quota/consume', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer adm_secret_token_1234567890_abcdef',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ quotaKey: 'skillsmp:2026-12-22', limit: 1 }),
+      }),
+      env
+    );
+    assert.equal(qRes.status, 200);
+    const qOver = await handler.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/admin/quota/consume', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer adm_secret_token_1234567890_abcdef',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ quotaKey: 'skillsmp:2026-12-22', limit: 1 }),
+      }),
+      env
+    );
+    assert.equal(qOver.status, 429);
   });
 });

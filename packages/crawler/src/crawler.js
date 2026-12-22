@@ -4,6 +4,7 @@ import path from 'node:path';
 import { loadRegistryManifests, materializeManifest } from '@skilltome/catalog';
 import {
   InspectionCache,
+  SpendCapExceededError,
   defaultDeterministicJudge,
   inspectComponent,
 } from '@skilltome/inspector';
@@ -176,6 +177,7 @@ export async function runDiscovery({
   mcpRegistryFetcher = fetchOfficialMcpRegistryPaginated,
   marketplaceFetcher = null,
   viralScoutRunner = null,
+  mode = 'all',
   dryRun = true,
   maxNewPerRun = 15,
 } = {}) {
@@ -199,163 +201,238 @@ export async function runDiscovery({
   const updates = [];
   const additions = [];
   const skipped = [];
+  const deadRepos = [];
+  const archivedRepos = [];
+  let haltedReason = null;
+  let budgetHalted = false;
+  let budgetHaltedCode = null;
+  let prunedCacheEntries = 0;
 
-  // 1. Check existing pinned manifests for newer upstream commits
-  for (const entry of existingEntries) {
-    const m = entry.manifest;
-    let head;
-    try {
-      head = await getRepoHead(m.source.repo);
-    } catch (err) {
-      skipped.push({ id: m.id, kind: 'update', reason: `Upstream fetch error: ${err.message}` });
-      continue;
-    }
-
-    if (!head?.sha || head.sha === m.source.commit) continue;
-
-    if (isBlockedProprietarySource(m.source.repo, m.source.path || '')) {
-      skipped.push({ id: m.id, kind: 'update', reason: 'Blocked proprietary source path' });
-      continue;
-    }
-    if (head.license && head.license !== 'NOASSERTION' && !isAllowedLicense(head.license)) {
-      skipped.push({
-        id: m.id,
-        kind: 'update',
-        reason: `Upstream license changed to disallowed SPDX "${head.license}"`,
-      });
-      continue;
-    }
-
-    const candidate = {
-      ...m,
-      source: { ...m.source, commit: head.sha },
-    };
-    delete candidate.audit;
-
-    try {
-      const { dirPath } = await materialize(candidate, { cacheRoot });
-      if (!head.license || head.license === 'NOASSERTION') {
-        const licenseFiles = fs
-          .readdirSync(dirPath)
-          .filter((name) => /^(?:licen[cs]e|copying)(?:\.[A-Za-z0-9]+)?$/i.test(name));
-        if (licenseFiles.length === 0) {
-          skipped.push({
-            id: m.id,
-            kind: 'update',
-            reason: 'Upstream license metadata missing/NOASSERTION and no LICENSE/COPYING file found',
-          });
-          continue;
+  if (mode === 'deep-audit') {
+    for (const entry of existingEntries) {
+      const m = entry.manifest;
+      try {
+        const head = await getRepoHead(m.source.repo);
+        if (head?.archived === true) {
+          archivedRepos.push({ id: m.id, repo: m.source.repo });
         }
-        const combined = licenseFiles
-          .map((name) => fs.readFileSync(path.join(dirPath, name), 'utf8'))
-          .join('\n');
-        const detected = detectPermissiveLicenseFromText(combined);
-        if (isRestrictedLicenseText(combined) || !detected) {
-          skipped.push({
-            id: m.id,
-            kind: 'update',
-            reason: 'Upstream license file indicates copyleft, proprietary, or unverified terms',
-          });
-          continue;
+      } catch (err) {
+        const msg = String(err?.message || err);
+        if (/HTTP (?:404|410|451)/.test(msg)) {
+          deadRepos.push({ id: m.id, repo: m.source.repo, reason: msg });
+        } else {
+          skipped.push({ id: m.id, kind: 'deep-audit', reason: msg });
         }
-        candidate.source.license = detected;
       }
-      const result = await inspectComponent({
-        dirPath,
-        manifest: candidate,
-        cache,
-        judge,
-        preferExternalCli,
-        requireExternalCli,
-        ...(rubricVersion ? { rubricVersion } : {}),
-      });
-
-      if (result.decision === 'publish') {
-        const updatedManifest = {
-          ...result.compiledManifest,
-          storefront: m.storefront
-            ? {
-                ...result.compiledManifest.storefront,
-                ...m.storefront,
-                ...(m.type === 'team' ? { experimental: true } : {}),
-              }
-            : result.compiledManifest.storefront,
-        };
-        const check = validateManifest(updatedManifest);
-        if (!check.valid) {
-          skipped.push({
-            id: m.id,
-            kind: 'update',
-            reason: `Schema validation failed: ${check.errors.join('; ')}`,
-          });
-          continue;
+    }
+    if (!dryRun && cacheRoot && fs.existsSync(cacheRoot)) {
+      const cutoffMs = Date.now() - 30 * 86_400 * 1000;
+      for (const name of fs.readdirSync(cacheRoot)) {
+        const full = path.join(cacheRoot, name);
+        try {
+          const st = fs.statSync(full);
+          if (st.mtimeMs < cutoffMs) {
+            fs.rmSync(full, { recursive: true, force: true });
+            prunedCacheEntries += 1;
+          }
+        } catch {
+          // Ignore transient stat/rm errors
         }
-        const baseTier = classifyTrustTier({
-          repo: m.source.repo,
-          sourceKind: m.source.kind || 'git',
+      }
+    }
+    return {
+      mode,
+      dryRun,
+      updates,
+      additions,
+      remoteCandidates: [],
+      marketplaceAccepted: [],
+      marketplaceDuplicates: [],
+      viralBatch: [],
+      deadRepos,
+      archivedRepos,
+      prunedCacheEntries,
+      skipped,
+      tierAUpdates: [],
+      tierBItems: [],
+      budgetHalted: false,
+      budgetHaltedCode: null,
+      haltedReason: null,
+      hasChanges: false,
+    };
+  }
+
+  // 1. Check existing pinned manifests for newer upstream commits (skipped in viral-scout mode)
+  if (mode !== 'viral-scout') {
+    for (const entry of existingEntries) {
+      if (budgetHalted) break;
+      const m = entry.manifest;
+      let head;
+      try {
+        head = await getRepoHead(m.source.repo);
+      } catch (err) {
+        skipped.push({ id: m.id, kind: 'update', reason: `Upstream fetch error: ${err.message}` });
+        continue;
+      }
+
+      if (!head?.sha || head.sha === m.source.commit) continue;
+
+      if (isBlockedProprietarySource(m.source.repo, m.source.path || '')) {
+        skipped.push({ id: m.id, kind: 'update', reason: 'Blocked proprietary source path' });
+        continue;
+      }
+      if (head.license && head.license !== 'NOASSERTION' && !isAllowedLicense(head.license)) {
+        skipped.push({
+          id: m.id,
+          kind: 'update',
+          reason: `Upstream license changed to disallowed SPDX "${head.license}"`,
         });
-        let diffGuard;
-        if (typeof github.compareCommits === 'function') {
-          try {
-            const changedFiles = await github.compareCommits(m.source.repo, m.source.commit, head.sha);
-            diffGuard = evaluateTierADiffGuard(changedFiles);
-          } catch (err) {
+        continue;
+      }
+
+      const candidate = {
+        ...m,
+        source: { ...m.source, commit: head.sha },
+      };
+      delete candidate.audit;
+
+      try {
+        const { dirPath } = await materialize(candidate, { cacheRoot });
+        if (!head.license || head.license === 'NOASSERTION') {
+          const licenseFiles = fs
+            .readdirSync(dirPath)
+            .filter((name) => /^(?:licen[cs]e|copying)(?:\.[A-Za-z0-9]+)?$/i.test(name));
+          if (licenseFiles.length === 0) {
+            skipped.push({
+              id: m.id,
+              kind: 'update',
+              reason: 'Upstream license metadata missing/NOASSERTION and no LICENSE/COPYING file found',
+            });
+            continue;
+          }
+          const combined = licenseFiles
+            .map((name) => fs.readFileSync(path.join(dirPath, name), 'utf8'))
+            .join('\n');
+          const detected = detectPermissiveLicenseFromText(combined);
+          if (isRestrictedLicenseText(combined) || !detected) {
+            skipped.push({
+              id: m.id,
+              kind: 'update',
+              reason: 'Upstream license file indicates copyleft, proprietary, or unverified terms',
+            });
+            continue;
+          }
+          candidate.source.license = detected;
+        }
+        const result = await inspectComponent({
+          dirPath,
+          manifest: candidate,
+          cache,
+          judge,
+          preferExternalCli,
+          requireExternalCli,
+          ...(rubricVersion ? { rubricVersion } : {}),
+        });
+
+        if (result.decision === 'publish') {
+          const updatedManifest = {
+            ...result.compiledManifest,
+            storefront: m.storefront
+              ? {
+                  ...result.compiledManifest.storefront,
+                  ...m.storefront,
+                  ...(m.type === 'team' ? { experimental: true } : {}),
+                }
+              : result.compiledManifest.storefront,
+          };
+          const check = validateManifest(updatedManifest);
+          if (!check.valid) {
+            skipped.push({
+              id: m.id,
+              kind: 'update',
+              reason: `Schema validation failed: ${check.errors.join('; ')}`,
+            });
+            continue;
+          }
+          const baseTier = classifyTrustTier({
+            repo: m.source.repo,
+            sourceKind: m.source.kind || 'git',
+          });
+          let diffGuard;
+          if (typeof github.compareCommits === 'function') {
+            try {
+              const changedFiles = await github.compareCommits(m.source.repo, m.source.commit, head.sha);
+              diffGuard = evaluateTierADiffGuard(changedFiles);
+            } catch (err) {
+              diffGuard = {
+                safeForTierA: false,
+                demoted: true,
+                tier: 'B',
+                reasons: [`compare-failed:${err.message}`],
+                flaggedFiles: [],
+              };
+            }
+          } else {
+            // Fail closed when commit comparison is unavailable
             diffGuard = {
               safeForTierA: false,
               demoted: true,
               tier: 'B',
-              reasons: [`compare-failed:${err.message}`],
+              reasons: ['diff-unavailable'],
               flaggedFiles: [],
             };
           }
+          const effectiveTier = baseTier === 'A' && diffGuard.safeForTierA ? 'A' : 'B';
+          updates.push({
+            id: m.id,
+            filePath: entry.filePath,
+            previousCommit: m.source.commit,
+            nextCommit: head.sha,
+            craftScore: updatedManifest.audit.craftScore,
+            trustTier: effectiveTier,
+            diffGuard,
+            llmReviewed: Boolean(result.llmReviewed),
+            autoMergeEligible: Boolean(result.autoMergeEligible && effectiveTier === 'A' && diffGuard.safeForTierA),
+            partialScan: Boolean(result.securityReport?.partialScan),
+            decision: result.decision,
+            manifest: updatedManifest,
+          });
+          if (!dryRun) {
+            fs.writeFileSync(
+              entry.filePath,
+              JSON.stringify(updatedManifest, null, 2) + '\n',
+              'utf8'
+            );
+          }
         } else {
-          // Fail closed when commit comparison is unavailable
-          diffGuard = {
-            safeForTierA: false,
-            demoted: true,
-            tier: 'B',
-            reasons: ['diff-unavailable'],
-            flaggedFiles: [],
-          };
+          skipped.push({
+            id: m.id,
+            kind: 'update',
+            reason: `${result.decision}: ${result.reason}`,
+          });
         }
-        const effectiveTier = baseTier === 'A' && diffGuard.safeForTierA ? 'A' : 'B';
-        updates.push({
-          id: m.id,
-          filePath: entry.filePath,
-          previousCommit: m.source.commit,
-          nextCommit: head.sha,
-          craftScore: updatedManifest.audit.craftScore,
-          trustTier: effectiveTier,
-          diffGuard,
-          llmReviewed: Boolean(result.llmReviewed),
-          autoMergeEligible: Boolean(result.autoMergeEligible && effectiveTier === 'A' && diffGuard.safeForTierA),
-          partialScan: Boolean(result.securityReport?.partialScan),
-          decision: result.decision,
-          manifest: updatedManifest,
-        });
-        if (!dryRun) {
-          fs.writeFileSync(
-            entry.filePath,
-            JSON.stringify(updatedManifest, null, 2) + '\n',
-            'utf8'
-          );
+      } catch (err) {
+        if (err instanceof SpendCapExceededError) {
+          budgetHalted = true;
+          budgetHaltedCode = err.code;
+          haltedReason = err.message;
+          skipped.push({ id: m.id, kind: 'budget', reason: err.message });
+          break;
         }
-      } else {
-        skipped.push({
-          id: m.id,
-          kind: 'update',
-          reason: `${result.decision}: ${result.reason}`,
-        });
+        skipped.push({ id: m.id, kind: 'update', reason: err.message });
       }
-    } catch (err) {
-      skipped.push({ id: m.id, kind: 'update', reason: err.message });
     }
   }
 
-  // 2. Discover new candidates in watched upstream repositories
-  const sources = sourcesConfig?.sources ?? [];
+  // 2. Discover new candidates in watched upstream repositories (filtered by mode)
+  const sources = (sourcesConfig?.sources ?? []).filter((src) => {
+    const isTierB = src.trustTier === 'B' || classifyTrustTier({ repo: src.repo, sourceKind: 'git' }) !== 'A';
+    if (mode === 'official-sync') return !isTierB;
+    if (mode === 'viral-scout') return isTierB;
+    return true;
+  });
   for (const src of sources) {
-    if (additions.length >= maxNewPerRun) break;
+    if (budgetHalted || additions.length >= maxNewPerRun) break;
 
     let head;
     let subdirs;
@@ -383,7 +460,7 @@ export async function runDiscovery({
           : null;
 
     for (const subPath of subdirs) {
-      if (additions.length >= maxNewPerRun) break;
+      if (budgetHalted || additions.length >= maxNewPerRun) break;
       if (excluded.has(subPath)) continue;
       if (existingBySource.has(sourceKey(src.repo, subPath))) continue;
       if (isBlockedProprietarySource(src.repo, subPath)) {
@@ -502,6 +579,13 @@ export async function runDiscovery({
           });
         }
       } catch (err) {
+        if (err instanceof SpendCapExceededError) {
+          budgetHalted = true;
+          budgetHaltedCode = err.code;
+          haltedReason = err.message;
+          skipped.push({ id: baseSlug, kind: 'budget', reason: err.message });
+          break;
+        }
         skipped.push({ id: baseSlug, kind: 'addition', reason: err.message });
       }
     }
@@ -509,8 +593,8 @@ export async function runDiscovery({
 
   const remoteCandidates = [];
 
-  // 3. Optional Official MCP Registry API discovery channel
-  if (sourcesConfig?.mcpRegistry?.enabled && additions.length < maxNewPerRun) {
+  // 3. Optional Official MCP Registry API discovery channel (skipped in viral-scout mode)
+  if (mode !== 'viral-scout' && !budgetHalted && sourcesConfig?.mcpRegistry?.enabled && additions.length < maxNewPerRun) {
     let mcpCandidates = [];
     try {
       const mcpResult = await mcpRegistryFetcher({
@@ -530,7 +614,7 @@ export async function runDiscovery({
     }
 
     for (const mc of mcpCandidates) {
-      if (additions.length >= maxNewPerRun) break;
+      if (budgetHalted || additions.length >= maxNewPerRun) break;
       if (mc.sourceKind === 'remote-mcp') {
         remoteCandidates.push(mc);
         skipped.push({
@@ -657,6 +741,13 @@ export async function runDiscovery({
           });
         }
       } catch (err) {
+        if (err instanceof SpendCapExceededError) {
+          budgetHalted = true;
+          budgetHaltedCode = err.code;
+          haltedReason = err.message;
+          skipped.push({ id: candidateSlug, kind: 'budget', reason: err.message });
+          break;
+        }
         skipped.push({ id: candidateSlug, kind: 'addition', reason: err.message });
       }
     }
@@ -695,6 +786,7 @@ export async function runDiscovery({
   }
 
   return {
+    mode,
     dryRun,
     updates,
     additions,
@@ -702,7 +794,13 @@ export async function runDiscovery({
     marketplaceAccepted: marketplaceDedup.accepted,
     marketplaceDuplicates: marketplaceDedup.duplicates,
     viralBatch,
+    deadRepos,
+    archivedRepos,
+    prunedCacheEntries,
     skipped,
+    budgetHalted,
+    budgetHaltedCode,
+    haltedReason,
     tierAUpdates: updates.filter((u) => u.trustTier === 'A'),
     tierBItems: [
       ...updates.filter((u) => u.trustTier !== 'A'),

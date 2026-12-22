@@ -57,7 +57,9 @@ npm run stage:npm -w @skilltome/cli
   - `23 14 * * *` — `skillsmp.com` quota check (`<=50/day`) + dispatches `discover-catalog.yml` (`mode=viral-scout`, batched Tier B digest PR `<=15` items).
   - `37 5 * * 0` — weekly deep audit + `remote-mcp` sweep + dispatches `discover-catalog.yml` (`mode=deep-audit`, `dry_run=true`).
 - **Secrets & variables (opt-in; disabled by default):**
-  - Worker secret `GITHUB_DISPATCH_TOKEN`: fine-grained PAT scoped strictly to `actions: write` (and optionally `issues: write` for rolling `drift-hold` / `priority:critical` alerts).
+  - Worker secret `GITHUB_DISPATCH_TOKEN`: fine-grained PAT scoped strictly to `actions: write` for `workflow_dispatch`.
+  - Worker secret `GITHUB_ISSUES_TOKEN`: separate fine-grained PAT scoped to `issues: write` for GitHub-first rolling `drift-hold` / `priority:critical` alerts (falls back to `GITHUB_DISPATCH_TOKEN` only if both scopes were granted).
+  - GitHub Actions secret `SKILLTOME_ADMIN_TOKEN`: optional bearer token matching Worker `ADMIN_API_TOKEN` so `discover-catalog.yml` can read D1 `auto_merge_enabled` (fails closed to `false` when unset).
   - GitHub Actions secret `ANTHROPIC_API_KEY`: enables cached `claude-haiku-5-5` Stage 2 grading (`$15/mo` soft alert issue, `$25/mo` hard stop, `100` calls/day cap; mirror the `$25/mo` cap inside the Anthropic Console).
   - Dual auto-merge kill switch: requires **both** GitHub repo variable `AUTO_MERGE_ENABLED=true` **and** D1 `runtime_config` `auto_merge_enabled='1'`.
   - Optional AgentMail alerts remain **disabled by default** (`AGENTMAIL_ALERTS_ENABLED` unset) and only fire for `severity: 'critical'` quarantine/rollback/spend-cap events when explicitly enabled.
@@ -72,12 +74,14 @@ Run `node scripts/rollback-dry-run.mjs` anytime to print and verify the complete
    gh variable set AUTO_MERGE_ENABLED --body false
    wrangler d1 execute skilltome-db --remote --command "UPDATE runtime_config SET value='0', updated_at=$(date +%s000) WHERE key='auto_merge_enabled';"
    ```
-2. **Roll back Cloudflare Pages (`skilltome.xyz`) & Worker (`mcp.skilltome.xyz`):**
+2. **Roll back Cloudflare Pages (`skilltome.xyz`) via REST API & Worker (`mcp.skilltome.xyz`) via Wrangler:**
    ```bash
-   wrangler pages deployment rollback <PREVIOUS_DEPLOYMENT_ID> --project-name skilltome
+   curl -sfS -X POST "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/pages/projects/skilltome/deployments/<PREVIOUS_DEPLOYMENT_ID>/rollback" \
+     -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+     -H "Content-Type: application/json"
    cd apps/mcp-worker && wrangler rollback <PREVIOUS_VERSION_ID> --yes
    ```
-   `.github/workflows/release.yml` also snapshots both IDs before deploy and runs these rollbacks automatically if `scripts/smoke-test.mjs` fails.
+   *(Wrangler's `rollback` command is Workers-only; Pages rollback uses the Cloudflare REST API.)* `.github/workflows/release.yml` also snapshots both IDs before deploy and executes these rollbacks loudly if Worker deploy or `scripts/smoke-test.mjs` fails.
 3. **Quarantine a single ability immediately (<1 min suppression across MCP, REST, bundles, and storefront):**
    ```bash
    wrangler d1 execute skilltome-db --remote --command "INSERT INTO ability_lifecycle (ability_id, state, reason, effective_at, updated_at) VALUES ('<ABILITY_ID>', 'quarantined', 'Incident hold', $(date +%s000), $(date +%s000)) ON CONFLICT(ability_id) DO UPDATE SET state='quarantined', reason=excluded.reason, effective_at=excluded.effective_at, updated_at=excluded.updated_at;"

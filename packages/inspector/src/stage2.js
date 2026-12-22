@@ -562,15 +562,35 @@ export function createAnthropicJudge({
     if (!res.ok) {
       throw new Error(`Anthropic Stage 2 judge failed with HTTP ${res.status}`);
     }
-    const payload = await res.json();
-    if (budgetBreaker && typeof budgetBreaker.recordUsage === 'function') {
-      const usage = payload?.usage && typeof payload.usage === 'object' ? payload.usage : null;
-      budgetBreaker.recordUsage({
-        inputTokens: usage?.input_tokens ?? 2500,
-        outputTokens: usage?.output_tokens ?? 600,
-        cacheReadTokens: usage?.cache_read_input_tokens ?? 0,
-        cacheWriteTokens: usage?.cache_creation_input_tokens ?? 0,
-      });
+    const estInputTokens = Math.ceil(
+      (STATIC_STAGE2_RUBRIC_PROMPT.length + userPrompt.length) / 3
+    );
+    const finiteNonNeg = (v, fallback) =>
+      typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.round(v) : fallback;
+    let payload;
+    let usageRecorded = false;
+    try {
+      payload = await res.json();
+      if (budgetBreaker && typeof budgetBreaker.recordUsage === 'function') {
+        const usage = payload?.usage && typeof payload.usage === 'object' ? payload.usage : null;
+        budgetBreaker.recordUsage({
+          inputTokens: finiteNonNeg(usage?.input_tokens, estInputTokens),
+          outputTokens: finiteNonNeg(usage?.output_tokens, 1200),
+          cacheReadTokens: finiteNonNeg(usage?.cache_read_input_tokens, 0),
+          cacheWriteTokens: finiteNonNeg(usage?.cache_creation_input_tokens, 0),
+        });
+        usageRecorded = true;
+      }
+    } finally {
+      if (!usageRecorded && budgetBreaker && typeof budgetBreaker.recordUsage === 'function') {
+        // Bill conservative prompt-sized fallback even if HTTP 200 returned malformed JSON
+        budgetBreaker.recordUsage({
+          inputTokens: estInputTokens,
+          outputTokens: 1200,
+          cacheReadTokens: 0,
+          cacheWriteTokens: 0,
+        });
+      }
     }
     if (payload?.stop_reason === 'max_tokens') {
       throw new Error('Stage 2 judge response was truncated (stop_reason=max_tokens)');

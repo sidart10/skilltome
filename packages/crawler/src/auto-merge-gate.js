@@ -25,8 +25,19 @@ export function evaluateAutoMergeGate({
   if (requireExternalCli !== true) {
     reasons.push('Discovery run did not enforce --require-external-cli');
   }
-  if (budgetSnapshot?.hardStopTriggered === true) {
-    reasons.push('Monthly Stage 2 spend hard stop is active');
+  if (!budgetSnapshot || typeof budgetSnapshot !== 'object') {
+    reasons.push('Missing spend budget snapshot (failing closed)');
+  } else {
+    if (budgetSnapshot.hardStopTriggered === true || budgetSnapshot.corruptLedger === true) {
+      reasons.push('Monthly Stage 2 spend hard stop is active');
+    }
+    if (
+      Number.isFinite(budgetSnapshot.monthlyUsd) &&
+      Number.isFinite(budgetSnapshot.hardMonthlyUsd) &&
+      budgetSnapshot.monthlyUsd >= budgetSnapshot.hardMonthlyUsd
+    ) {
+      reasons.push('Monthly Stage 2 spend meets or exceeds hard ceiling');
+    }
   }
   if (!Array.isArray(items) || items.length === 0) {
     reasons.push('No staged items eligible for auto-merge');
@@ -34,6 +45,7 @@ export function evaluateAutoMergeGate({
     for (const item of items) {
       const id = item?.id || 'unknown';
       const verdict = item?.manifest?.audit?.securityVerdict ?? item?.securityVerdict ?? null;
+      const isUpdate = Boolean(item?.previousCommit);
       if (item?.trustTier !== 'A') {
         reasons.push(`${id}: trustTier is "${item?.trustTier ?? 'unknown'}" (must be "A")`);
       }
@@ -49,7 +61,14 @@ export function evaluateAutoMergeGate({
       if (item?.partialScan === true) {
         reasons.push(`${id}: partialScan is true (incomplete scan cannot auto-merge)`);
       }
-      if (item?.diffGuard?.demoted === true || item?.diffGuard?.safeForTierA === false) {
+      if (isUpdate) {
+        if (!item?.diffGuard || item.diffGuard.safeForTierA !== true || item.diffGuard.demoted === true) {
+          const dgReasons = Array.isArray(item?.diffGuard?.reasons) && item.diffGuard.reasons.length > 0
+            ? item.diffGuard.reasons.join(', ')
+            : 'missing or flagged diff guard';
+          reasons.push(`${id}: Tier A diff guard demoted (${dgReasons})`);
+        }
+      } else if (item?.diffGuard?.demoted === true || item?.diffGuard?.safeForTierA === false) {
         const dgReasons = Array.isArray(item?.diffGuard?.reasons) && item.diffGuard.reasons.length > 0
           ? item.diffGuard.reasons.join(', ')
           : 'flagged diff';

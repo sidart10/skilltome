@@ -64,15 +64,16 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Restore inspection, budget & upstream cache
+      - name: Restore & save inspection, budget, and upstream cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             .cache/inspection-cache.json
             .cache/spend-budget.json
             .cache/upstream
-          key: skilltome-discovery-cache-${{ hashFiles('packages/inspector/src/stage2.js', 'packages/crawler/src/sources.json') }}
+          key: skilltome-discovery-cache-${{ hashFiles('packages/inspector/src/stage2.js', 'packages/crawler/src/sources.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
+            skilltome-discovery-cache-${{ hashFiles('packages/inspector/src/stage2.js', 'packages/crawler/src/sources.json') }}-
             skilltome-discovery-cache-
 
       - name: Install dependencies
@@ -90,15 +91,18 @@ jobs:
           DISCOVERY_MODE: ${{ github.event.inputs.mode || 'official-sync' }}
           MAX_NEW: ${{ github.event.inputs.max_new || '15' }}
           AUTO_MERGE_REPO_VAR: ${{ vars.AUTO_MERGE_ENABLED || 'false' }}
+          SKILLTOME_ADMIN_TOKEN: ${{ secrets.SKILLTOME_ADMIN_TOKEN }}
+          MCP_BASE_URL: https://mcp.skilltome.xyz
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           PR_BODY="$RUNNER_TEMP/skilltome-discovery-pr.md"
           GATE_OUT="$RUNNER_TEMP/auto-merge-gate.json"
-          EXTRA_ARGS=(--mode "$DISCOVERY_MODE" --max-new "$MAX_NEW" --require-external-cli --budget-file .cache/spend-budget.json --gate-out "$GATE_OUT" --pr-body "$PR_BODY")
-          if [ "$AUTO_MERGE_REPO_VAR" = "true" ]; then
-            EXTRA_ARGS+=(--auto-merge-repo-var true)
+          D1_AUTO_MERGE="false"
+          if [ -n "$SKILLTOME_ADMIN_TOKEN" ]; then
+            D1_AUTO_MERGE=$(curl -sfS --max-time 10 -H "Authorization: Bearer ${SKILLTOME_ADMIN_TOKEN}" "${MCP_BASE_URL}/api/v1/admin/config/auto-merge" | node --input-type=module -e 'import fs from "node:fs"; try { const d = JSON.parse(fs.readFileSync(0, "utf8")); console.log(d?.autoMergeEnabled === true ? "true" : "false"); } catch { console.log("false"); }' || echo "false")
           fi
+          EXTRA_ARGS=(--mode "$DISCOVERY_MODE" --max-new "$MAX_NEW" --require-external-cli --budget-file .cache/spend-budget.json --gate-out "$GATE_OUT" --pr-body "$PR_BODY" --auto-merge-repo-var "$AUTO_MERGE_REPO_VAR" --auto-merge-d1-flag "$D1_AUTO_MERGE")
           if [ -n "$ANTHROPIC_API_KEY" ]; then
             EXTRA_ARGS+=(--require-llm)
           fi
@@ -106,7 +110,12 @@ jobs:
             node packages/crawler/src/cli.js --dry-run "${EXTRA_ARGS[@]}"
           else
             node packages/crawler/src/cli.js --apply "${EXTRA_ARGS[@]}"
-            node packages/catalog/src/cli.js --no-bundles --require-external-cli --strict
+            HALTED=$(node --input-type=module -e 'import fs from "node:fs"; try { const g = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); console.log(g.budgetHalted === true ? "true" : "false"); } catch { console.log("false"); }' "$GATE_OUT")
+            if [ "$HALTED" = "true" ]; then
+              echo "Skipping catalog compile because spend circuit breaker halted discovery."
+            else
+              node packages/catalog/src/cli.js --no-bundles --require-external-cli --strict --budget-file .cache/spend-budget.json
+            fi
           fi
           if [ -f "$PR_BODY" ]; then
             cat "$PR_BODY" >> "$GITHUB_STEP_SUMMARY"
@@ -118,6 +127,7 @@ jobs:
 
       - name: Stage discovery changes and gate verdict
         id: stage_bundle
+        if: always()
         env:
           DRY_RUN: ${{ github.event.inputs.dry_run || 'true' }}
           DISCOVERY_MODE: ${{ github.event.inputs.mode || 'official-sync' }}
@@ -138,7 +148,7 @@ jobs:
             cp "$GATE_SRC" "$BUNDLE/auto-merge-gate.json"
             AUTO_MERGE_ALLOWED=$(node --input-type=module -e 'import fs from "node:fs"; const g = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); console.log(g.allowed === true && g.tier === "A" ? "true" : "false");' "$GATE_SRC")
             PR_TIER=$(node --input-type=module -e 'import fs from "node:fs"; const g = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); console.log(g.tier === "A" ? "A" : "B");' "$GATE_SRC")
-            BUDGET_ALERT=$(node --input-type=module -e 'import fs from "node:fs"; const g = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); console.log(g.budget?.softAlertTriggered === true ? "true" : "false");' "$GATE_SRC")
+            BUDGET_ALERT=$(node --input-type=module -e 'import fs from "node:fs"; const g = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); console.log(g.budget?.softAlertTriggered === true || g.budget?.dailyCapReached === true ? "true" : "false");' "$GATE_SRC")
             BUDGET_HARD_STOP=$(node --input-type=module -e 'import fs from "node:fs"; const g = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); console.log(g.budget?.hardStopTriggered === true ? "true" : "false");' "$GATE_SRC")
           fi
           HAS_CHANGES="false"
@@ -190,7 +200,7 @@ jobs:
           echo "mode=${DISCOVERY_MODE}" >> "$GITHUB_OUTPUT"
 
       - name: Upload staged discovery bundle
-        if: (steps.stage_bundle.outputs.has_changes == 'true' && steps.stage_bundle.outputs.dry_run != 'true') || steps.stage_bundle.outputs.budget_alert == 'true' || steps.stage_bundle.outputs.budget_hard_stop == 'true'
+        if: always() && ((steps.stage_bundle.outputs.has_changes == 'true' && steps.stage_bundle.outputs.dry_run != 'true') || steps.stage_bundle.outputs.budget_alert == 'true' || steps.stage_bundle.outputs.budget_hard_stop == 'true')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: discovery-bundle-${{ github.run_id }}
@@ -231,15 +241,19 @@ jobs:
           BUNDLE_DIR: ${{ runner.temp }}/discovery-bundle
           PR_TIER: ${{ needs.discover.outputs.pr_tier }}
           AUTO_MERGE_REPO_VAR: ${{ vars.AUTO_MERGE_ENABLED || 'false' }}
+          SKILLTOME_ADMIN_TOKEN: ${{ secrets.SKILLTOME_ADMIN_TOKEN }}
+          MCP_BASE_URL: https://mcp.skilltome.xyz
         run: |
           node --input-type=module -e '
             import fs from "node:fs";
             import path from "node:path";
             import { COMPONENT_TYPE_SUBDIRS, REGISTRY_MANIFEST_PATH_RE, validateCatalogIndex, validateManifest } from "./packages/schema/src/index.js";
+            import { classifyTrustTier } from "./packages/crawler/src/trust-tier.js";
 
             const bundleRoot = fs.realpathSync(process.env.BUNDLE_DIR);
             const repoRoot = fs.realpathSync(process.cwd());
             const toStage = [];
+            const manifestChecks = [];
 
             function walk(dir) {
               for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -265,6 +279,9 @@ jobs:
                     if (rel !== `registry/${subdir}/${parsed.id}.json`) {
                       throw new Error(`Manifest path mismatch for ${rel}`);
                     }
+                    const tier = classifyTrustTier({ repo: parsed.source?.repo, sourceKind: parsed.source?.kind || "git" });
+                    const verdict = parsed.audit?.securityVerdict;
+                    manifestChecks.push({ id: parsed.id, tier, verdict });
                   } else if (isCatalog) {
                     const check = validateCatalogIndex(parsed);
                     if (!check.valid) throw new Error(`Invalid catalog.json: ${check.errors.join("; ")}`);
@@ -293,6 +310,10 @@ jobs:
             walk(bundleRoot);
             if (toStage.length === 0) throw new Error("No validated files staged in discovery bundle.");
             fs.writeFileSync(path.join(bundleRoot, ".validated-files"), toStage.join("\n") + "\n", "utf8");
+            const independentTierAOk = manifestChecks.length > 0 && manifestChecks.every(
+              (m) => m.tier === "A" && (m.verdict === "llm-reviewed" || m.verdict === "pass")
+            );
+            fs.writeFileSync(path.join(bundleRoot, ".independent-tier-a-ok"), independentTierAOk ? "true\n" : "false\n", "utf8");
           '
 
           mapfile -t STAGED_FILES < "$BUNDLE_DIR/.validated-files"
@@ -301,7 +322,8 @@ jobs:
             exit 0
           fi
 
-          if [ "$PR_TIER" = "A" ]; then
+          INDEP_OK=$(tr -d '\n' < "$BUNDLE_DIR/.independent-tier-a-ok")
+          if [ "$PR_TIER" = "A" ] && [ "$INDEP_OK" = "true" ]; then
             BRANCH="chore/discovery-tier-a-$(date -u +%Y%m%d)"
             PR_TITLE="chore(catalog): verified Tier A discovery updates ($(date -u +%Y-%m-%d))"
           else
@@ -349,18 +371,23 @@ jobs:
             PR_NUM=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
           fi
 
+          # Independently re-verify gate artifact, manifest Tier A allowlist, budget, repo var, AND live D1 flag
+          D1_AUTO_MERGE="false"
+          if [ -n "$SKILLTOME_ADMIN_TOKEN" ]; then
+            D1_AUTO_MERGE=$(curl -sfS --max-time 10 -H "Authorization: Bearer ${SKILLTOME_ADMIN_TOKEN}" "${MCP_BASE_URL}/api/v1/admin/config/auto-merge" | node --input-type=module -e 'import fs from "node:fs"; try { const d = JSON.parse(fs.readFileSync(0, "utf8")); console.log(d?.autoMergeEnabled === true ? "true" : "false"); } catch { console.log("false"); }' || echo "false")
+          fi
           GATE_FILE="$BUNDLE_DIR/auto-merge-gate.json"
           GATE_OK="false"
           if [ -f "$GATE_FILE" ]; then
-            GATE_OK=$(node --input-type=module -e 'import fs from "node:fs"; const g = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); console.log(g.allowed === true && g.tier === "A" ? "true" : "false");' "$GATE_FILE")
+            GATE_OK=$(node --input-type=module -e 'import fs from "node:fs"; const g = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); const ok = g.allowed === true && g.tier === "A" && Number(g.itemCount || 0) > 0 && g.budget?.hardStopTriggered !== true && g.budget?.corruptLedger !== true; console.log(ok ? "true" : "false");' "$GATE_FILE")
           fi
-          if [ "$AUTO_MERGE_REPO_VAR" = "true" ] && [ "$GATE_OK" = "true" ] && [ -n "$PR_NUM" ]; then
+          if [ "$AUTO_MERGE_REPO_VAR" = "true" ] && [ "$D1_AUTO_MERGE" = "true" ] && [ "$INDEP_OK" = "true" ] && [ "$GATE_OK" = "true" ] && [ -n "$PR_NUM" ]; then
             gh pr merge "$PR_NUM" --auto --squash
           fi
 
   ops_alert:
     needs: discover
-    if: needs.discover.outputs.budget_alert == 'true' || needs.discover.outputs.budget_hard_stop == 'true'
+    if: always() && (needs.discover.outputs.budget_alert == 'true' || needs.discover.outputs.budget_hard_stop == 'true')
     permissions:
       issues: write
     runs-on: ubuntu-latest
@@ -379,28 +406,38 @@ jobs:
           HARD_STOP: ${{ needs.discover.outputs.budget_hard_stop }}
         run: |
           if [ "$HARD_STOP" = "true" ]; then
-            TITLE="[Skilltome critical] Monthly Stage 2 spend hard stop ($25)"
-            LABEL="priority:critical"
+            TITLE='[Skilltome critical] Monthly Stage 2 spend hard stop ($25)'
+            LABEL='priority:critical'
           else
-            TITLE="[Skilltome drift-hold] Monthly Stage 2 spend soft alert ($15)"
-            LABEL="drift-hold"
+            TITLE='[Skilltome drift-hold] Monthly Stage 2 spend soft alert ($15)'
+            LABEL='drift-hold'
           fi
+          gh label create "$LABEL" --force 2>/dev/null || true
           BODY_FILE="$BUNDLE_DIR/budget-alert.md"
           node --input-type=module -e '
             import fs from "node:fs";
+            const sanitize = (s) => String(s ?? "").replace(/[\r\n\x00-\x1f\x7f`<>]+/g, " ").trim().slice(0, 240);
             const g = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
             const b = g.budget || {};
+            const monthKey = /^\d{4}-\d{2}$/.test(String(b.monthKey || "")) ? b.monthKey : "unknown";
             fs.writeFileSync(process.argv[2], [
               "Automated Stage 2 spend circuit breaker update:",
               "",
-              `- **Month:** ${b.monthKey || "unknown"}`,
-              `- **Monthly USD:** $${Number(b.monthlyUsd || 0).toFixed(4)} (soft $${b.softMonthlyUsd ?? 15} / hard $${b.hardMonthlyUsd ?? 25})`,
-              `- **Daily calls:** ${b.dailyCalls ?? 0} / ${b.dailyCallCap ?? 100}`,
+              `- **Month:** ${monthKey}`,
+              `- **Monthly USD:** $${Number(b.monthlyUsd || 0).toFixed(4)} (soft $${Number(b.softMonthlyUsd ?? 15)} / hard $${Number(b.hardMonthlyUsd ?? 25)})`,
+              `- **Daily calls:** ${Number(b.dailyCalls ?? 0)} / ${Number(b.dailyCallCap ?? 100)}`,
+              `- **Daily cap reached:** ${Boolean(b.dailyCapReached)}`,
               `- **Hard stop active:** ${Boolean(b.hardStopTriggered)}`,
-              g.haltedReason ? `- **Detail:** ${g.haltedReason}` : "",
+              g.haltedReason ? `- **Detail:** ${sanitize(g.haltedReason)}` : "",
             ].filter(Boolean).join("\n") + "\n", "utf8");
           ' "$BUNDLE_DIR/auto-merge-gate.json" "$BODY_FILE"
-          EXISTING=$(gh issue list --state open --label "$LABEL" --search "$TITLE in:title" --json number --jq '.[0].number // empty')
+          EXISTING=$(gh issue list --state open --label "$LABEL" --limit 100 --json number,title | node --input-type=module -e '
+            import fs from "node:fs";
+            const title = process.argv[1];
+            const items = JSON.parse(fs.readFileSync(0, "utf8"));
+            const match = Array.isArray(items) ? items.find((i) => i && i.title === title) : null;
+            console.log(match?.number || "");
+          ' "$TITLE")
           if [ -n "$EXISTING" ]; then
             gh issue edit "$EXISTING" --body-file "$BODY_FILE"
           else

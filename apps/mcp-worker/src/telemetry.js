@@ -548,6 +548,72 @@ export function createMemoryD1() {
           }
           return { success: true, meta: { changes: r ? 1 : 0 } };
         }
+        if (normalized.startsWith("UPDATE ability_lifecycle SET state = 'active'")) {
+          const [reason, effective_at, updated_at, ability_id] = boundParams;
+          const cur = abilityLifecycle.get(ability_id);
+          if (!cur || cur.state !== 'drift-hold') return { success: true, meta: { changes: 0 } };
+          abilityLifecycle.set(ability_id, {
+            ability_id,
+            state: 'active',
+            reason: reason ?? null,
+            effective_at,
+            superseded_by: null,
+            held_commit: null,
+            updated_at,
+          });
+          return { success: true, meta: { changes: 1 } };
+        }
+        if (normalized.startsWith('INSERT INTO ability_lifecycle') && normalized.includes("VALUES (?, 'quarantined'")) {
+          const [ability_id, reason, effective_at, updated_at] = boundParams;
+          const cur = abilityLifecycle.get(ability_id);
+          if (cur && (cur.state === 'quarantined' || cur.state === 'removed')) {
+            return { success: true, meta: { changes: 0 } };
+          }
+          abilityLifecycle.set(ability_id, {
+            ability_id,
+            state: 'quarantined',
+            reason: reason ?? null,
+            effective_at,
+            superseded_by: null,
+            held_commit: null,
+            updated_at,
+          });
+          return { success: true, meta: { changes: 1 } };
+        }
+        if (normalized.startsWith('INSERT INTO ability_lifecycle') && normalized.includes("VALUES (?, 'tombstoned'")) {
+          const [ability_id, reason, effective_at, updated_at] = boundParams;
+          const cur = abilityLifecycle.get(ability_id);
+          if (cur && (cur.state === 'quarantined' || cur.state === 'removed' || cur.state === 'tombstoned')) {
+            return { success: true, meta: { changes: 0 } };
+          }
+          abilityLifecycle.set(ability_id, {
+            ability_id,
+            state: 'tombstoned',
+            reason: reason ?? null,
+            effective_at,
+            superseded_by: null,
+            held_commit: null,
+            updated_at,
+          });
+          return { success: true, meta: { changes: 1 } };
+        }
+        if (normalized.startsWith('INSERT INTO ability_lifecycle') && normalized.includes("VALUES (?, 'drift-hold'")) {
+          const [ability_id, reason, effective_at, updated_at] = boundParams;
+          const cur = abilityLifecycle.get(ability_id);
+          if (cur && cur.state !== 'active') {
+            return { success: true, meta: { changes: 0 } };
+          }
+          abilityLifecycle.set(ability_id, {
+            ability_id,
+            state: 'drift-hold',
+            reason: reason ?? null,
+            effective_at,
+            superseded_by: null,
+            held_commit: null,
+            updated_at,
+          });
+          return { success: true, meta: { changes: 1 } };
+        }
         if (normalized.startsWith('INSERT INTO ability_lifecycle')) {
           const [ability_id, state, reason, effective_at, superseded_by, held_commit, updated_at] =
             boundParams;
@@ -668,6 +734,28 @@ export function createMemoryD1() {
             row.summary_json = summary_json ?? null;
           }
           return { success: true, meta: { changes: row ? 1 : 0 } };
+        }
+        if (normalized.startsWith('DELETE FROM quota_counters WHERE updated_at < ?')) {
+          const [cutoff] = boundParams;
+          let changes = 0;
+          for (const [k, v] of quotaCounters) {
+            if (v.updated_at < Number(cutoff)) {
+              quotaCounters.delete(k);
+              changes += 1;
+            }
+          }
+          return { success: true, meta: { changes } };
+        }
+        if (normalized.startsWith('DELETE FROM scheduler_runs WHERE started_at < ?')) {
+          const [cutoff] = boundParams;
+          let changes = 0;
+          for (let i = schedulerRuns.length - 1; i >= 0; i -= 1) {
+            if (schedulerRuns[i].started_at < Number(cutoff)) {
+              schedulerRuns.splice(i, 1);
+              changes += 1;
+            }
+          }
+          return { success: true, meta: { changes } };
         }
         if (normalized.startsWith('DELETE FROM mcp_call_logs WHERE actor_id = ?')) {
           const [actorId] = boundParams;
@@ -929,7 +1017,17 @@ export function createMemoryD1() {
           return { success: true, results: row ? [{ ...row }] : [] };
         }
         if (normalized.startsWith('SELECT id, cron_expr, job_kind, started_at, finished_at, status, summary_json FROM scheduler_runs')) {
-          const results = [...schedulerRuns].sort((a, b) => b.started_at - a.started_at || b.id - a.id);
+          let results = [...schedulerRuns];
+          let idx = 0;
+          if (normalized.includes('WHERE job_kind = ?')) {
+            const jobKind = boundParams[idx++];
+            results = results.filter((r) => r.job_kind === jobKind);
+          }
+          results.sort((a, b) => b.started_at - a.started_at || b.id - a.id);
+          if (normalized.includes('LIMIT ?')) {
+            const limit = Number(boundParams[idx++]);
+            if (Number.isFinite(limit)) results = results.slice(0, Math.max(0, limit));
+          }
           return { success: true, results: results.map((r) => ({ ...r })) };
         }
         if (normalized.includes('FROM oauth_tokens t JOIN oauth_clients c ON c.client_id = t.client_id WHERE t.user_id = ?')) {

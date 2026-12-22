@@ -52,7 +52,12 @@ import {
   listUserSubmissions,
   validateSubmissionCandidate,
 } from './submissions.js';
-import { handleCronTrigger } from './scheduler.js';
+import {
+  checkAndIncrementQuota,
+  getD1BudgetSnapshot,
+  handleCronTrigger,
+  recordD1BudgetUsage,
+} from './scheduler.js';
 import {
   checkDurableRateLimit,
   createRateLimiter,
@@ -314,10 +319,11 @@ async function readJsonWithLimit(request, maxBytes) {
  */
 export async function runScheduledCleanup(env, nowMs = Date.now()) {
   const db = env?.TELEMETRY_DB;
-  if (!db) return;
+  if (!db) return { ok: false, skipped: true, reason: 'TELEMETRY_DB unavailable' };
   const staleRateCutoff = nowMs - 86_400_000;
   const eventCutoffDay = formatUtcDay(nowMs - 30 * 86_400_000);
   const logCutoffMs = nowMs - 90 * 86_400_000;
+  const quotaCutoffMs = nowMs - 30 * 86_400_000;
   const revokedCutoffMs = nowMs - 30 * 86_400_000;
   const unusedClientCutoffMs = nowMs - 7 * 86_400_000;
   const usedClientCutoffMs = nowMs - 365 * 86_400_000;
@@ -339,7 +345,21 @@ export async function runScheduledCleanup(env, nowMs = Date.now()) {
     }
   } catch (err) {
     console.error('Scheduled D1 cleanup error:', err);
+    return { ok: false, error: String(err?.message || err).slice(0, 200) };
   }
+  for (const [tbl, sql, cutoff] of [
+    ['quota_counters', 'DELETE FROM quota_counters WHERE updated_at < ?', quotaCutoffMs],
+    ['scheduler_runs', 'DELETE FROM scheduler_runs WHERE started_at < ?', logCutoffMs],
+  ]) {
+    try {
+      await db.prepare(sql).bind(cutoff).run();
+    } catch (err) {
+      if (!String(err?.message || err).toLowerCase().includes('no such table')) {
+        console.error(`Scheduled cleanup error on ${tbl}:`, err);
+      }
+    }
+  }
+  return { ok: true, pruned: true };
 }
 
 /**
@@ -1468,6 +1488,32 @@ export function createWorkerHandler(options = {}) {
               corsHeaders,
               NO_STORE_HEADERS
             );
+          }
+          if (pathname === '/api/v1/admin/budget' && request.method === 'GET') {
+            const snapshot = await getD1BudgetSnapshot(env.TELEMETRY_DB, nowFn());
+            return jsonResponse(snapshot, 200, corsHeaders, NO_STORE_HEADERS);
+          }
+          if (pathname === '/api/v1/admin/budget/record' && request.method === 'POST') {
+            const parsed = await readJsonWithLimit(request, 2_048);
+            if (!parsed.ok) {
+              return jsonResponse({ error: parsed.error }, parsed.status, corsHeaders, NO_STORE_HEADERS);
+            }
+            const snapshot = await recordD1BudgetUsage(env.TELEMETRY_DB, parsed.data, nowFn());
+            return jsonResponse(snapshot, 200, corsHeaders, NO_STORE_HEADERS);
+          }
+          if (pathname === '/api/v1/admin/quota/consume' && request.method === 'POST') {
+            const parsed = await readJsonWithLimit(request, 1_024);
+            if (!parsed.ok) {
+              return jsonResponse({ error: parsed.error }, parsed.status, corsHeaders, NO_STORE_HEADERS);
+            }
+            const quotaKey = typeof parsed.data?.quotaKey === 'string' ? parsed.data.quotaKey.trim() : '';
+            if (!/^[a-z0-9:._-]{3,80}$/i.test(quotaKey)) {
+              return jsonResponse({ error: 'Invalid quotaKey' }, 400, corsHeaders, NO_STORE_HEADERS);
+            }
+            const rawLimit = Number(parsed.data?.limit ?? 50);
+            const cappedLimit = Number.isInteger(rawLimit) && rawLimit >= 0 ? Math.min(500, rawLimit) : 50;
+            const res = await checkAndIncrementQuota(env.TELEMETRY_DB, quotaKey, cappedLimit, nowFn());
+            return jsonResponse(res, res.allowed ? 200 : 429, corsHeaders, NO_STORE_HEADERS);
           }
           return jsonResponse({ error: 'Not found' }, 404, corsHeaders, NO_STORE_HEADERS);
         }

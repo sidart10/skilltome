@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -22,6 +23,10 @@ function nonNegFloat(val) {
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
+function isPlainObject(v) {
+  return Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+}
+
 function utcDayKey(ms) {
   return new Date(ms).toISOString().slice(0, 10);
 }
@@ -41,6 +46,16 @@ function emptyBucket() {
     softAlertSent: false,
     hardStopTriggered: false,
   };
+}
+
+function isValidBucket(b) {
+  if (!isPlainObject(b)) return false;
+  for (const key of ['stage2Calls', 'inputTokens', 'outputTokens', 'cacheReadTokens', 'cacheWriteTokens', 'estimatedUsd']) {
+    if (b[key] !== undefined && (typeof b[key] !== 'number' || !Number.isFinite(b[key]) || b[key] < 0)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 /**
@@ -75,9 +90,9 @@ export class SpendCapExceededError extends Error {
  *  - Daily Stage 2 call cap (default 100/day, UTC rollover)
  *  - Monthly soft warning alert at $15 USD (fires once per UTC month)
  *  - Monthly hard stop at $25 USD (refuses further paid LLM calls until next UTC month or reset)
+ *  - Fail-closed protection on corrupt/unreadable ledger files (`CORRUPT_LEDGER`)
  *
- * Persists atomically to JSON (`ledgerPath`) when provided. Cache hits in `runStage2`
- * bypass `judge` and never consume budget.
+ * Persists atomically (`0600`, random temp suffix, unlink on failure) to `ledgerPath`.
  */
 export class SpendCircuitBreaker {
   constructor({
@@ -104,6 +119,8 @@ export class SpendCircuitBreaker {
     this.now = now;
     this.onSoftAlert = onSoftAlert;
     this.onHardStop = onHardStop;
+    this.corruptLedger = false;
+    this.corruptReason = null;
 
     this.state = {
       days: {},
@@ -116,36 +133,62 @@ export class SpendCircuitBreaker {
     if (!this.ledgerPath || !fs.existsSync(this.ledgerPath)) return;
     try {
       const parsed = JSON.parse(fs.readFileSync(this.ledgerPath, 'utf8'));
-      if (parsed && typeof parsed === 'object') {
-        if (parsed.days && typeof parsed.days === 'object' && !Array.isArray(parsed.days)) {
-          this.state.days = { ...parsed.days };
-        }
-        if (parsed.months && typeof parsed.months === 'object' && !Array.isArray(parsed.months)) {
-          this.state.months = { ...parsed.months };
-        }
+      if (!isPlainObject(parsed) || !isPlainObject(parsed.days) || !isPlainObject(parsed.months)) {
+        throw new Error('Spend ledger JSON missing days/months objects');
       }
-    } catch {
-      // Ignore corrupt ledger file and start clean
+      for (const b of Object.values(parsed.days)) {
+        if (!isValidBucket(b)) throw new Error('Invalid day bucket in spend ledger');
+      }
+      for (const b of Object.values(parsed.months)) {
+        if (!isValidBucket(b)) throw new Error('Invalid month bucket in spend ledger');
+      }
+      this.state.days = { ...parsed.days };
+      this.state.months = { ...parsed.months };
+    } catch (err) {
+      // Fail closed on corrupt/unreadable ledger instead of resetting spend to $0
+      this.corruptLedger = true;
+      this.corruptReason = String(err?.message || err);
     }
   }
 
   #persist() {
-    if (!this.ledgerPath) return;
+    if (!this.ledgerPath || this.corruptLedger) return;
     fs.mkdirSync(path.dirname(this.ledgerPath), { recursive: true });
-    const tmpPath = `${this.ledgerPath}.tmp-${process.pid}-${Date.now()}`;
-    fs.writeFileSync(tmpPath, JSON.stringify(this.state, null, 2) + '\n', 'utf8');
-    fs.renameSync(tmpPath, this.ledgerPath);
+    const tmpPath = `${this.ledgerPath}.tmp-${process.pid}-${Date.now()}-${crypto.randomBytes(6).toString('hex')}`;
+    try {
+      fs.writeFileSync(tmpPath, JSON.stringify(this.state, null, 2) + '\n', {
+        encoding: 'utf8',
+        mode: 0o600,
+      });
+      fs.renameSync(tmpPath, this.ledgerPath);
+    } catch (err) {
+      try {
+        if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+      } catch {
+        // Ignore cleanup failure
+      }
+      throw err;
+    }
+  }
+
+  #safeNotify(fn, payload) {
+    if (typeof fn !== 'function') return;
+    try {
+      fn(payload);
+    } catch {
+      // Never let alert callback exceptions mask SpendCapExceededError or discard billed results
+    }
   }
 
   #ensureDay(dayKey) {
-    if (!this.state.days[dayKey] || typeof this.state.days[dayKey] !== 'object') {
+    if (!isPlainObject(this.state.days[dayKey])) {
       this.state.days[dayKey] = emptyBucket();
     }
     return this.state.days[dayKey];
   }
 
   #ensureMonth(monthKey) {
-    if (!this.state.months[monthKey] || typeof this.state.months[monthKey] !== 'object') {
+    if (!isPlainObject(this.state.months[monthKey])) {
       this.state.months[monthKey] = emptyBucket();
     }
     return this.state.months[monthKey];
@@ -167,11 +210,22 @@ export class SpendCircuitBreaker {
       softMonthlyUsd: this.softMonthlyUsd,
       hardMonthlyUsd: this.hardMonthlyUsd,
       softAlertSent: Boolean(month.softAlertSent),
-      hardStopTriggered: Boolean(month.hardStopTriggered),
+      hardStopTriggered: Boolean(month.hardStopTriggered || this.corruptLedger),
+      corruptLedger: this.corruptLedger,
+      ...(this.corruptReason ? { corruptReason: this.corruptReason } : {}),
     };
   }
 
   checkCanSpend(atMs = this.now()) {
+    if (this.corruptLedger) {
+      const snapshot = this.getSnapshot(atMs);
+      this.#safeNotify(this.onHardStop, { code: 'CORRUPT_LEDGER', snapshot });
+      throw new SpendCapExceededError(
+        `Spend ledger is corrupt or unreadable; failing closed (${this.corruptReason})`,
+        { code: 'CORRUPT_LEDGER', snapshot }
+      );
+    }
+
     const dayKey = utcDayKey(atMs);
     const monthKey = utcMonthKey(atMs);
     const day = this.#ensureDay(dayKey);
@@ -182,8 +236,8 @@ export class SpendCircuitBreaker {
       month.hardStopTriggered = true;
       this.#persist();
       const snapshot = this.getSnapshot(atMs);
-      if (shouldNotify && typeof this.onHardStop === 'function') {
-        this.onHardStop({ code: 'MONTHLY_HARD_STOP', snapshot });
+      if (shouldNotify) {
+        this.#safeNotify(this.onHardStop, { code: 'MONTHLY_HARD_STOP', snapshot });
       }
       throw new SpendCapExceededError(
         `Monthly Stage 2 spend hard stop reached ($${snapshot.monthlyUsd.toFixed(4)} >= $${this.hardMonthlyUsd})`,
@@ -206,6 +260,15 @@ export class SpendCircuitBreaker {
     { inputTokens = 0, outputTokens = 0, cacheReadTokens = 0, cacheWriteTokens = 0 } = {},
     atMs = this.now()
   ) {
+    if (this.corruptLedger) {
+      return {
+        snapshot: this.getSnapshot(atMs),
+        costUsd: 0,
+        softAlertTriggered: false,
+        hardStopTriggered: true,
+      };
+    }
+
     const dayKey = utcDayKey(atMs);
     const monthKey = utcMonthKey(atMs);
     const day = this.#ensureDay(dayKey);
@@ -246,11 +309,11 @@ export class SpendCircuitBreaker {
 
     this.#persist();
     const snapshot = this.getSnapshot(atMs);
-    if (softAlertTriggered && typeof this.onSoftAlert === 'function') {
-      this.onSoftAlert({ code: 'MONTHLY_SOFT_ALERT', snapshot });
+    if (softAlertTriggered) {
+      this.#safeNotify(this.onSoftAlert, { code: 'MONTHLY_SOFT_ALERT', snapshot });
     }
-    if (hardStopTriggered && typeof this.onHardStop === 'function') {
-      this.onHardStop({ code: 'MONTHLY_HARD_STOP', snapshot });
+    if (hardStopTriggered) {
+      this.#safeNotify(this.onHardStop, { code: 'MONTHLY_HARD_STOP', snapshot });
     }
     return {
       snapshot,
