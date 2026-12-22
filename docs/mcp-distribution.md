@@ -18,8 +18,8 @@ A client is marked **Verified** only after a live happy path has been executed a
 | **Isolated OAuth 2.1 DCR + PKCE Client (live Node probe)** | OAuth 2.1 (`/mcp/personal`) & `st_live_` (`/mcp`, `/mcp/personal`) | Verified | 2026-12-21 | Ephemeral QA user (`usr_qa_mcp_*`, deleted cleanly): DCR (`POST /oauth/register`), PKCE S256 (`POST /oauth/token`), `initialize` (`2025-11-25` + `_meta`), `get_my_kit` empty guidance (2 text items), `save_to_kit`, `get_my_kit`, `remove_from_kit`, `refresh_token` rotation, RFC 7009 revoke (`401 invalid_token`), `st_live_` CRUD + revoke (`401`), 10 zero-PII rows in `mcp_call_logs`. Final D1 counts unchanged (`users: 1, kits: 1, kit_items: 2, active_tokens: 0, active_oauth_tokens: 0, oauth_clients: 0`). |
 | **Claude.ai Custom Connector** | OAuth 2.1 (`/mcp/personal`) | Untested | — | Requires owner browser sign-in click-through on Claude.ai after deploy. |
 | **ChatGPT Custom Connector** | OAuth 2.1 (`/mcp/personal`) | Untested | — | Requires owner browser sign-in click-through in ChatGPT Developer Mode after deploy. |
-| **Claude Code (`/mcp` HTTP)** | OAuth 2.1 or `st_live_` | Untested | — | Run `claude mcp add --transport http skilltome https://mcp.skilltome.xyz/mcp/personal` |
-| **MCP Inspector** | OAuth 2.1 (DCR) | Untested | — | Point at `https://mcp.skilltome.xyz/mcp/personal` (callback `http://127.0.0.1:6276/oauth/callback`). |
+| **Claude Code (`/mcp` HTTP)** | OAuth 2.1 or `st_live_` | Untested | — | Configured in user scope (`claude mcp add --transport http --scope user skilltome https://mcp.skilltome.xyz/mcp/personal`); ready for interactive `/mcp` login. |
+| **MCP Inspector** | OAuth 2.1 (DCR) | Verified | 2026-12-21 | Verified live via `@modelcontextprotocol/inspector@2.20.0` (Streamable HTTP `2025-11-25`) against `https://mcp.skilltome.xyz/mcp/personal` with browser OAuth 2.1 DCR + PKCE S256 via `https://skilltome.xyz/oauth/authorize` (`kit:read kit:write` consent UI, callback `http://127.0.0.1:6284/oauth/callback`): `tools/list` (7/7), `list_categories` (156/13), `get_my_kit(platform="antigravity")` returned Kit `6uap5asd` (`audio-transcriber`, `browser-pilot`), D1 `mcp_call_logs` recorded `auth_kind: oauth`, `200 ok`, and `/account` Connected MCP Apps **Revoke** immediately rejected subsequent `get_my_kit` calls (grant count `1 -> 0` after reload, Kit and `st_live_` token untouched). |
 | **Cursor / VS Code** | Public or OAuth 2.1 | Untested | — | Native `cursor:` / `vscode:` / `vscode-insiders:` redirect schemes allowed in DCR/CIMD. |
 
 ## Directory Listings
@@ -27,6 +27,6 @@ A client is marked **Verified** only after a live happy path has been executed a
 | Listing | State | Date | Update Trigger |
 |---|---|---|---|
 | Public website (`/setup`) | Live | 2026-12-21 | Updated with `/mcp`, `/mcp/personal`, Codex TOML, and all 7 tools |
-| npm package (`skilltome`) | `0.1.0` published (`0.1.1` staged) | 2026-12-21 | Owner manual publish (`skilltome-cli-publish` expires Dec 27, 2026) |
+| npm package (`skilltome`) | `0.1.1` published (`latest`) | 2026-12-21 | Standalone unscoped CLI live with Wave A/B hardening & Starter Kits (`bin: src/cli.js`) |
 | Official MCP Registry | Not submitted | — | Submit after owner OAuth client proof & explicit go |
 | Glama / Smithery / Claude / ChatGPT directories | Not submitted | — | Submit after owner live OAuth verification & explicit go |
