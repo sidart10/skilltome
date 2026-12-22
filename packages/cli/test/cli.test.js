@@ -20,6 +20,7 @@ import {
   preflightHarnessMcpConfig,
   removeHarnessMcpConfig,
 } from '../src/mcp-config.js';
+import { detectInstalledHarnesses, HARNESSES } from '../src/harnesses.js';
 
 const COMMIT_A = '1111111111111111111111111111111111111111';
 const COMMIT_B = '2222222222222222222222222222222222222222';
@@ -558,7 +559,7 @@ describe('@skilltome/cli end-to-end suite', () => {
     assert.equal(fs.existsSync(path.join(workspaceDir, '.agents')), false);
   });
 
-  it('supports --scope user, --agent all (including grokbot), and detects broken symlinks in doctor', async () => {
+  it('supports --scope user, --agent all (including grok-build, zero .grokbot/), and detects broken symlinks in doctor', async () => {
     const catalog = makeCatalogFixture();
     const fetchFiles = createMockFetcher('v1');
 
@@ -570,10 +571,12 @@ describe('@skilltome/cli end-to-end suite', () => {
     });
     assert.equal(res.exitCode, 0, res.stderr);
     assert.equal(fs.existsSync(path.join(homeDir, '.agents/skills/calm-writing-coach/SKILL.md')), true);
+    assert.equal(fs.lstatSync(path.join(homeDir, '.agents/skills/calm-writing-coach')).isSymbolicLink(), false);
     assert.equal(
-      fs.lstatSync(path.join(homeDir, '.grokbot/skills/calm-writing-coach')).isSymbolicLink(),
+      fs.lstatSync(path.join(homeDir, '.grok/skills/calm-writing-coach')).isSymbolicLink(),
       true
     );
+    assert.equal(fs.existsSync(path.join(homeDir, '.grokbot')), false);
     assert.equal(fs.existsSync(path.join(homeDir, 'skilltome.lock.json')), true);
 
     // Break a symlink by removing the canonical directory and verify `doctor` catches it
@@ -777,7 +780,7 @@ describe('@skilltome/cli end-to-end suite', () => {
     }
   });
 
-  it('installs skills into .agent/skills/<id> for --agent antigravity without colliding with canonical .agents/skills/', async () => {
+  it('installs skills directly into canonical .agents/skills/<id> for --agent antigravity with zero self-symlink', async () => {
     const catalog = makeCatalogFixture();
     const res = await runCli(['add', 'calm-writing-coach', '--agent', 'antigravity'], {
       cwd: workspaceDir,
@@ -786,11 +789,23 @@ describe('@skilltome/cli end-to-end suite', () => {
       fetchFiles: createMockFetcher('v1'),
     });
     assert.equal(res.exitCode, 0, res.stderr);
-    const canonical = path.join(workspaceDir, '.agents/skills/calm-writing-coach/SKILL.md');
-    const bridge = path.join(workspaceDir, '.agent/skills/calm-writing-coach');
+    const canonicalDir = path.join(workspaceDir, '.agents/skills/calm-writing-coach');
+    const canonical = path.join(canonicalDir, 'SKILL.md');
     assert.equal(fs.existsSync(canonical), true);
-    assert.equal(fs.lstatSync(bridge).isSymbolicLink(), true);
-    assert.equal(fs.readFileSync(path.join(bridge, 'SKILL.md'), 'utf8'), fs.readFileSync(canonical, 'utf8'));
+    assert.equal(fs.lstatSync(canonicalDir).isSymbolicLink(), false);
+    assert.equal(fs.existsSync(path.join(workspaceDir, '.agent/skills/calm-writing-coach')), false);
+
+    // Installing only canonical .agents/skills must NOT falsely auto-detect Antigravity
+    assert.equal(detectInstalledHarnesses({ cwd: workspaceDir, homeDir }).includes('antigravity'), false);
+
+    const lock = readLockfile(workspaceDir);
+    assert.equal(lock.abilities['calm-writing-coach'].bridges, undefined);
+
+    const doc = await runDoctor({ cwd: workspaceDir, homeDir });
+    assert.equal(doc.healthy, true, JSON.stringify(doc.issues));
+
+    await removeAbility({ id: 'calm-writing-coach', cwd: workspaceDir, homeDir });
+    assert.equal(fs.existsSync(canonicalDir), false);
   });
 
   it('syncs abilities from a public cloud Kit slug and private --kit me via SKILLTOME_TOKEN', async () => {
@@ -821,7 +836,7 @@ describe('@skilltome/cli end-to-end suite', () => {
       );
       assert.equal(pubRes.exitCode, 0, pubRes.stderr);
       assert.match(pubRes.stdout, /Synced 1 ability from cloud Kit "team2026"/);
-      assert.equal(fs.existsSync(path.join(workspaceDir, '.agent/skills/calm-writing-coach/SKILL.md')), true);
+      assert.equal(fs.existsSync(path.join(workspaceDir, '.agents/skills/calm-writing-coach/SKILL.md')), true);
 
       const badHttp = await runCli(['sync', '--kit', 'me', '--mcp-url', 'http://evil.example.com'], {
         cwd: workspaceDir,
@@ -1170,6 +1185,169 @@ describe('@skilltome/cli end-to-end suite', () => {
         ),
         null
       );
+    }
+  });
+
+  it('writes TOML for grok-build and codex, serverUrl JSON for antigravity, handles routines, and rejects .grokbot/', async () => {
+    assert.equal(HARNESSES.grokbot, undefined);
+    assert.equal(HARNESSES['grok-build'].skillsDir, '.grok/skills');
+    assert.equal(HARNESSES['grok-build'].mcpConfigProject, '.grok/config.toml');
+    assert.equal(HARNESSES['grok-build'].mcpFormat, 'toml');
+    assert.equal(HARNESSES.codex.mcpConfigProject, '.codex/config.toml');
+    assert.equal(HARNESSES.codex.mcpFormat, 'toml');
+    assert.equal(HARNESSES.antigravity.skillsDir, '.agents/skills');
+    assert.equal(HARNESSES.antigravity.mcpConfigUser, '.gemini/config/mcp_config.json');
+    assert.equal(HARNESSES.antigravity.mcpUrlField, 'serverUrl');
+
+    // Antigravity auto-detection works via .gemini/config or .agent
+    const agHome = path.join(tmpRoot, 'ag-home');
+    fs.mkdirSync(path.join(agHome, '.gemini/config'), { recursive: true });
+    assert.equal(detectInstalledHarnesses({ cwd: workspaceDir, homeDir: agHome }).includes('antigravity'), true);
+
+    const agHome2 = path.join(tmpRoot, 'ag-home-2');
+    fs.mkdirSync(path.join(agHome2, '.agent'), { recursive: true });
+    assert.equal(detectInstalledHarnesses({ cwd: workspaceDir, homeDir: agHome2 }).includes('antigravity'), true);
+
+    // Reject cloud-only grokbot/grok-bot with a clear redirect to grok-build
+    const catalog = makeCatalogFixture();
+    for (const badAgent of ['grokbot', 'grok-bot']) {
+      const errRes = await runCli(['add', 'calm-writing-coach', '--agent', badAgent], {
+        cwd: workspaceDir,
+        homeDir,
+        catalog,
+        fetchFiles: createMockFetcher('v1'),
+      });
+      assert.equal(errRes.exitCode, 1);
+      assert.match(errRes.stderr, /cloud-only/i);
+      assert.match(errRes.stderr, /grok-build/);
+    }
+
+    // Remote + stdio MCP config writing across grok-build (TOML), codex (TOML), and antigravity (serverUrl)
+    const remoteCatalog = {
+      version: '1.0',
+      generatedAt: '2026-12-20T00:00:00.000Z',
+      items: [
+        {
+          id: 'remote-test-mcp',
+          type: 'mcp',
+          source: { repo: 'example/remote-mcp', path: '', commit: COMMIT_A, license: 'MIT' },
+          storefront: {
+            displayName: 'Remote Test MCP',
+            category: 'engineering',
+            tagline: 'Tests remote MCP config serialization across harnesses.',
+            highlights: ['Remote URL', 'Clean removal'],
+            artifactSeed: 'translucent-hex-prism',
+          },
+          audit: {
+            contentHash: '0'.repeat(64),
+            rubricVersion: '2.0',
+            skillspectorRisk: 0,
+            securityVerdict: 'pass',
+            craftScore: 85,
+            tier: 'listed',
+            harnessCompat: { 'claude-code': 'native', codex: 'native', cursor: 'native', opencode: 'native', 'gemini-cli': 'native' },
+          },
+        },
+        {
+          id: 'daily-brief-routine',
+          type: 'routine',
+          source: { repo: 'example/routine', path: 'routines/daily', commit: COMMIT_A, license: 'MIT' },
+          storefront: {
+            displayName: 'Daily Brief Routine',
+            category: 'productivity',
+            tagline: 'Tests routine install across harnesses without self-symlink.',
+            highlights: ['Routine install', 'Portable'],
+            artifactSeed: 'layered-glass-planes',
+          },
+          audit: {
+            contentHash: '0'.repeat(64),
+            rubricVersion: '2.0',
+            skillspectorRisk: 0,
+            securityVerdict: 'pass',
+            craftScore: 85,
+            tier: 'listed',
+            harnessCompat: { 'claude-code': 'native', codex: 'native', cursor: 'native', opencode: 'native', 'gemini-cli': 'native' },
+          },
+        },
+      ],
+    };
+
+    const grokCfgPath = path.join(workspaceDir, '.grok/config.toml');
+    fs.mkdirSync(path.dirname(grokCfgPath), { recursive: true });
+    fs.writeFileSync(grokCfgPath, '[mcp_servers.existing]\ncommand = "echo"\n', 'utf8');
+
+    const mcpRes = await runCli(
+      ['add', 'remote-test-mcp', '--agent', 'grok-build,codex,antigravity'],
+      {
+        cwd: workspaceDir,
+        homeDir,
+        catalog: remoteCatalog,
+        fetchFiles: async () =>
+          makeSignedFiles({
+            'mcp.json': JSON.stringify({
+              mcpServers: {
+                remoteTest: { url: 'https://mcp.example.com/sse' },
+              },
+            }),
+            LICENSE: 'MIT License\n',
+          }),
+      }
+    );
+    assert.equal(mcpRes.exitCode, 0, mcpRes.stderr);
+
+    const grokToml = fs.readFileSync(grokCfgPath, 'utf8');
+    assert.match(grokToml, /\[mcp_servers\.existing\]/);
+    assert.match(grokToml, /\[mcp_servers\.remoteTest\]/);
+    assert.match(grokToml, /url = "https:\/\/mcp\.example\.com\/sse"/);
+
+    const codexToml = fs.readFileSync(path.join(workspaceDir, '.codex/config.toml'), 'utf8');
+    assert.match(codexToml, /\[mcp_servers\.remoteTest\]/);
+    assert.equal(fs.existsSync(path.join(workspaceDir, '.codex/mcp.json')), false);
+
+    const agJson = JSON.parse(
+      fs.readFileSync(path.join(workspaceDir, '.gemini/config/mcp_config.json'), 'utf8')
+    );
+    assert.deepEqual(agJson.mcpServers.remoteTest, { serverUrl: 'https://mcp.example.com/sse' });
+    assert.equal(agJson.mcpServers.remoteTest.url, undefined);
+
+    await removeAbility({ id: 'remote-test-mcp', cwd: workspaceDir, homeDir });
+    const grokAfter = fs.readFileSync(grokCfgPath, 'utf8');
+    assert.match(grokAfter, /\[mcp_servers\.existing\]/);
+    assert.equal(grokAfter.includes('remoteTest'), false);
+
+    // Routine installs into canonical .agents/skills + bridges (no self-symlink for antigravity)
+    const routineRes = await runCli(
+      ['add', 'daily-brief-routine', '--agent', 'claude,grok-build,codex,antigravity'],
+      {
+        cwd: workspaceDir,
+        homeDir,
+        catalog: remoteCatalog,
+        fetchFiles: async () =>
+          makeSignedFiles({
+            'SKILL.md': '# Daily Brief Routine\n\nSummarize open tasks.\n',
+            LICENSE: 'MIT License\n',
+          }),
+      }
+    );
+    assert.equal(routineRes.exitCode, 0, routineRes.stderr);
+    assert.equal(fs.lstatSync(path.join(workspaceDir, '.agents/skills/daily-brief-routine')).isSymbolicLink(), false);
+    assert.equal(fs.lstatSync(path.join(workspaceDir, '.grok/skills/daily-brief-routine')).isSymbolicLink(), true);
+    assert.equal(fs.lstatSync(path.join(workspaceDir, '.codex/skills/daily-brief-routine')).isSymbolicLink(), true);
+    assert.equal(fs.lstatSync(path.join(workspaceDir, '.claude/skills/daily-brief-routine')).isSymbolicLink(), true);
+
+    // Verify zero `.grokbot/` references remain in CLI, MCP worker, or catalog compiler source
+    const appRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..');
+    for (const relDir of ['packages/cli/src', 'apps/mcp-worker/src', 'packages/catalog/src']) {
+      const absDir = path.join(appRoot, relDir);
+      for (const file of fs.readdirSync(absDir)) {
+        if (!/\.(js|mjs|ts)$/.test(file)) continue;
+        const src = fs.readFileSync(path.join(absDir, file), 'utf8');
+        assert.equal(
+          src.includes('.grokbot'),
+          false,
+          `Found legacy .grokbot reference in ${relDir}/${file}`
+        );
+      }
     }
   });
 });

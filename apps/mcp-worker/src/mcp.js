@@ -28,6 +28,7 @@ const EVERYDAY_PLATFORMS = Object.freeze([
   'claude-web',
   'chatgpt',
   'gemini-web',
+  'grok-bot',
 ]);
 
 const DEFAULT_BASE_URL = 'https://skilltome.xyz';
@@ -45,9 +46,10 @@ const PLATFORM_ALIASES = Object.freeze({
   'gemini-web': { compatKey: null, cliAgent: 'auto', everyday: true },
   copilot: { compatKey: 'copilot-cli', cliAgent: 'auto', everyday: false },
   'copilot-cli': { compatKey: 'copilot-cli', cliAgent: 'auto', everyday: false },
-  grokbot: { compatKey: 'grokbot', cliAgent: 'grokbot', everyday: false },
-  'grok-bot': { compatKey: 'grok-bot', cliAgent: 'grok-bot', everyday: true },
+  grokbot: { compatKey: 'grok-bot', cliAgent: 'grok-build', everyday: true },
+  'grok-bot': { compatKey: 'grok-bot', cliAgent: 'grok-build', everyday: true },
   'grok-build': { compatKey: 'grok-build', cliAgent: 'grok-build', everyday: false },
+  grok: { compatKey: 'grok-build', cliAgent: 'grok-build', everyday: false },
   antigravity: { compatKey: 'antigravity', cliAgent: 'antigravity', everyday: false },
   chatgpt: { compatKey: null, cliAgent: 'auto', everyday: true },
 });
@@ -231,7 +233,10 @@ export const MCP_TOOLS = Object.freeze([
           type: 'object',
           properties: {
             bundleUrl: { type: 'string' },
-            zipUrl: { type: 'string' },
+            skillUrl: { type: ['string', 'null'] },
+            zipUrl: { type: ['string', 'null'] },
+            mcpbUrl: { type: ['string', 'null'] },
+            shortUrl: { type: 'string' },
             pageUrl: { type: 'string' },
             apiUrl: { type: 'string' },
           },
@@ -435,11 +440,25 @@ function buildGithubSourceUrl(source) {
   return `https://github.com/${source.repo}/tree/${source.commit}${pathSuffix}`;
 }
 
-function buildDownloadUrls(id, baseUrl) {
+function buildDownloadUrls(itemOrId, baseUrl) {
   const base = normalizeBaseUrl(baseUrl);
+  const id = typeof itemOrId === 'string' ? itemOrId : itemOrId.id;
+  const hasSkillMd =
+    typeof itemOrId === 'string'
+      ? true
+      : itemOrId.type !== 'mcp' && itemOrId.install?.hasSkillMd !== false;
+  const mcpbUrl =
+    typeof itemOrId === 'object' && itemOrId?.install?.mcpbUrl
+      ? itemOrId.install.mcpbUrl
+      : null;
+  const skillUrl = hasSkillMd ? `${base}/bundles/${id}.skill` : null;
+  const zipUrl = hasSkillMd ? null : `${base}/bundles/${id}.zip`;
   return {
-    bundleUrl: `${base}/bundles/${id}.skill`,
-    zipUrl: `${base}/bundles/${id}.zip`,
+    bundleUrl: skillUrl ?? zipUrl,
+    skillUrl,
+    zipUrl,
+    mcpbUrl,
+    shortUrl: `${base}/s/${id}`,
     pageUrl: `${base}/ability/${id}`,
     apiUrl: `${base}/api/v1/abilities/${id}.json`,
   };
@@ -611,7 +630,7 @@ function executeInspectAbility(args, catalog, baseUrl) {
         rubricVersion: item.audit?.rubricVersion ?? null,
       },
       compatibility: item.audit?.harnessCompat ?? {},
-      downloadUrls: buildDownloadUrls(item.id, baseUrl),
+      downloadUrls: buildDownloadUrls(item, baseUrl),
     },
   };
 }
@@ -675,7 +694,7 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl) {
   const normalizedPlatform = info.key;
   const base = normalizeBaseUrl(baseUrl);
   const mcpBase = normalizeBaseUrl(mcpBaseUrl || baseUrl);
-  const urls = buildDownloadUrls(item.id, base);
+  const urls = buildDownloadUrls(item, base);
   const compatMap = item.audit?.harnessCompat ?? {};
   const platformStatus =
     info.compatKey && Object.hasOwn(compatMap, info.compatKey)
@@ -698,6 +717,12 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl) {
     normalizedPlatform === 'claude-web';
   const isPromptSurface =
     normalizedPlatform === 'chatgpt' || normalizedPlatform === 'gemini-web';
+  const isGrokBotSurface =
+    normalizedPlatform === 'grok-bot' || normalizedPlatform === 'grokbot';
+  const isTomlMcpPlatform =
+    normalizedPlatform === 'codex' ||
+    normalizedPlatform === 'grok-build' ||
+    normalizedPlatform === 'grok';
   const harnessDirs = {
     'claude-code': '.claude/skills/',
     cursor: '.cursor/skills/',
@@ -705,47 +730,82 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl) {
     opencode: '.opencode/skills/',
     gemini: '.gemini/skills/',
     'gemini-cli': '.gemini/skills/',
-    grokbot: '.grokbot/skills/',
-    antigravity: '.agent/skills/',
+    'grok-build': '.grok/skills/',
+    grok: '.grok/skills/',
+    antigravity: '.agents/skills/',
   };
 
   const safeHarnessDir = Object.hasOwn(harnessDirs, normalizedPlatform)
     ? harnessDirs[normalizedPlatform]
     : 'your agent skills directory';
-  const everyday = isClaudeGuiSurface
+  const grokBotDeepLink = `grokbot://app/v1/prompt?text=${encodeURIComponent(`Use ${urls.shortUrl}`)}`;
+  const everyday = isGrokBotSurface
     ? {
-        summary: `Download the verified .skill bundle and drop it into ${normalizedPlatform} or save it in My Kit.`,
-        downloadUrl: urls.bundleUrl,
+        summary: `Use ${urls.shortUrl} directly in Grok Bot or connect ${mcpBase}/mcp in Connect apps.`,
+        downloadUrl: urls.shortUrl,
         storefrontUrl: urls.pageUrl,
         steps: [
-          `Download ${urls.bundleUrl} (or open ${urls.pageUrl}).`,
-          'Open Claude → Settings → Capabilities → Skills.',
-          'Drop in the downloaded .skill file and start using it.',
+          `Open ${grokBotDeepLink} to launch Grok Bot with the short instruction link prefilled.`,
+          `Or share ${urls.shortUrl} in a Grok Bot chat so it reads the raw instructions directly.`,
+          `To browse and sync your full Kit inside Grok Bot, add ${mcpBase}/mcp under Connect apps.`,
         ],
       }
-    : isPromptSurface
-      ? {
-          summary: `Copy the formatted instructions from ${urls.pageUrl} into a ${normalizedPlatform === 'chatgpt' ? 'Custom GPT' : 'Gemini Gem'}.`,
-          downloadUrl: urls.zipUrl,
-          storefrontUrl: urls.pageUrl,
-          steps: [
-            `Open ${urls.pageUrl} and click "Copy for ${normalizedPlatform === 'chatgpt' ? 'Custom GPT' : 'Gemini Gem'}".`,
-            normalizedPlatform === 'chatgpt'
-              ? 'Open ChatGPT → Explore GPTs → Create → Configure.'
-              : 'Open Gemini → Gem manager → New Gem.',
-            'Paste the copied instructions and save.',
-          ],
-        }
-      : {
-          summary: `Download the verified .zip archive and extract it into ${safeHarnessDir} (or connect the hosted Skilltome MCP).`,
-          downloadUrl: urls.zipUrl,
-          storefrontUrl: urls.pageUrl,
-          steps: [
-            `Download ${urls.zipUrl} (or open ${urls.pageUrl}).`,
-            `Extract the archive into ${safeHarnessDir}.`,
-            'Start a new session and ask your agent to use the ability.',
-          ],
-        };
+    : isClaudeGuiSurface
+      ? urls.mcpbUrl
+        ? {
+            summary: `Download the .mcpb Desktop Extension for 2-click install in Claude Desktop, or save it in My Kit.`,
+            downloadUrl: urls.mcpbUrl,
+            storefrontUrl: urls.pageUrl,
+            steps: [
+              `Download ${urls.mcpbUrl} (or open ${urls.pageUrl}).`,
+              'Double-click the .mcpb file to install it in Claude Desktop.',
+              'Fill in any required configuration values when prompted and enable the connector.',
+            ],
+          }
+        : urls.skillUrl
+          ? {
+              summary: `Download the verified .skill bundle and drop it into ${normalizedPlatform} or save it in My Kit.`,
+              downloadUrl: urls.skillUrl,
+              storefrontUrl: urls.pageUrl,
+              steps: [
+                `Download ${urls.skillUrl} (or open ${urls.pageUrl}).`,
+                'Open Claude → Settings → Capabilities → Skills.',
+                'Drop in the downloaded .skill file and start using it.',
+              ],
+            }
+          : {
+              summary: `Open the short instruction link ${urls.shortUrl} or download the .zip bundle from ${urls.pageUrl}.`,
+              downloadUrl: urls.shortUrl,
+              storefrontUrl: urls.pageUrl,
+              steps: [
+                `Open ${urls.shortUrl} to read or share the instructions directly.`,
+                `Or open ${urls.pageUrl} to download ${urls.bundleUrl} and connect it in your client.`,
+                'Follow the included README-INSTALL.txt guidance for setup.',
+              ],
+            }
+      : isPromptSurface
+        ? {
+            summary: `Copy the formatted instructions from ${urls.pageUrl} (or open ${urls.shortUrl}) into a ${normalizedPlatform === 'chatgpt' ? 'Custom GPT' : 'Gemini Gem'}.`,
+            downloadUrl: urls.shortUrl,
+            storefrontUrl: urls.pageUrl,
+            steps: [
+              `Open ${urls.pageUrl} and click "Copy for ${normalizedPlatform === 'chatgpt' ? 'Custom GPT' : 'Gemini Gem'}" (raw instructions: ${urls.shortUrl}).`,
+              normalizedPlatform === 'chatgpt'
+                ? 'Open ChatGPT → Explore GPTs → Create → Configure.'
+                : 'Open Gemini → Gem manager → New Gem.',
+              'Paste the copied instructions and save.',
+            ],
+          }
+        : {
+            summary: `Download the verified ${urls.skillUrl ? '.skill' : '.zip'} bundle and extract it into ${safeHarnessDir} (or connect the hosted Skilltome MCP).`,
+            downloadUrl: urls.bundleUrl,
+            storefrontUrl: urls.pageUrl,
+            steps: [
+              `Download ${urls.bundleUrl} (or open ${urls.pageUrl}).`,
+              `Extract the archive into ${safeHarnessDir}.`,
+              'Start a new session and ask your agent to use the ability.',
+            ],
+          };
 
   return {
     isError: false,
@@ -761,11 +821,22 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl) {
         summary:
           normalizedPlatform === 'codex'
             ? 'Add the hosted Skilltome MCP server to .codex/config.toml so Codex can inspect and recommend abilities in chat.'
-            : 'Connect the hosted Skilltome MCP endpoint so your assistant can inspect and recommend abilities in chat.',
+            : normalizedPlatform === 'grok-build' || normalizedPlatform === 'grok'
+              ? 'Add the hosted Skilltome MCP server to .grok/config.toml so Grok Build CLI can inspect and recommend abilities.'
+              : normalizedPlatform === 'antigravity'
+                ? 'Add the hosted Skilltome MCP server to ~/.gemini/config/mcp_config.json using serverUrl.'
+                : 'Connect the hosted Skilltome MCP endpoint so your assistant can inspect and recommend abilities in chat.',
         endpoint: `${mcpBase}/mcp`,
-        configSnippet:
-          normalizedPlatform === 'codex'
-            ? { toml: `[mcp_servers.skilltome]\nurl = "${mcpBase}/mcp"` }
+        configSnippet: isTomlMcpPlatform
+          ? { toml: `[mcp_servers.skilltome]\nurl = "${mcpBase}/mcp"` }
+          : normalizedPlatform === 'antigravity'
+            ? {
+                mcpServers: {
+                  skilltome: {
+                    serverUrl: `${mcpBase}/mcp`,
+                  },
+                },
+              }
             : {
                 mcpServers: {
                   skilltome: {
@@ -775,8 +846,9 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl) {
               },
       },
       cli: {
-        summary:
-          cliAgent === 'auto'
+        summary: isGrokBotSurface
+          ? 'Grok Bot is cloud-only. To install locally into Grok Build CLI, run:'
+          : cliAgent === 'auto'
             ? 'Install into your auto-detected harnesses using the Skilltome CLI.'
             : `Install directly into ${cliAgent} using the Skilltome CLI.`,
         command: cliCommand,
@@ -1154,9 +1226,9 @@ export async function handleMcpRequest(rpcRequest, catalog, options = {}) {
             throw invalidParamsError('platform must be a non-empty string when provided');
           }
           const rawPlatform = typeof toolArgs.platform === 'string' ? toolArgs.platform.trim() : '';
-          const agentSuffix = rawPlatform
-            ? ` --agent ${normalizePlatform(rawPlatform).cliAgent}`
-            : '';
+          const resolvedCliAgent = rawPlatform ? normalizePlatform(rawPlatform).cliAgent : null;
+          const agentSuffix =
+            resolvedCliAgent && resolvedCliAgent !== 'auto' ? ` --agent ${resolvedCliAgent}` : '';
           const syncTarget = kit.isPublic ? kit.slug : 'me';
           const payload = {
             slug: kit.slug,
@@ -1164,7 +1236,7 @@ export async function handleMcpRequest(rpcRequest, catalog, options = {}) {
             isPublic: Boolean(kit.isPublic),
             abilityIds: kit.abilityIds,
             shareUrl: kit.shareUrl,
-            syncCommand: `npx skilltome sync --kit ${syncTarget}${agentSuffix === ' --agent auto' ? '' : agentSuffix}`,
+            syncCommand: `npx skilltome sync --kit ${syncTarget}${agentSuffix}`,
             ...(kit.isPublic
               ? {}
               : { syncNote: 'Private Kit: export SKILLTOME_TOKEN before running sync --kit me.' }),

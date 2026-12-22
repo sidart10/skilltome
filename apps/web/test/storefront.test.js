@@ -240,4 +240,41 @@ describe('@skilltome/web storefront contracts', () => {
     assert.match(gallery, /undoBulkAdd/);
     assert.match(gallery, /fm-leaderboard/);
   });
+
+  it('serves static /s/<id> raw Markdown endpoints with text/plain headers and compact Grok Bot prefill URLs', async () => {
+    const headers = fs.readFileSync(path.join(webRoot, 'public/_headers'), 'utf8');
+    assert.match(headers, /^\/s\/\*[\s\S]*?Content-Type:\s*text\/plain;\s*charset=utf-8/m);
+
+    const abilityApi = fs.readFileSync(path.join(webRoot, 'src/pages/api/v1/abilities/[id].json.ts'), 'utf8');
+    assert.match(abilityApi, /short:\s*`\/s\/\$\{item\.id\}`/);
+    assert.match(abilityApi, /hasSkillMd/);
+    assert.match(abilityApi, /mcpb/);
+
+    const shortPage = fs.readFileSync(path.join(webRoot, 'src/pages/s/[id].ts'), 'utf8');
+    assert.match(shortPage, /text\/plain; charset=utf-8/);
+
+    const shortDocMod = await import('../src/lib/short-doc.ts');
+    const catalog = JSON.parse(fs.readFileSync(path.join(webRoot, 'src/data/catalog.json'), 'utf8'));
+    const sample = catalog.items[0];
+    const doc = shortDocMod.renderShortAbilityDocument(sample);
+    assert.match(doc, /^---\n/);
+    assert.ok(doc.includes(sample.storefront.displayName));
+    assert.equal(doc.includes('<!DOCTYPE html'), false);
+
+    const prefill = shortDocMod.buildPromptPrefillUrl(sample.id, 'grok-bot');
+    assert.match(prefill, /^grokbot:\/\/app\/v1\/prompt\?text=/);
+    assert.ok(prefill.length < 1000, `Grok Bot prefill URL exceeded 1,000-char cap (${prefill.length})`);
+
+    // When dist/ is built, verify every published ability produced extensionless dist/s/<id>
+    const distShortDir = path.join(webRoot, 'dist/s');
+    if (fs.existsSync(distShortDir)) {
+      for (const item of catalog.items) {
+        const outFile = path.join(distShortDir, item.id);
+        assert.equal(fs.existsSync(outFile), true, `Missing built /s/${item.id}`);
+        assert.equal(fs.statSync(outFile).isFile(), true, `/s/${item.id} must be an extensionless file`);
+        const body = fs.readFileSync(outFile, 'utf8');
+        assert.equal(body.includes('<html'), false, `/s/${item.id} must serve raw Markdown, not HTML`);
+      }
+    }
+  });
 });

@@ -79,17 +79,18 @@ export const HARNESSES = Object.freeze({
     nativeHooks: false,
     nativePlugins: false,
   },
-  grokbot: {
-    id: 'grokbot',
-    compatKey: 'grokbot',
-    label: 'Grokbot',
-    detectDir: '.grokbot',
-    skillsDir: '.grokbot/skills',
-    mcpConfigProject: '.grokbot/mcp.json',
-    mcpConfigUser: '.grokbot/mcp.json',
-    mcpRootKey: 'mcpServers',
-    pluginsDir: null,
-    agentsDir: '.grokbot/agents',
+  'grok-build': {
+    id: 'grok-build',
+    compatKey: 'grok-build',
+    label: 'Grok Build CLI',
+    detectDir: '.grok',
+    skillsDir: '.grok/skills',
+    mcpConfigProject: '.grok/config.toml',
+    mcpConfigUser: '.grok/config.toml',
+    mcpRootKey: 'mcp_servers',
+    mcpFormat: 'toml',
+    pluginsDir: '.grok/plugins',
+    agentsDir: '.grok/agents',
     nativeHooks: false,
     nativePlugins: false,
   },
@@ -97,13 +98,15 @@ export const HARNESSES = Object.freeze({
     id: 'antigravity',
     compatKey: 'antigravity',
     label: 'Antigravity',
-    detectDir: '.agent',
-    skillsDir: '.agent/skills',
-    mcpConfigProject: '.antigravity/mcp.json',
-    mcpConfigUser: '.gemini/antigravity/mcp_config.json',
+    detectDir: '.gemini/config',
+    extraDetectDirs: ['.agent'],
+    skillsDir: '.agents/skills',
+    mcpConfigProject: '.gemini/config/mcp_config.json',
+    mcpConfigUser: '.gemini/config/mcp_config.json',
     mcpRootKey: 'mcpServers',
+    mcpUrlField: 'serverUrl',
     pluginsDir: null,
-    agentsDir: '.agent/agents',
+    agentsDir: '.agents/agents',
     nativeHooks: false,
     nativePlugins: false,
   },
@@ -119,7 +122,8 @@ const AGENT_ALIASES = Object.freeze({
   opencode: 'opencode',
   gemini: 'gemini',
   'gemini-cli': 'gemini',
-  grokbot: 'grokbot',
+  'grok-build': 'grok-build',
+  grok: 'grok-build',
   antigravity: 'antigravity',
 });
 
@@ -147,9 +151,11 @@ export function detectInstalledHarnesses({ cwd = process.cwd(), homeDir = os.hom
   const detected = [];
   for (const name of HARNESS_NAMES) {
     const h = HARNESSES[name];
-    const inCwd = cwd && fs.existsSync(path.join(cwd, h.detectDir));
-    const inHome = homeDir && fs.existsSync(path.join(homeDir, h.detectDir));
-    if (inCwd || inHome) {
+    const dirs = [h.detectDir, ...(h.extraDetectDirs || [])];
+    const found = dirs.some(
+      (d) => (cwd && fs.existsSync(path.join(cwd, d))) || (homeDir && fs.existsSync(path.join(homeDir, d)))
+    );
+    if (found) {
       detected.push(name);
     }
   }
@@ -185,6 +191,11 @@ export function resolveTargetHarnesses(agentArg, { cwd = process.cwd(), homeDir 
 
   const resolved = [];
   for (const token of tokens) {
+    if (token === 'grokbot' || token === 'grok-bot') {
+      throw new Error(
+        'Grok Bot is cloud-only and does not use a local config directory. Use "--agent grok-build" for Grok Build CLI, or connect Grok Bot via https://skilltome.xyz/s/<id> or MCP.'
+      );
+    }
     const canonical = AGENT_ALIASES[token];
     if (!canonical) {
       throw new Error(

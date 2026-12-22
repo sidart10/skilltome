@@ -282,13 +282,14 @@ async function installSingleAbility({
   const warnings = [];
   let usedCanonical = false;
 
-  if (item.type === 'skill') {
+  if (item.type === 'skill' || item.type === 'routine') {
     usedCanonical = true;
     // Preflight bridge collisions before touching canonical files
     if (!dryRun) {
       for (const harnessId of targets) {
         const h = HARNESSES[harnessId];
         const bridgeRel = `${h.skillsDir}/${item.id}`;
+        if (bridgeRel === canonicalRel) continue;
         const bridgeAbs = assertNoSymlinkEscape(scopeRoot, bridgeRel, { allowFinalSymlink: true });
         const wasManaged = Boolean(previousEntry?.bridges?.includes(bridgeRel));
         if (!wasManaged && !force && fs.existsSync(bridgeAbs)) {
@@ -309,6 +310,8 @@ async function installSingleAbility({
     for (const harnessId of targets) {
       const h = HARNESSES[harnessId];
       const bridgeRel = `${h.skillsDir}/${item.id}`;
+      // Skip self-symlink when a harness (e.g. Antigravity) natively reads canonical .agents/skills/
+      if (bridgeRel === canonicalRel) continue;
       const wasManaged = Boolean(previousEntry?.bridges?.includes(bridgeRel));
       if (!dryRun) {
         ensureRelativeSymlink(scopeRoot, bridgeRel, canonicalAbs, {
@@ -401,6 +404,7 @@ async function installSingleAbility({
           for (const harnessId of nonClaudeTargets) {
             const h = HARNESSES[harnessId];
             const bridgeRel = `${h.skillsDir}/${item.id}`;
+            if (bridgeRel === canonicalRel) continue;
             const bridgeAbs = assertNoSymlinkEscape(scopeRoot, bridgeRel, { allowFinalSymlink: true });
             const wasManaged = Boolean(previousEntry?.bridges?.includes(bridgeRel));
             if (!wasManaged && !force && fs.existsSync(bridgeAbs)) {
@@ -421,6 +425,7 @@ async function installSingleAbility({
         for (const harnessId of nonClaudeTargets) {
           const h = HARNESSES[harnessId];
           const bridgeRel = `${h.skillsDir}/${item.id}`;
+          if (bridgeRel === canonicalRel) continue;
           const wasManaged = Boolean(previousEntry?.bridges?.includes(bridgeRel));
           if (!dryRun) {
             ensureRelativeSymlink(scopeRoot, bridgeRel, canonicalAbs, {

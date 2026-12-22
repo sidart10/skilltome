@@ -61,7 +61,7 @@ const ALLOW_HEADERS =
   'Content-Type, Accept, Authorization, DNT, X-Skilltome-Do-Not-Track, Mcp-Session-Id, MCP-Protocol-Version';
 const EXPOSE_HEADERS = 'WWW-Authenticate, Retry-After, MCP-Protocol-Version';
 
-function classifyUserAgent(ua) {
+export function classifyUserAgent(ua) {
   const s = String(ua || '').toLowerCase();
   if (!s) return null;
   if (s.includes('claude')) return 'claude';
@@ -71,7 +71,8 @@ function classifyUserAgent(ua) {
   if (s.includes('vscode') || s.includes('visual studio code')) return 'vscode';
   if (s.includes('mcp-inspector') || s.includes('inspector')) return 'mcp-inspector';
   if (s.includes('skilltome')) return 'skilltome';
-  if (s.includes('grok')) return 'grokbot';
+  if (s.includes('grok-cli') || s.includes('grok-build')) return 'grok-build';
+  if (s.includes('grok-bot') || s.includes('grokbot') || s.includes('grok')) return 'grok-bot';
   if (s.includes('curl/')) return 'curl';
   if (s.includes('node') || s.includes('undici')) return 'node';
   return 'other';

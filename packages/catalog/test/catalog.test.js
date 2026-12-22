@@ -12,7 +12,12 @@ import {
   validateCatalogIndex,
   validateManifest,
 } from '@skilltome/schema';
-import { buildEverydayBundles, compileCatalog, loadRegistryManifests } from '../src/compile.js';
+import {
+  buildEverydayBundles,
+  buildMcpbBundle,
+  compileCatalog,
+  loadRegistryManifests,
+} from '../src/compile.js';
 import { selectManifestBlobs } from '../src/fetch-upstream.js';
 import { detectChangedRegistryFiles, inspectManifestFiles } from '../src/pr-inspect.js';
 import {
@@ -131,15 +136,30 @@ describe('@skilltome/catalog curated seed & compiler', () => {
         },
       };
 
-      const { zipPath, skillPath } = buildEverydayBundles(sampleItem, matDir, outDir);
-      assert.equal(fs.existsSync(zipPath), true);
+      const { bundlePath, zipPath, skillPath, hasSkillMd } = buildEverydayBundles(sampleItem, matDir, outDir);
+      assert.equal(hasSkillMd, true);
+      assert.equal(bundlePath, skillPath);
+      assert.equal(zipPath, null);
       assert.equal(fs.existsSync(skillPath), true);
+      assert.equal(fs.existsSync(path.join(outDir, 'sample-ability.zip')), false);
 
       const listing = execFileSync('unzip', ['-l', skillPath], { encoding: 'utf8' });
       assert.match(listing, /sample-ability\/SKILL\.md/);
       assert.match(listing, /sample-ability\/LICENSE/);
       assert.match(listing, /sample-ability\/README-INSTALL\.txt/);
       assert.match(listing, /sample-ability\/skilltome-manifest\.json/);
+
+      // Without SKILL.md, emit ONLY .zip (zero broken .skill downloads)
+      const noSkillDir = path.join(tmp, 'no-skill-src');
+      fs.mkdirSync(noSkillDir, { recursive: true });
+      fs.writeFileSync(path.join(noSkillDir, 'README.md'), '# Helper Only\n', 'utf8');
+      fs.writeFileSync(path.join(noSkillDir, 'LICENSE'), 'MIT License\n', 'utf8');
+      const noSkillItem = { ...sampleItem, id: 'helper-only-plugin', type: 'plugin' };
+      const noSkillBuilt = buildEverydayBundles(noSkillItem, noSkillDir, outDir);
+      assert.equal(noSkillBuilt.hasSkillMd, false);
+      assert.equal(noSkillBuilt.skillPath, null);
+      assert.equal(fs.existsSync(noSkillBuilt.zipPath), true);
+      assert.equal(fs.existsSync(path.join(outDir, 'helper-only-plugin.skill')), false);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
@@ -1306,6 +1326,224 @@ export function ok() { return true; }
       assert.equal(report.passed, false);
       assert.equal(report.results[0].decision, 'reject');
       assert.ok(report.results[0].blockers.some((b) => /dangling|requires/i.test(b)));
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('builds valid .mcpb v0.3 archives for stdio MCPs, prunes orphaned bundles, and minifies catalog/security JSON', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-ticket20-catalog-'));
+    try {
+      const regSkillsDir = path.join(tmp, 'registry/skills');
+      const regMcpsDir = path.join(tmp, 'registry/mcps');
+      const bundlesDir = path.join(tmp, 'bundles');
+      const cacheRoot = path.join(tmp, 'cache');
+      const shortDocsDir = path.join(tmp, 'short-docs');
+      fs.mkdirSync(regSkillsDir, { recursive: true });
+      fs.mkdirSync(regMcpsDir, { recursive: true });
+      fs.mkdirSync(bundlesDir, { recursive: true });
+      fs.mkdirSync(shortDocsDir, { recursive: true });
+
+      // Seed orphan bundles and short doc that compileCatalog must prune
+      fs.writeFileSync(path.join(bundlesDir, 'orphan-old.skill'), 'stale', 'utf8');
+      fs.writeFileSync(path.join(bundlesDir, 'orphan-old.zip'), 'stale', 'utf8');
+      fs.writeFileSync(path.join(bundlesDir, 'orphan-old.mcpb'), 'stale', 'utf8');
+      fs.writeFileSync(path.join(bundlesDir, 'stdio-helper-mcp.skill'), 'stale', 'utf8');
+      fs.writeFileSync(path.join(shortDocsDir, 'orphan-old.md'), 'stale', 'utf8');
+
+      // Eligible local stdio MCP manifest + materialized cache dir
+      const stdioCommit = 'c'.repeat(40);
+      const stdioManifest = {
+        id: 'stdio-helper-mcp',
+        type: 'mcp',
+        source: { repo: 'example/stdio-mcp', path: '', commit: stdioCommit, license: 'MIT' },
+        storefront: {
+          displayName: 'Stdio Helper MCP',
+          category: 'engineering',
+          tagline: 'A pinned local stdio MCP fixture for mcpb v0.3 bundle packaging.',
+          plainSummary: 'Validates that stdio MCP servers emit a clean .mcpb desktop extension archive.',
+          highlights: ['Local stdio launch', 'Pinned version'],
+          artifactSeed: 'translucent-hex-prism',
+        },
+      };
+      fs.writeFileSync(path.join(regMcpsDir, 'stdio-helper-mcp.json'), JSON.stringify(stdioManifest, null, 2));
+
+      const stdioPathHash = crypto.createHash('sha256').update('_root').digest('hex').slice(0, 8);
+      const stdioMatDir = path.join(cacheRoot, 'example__stdio-mcp', stdioCommit, `_root_${stdioPathHash}_mcp-root`);
+      fs.mkdirSync(stdioMatDir, { recursive: true });
+      fs.writeFileSync(path.join(stdioMatDir, 'LICENSE'), 'MIT License\n', 'utf8');
+      fs.writeFileSync(path.join(stdioMatDir, 'README.md'), '# Stdio Helper MCP\n\nProvides local helper tools cleanly.\n', 'utf8');
+      fs.writeFileSync(
+        path.join(stdioMatDir, 'server.json'),
+        JSON.stringify({
+          name: 'io.github.example/stdio-helper',
+          version: '1.2.3',
+          packages: [
+            {
+              registryType: 'npm',
+              identifier: '@example/stdio-helper-mcp',
+              version: '1.2.3',
+              environmentVariables: [{ name: 'HELPER_API_KEY', isRequired: true, isSecret: true }],
+            },
+          ],
+        }),
+        'utf8'
+      );
+      fs.writeFileSync(
+        path.join(stdioMatDir, '.skilltome-materialized.json'),
+        JSON.stringify({ repo: 'example/stdio-mcp', commit: stdioCommit, path: '', fetchMode: 'mcp-root' }),
+        'utf8'
+      );
+
+      // Remote-only MCP must NOT emit .mcpb
+      const remoteManifest = {
+        id: 'remote-only-mcp',
+        type: 'mcp',
+        source: {
+          kind: 'remote-mcp',
+          remoteUrl: 'https://mcp.example.com/mcp',
+          vendor: 'Example Corp',
+          namespace: 'com.example/remote-only',
+          authMode: 'none',
+        },
+        storefront: {
+          displayName: 'Remote Only MCP',
+          category: 'engineering',
+          tagline: 'Remote hosted MCP server that must never emit a local mcpb bundle.',
+          highlights: ['Hosted HTTPS', 'No local install'],
+          artifactSeed: 'translucent-hex-prism',
+        },
+      };
+      const remoteHash = crypto.createHash('sha256').update('https://mcp.example.com/mcp').digest('hex').slice(0, 8);
+      const remoteMatDir = path.join(cacheRoot, '_remote', `remote-only-mcp_${remoteHash}`);
+      fs.mkdirSync(remoteMatDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(remoteMatDir, '.skilltome-materialized.json'),
+        JSON.stringify({ kind: 'remote-mcp', remoteUrl: 'https://mcp.example.com/mcp' }),
+        'utf8'
+      );
+      assert.equal(buildMcpbBundle(remoteManifest, remoteMatDir, bundlesDir), null);
+
+      // Skill with lowercase skill.md emits .skill (normalized to SKILL.md) and short doc
+      const skillCommit = 'd'.repeat(40);
+      const skillManifest = {
+        id: 'lower-skill-fixture',
+        type: 'skill',
+        source: { repo: 'example/lower-skill', path: 'skills/demo', commit: skillCommit, license: 'MIT' },
+        storefront: {
+          displayName: 'Lower Skill Fixture',
+          category: 'work',
+          tagline: 'Validates lowercase skill.md normalization and single .skill output.',
+          plainSummary: 'Ensures compiled skill bundles contain SKILL.md and never duplicate .zip files.',
+          highlights: ['Single .skill output', 'Short doc exported'],
+          artifactSeed: 'layered-glass-planes',
+        },
+      };
+      fs.writeFileSync(path.join(regSkillsDir, 'lower-skill-fixture.json'), JSON.stringify(skillManifest, null, 2));
+      const skillPathHash = crypto.createHash('sha256').update('skills/demo').digest('hex').slice(0, 8);
+      const skillMatDir = path.join(cacheRoot, 'example__lower-skill', skillCommit, `skills_demo_${skillPathHash}_std`);
+      fs.mkdirSync(skillMatDir, { recursive: true });
+      fs.writeFileSync(path.join(skillMatDir, 'LICENSE'), 'MIT License\n', 'utf8');
+      fs.writeFileSync(
+        path.join(skillMatDir, 'skill.md'),
+        '---\nname: lower-skill\ndescription: Clean fixture skill for bundle checks.\n---\n\n# Lower Skill\n\nHelpful concise instructions for bundle tests.\n',
+        'utf8'
+      );
+      fs.writeFileSync(
+        path.join(skillMatDir, '.skilltome-materialized.json'),
+        JSON.stringify({ repo: 'example/lower-skill', commit: skillCommit, path: 'skills/demo', fetchMode: 'std' }),
+        'utf8'
+      );
+
+      const catalogOut = path.join(tmp, 'out/catalog.json');
+      const secOut = path.join(tmp, 'out/security-reports.json');
+      const res = await compileCatalog({
+        registryDir: path.join(tmp, 'registry'),
+        catalogOutPath: catalogOut,
+        securityReportsOutPath: secOut,
+        bundlesDir,
+        shortDocsDir,
+        cacheRoot,
+        inspectionCachePath: path.join(tmp, 'inspection-cache.json'),
+        offline: true,
+        preferExternalCli: false,
+        judge: async ({ manifest }) => ({
+          securityVerdict: 'pass',
+          securityNotes: 'Clean test fixture.',
+          rubric: {
+            specificity: 86,
+            structure: 86,
+            portability: 86,
+            completeness: 86,
+            provenance: 92,
+          },
+          craftScore: 86,
+          feedback: [],
+          storefront: {
+            displayName: manifest.storefront.displayName,
+            category: manifest.storefront.category,
+            tagline: manifest.storefront.tagline,
+            plainSummary: manifest.storefront.plainSummary || manifest.storefront.tagline,
+            highlights: manifest.storefront.highlights,
+            artifactSeed: manifest.storefront.artifactSeed,
+          },
+        }),
+      });
+
+      assert.equal(
+        res.counts.published,
+        2,
+        JSON.stringify({ rejected: res.rejected, withheld: res.withheld })
+      );
+
+      // Verify minified JSON outputs (single line + trailing newline, no pretty indentation)
+      const rawCat = fs.readFileSync(catalogOut, 'utf8');
+      const rawSec = fs.readFileSync(secOut, 'utf8');
+      assert.equal(rawCat.trimEnd().includes('\n'), false, 'catalog.json must be minified');
+      assert.equal(rawSec.trimEnd().includes('\n'), false, 'security-reports.json must be minified');
+      assert.equal(validateCatalogIndex(JSON.parse(rawCat)).valid, true);
+      assert.equal(JSON.parse(rawSec).totalScanned, 2);
+
+      // Verify install metadata
+      const compiledStdio = res.catalog.items.find((i) => i.id === 'stdio-helper-mcp');
+      assert.equal(compiledStdio.install.hasSkillMd, false);
+      assert.equal(compiledStdio.install.mcpbUrl, 'https://skilltome.xyz/bundles/stdio-helper-mcp.mcpb');
+
+      const compiledSkill = res.catalog.items.find((i) => i.id === 'lower-skill-fixture');
+      assert.equal(compiledSkill.install.hasSkillMd, true);
+      assert.equal(compiledSkill.install.mcpbUrl, undefined);
+
+      // Verify pruning + exact archive set
+      const filesOnDisk = fs.readdirSync(bundlesDir).sort();
+      assert.deepEqual(filesOnDisk, [
+        'lower-skill-fixture.skill',
+        'stdio-helper-mcp.mcpb',
+        'stdio-helper-mcp.zip',
+      ]);
+
+      // Verify SKILL.md casing normalized inside .skill archive
+      const skillListing = execFileSync('unzip', ['-l', path.join(bundlesDir, 'lower-skill-fixture.skill')], {
+        encoding: 'utf8',
+      });
+      assert.match(skillListing, /lower-skill-fixture\/SKILL\.md/);
+
+      // Verify short docs output & pruning
+      assert.deepEqual(fs.readdirSync(shortDocsDir).sort(), ['lower-skill-fixture.md']);
+
+      // Verify .mcpb v0.3 manifest contents
+      const mcpbManifest = JSON.parse(
+        execFileSync('unzip', ['-p', path.join(bundlesDir, 'stdio-helper-mcp.mcpb'), 'manifest.json'], {
+          encoding: 'utf8',
+        })
+      );
+      assert.equal(mcpbManifest.manifest_version, '0.3');
+      assert.equal(mcpbManifest.name, 'stdio-helper-mcp');
+      assert.equal(mcpbManifest.version, '1.2.3');
+      assert.equal(mcpbManifest.server.type, 'node');
+      assert.equal(mcpbManifest.server.mcp_config.command, 'npx');
+      assert.equal(mcpbManifest.server.mcp_config.env.HELPER_API_KEY, '${user_config.HELPER_API_KEY}');
+      assert.equal(mcpbManifest.user_config.HELPER_API_KEY.required, true);
+      assert.equal(mcpbManifest.user_config.HELPER_API_KEY.sensitive, true);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

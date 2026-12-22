@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createWorkerHandler } from '../src/worker.js';
+import { classifyUserAgent, createWorkerHandler } from '../src/worker.js';
 import { createAuth, isTrustedOrigin } from '../src/auth.js';
 import { createMemoryD1, createRateLimiter } from '../src/telemetry.js';
 
@@ -208,7 +208,7 @@ describe('@skilltome/mcp-worker — MCP JSON-RPC 2.0 against compiled catalog.js
     const data = res.body.result.structuredContent;
     assert.equal(data.id, target.id);
     assert.equal(data.platform, 'codex');
-    assert.ok(data.everyday.downloadUrl.endsWith(`/${target.id}.zip`));
+    assert.ok(data.everyday.downloadUrl.endsWith(`/${target.id}.skill`));
     assert.equal(data.mcp.endpoint, 'https://mcp.skilltome.xyz/mcp');
     assert.equal(data.cli.command, `npx skilltome add ${target.id} --agent codex`);
     assert.equal(data.cli.verifyCommand, 'npx skilltome doctor');
@@ -256,9 +256,11 @@ describe('@skilltome/mcp-worker — MCP JSON-RPC 2.0 against compiled catalog.js
       },
     });
     const agData = antigravityRes.body.result.structuredContent;
-    assert.ok(agData.everyday.downloadUrl.endsWith(`/${target.id}.zip`));
+    assert.ok(agData.everyday.downloadUrl.endsWith(`/${target.id}.skill`));
     assert.equal(agData.cli.command, `npx skilltome add ${target.id} --agent antigravity`);
-    assert.match(agData.everyday.summary, /\.agent\/skills\//);
+    assert.match(agData.everyday.summary, /\.agents\/skills\//);
+    assert.equal(agData.mcp.configSnippet.mcpServers.skilltome.serverUrl, 'https://mcp.skilltome.xyz/mcp');
+    assert.equal(agData.mcp.configSnippet.mcpServers.skilltome.url, undefined);
 
     // JSON-RPC notifications (no id) return HTTP 202 empty body
     const notifRes = await worker.fetch(
@@ -1406,5 +1408,131 @@ describe('@skilltome/mcp-worker — Wave 2 Better Auth, Cloud Kit, MCP tokens & 
     assert.equal(delRes.status, 200);
     assert.equal(db.users.has(TEST_USER.id), false);
     assert.ok((delRes.headers.get('set-cookie') || '').includes('Max-Age=0'));
+  });
+
+  it('classifies grok-cli/* as grok-build, never grok-bot, and emits accurate install guides for grok-build, grok-bot, codex, antigravity, and .mcpb items', async () => {
+    assert.equal(classifyUserAgent('grok-cli/0.4.2'), 'grok-build');
+    assert.equal(classifyUserAgent('grok-build/1.0'), 'grok-build');
+    assert.equal(classifyUserAgent('Grok-Bot/1.0'), 'grok-bot');
+    assert.equal(classifyUserAgent('grokbot/1.0'), 'grok-bot');
+
+    const { worker, env, db } = makeTestWorker();
+    const res = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/mcp', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'user-agent': 'grok-cli/0.4.2 (darwin; arm64)',
+        },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }),
+      }),
+      env
+    );
+    assert.equal(res.status, 200);
+    assert.equal(db.mcpCallLogs.length, 1);
+    assert.equal(db.mcpCallLogs[0].client_label, 'grok-build');
+
+    const target = catalog.items[0];
+    const gbCliRes = await rpcCall(worker, env, {
+      jsonrpc: '2.0',
+      id: 2,
+      method: 'tools/call',
+      params: { name: 'get_install_guide', arguments: { id: target.id, platform: 'grok-build' } },
+    });
+    const gbCli = gbCliRes.body.result.structuredContent;
+    assert.match(gbCli.everyday.summary, /\.grok\/skills\//);
+    assert.match(gbCli.mcp.summary, /\.grok\/config\.toml/);
+    assert.match(gbCli.mcp.configSnippet.toml, /^\[mcp_servers\.skilltome\]/);
+    assert.equal(gbCli.cli.command, `npx skilltome add ${target.id} --agent grok-build`);
+
+    const gbBotRes = await rpcCall(worker, env, {
+      jsonrpc: '2.0',
+      id: 3,
+      method: 'tools/call',
+      params: { name: 'get_install_guide', arguments: { id: target.id, platform: 'grok-bot' } },
+    });
+    const gbBot = gbBotRes.body.result.structuredContent;
+    assert.equal(gbBot.everyday.downloadUrl, `https://skilltome.xyz/s/${target.id}`);
+    assert.ok(gbBot.everyday.steps.some((s) => s.includes('grokbot://app/v1/prompt?text=')));
+    assert.equal(JSON.stringify(gbBot).includes('.grokbot'), false);
+    assert.equal(gbBot.cli.command, `npx skilltome add ${target.id} --agent grok-build`);
+
+    const codexRes = await rpcCall(worker, env, {
+      jsonrpc: '2.0',
+      id: 4,
+      method: 'tools/call',
+      params: { name: 'get_install_guide', arguments: { id: target.id, platform: 'codex' } },
+    });
+    assert.match(codexRes.body.result.structuredContent.mcp.summary, /\.codex\/config\.toml/);
+    assert.match(codexRes.body.result.structuredContent.mcp.configSnippet.toml, /^\[mcp_servers\.skilltome\]/);
+
+    // Verify conditional .mcpb / non-SKILL.md handling in inspect_ability & get_install_guide
+    const customCatalog = {
+      ...catalog,
+      items: [
+        {
+          ...target,
+          id: 'fixture-mcpb-server',
+          type: 'mcp',
+          install: {
+            hasSkillMd: false,
+            mcpbUrl: 'https://skilltome.xyz/bundles/fixture-mcpb-server.mcpb',
+          },
+        },
+        {
+          ...target,
+          id: 'fixture-no-skillmd',
+          type: 'plugin',
+          install: { hasSkillMd: false },
+        },
+      ],
+    };
+    const customWorker = createWorkerHandler({ catalog: customCatalog });
+
+    const mcpbInspect = await rpcCall(customWorker, env, {
+      jsonrpc: '2.0',
+      id: 5,
+      method: 'tools/call',
+      params: { name: 'inspect_ability', arguments: { id: 'fixture-mcpb-server' } },
+    });
+    assert.equal(mcpbInspect.body.result.structuredContent.downloadUrls.skillUrl, null);
+    assert.equal(
+      mcpbInspect.body.result.structuredContent.downloadUrls.zipUrl,
+      'https://skilltome.xyz/bundles/fixture-mcpb-server.zip'
+    );
+    assert.equal(
+      mcpbInspect.body.result.structuredContent.downloadUrls.mcpbUrl,
+      'https://skilltome.xyz/bundles/fixture-mcpb-server.mcpb'
+    );
+    assert.equal(
+      mcpbInspect.body.result.structuredContent.downloadUrls.shortUrl,
+      'https://skilltome.xyz/s/fixture-mcpb-server'
+    );
+
+    const mcpbGuide = await rpcCall(customWorker, env, {
+      jsonrpc: '2.0',
+      id: 6,
+      method: 'tools/call',
+      params: { name: 'get_install_guide', arguments: { id: 'fixture-mcpb-server', platform: 'claude-desktop' } },
+    });
+    assert.equal(
+      mcpbGuide.body.result.structuredContent.everyday.downloadUrl,
+      'https://skilltome.xyz/bundles/fixture-mcpb-server.mcpb'
+    );
+
+    const noSkillGuide = await rpcCall(customWorker, env, {
+      jsonrpc: '2.0',
+      id: 7,
+      method: 'tools/call',
+      params: { name: 'get_install_guide', arguments: { id: 'fixture-no-skillmd', platform: 'claude-desktop' } },
+    });
+    assert.equal(
+      noSkillGuide.body.result.structuredContent.everyday.downloadUrl,
+      'https://skilltome.xyz/s/fixture-no-skillmd'
+    );
+    assert.equal(
+      noSkillGuide.body.result.structuredContent.everyday.summary.includes('.skill'),
+      false
+    );
   });
 });

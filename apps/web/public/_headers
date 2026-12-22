@@ -49,6 +49,9 @@
   Cache-Control: public, max-age=0, must-revalidate
 /ability/*
   Cache-Control: public, max-age=0, must-revalidate
+/s/*
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=0, must-revalidate
 /api/v1/*
   Cache-Control: public, max-age=0, must-revalidate
 /llms.txt

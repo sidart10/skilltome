@@ -16,6 +16,8 @@ export const ALLOWED_PLATFORMS = Object.freeze([
   'gemini',
   'gemini-cli',
   'copilot-cli',
+  'grok-bot',
+  'grok-build',
   'grokbot',
   'antigravity',
   'claude-desktop',

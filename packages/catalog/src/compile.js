@@ -7,7 +7,13 @@ import {
   defaultDeterministicJudge,
   inspectComponent,
 } from '@skilltome/inspector';
-import { REGISTRY_SUBDIRS, validateCatalogIndex, validateManifest, validateRequiresGraph } from '@skilltome/schema';
+import {
+  REGISTRY_SUBDIRS,
+  extractMcpServerSpec,
+  validateCatalogIndex,
+  validateManifest,
+  validateRequiresGraph,
+} from '@skilltome/schema';
 import { materializeManifest } from './fetch-upstream.js';
 
 /**
@@ -32,11 +38,168 @@ export function loadRegistryManifests(registryDir) {
   return entries;
 }
 
+const SEMVER_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
+const DEFAULT_PUBLIC_BASE_URL = 'https://skilltome.xyz';
+
+/**
+ * Detects a regular (non-symlink) root `SKILL.md` (case-insensitive) inside a materialized directory.
+ */
+export function detectRootSkillMd(dirPath) {
+  if (!dirPath || !fs.existsSync(dirPath)) {
+    return { found: false, filename: null };
+  }
+  const entries = fs.readdirSync(dirPath, { withFileTypes: true });
+  // Prefer exact `SKILL.md` if both ever appeared on a case-sensitive FS
+  const exact = entries.find((e) => !e.isSymbolicLink() && e.isFile() && e.name === 'SKILL.md');
+  if (exact) return { found: true, filename: exact.name };
+  const match = entries.find((e) => !e.isSymbolicLink() && e.isFile() && /^skill\.md$/i.test(e.name));
+  return { found: Boolean(match), filename: match ? match.name : null };
+}
+
+function collectMaterializedFiles(dirPath, baseDir = dirPath, out = []) {
+  const entries = fs.readdirSync(dirPath, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+  for (const entry of entries) {
+    if (entry.name === '.skilltome-materialized.json' || entry.name === '.git') continue;
+    if (entry.isSymbolicLink()) continue;
+    const abs = path.join(dirPath, entry.name);
+    if (entry.isDirectory()) {
+      collectMaterializedFiles(abs, baseDir, out);
+    } else if (entry.isFile()) {
+      const rel = path.relative(baseDir, abs).replace(/\\/g, '/');
+      out.push({ path: rel, buffer: fs.readFileSync(abs) });
+    }
+  }
+  return out;
+}
+
+function detectMcpbVersion(materializedDir, args = []) {
+  for (const fileName of ['server.json', 'package.json']) {
+    const filePath = path.join(materializedDir, fileName);
+    if (!fs.existsSync(filePath)) continue;
+    try {
+      const stat = fs.lstatSync(filePath);
+      if (stat.isSymbolicLink() || !stat.isFile()) continue;
+      const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+      if (typeof parsed?.version === 'string' && SEMVER_RE.test(parsed.version.trim())) {
+        return parsed.version.trim();
+      }
+    } catch {
+      // Ignore unparseable metadata files
+    }
+  }
+  for (const arg of args) {
+    const m = String(arg).match(/@(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/);
+    if (m) return m[1];
+  }
+  return '0.1.0';
+}
+
+/**
+ * Builds an MCPB v0.3 Desktop Extension manifest object for eligible local stdio MCP servers.
+ * Returns `null` for non-MCP items, remote-mcp items, or servers without a local stdio command.
+ */
+export function buildMcpbManifest(item, materializedDir) {
+  if (item?.type !== 'mcp') return null;
+  if ((item.source?.kind ?? 'git') !== 'git') return null;
+  if (!materializedDir || !fs.existsSync(materializedDir)) return null;
+
+  const files = collectMaterializedFiles(materializedDir);
+  const spec = extractMcpServerSpec(item, files);
+  const cmd = spec?.serverConfig?.command;
+  if (typeof cmd !== 'string' || !cmd.trim() || spec?.serverConfig?.url) {
+    return null;
+  }
+
+  const normalizedCmd = path.posix.basename(cmd.trim()).toLowerCase();
+  const serverType =
+    normalizedCmd === 'npx' || normalizedCmd === 'node'
+      ? 'node'
+      : normalizedCmd === 'uvx' || normalizedCmd === 'uv'
+        ? 'uv'
+        : normalizedCmd === 'python' || normalizedCmd === 'python3'
+          ? 'python'
+          : 'binary';
+
+  const args = Array.isArray(spec.serverConfig.args) ? [...spec.serverConfig.args] : [];
+  const envObj = { ...(spec.serverConfig.env || {}) };
+  const userConfig = {};
+  for (const varName of spec.requiredEnv || []) {
+    userConfig[varName] = {
+      type: 'string',
+      title: varName,
+      description: `Required environment variable for ${item.storefront.displayName}`,
+      required: true,
+      sensitive: true,
+    };
+    envObj[varName] = `\${user_config.${varName}}`;
+  }
+
+  const owner = String(item.source.repo).split('/')[0];
+  return {
+    manifest_version: '0.3',
+    name: item.id,
+    display_name: item.storefront.displayName,
+    version: detectMcpbVersion(materializedDir, args),
+    description: item.storefront.tagline,
+    long_description: item.storefront.plainSummary || item.storefront.tagline,
+    author: { name: owner, url: `https://github.com/${owner}` },
+    repository: { type: 'git', url: `https://github.com/${item.source.repo}` },
+    license: item.source.license,
+    server: {
+      type: serverType,
+      entry_point: args.find((a) => !String(a).startsWith('-')) || cmd,
+      mcp_config: {
+        command: cmd,
+        args,
+        ...(Object.keys(envObj).length > 0 ? { env: envObj } : {}),
+      },
+    },
+    ...(Object.keys(userConfig).length > 0 ? { user_config: userConfig } : {}),
+  };
+}
+
+/**
+ * Emits a `.mcpb` (`manifest_version: "0.3"`) archive for an eligible local stdio MCP server.
+ * Returns `{ mcpbPath, manifest }` or `null` if the item is not eligible.
+ */
+export function buildMcpbBundle(item, materializedDir, bundlesDir) {
+  if (typeof item?.id !== 'string' || !SLUG_RE.test(item.id)) {
+    throw new Error(`Unsafe ability id for mcpb generation: "${String(item?.id)}"`);
+  }
+  const manifest = buildMcpbManifest(item, materializedDir);
+  if (!manifest) return null;
+
+  const absBundlesDir = path.resolve(bundlesDir);
+  fs.mkdirSync(absBundlesDir, { recursive: true });
+  const stagingRoot = fs.mkdtempSync(path.join(os.tmpdir(), `skilltome-mcpb-${item.id}-`));
+  try {
+    fs.writeFileSync(
+      path.join(stagingRoot, 'manifest.json'),
+      JSON.stringify(manifest, null, 2) + '\n',
+      'utf8'
+    );
+    for (const extraName of ['LICENSE', 'NOTICE', 'README.md']) {
+      const src = path.join(materializedDir, extraName);
+      if (!fs.existsSync(src)) continue;
+      const stat = fs.lstatSync(src);
+      if (!stat.isSymbolicLink() && stat.isFile()) {
+        fs.copyFileSync(src, path.join(stagingRoot, extraName));
+      }
+    }
+    const mcpbPath = path.join(absBundlesDir, `${item.id}.mcpb`);
+    fs.rmSync(mcpbPath, { force: true });
+    execFileSync('zip', ['-r', '-q', '-X', '-y', mcpbPath, '.'], { cwd: stagingRoot });
+    return { mcpbPath, manifest };
+  } finally {
+    fs.rmSync(stagingRoot, { recursive: true, force: true });
+  }
+}
+
 /**
  * Generates a calm, plain-English 2-step drop-in install guide included inside
  * every downloadable `.skill` / `.zip` everyday bundle.
  */
-export function buildInstallReadme(item) {
+export function buildInstallReadme(item, { hasSkillMd = true } = {}) {
   const lines = [
     `${item.storefront.displayName} — Skilltome Verified Ability`,
     '='.repeat(item.storefront.displayName.length + 25),
@@ -45,19 +208,42 @@ export function buildInstallReadme(item) {
     '',
     item.storefront.plainSummary || '',
     '',
-    'How to use in Claude Desktop, Cowork, or Claude.ai:',
-    '  1. Open Settings -> Capabilities (or your Skills folder).',
-    '  2. Drop this file in or unzip it into your skills folder, then ask Claude to use it.',
-    '',
-    'How to use in ChatGPT or Gemini:',
-    '  Open SKILL.md (or README.md) and paste its guidance into a Custom GPT or Gem.',
-    '',
-    'Provenance & License:',
-    `  Source:  https://github.com/${item.source.repo}${item.source.path ? `/tree/${item.source.commit}/${item.source.path}` : `/tree/${item.source.commit}`}`,
-    `  Commit:  ${item.source.commit}`,
-    `  License: ${item.source.license}`,
-    '',
   ];
+
+  if (hasSkillMd) {
+    lines.push(
+      'How to use in Claude Desktop, Cowork, or Claude.ai:',
+      '  1. Open Settings -> Capabilities (or your Skills folder).',
+      '  2. Drop this .skill file in, then ask Claude to use it.',
+      '',
+      'How to use in ChatGPT or Gemini:',
+      '  Open SKILL.md and paste its guidance into a Custom GPT or Gem.',
+      ''
+    );
+  } else if (item.type === 'mcp') {
+    lines.push(
+      'How to connect this MCP server:',
+      `  1. Run: npx skilltome add ${item.id}`,
+      `  2. Or open https://skilltome.xyz/ability/${item.id} for client config and .mcpb download (when available).`,
+      ''
+    );
+  } else {
+    lines.push(
+      'How to use this archive:',
+      '  1. Unzip this archive into your agent skills/plugins folder, or run:',
+      `     npx skilltome add ${item.id}`,
+      '  2. Open README.md for usage instructions.',
+      ''
+    );
+  }
+
+  const sourceLine = item.source.repo
+    ? `https://github.com/${item.source.repo}${item.source.path ? `/tree/${item.source.commit}/${item.source.path}` : `/tree/${item.source.commit}`}`
+    : item.source.remoteUrl;
+  lines.push('Provenance & License:', `  Source:  ${sourceLine}`);
+  if (item.source.commit) lines.push(`  Commit:  ${item.source.commit}`);
+  if (item.source.license) lines.push(`  License: ${item.source.license}`);
+  lines.push('');
   return lines.join('\n');
 }
 
@@ -89,6 +275,8 @@ export function buildEverydayBundles(item, materializedDir, bundlesDir) {
   }
   const absBundlesDir = path.resolve(bundlesDir);
   fs.mkdirSync(absBundlesDir, { recursive: true });
+  const rootSkill = detectRootSkillMd(materializedDir);
+  const hasSkillMd = item.type !== 'mcp' && rootSkill.found;
   const stagingRoot = fs.mkdtempSync(path.join(os.tmpdir(), `skilltome-bundle-${item.id}-`));
   const pkgDir = path.join(stagingRoot, item.id);
   fs.mkdirSync(pkgDir, { recursive: true });
@@ -97,7 +285,18 @@ export function buildEverydayBundles(item, materializedDir, bundlesDir) {
     // Copy materialized files safely without dereferencing symlinks
     copyDirNoSymlinks(materializedDir, pkgDir);
 
-    fs.writeFileSync(path.join(pkgDir, 'README-INSTALL.txt'), buildInstallReadme(item), 'utf8');
+    if (hasSkillMd && rootSkill.filename && rootSkill.filename !== 'SKILL.md') {
+      // Rename via a temp name so case-insensitive filesystems (macOS) update directory casing
+      const tmpSkill = path.join(pkgDir, '.__skilltome-skill-md.tmp');
+      fs.renameSync(path.join(pkgDir, rootSkill.filename), tmpSkill);
+      fs.renameSync(tmpSkill, path.join(pkgDir, 'SKILL.md'));
+    }
+
+    fs.writeFileSync(
+      path.join(pkgDir, 'README-INSTALL.txt'),
+      buildInstallReadme(item, { hasSkillMd }),
+      'utf8'
+    );
     fs.writeFileSync(
       path.join(pkgDir, 'skilltome-manifest.json'),
       JSON.stringify(item, null, 2) + '\n',
@@ -106,13 +305,24 @@ export function buildEverydayBundles(item, materializedDir, bundlesDir) {
 
     const zipPath = path.join(absBundlesDir, `${item.id}.zip`);
     const skillPath = path.join(absBundlesDir, `${item.id}.skill`);
+    const mcpbPath = path.join(absBundlesDir, `${item.id}.mcpb`);
     fs.rmSync(zipPath, { force: true });
     fs.rmSync(skillPath, { force: true });
+    fs.rmSync(mcpbPath, { force: true });
 
-    execFileSync('zip', ['-r', '-q', '-X', '-y', zipPath, `./${item.id}`], { cwd: stagingRoot });
-    fs.copyFileSync(zipPath, skillPath);
+    // Emit strictly one archive per ability: .skill iff SKILL.md present (non-MCP), else .zip
+    const bundlePath = hasSkillMd ? skillPath : zipPath;
+    execFileSync('zip', ['-r', '-q', '-X', '-y', bundlePath, `./${item.id}`], { cwd: stagingRoot });
 
-    return { zipPath, skillPath };
+    const mcpbRes = item.type === 'mcp' ? buildMcpbBundle(item, materializedDir, absBundlesDir) : null;
+
+    return {
+      bundlePath,
+      skillPath: hasSkillMd ? skillPath : null,
+      zipPath: hasSkillMd ? null : zipPath,
+      mcpbPath: mcpbRes?.mcpbPath ?? null,
+      hasSkillMd,
+    };
   } finally {
     fs.rmSync(stagingRoot, { recursive: true, force: true });
   }
@@ -127,6 +337,8 @@ export async function compileCatalog({
   catalogOutPath,
   securityReportsOutPath = null,
   bundlesDir = null,
+  shortDocsDir = null,
+  publicBaseUrl = DEFAULT_PUBLIC_BASE_URL,
   cacheRoot,
   inspectionCachePath,
   offline = false,
@@ -197,6 +409,18 @@ export async function compileCatalog({
               : {}),
           },
         };
+        const baseOrigin = String(publicBaseUrl || DEFAULT_PUBLIC_BASE_URL).replace(/\/+$/, '');
+        const rootSkill = detectRootSkillMd(dirPath);
+        const hasSkillMd = compiled.type !== 'mcp' && rootSkill.found;
+        const mcpbManifest = compiled.type === 'mcp' ? buildMcpbManifest(compiled, dirPath) : null;
+        const nextInstall = {
+          ...(compiled.install || {}),
+          hasSkillMd,
+          ...(mcpbManifest ? { mcpbUrl: `${baseOrigin}/bundles/${compiled.id}.mcpb` } : {}),
+        };
+        if (!mcpbManifest) delete nextInstall.mcpbUrl;
+        compiled.install = nextInstall;
+
         const itemCheck = validateManifest(compiled);
         if (!itemCheck.valid) {
           rejected.push({
@@ -213,7 +437,7 @@ export async function compileCatalog({
             ...(compiled.type === 'mcp' ? { mcpRuntimeExternal: true } : {}),
           };
         }
-        pendingWrites.push({ filePath, compiled, dirPath });
+        pendingWrites.push({ filePath, compiled, dirPath, rootSkill });
       } else if (result.decision === 'withhold') {
         withheld.push({ id: manifest.id, reason: result.reason, feedback: result.feedback });
       } else {
@@ -248,19 +472,57 @@ export async function compileCatalog({
     throw new Error(`Compiled catalog failed schema validation:\n- ${validation.errors.join('\n- ')}`);
   }
 
-  // Defer registry writes & bundle builds until catalog schema passes atomically
-  for (const { filePath, compiled, dirPath } of pendingWrites) {
+  // Defer registry writes, bundle builds & short-docs until catalog schema passes atomically
+  const expectedBundleFiles = new Set();
+  const expectedShortDocs = new Set();
+  for (const { filePath, compiled, dirPath, rootSkill } of pendingWrites) {
     if (writeAudits) {
       fs.writeFileSync(filePath, JSON.stringify(compiled, null, 2) + '\n', 'utf8');
     }
     if (bundlesDir) {
-      buildEverydayBundles(compiled, dirPath, bundlesDir);
+      const built = buildEverydayBundles(compiled, dirPath, bundlesDir);
+      expectedBundleFiles.add(path.basename(built.bundlePath));
+      if (built.mcpbPath) {
+        expectedBundleFiles.add(path.basename(built.mcpbPath));
+      }
+    }
+    if (shortDocsDir && compiled.type !== 'mcp' && rootSkill?.found && rootSkill.filename) {
+      fs.mkdirSync(shortDocsDir, { recursive: true });
+      const rawContent = fs
+        .readFileSync(path.join(dirPath, rootSkill.filename), 'utf8')
+        .replace(/\r\n/g, '\n')
+        .trimEnd();
+      const docName = `${compiled.id}.md`;
+      fs.writeFileSync(path.join(shortDocsDir, docName), `${rawContent}\n`, 'utf8');
+      expectedShortDocs.add(docName);
+    }
+  }
+
+  // Prune orphaned bundles left behind by removed/withheld abilities or changed archive types
+  if (bundlesDir && fs.existsSync(bundlesDir)) {
+    for (const entry of fs.readdirSync(bundlesDir, { withFileTypes: true })) {
+      if (entry.isDirectory()) continue;
+      if (!/\.(skill|zip|mcpb)$/i.test(entry.name)) continue;
+      if (!expectedBundleFiles.has(entry.name)) {
+        fs.rmSync(path.join(bundlesDir, entry.name), { force: true });
+      }
+    }
+  }
+
+  // Prune orphaned short docs
+  if (shortDocsDir && fs.existsSync(shortDocsDir)) {
+    for (const entry of fs.readdirSync(shortDocsDir, { withFileTypes: true })) {
+      if (entry.isDirectory()) continue;
+      if (!entry.name.endsWith('.md')) continue;
+      if (!expectedShortDocs.has(entry.name)) {
+        fs.rmSync(path.join(shortDocsDir, entry.name), { force: true });
+      }
     }
   }
 
   if (catalogOutPath) {
     fs.mkdirSync(path.dirname(catalogOutPath), { recursive: true });
-    fs.writeFileSync(catalogOutPath, JSON.stringify(catalog, null, 2) + '\n', 'utf8');
+    fs.writeFileSync(catalogOutPath, JSON.stringify(catalog) + '\n', 'utf8');
   }
 
   let securityReportsSummary = null;
@@ -299,7 +561,7 @@ export async function compileCatalog({
     fs.mkdirSync(path.dirname(securityReportsOutPath), { recursive: true });
     fs.writeFileSync(
       securityReportsOutPath,
-      JSON.stringify(securityReportsSummary, null, 2) + '\n',
+      JSON.stringify(securityReportsSummary) + '\n',
       'utf8'
     );
   }
