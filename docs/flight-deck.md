@@ -121,3 +121,11 @@
 - **Claude Platform `$25/mo` cap verified:** Lowered organization monthly spend limit from `$200,000` (Scale tier max) → **`$25/mo`** and verified after reload (`$10.21` spent / 40%, resets `2027-01-01` UTC, credit balance `$254.10`). Active CI key `github cicd skilltome` expires **Jan 21, 2027** — follow-up planned to migrate GitHub Actions to **Workload Identity (OIDC)** before Jan 21, 2027.
 - **Crawler timeout fix (`58f900b`):** Skips `remote-mcp` updates, caches `compareCommits` to skip untouched monorepo subdirs, bounds `--max-evals` (`25`) and `--max-runtime-min` (`15`), fixes `off-grid-ai/skills` `scanDir` paths. New bounded dry-run running at `https://github.com/sidart10/skilltome/actions/runs/51116074683` (`mode=official-sync`, `dry_run=true`, `max_new=5`).
 - **`AUTO_MERGE_ENABLED`:** Still **OFF** pending Sid's final `"flip auto-merge"` sign-off.
+
+### Ticket 26 Closed — Auto-Merge Kill Switch Enabled (`AUTO_MERGE_ENABLED=true`, 2026-12-22)
+- **Dual kill switch flipped ON and verified:** GitHub repo variable `AUTO_MERGE_ENABLED=true` and remote D1 `skilltome-db` `runtime_config` `auto_merge_enabled='1'` (`updated_at: 1797963046000`).
+- **Discovery dry-runs:**
+  - `official-sync` (`dry_run=true`, `max_new=5`): **`completed / success`** in `9m8s` — `https://github.com/sidart10/skilltome/actions/runs/51116074683` (cache saved cleanly).
+  - `viral-scout` (`dry_run=true`, `max_new=5`): dispatched and running — `https://github.com/sidart10/skilltome/actions/runs/51132479887`.
+- **Deployed production baseline:** Worker `cef679b1-006d-4482-8859-c5734eaeec1b` (`mcp.skilltome.xyz`), Pages `https://96e6a9a5.skilltome.pages.dev` (`skilltome.xyz`), `14/14` smoke checks passing, `186` rubric `2.0` abilities, `$25/mo` Console cap verified, `0` pending D1 migrations (`0001`–`0008`).
+- **Follow-up scheduled:** Migrate CI from static `ANTHROPIC_API_KEY` (expires Jan 21, 2027) to Workload Identity (OIDC) before Jan 21, 2027. Other rotations: `GITHUB_SUBMISSIONS_TOKEN` (Mar 20, 2027), `GITHUB_DISPATCH_TOKEN` (Mar 22, 2027), `CLOUDFLARE_API_TOKEN` (Dec 21, 2027).
