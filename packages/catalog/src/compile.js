@@ -7,14 +7,12 @@ import {
   defaultDeterministicJudge,
   inspectComponent,
 } from '@skilltome/inspector';
-import { validateCatalogIndex, validateManifest } from '@skilltome/schema';
+import { REGISTRY_SUBDIRS, validateCatalogIndex, validateManifest } from '@skilltome/schema';
 import { materializeManifest } from './fetch-upstream.js';
 
-const REGISTRY_SUBDIRS = ['skills', 'plugins', 'mcps', 'agents', 'teams'];
-
 /**
- * Loads all pointer manifests from `registry/{skills,plugins,mcps,agents,teams}/*.json`
- * in deterministic sorted order.
+ * Loads all pointer manifests from `registry/<subdir>/*.json` for every canonical
+ * type subdirectory exported by `@skilltome/schema` in deterministic sorted order.
  */
 export function loadRegistryManifests(registryDir) {
   const entries = [];

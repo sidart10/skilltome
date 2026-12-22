@@ -1,10 +1,15 @@
 export {
   ALLOWED_SPDX_LICENSES,
   BLOCKED_PROPRIETARY_SOURCES,
+  PROPRIETARY_CONTENT_FINGERPRINTS,
+  RESTRICTED_LICENSE_PATTERNS,
   hasBlockedProprietaryPaths,
   isAllowedLicense,
+  isBlockedProprietaryFingerprint,
   isBlockedProprietarySource,
   isParentOfBlockedProprietarySource,
+  isRestrictedLicenseText,
+  normalizeTextForFingerprint,
 } from './licenses.js';
 
 export {
@@ -16,14 +21,24 @@ export {
 export {
   ARTIFACT_SEEDS,
   COMPONENT_TYPES,
+  COMPONENT_TYPE_SUBDIRS,
+  CORE_HARNESS_IDS,
   HARNESS_COMPAT_STATES,
   HARNESS_IDS,
+  LIFECYCLE_STATES,
   MIN_FEATURED_CRAFT_SCORE,
   MIN_LISTED_CRAFT_SCORE,
   QUALITY_TIERS,
+  REGISTRY_MANIFEST_PATH_RE,
+  REGISTRY_SUBDIRS,
+  REMOTE_MCP_AUTH_MODES,
   SECURITY_VERDICTS,
+  SOURCE_KINDS,
   STOREFRONT_CATEGORIES,
+  canonicalKey,
+  getRegistrySubdirForType,
   isSafeRelativePath,
+  normalizeGitHubRepo,
   validateCatalogIndex,
   validateManifest,
 } from './validator.js';

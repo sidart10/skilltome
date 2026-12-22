@@ -6,7 +6,8 @@
   "description": "Canonical pointer-manifest schema, permissive license rules, and validator for Skilltome",
   "main": "src/index.js",
   "exports": {
-    ".": "./src/index.js"
+    ".": "./src/index.js",
+    "./fingerprints": "./src/fingerprints.js"
   },
   "scripts": {
     "test": "node --test test/*.test.js"

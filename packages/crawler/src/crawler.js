@@ -8,19 +8,15 @@ import {
   inspectComponent,
 } from '@skilltome/inspector';
 import {
+  COMPONENT_TYPE_SUBDIRS,
   isAllowedLicense,
   isBlockedProprietarySource,
+  isRestrictedLicenseText,
   validateManifest,
 } from '@skilltome/schema';
 import { fetchOfficialMcpRegistryCandidates } from './mcp-registry.js';
 
-const TYPE_SUBDIRS = {
-  skill: 'skills',
-  plugin: 'plugins',
-  mcp: 'mcps',
-  agent: 'agents',
-  team: 'teams',
-};
+const TYPE_SUBDIRS = COMPONENT_TYPE_SUBDIRS;
 
 const ARTIFACT_SEEDS = [
   'layered-glass-planes',
@@ -93,9 +89,6 @@ function toSlug(raw) {
     .slice(0, 60)
     .replace(/-+$/, '');
 }
-
-const RESTRICTED_LICENSE_TEXT_RE =
-  /\b(?:GNU\s+(?:AFFERO\s+|LESSER\s+|LIBRARY\s+)?GENERAL\s+PUBLIC\s+LICENSE|AGPL|Mozilla\s+Public\s+License|\bMPL[- ]2\.0\b|Commons\s+Clause|PolyForm|Server\s+Side\s+Public\s+License|Business\s+Source\s+License|Functional\s+Source\s+License|Creative\s+Commons[\s\S]{0,80}(?:NonCommercial|ShareAlike)|CC-BY-NC|Elastic\s+License|All rights reserved\.\s*Additional restrictions)\b/i;
 
 export function detectPermissiveLicenseFromText(text) {
   if (/MIT License|Permission is hereby granted, free of charge/i.test(text)) return 'MIT';
@@ -233,7 +226,7 @@ export async function runDiscovery({
           .map((name) => fs.readFileSync(path.join(dirPath, name), 'utf8'))
           .join('\n');
         const detected = detectPermissiveLicenseFromText(combined);
-        if (RESTRICTED_LICENSE_TEXT_RE.test(combined) || !detected) {
+        if (isRestrictedLicenseText(combined) || !detected) {
           skipped.push({
             id: m.id,
             kind: 'update',
@@ -375,7 +368,7 @@ export async function runDiscovery({
             .map((name) => fs.readFileSync(path.join(dirPath, name), 'utf8'))
             .join('\n');
           const detected = detectPermissiveLicenseFromText(combined);
-          if (licenseFiles.length === 0 || RESTRICTED_LICENSE_TEXT_RE.test(combined) || !detected) {
+          if (licenseFiles.length === 0 || isRestrictedLicenseText(combined) || !detected) {
             skipped.push({
               id: candidate.id,
               kind: 'addition',

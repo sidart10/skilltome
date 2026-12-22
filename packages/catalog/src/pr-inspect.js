@@ -10,10 +10,10 @@ import {
   inspectComponent,
   resolveStage2Judge,
 } from '@skilltome/inspector';
-import { validateManifest } from '@skilltome/schema';
+import { REGISTRY_SUBDIRS, validateManifest } from '@skilltome/schema';
 import { materializeManifest } from './fetch-upstream.js';
 
-const REGISTRY_FILE_RE = /^registry\/(skills|plugins|mcps|agents|teams)\/[^/]+\.json$/;
+const REGISTRY_FILE_RE = new RegExp(`^registry/(${REGISTRY_SUBDIRS.join('|')})/[^/]+\\.json$`);
 
 /**
  * Returns repo-relative registry manifest paths added, modified, copied, or renamed vs `baseRef`.

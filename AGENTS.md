@@ -15,7 +15,7 @@ Public MIT repository for **Skilltome** (`https://skilltome.xyz`, `https://mcp.s
 | `packages/catalog/` | `@skilltome/catalog` — Upstream fetcher, catalog compiler, PR inspector, issue ingester, upstream drift checker |
 | `packages/crawler/` | `@skilltome/crawler` — Scheduled multi-repo & Official MCP Registry discovery crawler (`src/sources.json`) |
 | `packages/cli/` | `@skilltome/cli` — Standalone unscoped `skilltome` CLI + zero-workspace-dep npm staging script |
-| `registry/` | SHA-pinned pointer manifests (`skills/`, `plugins/`, `mcps/`, `agents/`, `teams/`) — no third-party code committed |
+| `registry/` | SHA-pinned pointer manifests (`skills/`, `plugins/`, `mcps/`, `agents/`, `teams/`, `routines/`) — no third-party code committed |
 | `scripts/` | Production smoke test (`scripts/smoke-test.mjs`) |
 | `docs/` | Contracts, distribution matrix, and plans |
 

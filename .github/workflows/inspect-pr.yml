@@ -92,11 +92,13 @@ jobs:
           DEST_ROOT="$RUNNER_TEMP/pr-manifests"
           rm -rf "$DEST_ROOT"
           mkdir -p "$DEST_ROOT"
+          SUBDIRS_REGEX=$(node --input-type=module -e 'import { REGISTRY_SUBDIRS } from "./packages/schema/src/index.js"; process.stdout.write(REGISTRY_SUBDIRS.join("|"));')
+          MANIFEST_RE="^registry/(${SUBDIRS_REGEX})/[a-z0-9-]+\.json$"
           AM_CHANGED=$(git diff --name-only --no-renames --diff-filter=AM HEAD...FETCH_HEAD)
           FILES_CSV=""
           while IFS= read -r rel; do
             [ -z "$rel" ] && continue
-            if ! [[ "$rel" =~ ^registry/(skills|plugins|mcps|agents|teams)/[a-z0-9-]+\.json$ ]]; then
+            if ! [[ "$rel" =~ $MANIFEST_RE ]]; then
               continue
             fi
             MODE=$(git ls-tree FETCH_HEAD -- "$rel" | awk '{print $1}')

@@ -96,6 +96,7 @@ jobs:
               import { execFileSync } from "node:child_process";
               import fs from "node:fs";
               import path from "node:path";
+              import { REGISTRY_MANIFEST_PATH_RE } from "./packages/schema/src/index.js";
               const out = execFileSync(
                 "git",
                 ["status", "--porcelain", "registry/", "apps/web/src/data/catalog.json", "apps/web/src/data/security-reports.json"],
@@ -106,7 +107,7 @@ jobs:
               let copied = 0;
               for (const line of lines) {
                 const rel = line.slice(3).trim();
-                const isManifest = /^registry\/(skills|plugins|mcps|agents|teams)\/[a-z0-9-]+\.json$/.test(rel);
+                const isManifest = REGISTRY_MANIFEST_PATH_RE.test(rel);
                 const isData = rel === "apps/web/src/data/catalog.json" || rel === "apps/web/src/data/security-reports.json";
                 if (!isManifest && !isData) continue;
                 const st = fs.lstatSync(rel);
@@ -176,9 +177,8 @@ jobs:
           node --input-type=module -e '
             import fs from "node:fs";
             import path from "node:path";
-            import { validateCatalogIndex, validateManifest } from "./packages/schema/src/index.js";
+            import { COMPONENT_TYPE_SUBDIRS, REGISTRY_MANIFEST_PATH_RE, validateCatalogIndex, validateManifest } from "./packages/schema/src/index.js";
 
-            const TYPE_SUBDIRS = { skill: "skills", plugin: "plugins", mcp: "mcps", agent: "agents", team: "teams" };
             const bundleRoot = fs.realpathSync(process.env.BUNDLE_DIR);
             const repoRoot = fs.realpathSync(process.cwd());
             const toStage = [];
@@ -192,7 +192,7 @@ jobs:
                 else if (st.isFile()) {
                   const rel = path.relative(bundleRoot, full).split(path.sep).join("/");
                   if (rel === ".has-changes" || rel === "pr-body.md") continue;
-                  const isManifest = /^registry\/(skills|plugins|mcps|agents|teams)\/[a-z0-9-]+\.json$/.test(rel);
+                  const isManifest = REGISTRY_MANIFEST_PATH_RE.test(rel);
                   const isCatalog = rel === "apps/web/src/data/catalog.json";
                   const isReports = rel === "apps/web/src/data/security-reports.json";
                   if (!isManifest && !isCatalog && !isReports) {
@@ -203,7 +203,7 @@ jobs:
                   if (isManifest) {
                     const check = validateManifest(parsed);
                     if (!check.valid) throw new Error(`Invalid manifest ${rel}: ${check.errors.join("; ")}`);
-                    const subdir = TYPE_SUBDIRS[parsed.type];
+                    const subdir = Object.hasOwn(COMPONENT_TYPE_SUBDIRS, parsed.type) ? COMPONENT_TYPE_SUBDIRS[parsed.type] : null;
                     if (rel !== `registry/${subdir}/${parsed.id}.json`) {
                       throw new Error(`Manifest path mismatch for ${rel}`);
                     }

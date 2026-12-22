@@ -32,7 +32,7 @@ function recordAnonymousEvent(abilityId: string, eventType: string, platform: st
 
 export interface CatalogItem {
   id: string;
-  type: 'skill' | 'plugin' | 'mcp' | 'agent' | 'team';
+  type: 'skill' | 'plugin' | 'mcp' | 'agent' | 'team' | 'routine';
   source: {
     repo: string;
     path: string;
@@ -90,6 +90,7 @@ const TYPE_OPTIONS = [
   { id: 'mcp', label: 'MCP Servers' },
   { id: 'agent', label: 'Agents' },
   { id: 'team', label: 'Agent Teams (Exp.)' },
+  { id: 'routine', label: 'Routines' },
 ] as const;
 
 const SORT_OPTIONS = [
@@ -179,6 +180,8 @@ function typeLabel(type: CatalogItem['type']): string {
       return 'Agent';
     case 'team':
       return 'Agent Team (Experimental)';
+    case 'routine':
+      return 'Routine';
   }
 }
 
@@ -191,6 +194,8 @@ const HARNESS_LABELS: Record<string, string> = {
   'gemini-cli': 'Gemini CLI',
   'copilot-cli': 'Copilot CLI',
   grokbot: 'Grokbot',
+  'grok-bot': 'Grok Bot (Cloud)',
+  'grok-build': 'Grok Build CLI',
 };
 
 function portabilityScore(item: CatalogItem): number {

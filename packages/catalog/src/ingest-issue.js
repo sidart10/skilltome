@@ -9,7 +9,7 @@ import {
   inspectComponent,
   resolveStage2Judge,
 } from '@skilltome/inspector';
-import { validateManifest } from '@skilltome/schema';
+import { COMPONENT_TYPE_SUBDIRS, validateManifest } from '@skilltome/schema';
 import { loadRegistryManifests } from './compile.js';
 import { materializeManifest } from './fetch-upstream.js';
 
@@ -130,14 +130,6 @@ export async function resolveRepoHeadCommit(repo, { fetchImpl = globalThis.fetch
   }
   return commitData.sha;
 }
-
-const TYPE_SUBDIRS = Object.freeze({
-  skill: 'skills',
-  plugin: 'plugins',
-  mcp: 'mcps',
-  agent: 'agents',
-  team: 'teams',
-});
 
 /**
  * Extracts a JSON manifest object from a fenced ```json code block inside a GitHub issue body.
@@ -471,8 +463,8 @@ export async function ingestManifestObject({
     });
   }
 
-  const subdir = Object.prototype.hasOwnProperty.call(TYPE_SUBDIRS, rawCandidate.type)
-    ? TYPE_SUBDIRS[rawCandidate.type]
+  const subdir = Object.prototype.hasOwnProperty.call(COMPONENT_TYPE_SUBDIRS, rawCandidate.type)
+    ? COMPONENT_TYPE_SUBDIRS[rawCandidate.type]
     : null;
   if (!subdir) {
     return makeRejectResult({
@@ -480,7 +472,7 @@ export async function ingestManifestObject({
       displayName,
       manifest: rawCandidate,
       reason: `Unsupported component type "${rawCandidate.type}"`,
-      blockers: [`Expected one of: ${Object.keys(TYPE_SUBDIRS).join(', ')}`],
+      blockers: [`Expected one of: ${Object.keys(COMPONENT_TYPE_SUBDIRS).join(', ')}`],
     });
   }
 

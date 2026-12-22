@@ -17,7 +17,7 @@ Use this workflow to add an MIT/Apache-2.0/BSD/ISC/CC0/CC-BY-4.0 ability from Gi
 2. **Check for duplicates:**
    - Search `registry/` by `id` and `source.repo` + `source.path`.
 3. **Draft the pointer manifest:**
-   - Create `registry/<subdir>/<id>.json` (`skills`, `plugins`, `mcps`, `agents`, or `teams`) with `id`, `type`, `source` (`repo`, `path`, pinned 40-char `commit`, `license`, optional `include`/`requires`), and `storefront` (`displayName`, `category`, `tags`, `tagline`, `plainSummary`, 2–4 `highlights`, `artifactSeed`).
+   - Create `registry/<subdir>/<id>.json` (`skills`, `plugins`, `mcps`, `agents`, `teams`, or `routines`) with `id`, `type`, `source` (`repo`, `path`, pinned 40-char `commit`, `license`, optional `include`/`requires`; or `kind: "remote-mcp"` for verified first-party `mcp` endpoints), and `storefront` (`displayName`, `category`, `tags`, `tagline`, `plainSummary`, 2–4 `highlights`, `artifactSeed`).
    - Do NOT commit any third-party source files.
 4. **Validate & inspect:**
    - Run `node packages/catalog/src/pr-inspect.js --files registry/<subdir>/<id>.json --require-external-cli` (omit `--require-external-cli` only if local Python tools are absent, and flag CI follow-up).

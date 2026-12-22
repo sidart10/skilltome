@@ -2,13 +2,28 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ARTIFACT_SEEDS,
+  COMPONENT_TYPES,
+  COMPONENT_TYPE_SUBDIRS,
+  HARNESS_IDS,
+  LIFECYCLE_STATES,
+  REGISTRY_MANIFEST_PATH_RE,
+  REGISTRY_SUBDIRS,
+  SOURCE_KINDS,
   STARTER_KITS,
+  canonicalKey,
+  getRegistrySubdirForType,
   getStarterKitBySlug,
   isAllowedLicense,
+  isBlockedProprietaryFingerprint,
+  isRestrictedLicenseText,
   resolveStarterKit,
   validateCatalogIndex,
   validateManifest,
 } from '../src/index.js';
+import {
+  computeContentFingerprint,
+  isBlockedProprietaryContent,
+} from '../src/fingerprints.js';
 
 function makeValidManifest(overrides = {}) {
   return {
@@ -233,5 +248,188 @@ describe('@skilltome/schema STARTER_KITS', () => {
     assert.equal(resolved.isPublic, true);
     assert.equal(resolved.items.length, STARTER_KITS[0].abilityIds.length);
     assert.equal(resolved.shareUrl, `https://skilltome.xyz/kit?id=${STARTER_KITS[0].slug}`);
+  });
+});
+
+describe('@skilltome/schema v2 contracts (Ticket 18)', () => {
+  it('exports 6 component types including routine and unified 9-item HARNESS_IDS', () => {
+    assert.deepEqual(COMPONENT_TYPES, ['skill', 'plugin', 'mcp', 'agent', 'team', 'routine']);
+    assert.deepEqual(REGISTRY_SUBDIRS, ['skills', 'plugins', 'mcps', 'agents', 'teams', 'routines']);
+    assert.equal(getRegistrySubdirForType('routine'), 'routines');
+    assert.equal(getRegistrySubdirForType('hook'), null);
+    assert.equal(REGISTRY_MANIFEST_PATH_RE.test('registry/routines/daily-standup.json'), true);
+    assert.equal(REGISTRY_MANIFEST_PATH_RE.test('registry/hooks/foo.json'), false);
+    assert.equal(COMPONENT_TYPE_SUBDIRS.routine, 'routines');
+
+    for (const h of ['antigravity', 'grok-bot', 'grok-build']) {
+      assert.ok(HARNESS_IDS.includes(h), `HARNESS_IDS missing ${h}`);
+    }
+    assert.equal(HARNESS_IDS.length, 9);
+
+    const routine = makeValidManifest({ id: 'daily-brief-routine', type: 'routine' });
+    routine.audit.harnessCompat.antigravity = 'adapted';
+    routine.audit.harnessCompat['grok-bot'] = 'native';
+    routine.audit.harnessCompat['grok-build'] = 'adapted';
+    assert.equal(validateManifest(routine).valid, true);
+  });
+
+  it('validates dual MCP source kinds (git default vs remote-mcp)', () => {
+    assert.deepEqual(SOURCE_KINDS, ['git', 'remote-mcp']);
+
+    // Default omitted source.kind behaves as git
+    const gitDefault = makeValidManifest();
+    assert.equal(validateManifest(gitDefault).valid, true);
+
+    // Explicit valid remote-mcp
+    const remote = makeValidManifest({
+      id: 'acme-hosted-mcp',
+      type: 'mcp',
+      source: {
+        kind: 'remote-mcp',
+        vendor: 'Acme',
+        namespace: 'com.acme/mcp',
+        remoteUrl: 'https://mcp.acme.com/v1/mcp',
+        authMode: 'oauth2',
+      },
+    });
+    assert.equal(validateManifest(remote).valid, true, validateManifest(remote).errors.join('; '));
+
+    // Reject remote-mcp on non-mcp component types
+    const nonMcp = makeValidManifest({
+      id: 'bad-remote-skill',
+      type: 'skill',
+      source: {
+        kind: 'remote-mcp',
+        vendor: 'Acme',
+        namespace: 'com.acme/skill',
+        remoteUrl: 'https://mcp.acme.com/mcp',
+      },
+    });
+    assert.equal(validateManifest(nonMcp).valid, false);
+    assert.ok(validateManifest(nonMcp).errors.some((e) => e.includes('only allowed for type "mcp"')));
+
+    // Reject non-HTTPS, localhost, credentials, and namespace mismatch
+    const httpRemote = makeValidManifest({
+      id: 'http-remote-mcp',
+      type: 'mcp',
+      source: { kind: 'remote-mcp', vendor: 'Acme', namespace: 'com.acme/mcp', remoteUrl: 'http://mcp.acme.com/mcp' },
+    });
+    assert.equal(validateManifest(httpRemote).valid, false);
+
+    const localRemote = makeValidManifest({
+      id: 'local-remote-mcp',
+      type: 'mcp',
+      source: { kind: 'remote-mcp', vendor: 'Acme', namespace: 'com.acme/mcp', remoteUrl: 'https://localhost/mcp' },
+    });
+    assert.equal(validateManifest(localRemote).valid, false);
+
+    const mismatchRemote = makeValidManifest({
+      id: 'mismatch-remote-mcp',
+      type: 'mcp',
+      source: { kind: 'remote-mcp', vendor: 'Acme', namespace: 'com.acme/mcp', remoteUrl: 'https://evil.example/mcp' },
+    });
+    assert.equal(validateManifest(mismatchRemote).valid, false);
+    assert.ok(validateManifest(mismatchRemote).errors.some((e) => e.includes('reverse-DNS prefix')));
+
+    // Reject claiming sourceScanned: true on remote-mcp
+    const claimedScan = makeValidManifest({
+      id: 'claimed-scan-mcp',
+      type: 'mcp',
+      source: { kind: 'remote-mcp', vendor: 'Acme', namespace: 'com.acme/mcp', remoteUrl: 'https://mcp.acme.com/mcp' },
+    });
+    claimedScan.audit.sourceScanned = true;
+    assert.equal(validateManifest(claimedScan).valid, false);
+    assert.ok(validateManifest(claimedScan).errors.some((e) => e.includes('sourceScanned')));
+  });
+
+  it('normalizes canonicalKey consistently for git and remote-mcp sources', () => {
+    const k1 = canonicalKey({
+      repo: 'https://github.com/Anthropics/Skills.git/',
+      path: './skills/frontend-design/',
+      include: ['references/', './SKILL.md', 'references'],
+    });
+    const k2 = canonicalKey({
+      repo: 'anthropics/skills',
+      path: 'skills/frontend-design',
+      include: ['SKILL.md', 'references'],
+    });
+    assert.equal(k1, 'git:anthropics/skills:skills/frontend-design?include=references,SKILL.md');
+    assert.equal(k1, k2);
+
+    const r1 = canonicalKey({
+      kind: 'remote-mcp',
+      remoteUrl: 'HTTPS://MCP.Acme.COM:443/v1//mcp/',
+    });
+    assert.equal(r1, 'remote:https://mcp.acme.com/v1/mcp');
+  });
+
+  it('validates optional install metadata and 5-state lifecycle enum/object', () => {
+    assert.deepEqual(LIFECYCLE_STATES, ['active', 'drift-hold', 'quarantined', 'tombstoned', 'removed']);
+    for (const state of LIFECYCLE_STATES) {
+      const m = makeValidManifest({ lifecycle: state });
+      assert.equal(validateManifest(m).valid, true);
+    }
+
+    const rich = makeValidManifest({
+      install: {
+        marketplaceIds: { 'claude-official': 'frontend-design', 'grok-bot': 'bot_123' },
+        mcpbUrl: 'https://github.com/acme/repo/releases/download/v1.0.0/server.mcpb',
+        remoteUrl: 'https://mcp.acme.com/mcp',
+        hasSkillMd: true,
+      },
+      lifecycle: {
+        state: 'drift-hold',
+        reason: 'Upstream SHA changed license',
+        updatedAt: '2026-12-22T00:00:00Z',
+        supersededBy: 'studio-designer-v2',
+      },
+    });
+    assert.equal(validateManifest(rich).valid, true, validateManifest(rich).errors.join('; '));
+
+    const badLifecycle = makeValidManifest({ lifecycle: 'deprecated' });
+    assert.equal(validateManifest(badLifecycle).valid, false);
+
+    const badInstall = makeValidManifest({ install: { mcpbUrl: 'http://insecure.example/a.mcpb' } });
+    assert.equal(validateManifest(badInstall).valid, false);
+  });
+
+  it('blocks source.include parent-path bypass, short restricted SPDX tokens, and proprietary SHA-256 fingerprints', () => {
+    const bypass = makeValidManifest({
+      id: 'sneaky-parent-include',
+      source: {
+        repo: 'anthropics/skills',
+        path: '',
+        include: ['skills'],
+        commit: '8b4c9e1a0f32d4c8a1b7e92c34f56a78b90c12d3',
+        license: 'Apache-2.0',
+      },
+    });
+    const res = validateManifest(bypass);
+    assert.equal(res.valid, false);
+    assert.ok(res.errors.some((e) => e.includes('encompasses blocked proprietary')));
+
+    const rootNoInclude = makeValidManifest({
+      id: 'sneaky-root',
+      source: {
+        repo: 'anthropics/skills',
+        path: '',
+        commit: '8b4c9e1a0f32d4c8a1b7e92c34f56a78b90c12d3',
+        license: 'Apache-2.0',
+      },
+    });
+    assert.equal(validateManifest(rootNoInclude).valid, false);
+
+    for (const token of ['GPL-3.0-only', 'LGPL-2.1', 'AGPL-3.0', 'SSPL-1.0', 'BSL-1.1', 'BUSL-1.1', 'FSL-1.1', 'CC-BY-SA-4.0', 'CC-BY-ND-4.0']) {
+      assert.equal(isRestrictedLicenseText(`Licensed under ${token}`), true, `Expected block for ${token}`);
+    }
+    assert.equal(isRestrictedLicenseText('MIT License\nPermission is hereby granted, free of charge.'), false);
+    assert.equal(isRestrictedLicenseText('Apache License Version 2.0'), false);
+
+    // Proprietary Anthropic document-skill LICENSE.txt fingerprint & content helper
+    const propLicHash = 'aeebbce5340433ffe11573d0dab76f753526b908183d7bb31a5fe551607a2f17';
+    assert.equal(isBlockedProprietaryFingerprint(propLicHash), true);
+    assert.equal(isBlockedProprietaryFingerprint('0'.repeat(64)), false);
+    assert.equal(computeContentFingerprint('hello', { normalize: false }).length, 64);
+    assert.equal(isBlockedProprietaryContent('MIT License\nPermission is hereby granted.'), false);
   });
 });

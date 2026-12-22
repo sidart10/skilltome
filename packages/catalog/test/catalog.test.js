@@ -978,6 +978,11 @@ export function ok() { return true; }
       );
       const doc = JSON.parse(parsedJson);
       assert.deepEqual(doc.permissions, {}, `${file} must declare top-level permissions: {}`);
+      assert.equal(
+        /\(skills\|plugins\|mcps\|agents\|teams\)/.test(fs.readFileSync(wfPath, 'utf8')),
+        false,
+        `${file} must not hardcode a 5-type registry subdir list; consume @skilltome/schema instead`
+      );
       assert.ok(doc.jobs && typeof doc.jobs === 'object', `${file} must define jobs`);
       for (const [jobName, job] of Object.entries(doc.jobs)) {
         for (const step of job.steps || []) {

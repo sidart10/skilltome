@@ -30,6 +30,8 @@ function typeLabel(type: string): string {
       return 'Agent';
     case 'team':
       return 'Team';
+    case 'routine':
+      return 'Routine';
     default:
       return 'Skill';
   }

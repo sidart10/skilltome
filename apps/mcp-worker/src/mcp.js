@@ -46,6 +46,8 @@ const PLATFORM_ALIASES = Object.freeze({
   copilot: { compatKey: 'copilot-cli', cliAgent: 'auto', everyday: false },
   'copilot-cli': { compatKey: 'copilot-cli', cliAgent: 'auto', everyday: false },
   grokbot: { compatKey: 'grokbot', cliAgent: 'grokbot', everyday: false },
+  'grok-bot': { compatKey: 'grok-bot', cliAgent: 'grok-bot', everyday: true },
+  'grok-build': { compatKey: 'grok-build', cliAgent: 'grok-build', everyday: false },
   antigravity: { compatKey: 'antigravity', cliAgent: 'antigravity', everyday: false },
   chatgpt: { compatKey: null, cliAgent: 'auto', everyday: true },
 });
@@ -127,7 +129,7 @@ export const MCP_TOOLS = Object.freeze([
         type: {
           type: 'string',
           enum: [...COMPONENT_TYPES],
-          description: 'Optional component type filter: skill, plugin, mcp, agent, or team.',
+          description: 'Optional component type filter: skill, plugin, mcp, agent, team, or routine.',
         },
         platform: {
           type: 'string',

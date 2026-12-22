@@ -152,10 +152,11 @@ jobs:
       - name: Parse ingestion result safely
         id: parse_result
         run: |
-          node -e '
-          const crypto = require("node:crypto");
-          const fs = require("node:fs");
-          const path = require("node:path");
+          node --input-type=module -e '
+          import crypto from "node:crypto";
+          import fs from "node:fs";
+          import path from "node:path";
+          import { REGISTRY_MANIFEST_PATH_RE } from "./packages/schema/src/index.js";
           const p = path.join(process.env.RUNNER_TEMP, "ingest-result.json");
           if (!fs.existsSync(p)) {
             console.error("Missing ingest-result.json");
@@ -174,7 +175,7 @@ jobs:
               console.error("Unsafe abilityId:", abilityId);
               process.exit(1);
             }
-            if (!/^registry\/(skills|plugins|mcps|agents|teams)\/[a-z0-9-]+\.json$/.test(relPath) || !relPath.endsWith(`/${abilityId}.json`)) {
+            if (!REGISTRY_MANIFEST_PATH_RE.test(relPath) || !relPath.endsWith(`/${abilityId}.json`)) {
               console.error("Unsafe or mismatched relPath:", relPath, abilityId);
               process.exit(1);
             }
@@ -258,15 +259,8 @@ jobs:
           node --input-type=module -e '
           import fs from "node:fs";
           import path from "node:path";
-          import { validateManifest } from "./packages/schema/src/index.js";
+          import { COMPONENT_TYPE_SUBDIRS, validateManifest } from "./packages/schema/src/index.js";
 
-          const TYPE_SUBDIRS = {
-            skill: "skills",
-            plugin: "plugins",
-            mcp: "mcps",
-            agent: "agents",
-            team: "teams",
-          };
           const res = JSON.parse(fs.readFileSync(path.join(process.env.BUNDLE_DIR, "ingest-result.json"), "utf8"));
           const commentMd = fs.readFileSync(path.join(process.env.BUNDLE_DIR, "ingest-comment.md"), "utf8");
           const prMd = fs.readFileSync(path.join(process.env.BUNDLE_DIR, "ingest-pr.md"), "utf8");
@@ -291,8 +285,8 @@ jobs:
           if (!schemaCheck.valid) {
             throw new Error(`Manifest failed schema re-validation: ${schemaCheck.errors.join("; ")}`);
           }
-          const subdir = Object.prototype.hasOwnProperty.call(TYPE_SUBDIRS, res.manifest.type)
-            ? TYPE_SUBDIRS[res.manifest.type]
+          const subdir = Object.prototype.hasOwnProperty.call(COMPONENT_TYPE_SUBDIRS, res.manifest.type)
+            ? COMPONENT_TYPE_SUBDIRS[res.manifest.type]
             : null;
           if (!subdir) {
             throw new Error(`Unsupported manifest type: ${String(res.manifest.type)}`);

@@ -5,7 +5,35 @@ import {
   isParentOfBlockedProprietarySource,
 } from './licenses.js';
 
-export const COMPONENT_TYPES = Object.freeze(['skill', 'plugin', 'mcp', 'agent', 'team']);
+export const COMPONENT_TYPES = Object.freeze([
+  'skill',
+  'plugin',
+  'mcp',
+  'agent',
+  'team',
+  'routine',
+]);
+
+export const COMPONENT_TYPE_SUBDIRS = Object.freeze({
+  skill: 'skills',
+  plugin: 'plugins',
+  mcp: 'mcps',
+  agent: 'agents',
+  team: 'teams',
+  routine: 'routines',
+});
+
+export const REGISTRY_SUBDIRS = Object.freeze(
+  COMPONENT_TYPES.map((t) => COMPONENT_TYPE_SUBDIRS[t])
+);
+
+export const REGISTRY_MANIFEST_PATH_RE = new RegExp(
+  `^registry/(${REGISTRY_SUBDIRS.join('|')})/[a-z0-9-]+\\.json$`
+);
+
+export function getRegistrySubdirForType(type) {
+  return Object.hasOwn(COMPONENT_TYPE_SUBDIRS, type) ? COMPONENT_TYPE_SUBDIRS[type] : null;
+}
 
 export const STOREFRONT_CATEGORIES = Object.freeze([
   'product',
@@ -35,7 +63,7 @@ export const ARTIFACT_SEEDS = Object.freeze([
 export const SECURITY_VERDICTS = Object.freeze(['pass', 'reviewed', 'reject']);
 export const QUALITY_TIERS = Object.freeze(['featured', 'listed']);
 
-export const HARNESS_IDS = Object.freeze([
+export const CORE_HARNESS_IDS = Object.freeze([
   'claude-code',
   'codex',
   'cursor',
@@ -44,7 +72,25 @@ export const HARNESS_IDS = Object.freeze([
   'copilot-cli',
 ]);
 
+export const HARNESS_IDS = Object.freeze([
+  ...CORE_HARNESS_IDS,
+  'antigravity',
+  'grok-bot',
+  'grok-build',
+]);
+
 export const HARNESS_COMPAT_STATES = Object.freeze(['native', 'adapted', 'unsupported']);
+
+export const SOURCE_KINDS = Object.freeze(['git', 'remote-mcp']);
+export const REMOTE_MCP_AUTH_MODES = Object.freeze(['none', 'oauth2', 'bearer', 'header']);
+
+export const LIFECYCLE_STATES = Object.freeze([
+  'active',
+  'drift-hold',
+  'quarantined',
+  'tombstoned',
+  'removed',
+]);
 
 export const MIN_LISTED_CRAFT_SCORE = 70;
 export const MIN_FEATURED_CRAFT_SCORE = 85;
@@ -52,6 +98,7 @@ export const MIN_FEATURED_CRAFT_SCORE = 85;
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$/;
 const CATEGORY_SLUG_RE = /^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/;
 const GITHUB_REPO_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}$/;
+const REVERSE_DNS_NAMESPACE_RE = /^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\/[a-z0-9._-]+$/i;
 const SHA40_RE = /^[0-9a-f]{40}$/;
 const PLACEHOLDER_SHA40 = '0'.repeat(40);
 const SHA256_RE = /^[0-9a-f]{64}$/;
@@ -78,6 +125,124 @@ export function isSafeRelativePath(p) {
   return segments.every((seg) => seg.length > 0 && seg !== '.' && seg !== '..');
 }
 
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function parseSafeHttpsUrl(raw, { allowLoopback = false } = {}) {
+  if (typeof raw !== 'string' || !raw.trim()) return null;
+  let parsed;
+  try {
+    parsed = new URL(raw.trim());
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== 'https:') return null;
+  if (parsed.username || parsed.password) return null;
+  if (!allowLoopback) {
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '::1' ||
+      host === '[::1]' ||
+      host === '0.0.0.0' ||
+      host.endsWith('.localhost')
+    ) {
+      return null;
+    }
+  }
+  return parsed;
+}
+
+function normalizeRelativeSegment(raw) {
+  let clean = String(raw ?? '').trim().replace(/\\/g, '/');
+  while (clean.startsWith('./')) clean = clean.slice(2);
+  clean = clean.replace(/\/+/g, '/').replace(/^\/+|\/+$/g, '');
+  if (clean === '.') return '';
+  return clean;
+}
+
+/**
+ * Normalizes a GitHub repo string or HTTPS URL into lowercase `owner/repo`.
+ * Returns `null` if input cannot be parsed cleanly.
+ * @param {unknown} raw
+ */
+export function normalizeGitHubRepo(raw) {
+  if (typeof raw !== 'string') return null;
+  let input = raw.trim();
+  if (!input) return null;
+  if (/^https?:\/\//i.test(input)) {
+    let url;
+    try {
+      url = new URL(input);
+    } catch {
+      return null;
+    }
+    const host = url.hostname.toLowerCase();
+    if (host !== 'github.com' && host !== 'www.github.com') return null;
+    const parts = url.pathname.replace(/^\/+|\/+$/g, '').split('/');
+    if (parts.length < 2) return null;
+    input = `${parts[0]}/${parts[1]}`;
+  }
+  input = input.replace(/\.git$/i, '').replace(/^\/+|\/+$/g, '');
+  if (!GITHUB_REPO_RE.test(input)) return null;
+  return input.toLowerCase();
+}
+
+/**
+ * Computes the canonical deduplication key for a manifest `source` block:
+ * - `git`: `git:<owner>/<repo>:<normPath>[?include=<sorted,csv>]`
+ * - `remote-mcp`: `remote:<origin><normPath>`
+ * @param {unknown} source
+ */
+export function canonicalKey(source) {
+  if (!isPlainObject(source)) {
+    throw new Error('canonicalKey requires a source object');
+  }
+  const kind = source.kind ?? 'git';
+  if (kind === 'remote-mcp') {
+    const url = parseSafeHttpsUrl(source.remoteUrl);
+    if (!url) {
+      throw new Error('canonicalKey requires a valid HTTPS source.remoteUrl for remote-mcp');
+    }
+    const normPath = url.pathname.replace(/\/+/g, '/').replace(/\/+$/, '');
+    return `remote:${url.origin.toLowerCase()}${normPath}`;
+  }
+  if (kind !== 'git') {
+    throw new Error(`Unsupported source.kind "${String(kind)}"`);
+  }
+  const repo = normalizeGitHubRepo(source.repo);
+  if (!repo) {
+    throw new Error(`canonicalKey requires a valid GitHub repo (got "${String(source.repo)}")`);
+  }
+  const normPath = normalizeRelativeSegment(source.path ?? '');
+  let includeSuffix = '';
+  if (Array.isArray(source.include) && source.include.length > 0) {
+    const normalizedIncludes = Array.from(
+      new Set(
+        source.include
+          .map((inc) => normalizeRelativeSegment(inc))
+          .filter(Boolean)
+      )
+    ).sort((a, b) => a.localeCompare(b));
+    if (normalizedIncludes.length > 0) {
+      includeSuffix = `?include=${normalizedIncludes.join(',')}`;
+    }
+  }
+  return `git:${repo}:${normPath}${includeSuffix}`;
+}
+
+function namespaceMatchesHostname(namespace, hostname) {
+  if (typeof namespace !== 'string' || !REVERSE_DNS_NAMESPACE_RE.test(namespace)) {
+    return false;
+  }
+  const [prefix] = namespace.toLowerCase().split('/');
+  const expectedHost = prefix.split('.').reverse().join('.');
+  const cleanHost = hostname.toLowerCase();
+  return cleanHost === expectedHost || cleanHost.endsWith(`.${expectedHost}`);
+}
+
 /**
  * Validates a single Skilltome pointer manifest.
  * Returns `{ valid: boolean, errors: string[] }`.
@@ -87,7 +252,7 @@ export function isSafeRelativePath(p) {
 export function validateManifest(manifest, options = {}) {
   const errors = [];
 
-  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
+  if (!isPlainObject(manifest)) {
     return { valid: false, errors: ['Manifest must be a JSON object'] };
   }
 
@@ -101,53 +266,20 @@ export function validateManifest(manifest, options = {}) {
 
   // Upstream source block
   const src = manifest.source;
-  if (!src || typeof src !== 'object' || Array.isArray(src)) {
+  const sourceKind = isPlainObject(src) ? (src.kind ?? 'git') : 'git';
+  if (!isPlainObject(src)) {
     errors.push('source must be an object');
+  } else if (!SOURCE_KINDS.includes(sourceKind)) {
+    errors.push(`source.kind must be one of: ${SOURCE_KINDS.join(', ')}`);
+  } else if (sourceKind === 'remote-mcp') {
+    validateRemoteMcpSource(manifest, src, options, errors);
   } else {
-    if (typeof src.repo !== 'string' || !GITHUB_REPO_RE.test(src.repo)) {
-      errors.push('source.repo must be a valid GitHub "owner/name" identifier');
-    }
-    if (!isSafeRelativePath(src.path ?? '')) {
-      errors.push('source.path must be a safe relative path without leading/trailing slashes or ".."');
-    }
-    if (typeof src.commit !== 'string' || !SHA40_RE.test(src.commit)) {
-      errors.push('source.commit must be a pinned 40-character lowercase hex git SHA (never a branch or tag)');
-    } else if (src.commit === PLACEHOLDER_SHA40 && options.allowPlaceholderCommit !== true) {
-      errors.push('source.commit cannot be the all-zero pending placeholder SHA');
-    }
-    if (!isAllowedLicense(src.license)) {
-      errors.push(`source.license must be an allowed permissive SPDX id (${ALLOWED_SPDX_LICENSES.join(', ')})`);
-    }
-    if (typeof src.repo === 'string' && isBlockedProprietarySource(src.repo, src.path ?? '')) {
-      errors.push('source points to a blocked proprietary no-redistribution skill path');
-    }
-    if (src.include !== undefined) {
-      if (!Array.isArray(src.include) || src.include.length === 0) {
-        errors.push('source.include, when provided, must be a non-empty array of safe relative paths');
-      } else if (!src.include.every((item) => typeof item === 'string' && item.length > 0 && isSafeRelativePath(item))) {
-        errors.push('source.include entries must be non-empty safe relative paths');
-      } else if (typeof src.repo === 'string') {
-        const basePath = typeof src.path === 'string' ? src.path : '';
-        for (const inc of src.include) {
-          const joined = basePath ? `${basePath}/${inc}` : inc;
-          if (isBlockedProprietarySource(src.repo, joined)) {
-            errors.push(`source.include entry "${inc}" points to a blocked proprietary skill path`);
-          }
-        }
-      }
-    } else if (typeof src.repo === 'string' && isParentOfBlockedProprietarySource(src.repo, src.path ?? '')) {
-      errors.push('source.path encompasses blocked proprietary skill directories without an explicit safe source.include list');
-    }
-    if (src.requires !== undefined) {
-      if (!Array.isArray(src.requires) || !src.requires.every((r) => typeof r === 'string' && SLUG_RE.test(r))) {
-        errors.push('source.requires, when provided, must be an array of valid manifest id slugs');
-      }
-    }
+    validateGitSource(src, options, errors);
   }
 
   // Everyday storefront metadata block
   const sf = manifest.storefront;
-  if (!sf || typeof sf !== 'object' || Array.isArray(sf)) {
+  if (!isPlainObject(sf)) {
     errors.push('storefront must be an object');
   } else {
     if (typeof sf.displayName !== 'string' || sf.displayName.trim().length < 2 || sf.displayName.trim().length > 48) {
@@ -186,18 +318,167 @@ export function validateManifest(manifest, options = {}) {
     }
   }
 
+  // Optional verified install metadata
+  if (manifest.install !== undefined) {
+    validateInstallMetadata(manifest.install, errors);
+  }
+
+  // Optional 5-state lifecycle enum or metadata object
+  if (manifest.lifecycle !== undefined) {
+    validateLifecycle(manifest.lifecycle, errors);
+  }
+
   // Optional audit block (required once compiled into public catalog; optional for raw un-audited submissions)
   if (manifest.audit !== undefined) {
-    validateAuditBlock(manifest.audit, errors);
+    validateAuditBlock(manifest.audit, errors, { sourceKind });
   }
 
   return { valid: errors.length === 0, errors };
 }
 
-function validateAuditBlock(audit, errors) {
-  if (!audit || typeof audit !== 'object' || Array.isArray(audit)) {
+function validateGitSource(src, options, errors) {
+  if (typeof src.repo !== 'string' || !GITHUB_REPO_RE.test(src.repo)) {
+    errors.push('source.repo must be a valid GitHub "owner/name" identifier');
+  }
+  if (!isSafeRelativePath(src.path ?? '')) {
+    errors.push('source.path must be a safe relative path without leading/trailing slashes or ".."');
+  }
+  if (typeof src.commit !== 'string' || !SHA40_RE.test(src.commit)) {
+    errors.push('source.commit must be a pinned 40-character lowercase hex git SHA (never a branch or tag)');
+  } else if (src.commit === PLACEHOLDER_SHA40 && options.allowPlaceholderCommit !== true) {
+    errors.push('source.commit cannot be the all-zero pending placeholder SHA');
+  }
+  if (!isAllowedLicense(src.license)) {
+    errors.push(`source.license must be an allowed permissive SPDX id (${ALLOWED_SPDX_LICENSES.join(', ')})`);
+  }
+  if (typeof src.repo === 'string' && isBlockedProprietarySource(src.repo, src.path ?? '')) {
+    errors.push('source points to a blocked proprietary no-redistribution skill path');
+  }
+  if (src.include !== undefined) {
+    if (!Array.isArray(src.include) || src.include.length === 0) {
+      errors.push('source.include, when provided, must be a non-empty array of safe relative paths');
+    } else if (!src.include.every((item) => typeof item === 'string' && item.length > 0 && isSafeRelativePath(item))) {
+      errors.push('source.include entries must be non-empty safe relative paths');
+    } else if (typeof src.repo === 'string') {
+      const basePath = typeof src.path === 'string' ? src.path : '';
+      for (const inc of src.include) {
+        const joined = basePath ? `${basePath}/${inc}` : inc;
+        if (isBlockedProprietarySource(src.repo, joined)) {
+          errors.push(`source.include entry "${inc}" points to a blocked proprietary skill path`);
+        } else if (isParentOfBlockedProprietarySource(src.repo, joined)) {
+          errors.push(`source.include entry "${inc}" encompasses blocked proprietary skill directories`);
+        }
+      }
+    }
+  } else if (typeof src.repo === 'string' && isParentOfBlockedProprietarySource(src.repo, src.path ?? '')) {
+    errors.push('source.path encompasses blocked proprietary skill directories without an explicit safe source.include list');
+  }
+  if (src.requires !== undefined) {
+    if (!Array.isArray(src.requires) || !src.requires.every((r) => typeof r === 'string' && SLUG_RE.test(r))) {
+      errors.push('source.requires, when provided, must be an array of valid manifest id slugs');
+    }
+  }
+}
+
+function validateRemoteMcpSource(manifest, src, options, errors) {
+  if (manifest.type !== 'mcp') {
+    errors.push('source.kind "remote-mcp" is only allowed for type "mcp"');
+  }
+  const remoteUrl = parseSafeHttpsUrl(src.remoteUrl);
+  if (!remoteUrl) {
+    errors.push('source.remoteUrl must be a public HTTPS URL without embedded credentials');
+  }
+  if (typeof src.vendor !== 'string' || src.vendor.trim().length < 2 || src.vendor.trim().length > 64) {
+    errors.push('source.vendor must be a non-empty string (2-64 chars) for remote-mcp');
+  }
+  if (typeof src.namespace !== 'string' || !REVERSE_DNS_NAMESPACE_RE.test(src.namespace)) {
+    errors.push('source.namespace must be a reverse-DNS identifier (e.g. "com.example/server") for remote-mcp');
+  } else if (remoteUrl && !namespaceMatchesHostname(src.namespace, remoteUrl.hostname)) {
+    errors.push('source.namespace reverse-DNS prefix must match source.remoteUrl hostname');
+  }
+  if (src.authMode !== undefined && !REMOTE_MCP_AUTH_MODES.includes(src.authMode)) {
+    errors.push(`source.authMode must be one of: ${REMOTE_MCP_AUTH_MODES.join(', ')}`);
+  }
+  if (src.repo !== undefined && (typeof src.repo !== 'string' || !GITHUB_REPO_RE.test(src.repo))) {
+    errors.push('source.repo, when provided on remote-mcp, must be a valid GitHub "owner/name" identifier');
+  }
+  if (src.commit !== undefined) {
+    if (typeof src.commit !== 'string' || !SHA40_RE.test(src.commit)) {
+      errors.push('source.commit, when provided on remote-mcp, must be a 40-character lowercase hex git SHA');
+    } else if (src.commit === PLACEHOLDER_SHA40 && options.allowPlaceholderCommit !== true) {
+      errors.push('source.commit cannot be the all-zero pending placeholder SHA');
+    }
+  }
+  if (src.license !== undefined && !isAllowedLicense(src.license)) {
+    errors.push(`source.license, when provided on remote-mcp, must be an allowed permissive SPDX id (${ALLOWED_SPDX_LICENSES.join(', ')})`);
+  }
+}
+
+function validateInstallMetadata(install, errors) {
+  if (!isPlainObject(install)) {
+    errors.push('install, when provided, must be an object');
+    return;
+  }
+  if (install.marketplaceIds !== undefined) {
+    if (!isPlainObject(install.marketplaceIds)) {
+      errors.push('install.marketplaceIds, when provided, must be an object mapping slug keys to string ids');
+    } else {
+      for (const [k, v] of Object.entries(install.marketplaceIds)) {
+        if (!CATEGORY_SLUG_RE.test(k)) {
+          errors.push(`install.marketplaceIds key "${k}" must be a lowercase kebab-case slug`);
+        }
+        if (typeof v !== 'string' || v.trim().length < 1 || v.trim().length > 128) {
+          errors.push(`install.marketplaceIds["${k}"] must be a non-empty string (1-128 chars)`);
+        }
+      }
+    }
+  }
+  if (install.mcpbUrl !== undefined && !parseSafeHttpsUrl(install.mcpbUrl)) {
+    errors.push('install.mcpbUrl, when provided, must be a public HTTPS URL without credentials');
+  }
+  if (install.remoteUrl !== undefined && !parseSafeHttpsUrl(install.remoteUrl)) {
+    errors.push('install.remoteUrl, when provided, must be a public HTTPS URL without credentials');
+  }
+  if (install.hasSkillMd !== undefined && typeof install.hasSkillMd !== 'boolean') {
+    errors.push('install.hasSkillMd, when provided, must be a boolean');
+  }
+}
+
+function validateLifecycle(lifecycle, errors) {
+  if (typeof lifecycle === 'string') {
+    if (!LIFECYCLE_STATES.includes(lifecycle)) {
+      errors.push(`lifecycle must be one of: ${LIFECYCLE_STATES.join(', ')}`);
+    }
+    return;
+  }
+  if (!isPlainObject(lifecycle)) {
+    errors.push(`lifecycle must be one of: ${LIFECYCLE_STATES.join(', ')} or an object with state`);
+    return;
+  }
+  if (!LIFECYCLE_STATES.includes(lifecycle.state)) {
+    errors.push(`lifecycle.state must be one of: ${LIFECYCLE_STATES.join(', ')}`);
+  }
+  if (lifecycle.reason !== undefined && (typeof lifecycle.reason !== 'string' || lifecycle.reason.length > 240)) {
+    errors.push('lifecycle.reason, when provided, must be a string (max 240 chars)');
+  }
+  if (
+    lifecycle.updatedAt !== undefined &&
+    (typeof lifecycle.updatedAt !== 'string' || Number.isNaN(Date.parse(lifecycle.updatedAt)))
+  ) {
+    errors.push('lifecycle.updatedAt, when provided, must be a valid ISO-8601 timestamp');
+  }
+  if (lifecycle.supersededBy !== undefined && (typeof lifecycle.supersededBy !== 'string' || !SLUG_RE.test(lifecycle.supersededBy))) {
+    errors.push('lifecycle.supersededBy, when provided, must be a valid manifest id slug');
+  }
+}
+
+function validateAuditBlock(audit, errors, { sourceKind = 'git' } = {}) {
+  if (!isPlainObject(audit)) {
     errors.push('audit must be an object');
     return;
+  }
+  if (sourceKind === 'remote-mcp' && audit.sourceScanned === true) {
+    errors.push('remote-mcp manifests cannot claim sourceScanned: true');
   }
 
   if (typeof audit.contentHash !== 'string' || !SHA256_RE.test(audit.contentHash)) {
@@ -228,10 +509,10 @@ function validateAuditBlock(audit, errors) {
   }
 
   const compat = audit.harnessCompat;
-  if (!compat || typeof compat !== 'object' || Array.isArray(compat)) {
+  if (!isPlainObject(compat)) {
     errors.push('audit.harnessCompat must be an object mapping harness ids to compatibility states');
   } else {
-    for (const h of HARNESS_IDS) {
+    for (const h of CORE_HARNESS_IDS) {
       if (!HARNESS_COMPAT_STATES.includes(compat[h])) {
         errors.push(`audit.harnessCompat["${h}"] must be one of: ${HARNESS_COMPAT_STATES.join(', ')}`);
       }
@@ -253,7 +534,7 @@ function validateAuditBlock(audit, errors) {
  */
 export function validateCatalogIndex(catalog) {
   const errors = [];
-  if (!catalog || typeof catalog !== 'object' || Array.isArray(catalog)) {
+  if (!isPlainObject(catalog)) {
     return { valid: false, errors: ['Catalog index must be an object'] };
   }
   if (catalog.version !== '1.0') {

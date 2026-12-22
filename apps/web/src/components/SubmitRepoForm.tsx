@@ -32,6 +32,7 @@ const TYPE_LABELS: Record<string, string> = {
   mcp: 'MCP Server',
   agent: 'Subagent',
   team: 'Agent Team (Experimental)',
+  routine: 'Routine',
 };
 
 export default function SubmitRepoForm() {

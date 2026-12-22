@@ -5,12 +5,12 @@ description: Review a Skilltome pointer manifest (local file or PR) for schema v
 
 # Ability Reviewer
 
-Use this workflow when reviewing a new or updated manifest under `registry/{skills,plugins,mcps,agents,teams}/<id>.json`.
+Use this workflow when reviewing a new or updated manifest under `registry/{skills,plugins,mcps,agents,teams,routines}/<id>.json`.
 
 ## Steps
 
 1. **Confirm path & scope:**
-   - Ensure the filename matches `registry/<type-subdir>/<id>.json` (`skills`, `plugins`, `mcps`, `agents`, or `teams`).
+   - Ensure the filename matches `registry/<type-subdir>/<id>.json` (`skills`, `plugins`, `mcps`, `agents`, `teams`, or `routines`).
    - Confirm the PR does not mix `registry/**` edits with `packages/{schema,inspector,catalog}/**` code changes.
 2. **Validate schema & license:**
    - Run `node --input-type=module -e 'import fs from "node:fs"; import { validateManifest } from "./packages/schema/src/index.js"; const m = JSON.parse(fs.readFileSync(process.argv[1],"utf8")); const r = validateManifest(m); console.log(JSON.stringify(r, null, 2)); if (!r.valid) process.exit(1);' <manifest-path>`.

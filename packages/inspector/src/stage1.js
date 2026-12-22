@@ -6,8 +6,10 @@ import {
   HARNESS_IDS,
   isAllowedLicense,
   isBlockedProprietarySource,
+  isRestrictedLicenseText,
   validateManifest,
 } from '@skilltome/schema';
+import { isBlockedProprietaryContent } from '@skilltome/schema/fingerprints';
 
 const HIGH_RISK_PATTERNS = [
   {
@@ -52,21 +54,6 @@ const HIGH_RISK_PATTERNS = [
     re: /(?:child_process|subprocess\.(?:run|Popen)|os\.system\(|execSync\()/i,
     message: 'Contains executable subprocess invocation (triggers Stage 2 security audit)',
   },
-];
-
-const PROPRIETARY_LICENSE_PATTERNS = [
-  /all rights reserved[\s\S]{0,400}(?:may not|not permitted)[\s\S]{0,300}(?:distribute|reproduce|copy|derivative)/i,
-  /additional restrictions:[\s\S]{0,300}extract these materials/i,
-  /\bGNU\s+(?:AFFERO\s+|LESSER\s+|LIBRARY\s+)?GENERAL\s+PUBLIC\s+LICENSE\b/i,
-  /\bServer\s+Side\s+Public\s+License\b/i,
-  /\bBusiness\s+Source\s+License\b/i,
-  /\bFunctional\s+Source\s+License\b/i,
-  /\bCreative\s+Commons[\s\S]{0,80}NonCommercial\b/i,
-  /\bElastic\s+License\b/i,
-  /\bMozilla\s+Public\s+License\b|\bMPL[- ]2\.0\b/i,
-  /\bCommons\s+Clause\b/i,
-  /\bPolyForm\b/i,
-  /\bCreative\s+Commons[\s\S]{0,80}(?:NonCommercial|ShareAlike)|\bCC-BY-NC\b/i,
 ];
 
 const EXEC_FILE_RE =
@@ -407,19 +394,8 @@ function computeBuiltinHarnessCompat(manifest, files) {
       compat[id] = 'native';
     }
   }
-  if (manifest.type === 'mcp') {
-    compat.grokbot = 'native';
-    compat.antigravity = 'native';
-  } else if (manifest.type === 'plugin' || hasPluginManifest) {
-    compat.grokbot = hasSkillMd ? 'adapted' : 'unsupported';
-    compat.antigravity = hasSkillMd ? 'adapted' : 'unsupported';
-  } else if (hasHooks || manifest.type === 'agent' || manifest.type === 'team') {
-    compat.grokbot = 'adapted';
-    compat.antigravity = 'adapted';
-  } else {
-    compat.grokbot = 'native';
-    compat.antigravity = 'native';
-  }
+  // Legacy compatibility key preserved until Tickets 19-20 migrate catalog/UI fully to grok-bot/grok-build
+  compat.grokbot = compat['grok-bot'];
   return compat;
 }
 
@@ -483,6 +459,9 @@ export function checkLicenseCompliance(manifest, files) {
     if (isBlockedProprietarySource(repo, repoPath)) {
       issues.push(`Blocked proprietary file path in bundle: ${repo}/${repoPath}`);
     }
+    if (isBlockedProprietaryContent(f.text)) {
+      issues.push(`Blocked proprietary document-skill content fingerprint detected in ${f.path}`);
+    }
     const base = f.path.split('/').pop().toLowerCase();
     if (
       base.startsWith('license') ||
@@ -491,10 +470,8 @@ export function checkLicenseCompliance(manifest, files) {
       base.startsWith('notice') ||
       base.startsWith('terms')
     ) {
-      for (const pat of PROPRIETARY_LICENSE_PATTERNS) {
-        if (pat.test(f.text)) {
-          issues.push(`Disallowed/proprietary license clause detected in ${f.path}`);
-        }
+      if (isRestrictedLicenseText(f.text)) {
+        issues.push(`Disallowed/proprietary license clause detected in ${f.path}`);
       }
     }
   }
