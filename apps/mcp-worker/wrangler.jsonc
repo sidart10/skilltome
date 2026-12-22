@@ -22,8 +22,8 @@
   "d1_databases": [
     {
       "binding": "TELEMETRY_DB",
-      "database_name": "kisuke-telemetry",
-      "database_id": "5e20eaa9-bb1f-4dbc-bd9f-dfaedd22d3ec",
+      "database_name": "skilltome-db",
+      "database_id": "ba7c2465-6c4a-443b-8b32-4030bc5dc8d7",
       "migrations_dir": "migrations"
     }
   ]

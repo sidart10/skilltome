@@ -10,7 +10,7 @@
 ## Live Cloud Infrastructure (Personal Accounts ONLY)
 - **Storefront (Cloudflare Pages):** `https://skilltome.xyz` (project `skilltome`, 128 pages + 248 `.skill`/`.zip` bundles + Catalog API v1)
 - **Hosted MCP Worker (Cloudflare Workers):** `https://mcp.skilltome.xyz` (version `8cf1d259-0bfe-4b5c-9f51-c58e54131be5`, bound to D1 `TELEMETRY_DB`)
-- **Cloudflare D1:** `kisuke-telemetry` (`5e20eaa9-bb1f-4dbc-bd9f-dfaedd22d3ec`, migrations `0001_telemetry.sql` + `0002_auth_kits_submissions.sql` applied; live rows preserved: `events: 2`, `daily: 2`, `users: 0`)
+- **Cloudflare D1:** `skilltome-db` (`ba7c2465-6c4a-443b-8b32-4030bc5dc8d7`, migrations `0001`–`0006` applied; migrated cleanly from legacy `kisuke-telemetry` with 100% row parity across all 16 tables)
 - **GitHub Repos:** `https://github.com/sidart10/skilltome` (`main`) & `https://github.com/sidart10/skilltome-originals` (MIT @ `5c132ccf45d9ffc5277e91c4872dbad3a0bcc291`)
 - **Cloud GitHub Actions:**
   - `release.yml` (`skip_deploy=true`): **`completed / success`** — `https://github.com/sidart10/skilltome/actions/runs/50720633104` (Node 22 + Python 3.12 + real pinned SkillSpector v2.12.0 + SkillEvaluator 1.5.0 + 61/61 tests + full 124-item compile + post-compile invariant check + 128 Astro pages)
