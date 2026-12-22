@@ -170,7 +170,7 @@ describe('Ticket 24 — D1 migration 0008, CF Cron scheduler, remote-mcp health 
     assert.equal(CRON_SCHEDULES.CLEANUP, '0 3 * * *');
     assert.equal(CRON_SCHEDULES.OFFICIAL_SYNC, '17 4 * * *');
     assert.equal(CRON_SCHEDULES.VIRAL_SCOUT, '23 14 * * *');
-    assert.equal(CRON_SCHEDULES.DEEP_AUDIT, '37 5 * * 0');
+    assert.equal(CRON_SCHEDULES.DEEP_AUDIT, '37 5 * * SUN');
 
     for (let i = 1; i <= SKILLSMP_DAILY_QUOTA; i += 1) {
       const r = await checkAndIncrementQuota(db, 'skillsmp:2026-12-22', SKILLSMP_DAILY_QUOTA, i);

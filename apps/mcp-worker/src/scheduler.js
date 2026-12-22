@@ -5,7 +5,7 @@ export const CRON_SCHEDULES = Object.freeze({
   CLEANUP: '0 3 * * *',
   OFFICIAL_SYNC: '17 4 * * *',
   VIRAL_SCOUT: '23 14 * * *',
-  DEEP_AUDIT: '37 5 * * 0',
+  DEEP_AUDIT: '37 5 * * SUN',
 });
 
 export const SKILLSMP_DAILY_QUOTA = 50;

@@ -17,7 +17,7 @@
     "CATALOG_URL": "https://skilltome.xyz/api/v1/catalog.json"
   },
   "triggers": {
-    "crons": ["0 3 * * *", "17 4 * * *", "23 14 * * *", "37 5 * * 0"]
+    "crons": ["0 3 * * *", "17 4 * * *", "23 14 * * *", "37 5 * * SUN"]
   },
   "d1_databases": [
     {

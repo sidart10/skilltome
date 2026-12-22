@@ -55,7 +55,7 @@ npm run stage:npm -w @skilltome/cli
   - `0 3 * * *` — daily session/token/telemetry cleanup.
   - `17 4 * * *` — `remote-mcp` endpoint health probes + dispatches `discover-catalog.yml` (`mode=official-sync`).
   - `23 14 * * *` — `skillsmp.com` quota check (`<=50/day`) + dispatches `discover-catalog.yml` (`mode=viral-scout`, batched Tier B digest PR `<=15` items).
-  - `37 5 * * 0` — weekly deep audit + `remote-mcp` sweep + dispatches `discover-catalog.yml` (`mode=deep-audit`, `dry_run=true`).
+  - `37 5 * * SUN` — weekly deep audit + `remote-mcp` sweep + dispatches `discover-catalog.yml` (`mode=deep-audit`, `dry_run=true`).
 - **Secrets & variables (opt-in; disabled by default):**
   - Worker secret `GITHUB_DISPATCH_TOKEN`: fine-grained PAT scoped strictly to `actions: write` for `workflow_dispatch`.
   - Worker secret `GITHUB_ISSUES_TOKEN`: separate fine-grained PAT scoped to `issues: write` for GitHub-first rolling `drift-hold` / `priority:critical` alerts (falls back to `GITHUB_DISPATCH_TOKEN` only if both scopes were granted).
