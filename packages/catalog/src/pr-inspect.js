@@ -10,7 +10,23 @@ import {
   inspectComponent,
   resolveStage2Judge,
 } from '@skilltome/inspector';
-import { REGISTRY_SUBDIRS, validateManifest } from '@skilltome/schema';
+import { REGISTRY_SUBDIRS, validateManifest, validateRequiresGraph } from '@skilltome/schema';
+function loadReadableRegistryManifests(registryDir) {
+  if (!fs.existsSync(registryDir)) return [];
+  const manifests = [];
+  for (const subdir of REGISTRY_SUBDIRS) {
+    const dir = path.join(registryDir, subdir);
+    if (!fs.existsSync(dir)) continue;
+    for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort()) {
+      try {
+        manifests.push(JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')));
+      } catch {
+        // Invalid JSON files in the PR are reported individually by inspectManifestFiles
+      }
+    }
+  }
+  return manifests;
+}
 import { materializeManifest } from './fetch-upstream.js';
 
 const REGISTRY_FILE_RE = new RegExp(`^registry/(${REGISTRY_SUBDIRS.join('|')})/[^/]+\\.json$`);
@@ -56,6 +72,7 @@ export async function inspectManifestFiles({
   offline = false,
   preferExternalCli = true,
   requireExternalCli = false,
+  requireLlm = false,
   useLlm = 'auto',
   judge: customJudge = null,
   rubricVersion: customRubricVersion = undefined,
@@ -67,8 +84,10 @@ export async function inspectManifestFiles({
         rubricVersion: customRubricVersion,
         mode: 'custom',
       }
-    : resolveStage2Judge({ useLlm });
+    : resolveStage2Judge({ useLlm, requireLlm });
   const cache = new InspectionCache(inspectionCachePath);
+  const registryDir = path.join(appRoot, 'registry');
+  const existingRegistryManifests = loadReadableRegistryManifests(registryDir);
   const results = [];
 
   for (const relOrAbs of filePaths) {
@@ -118,8 +137,32 @@ export async function inspectManifestFiles({
         judge: resolved.judge,
         preferExternalCli,
         requireExternalCli,
+        registryManifests: existingRegistryManifests,
         ...(resolved.rubricVersion ? { rubricVersion: resolved.rubricVersion } : {}),
       });
+      if (
+        res.decision === 'publish' &&
+        Array.isArray(manifest?.source?.requires) &&
+        manifest.source.requires.length > 0
+      ) {
+        const graphCheck = validateRequiresGraph([
+          ...existingRegistryManifests.filter((m) => m.id !== manifest.id),
+          manifest,
+        ]);
+        if (!graphCheck.valid) {
+          results.push({
+            id,
+            decision: 'reject',
+            reason: 'Failed source.requires graph validation',
+            blockers: graphCheck.errors,
+            feedback: [],
+            stage1: res.stage1,
+            stage2: null,
+            compiledManifest: null,
+          });
+          continue;
+        }
+      }
       results.push(res);
     } catch (err) {
       results.push({
@@ -162,6 +205,7 @@ async function runCli() {
   const commentOut = getArgValue(argv, '--comment-out');
   const jsonOut = getArgValue(argv, '--json-out');
   const requireExternalCli = argv.includes('--require-external-cli');
+  const requireLlm = argv.includes('--require-llm');
   const offline = argv.includes('--offline');
   const useLlm = argv.includes('--no-llm') ? false : argv.includes('--llm') ? true : 'auto';
 
@@ -197,6 +241,7 @@ async function runCli() {
     appRoot,
     offline,
     requireExternalCli,
+    requireLlm,
     useLlm,
   });
 

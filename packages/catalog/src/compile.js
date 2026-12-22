@@ -7,7 +7,7 @@ import {
   defaultDeterministicJudge,
   inspectComponent,
 } from '@skilltome/inspector';
-import { REGISTRY_SUBDIRS, validateCatalogIndex, validateManifest } from '@skilltome/schema';
+import { REGISTRY_SUBDIRS, validateCatalogIndex, validateManifest, validateRequiresGraph } from '@skilltome/schema';
 import { materializeManifest } from './fetch-upstream.js';
 
 /**
@@ -138,6 +138,7 @@ export async function compileCatalog({
   generatedAt = new Date().toISOString(),
 }) {
   const entries = loadRegistryManifests(registryDir);
+  const allManifests = entries.map((e) => e.manifest);
   const cache = new InspectionCache(inspectionCachePath);
 
   const published = [];
@@ -156,6 +157,7 @@ export async function compileCatalog({
         judge,
         preferExternalCli,
         requireExternalCli,
+        registryManifests: allManifests,
         ...(rubricVersion ? { rubricVersion } : {}),
       });
 
@@ -210,10 +212,21 @@ export async function compileCatalog({
               meta = JSON.parse(fs.readFileSync(markerFile, 'utf8'));
             } catch {}
           }
-          const skippedFiles = Number(meta?.skippedOversizeCount || 0);
-          const partialScan = skippedFiles > 0 || Boolean(meta?.truncatedByFileCap);
+          const skippedOversizeCount = Number(meta?.skippedOversizeCount || 0);
+          const skippedBinaryCount = Number(meta?.skippedBinaryCount || 0);
+          const skippedOpaqueBinaryCount = Number(meta?.skippedOpaqueBinaryCount || 0);
+          const skippedSymlinkCount = Number(meta?.skippedSymlinkCount || 0);
+          const truncatedByFileCap = Boolean(meta?.truncatedByFileCap);
+          const skippedFiles = skippedOversizeCount + skippedOpaqueBinaryCount + skippedSymlinkCount;
+          const partialScan =
+            skippedFiles > 0 || truncatedByFileCap || Boolean(meta?.partialScan);
           securityReportsMap[compiled.id] = {
             ...result.securityReport,
+            skippedOversizeCount,
+            skippedBinaryCount,
+            skippedOpaqueBinaryCount,
+            skippedSymlinkCount,
+            truncatedByFileCap,
             ...(partialScan ? { partialScan: true, skippedFiles } : {}),
             ...(compiled.type === 'mcp' ? { mcpRuntimeExternal: true } : {}),
           };
@@ -227,6 +240,12 @@ export async function compileCatalog({
     } catch (err) {
       rejected.push({ id: manifest.id, reason: err.message, blockers: [err.message] });
     }
+  }
+
+  // Validate final published requires graph so no dangling/cyclic dependencies enter catalog.json
+  const graphCheck = validateRequiresGraph(published);
+  if (!graphCheck.valid) {
+    throw new Error(`Compiled catalog source.requires invalid:\n- ${graphCheck.errors.join('\n- ')}`);
   }
 
   // Deterministic sort: featured first, then craftScore desc, then displayName asc

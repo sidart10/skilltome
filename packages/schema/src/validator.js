@@ -60,7 +60,7 @@ export const ARTIFACT_SEEDS = Object.freeze([
   'faceted-crystal-cube',
 ]);
 
-export const SECURITY_VERDICTS = Object.freeze(['pass', 'reviewed', 'reject']);
+export const SECURITY_VERDICTS = Object.freeze(['pass', 'reviewed', 'llm-reviewed', 'reject']);
 export const QUALITY_TIERS = Object.freeze(['featured', 'listed']);
 
 export const CORE_HARNESS_IDS = Object.freeze([
@@ -163,7 +163,7 @@ function isPrivateOrReservedIpv6(rawHost) {
   return false;
 }
 
-function parseSafeHttpsUrl(raw, { allowLoopback = false } = {}) {
+export function parseSafeHttpsUrl(raw, { allowLoopback = false } = {}) {
   if (typeof raw !== 'string' || !raw.trim()) return null;
   const trimmed = raw.trim();
   // Reject empty or non-empty userinfo (e.g. https://@host/path)
@@ -270,7 +270,7 @@ export function canonicalKey(source) {
   return `git:${repo}:${normPath}${includeSuffix}`;
 }
 
-function namespaceMatchesHostname(namespace, hostname) {
+export function namespaceMatchesHostname(namespace, hostname) {
   if (typeof namespace !== 'string' || !REVERSE_DNS_NAMESPACE_RE.test(namespace)) {
     return false;
   }
@@ -605,4 +605,91 @@ export function validateCatalogIndex(catalog) {
   });
 
   return { valid: errors.length === 0, errors };
+}
+
+/**
+ * Validates `source.requires` references across a collection of manifests:
+ * detects dangling references (missing IDs) and dependency cycles (self or multi-hop).
+ * @param {Array<any> | { items: Array<any> } | Map<string, any> | Record<string, any>} input
+ */
+export function validateRequiresGraph(input) {
+  let manifests = [];
+  if (Array.isArray(input)) {
+    manifests = input;
+  } else if (input instanceof Map) {
+    manifests = Array.from(input.values());
+  } else if (isPlainObject(input) && Array.isArray(input.items)) {
+    manifests = input.items;
+  } else if (isPlainObject(input)) {
+    manifests = Object.values(input);
+  }
+
+  const byId = new Map();
+  for (const m of manifests) {
+    if (m && typeof m === 'object' && typeof m.id === 'string' && m.id.trim()) {
+      byId.set(m.id, m);
+    }
+  }
+
+  const dangling = [];
+  const cycles = [];
+  const errors = [];
+  const sortedIds = Array.from(byId.keys()).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+
+  for (const id of sortedIds) {
+    const reqs = byId.get(id)?.source?.requires;
+    if (!Array.isArray(reqs)) continue;
+    for (const depId of reqs) {
+      if (typeof depId !== 'string' || !byId.has(depId)) {
+        dangling.push({ id, missing: depId });
+        errors.push(`Dangling source.requires reference: "${id}" requires missing ability "${String(depId)}"`);
+      }
+    }
+  }
+
+  // 3-color DFS: 0 = unvisited, 1 = visiting, 2 = visited
+  const color = new Map();
+  const stack = [];
+  const seenCycleKeys = new Set();
+
+  function dfs(id) {
+    color.set(id, 1);
+    stack.push(id);
+    const reqs = byId.get(id)?.source?.requires;
+    if (Array.isArray(reqs)) {
+      const sortedReqs = [...reqs]
+        .filter((r) => typeof r === 'string' && byId.has(r))
+        .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+      for (const depId of sortedReqs) {
+        const state = color.get(depId) || 0;
+        if (state === 1) {
+          const idx = stack.indexOf(depId);
+          const cyclePath = [...stack.slice(idx), depId];
+          const key = cyclePath.join(' -> ');
+          if (!seenCycleKeys.has(key)) {
+            seenCycleKeys.add(key);
+            cycles.push(cyclePath);
+            errors.push(`Cyclic source.requires dependency: ${key}`);
+          }
+        } else if (state === 0) {
+          dfs(depId);
+        }
+      }
+    }
+    stack.pop();
+    color.set(id, 2);
+  }
+
+  for (const id of sortedIds) {
+    if ((color.get(id) || 0) === 0) {
+      dfs(id);
+    }
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    dangling,
+    cycles,
+  };
 }

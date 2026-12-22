@@ -1,11 +1,14 @@
 import { MIN_LISTED_CRAFT_SCORE } from '@skilltome/schema';
 import { readMaterializedDirectory } from './materialize.js';
-import { runStage1 } from './stage1.js';
+import { verifyMcpPackageRegistry, verifyRemoteMcp } from './mcp-verify.js';
+import { extractCodeSnippet, runStage1 } from './stage1.js';
 import {
   CANONICAL_VERTICAL_CATEGORIES,
+  DEFAULT_ANTHROPIC_MODEL,
   HAIKU_RUBRIC_VERSION,
   INSPECTOR_RUBRIC_VERSION,
   InspectionCache,
+  STATIC_STAGE2_RUBRIC_PROMPT,
   createAnthropicJudge,
   defaultDeterministicJudge,
   resolveStage2Judge,
@@ -15,14 +18,19 @@ import {
 
 export {
   CANONICAL_VERTICAL_CATEGORIES,
+  DEFAULT_ANTHROPIC_MODEL,
   HAIKU_RUBRIC_VERSION,
   INSPECTOR_RUBRIC_VERSION,
   InspectionCache,
+  STATIC_STAGE2_RUBRIC_PROMPT,
   createAnthropicJudge,
   defaultDeterministicJudge,
   readMaterializedDirectory,
   resolveStage2Judge,
+  runStage2,
   sanitizeStage2Output,
+  verifyMcpPackageRegistry,
+  verifyRemoteMcp,
 };
 export { computeGitBlobSha, verifyTreeBlobShas } from './materialize.js';
 export {
@@ -33,10 +41,18 @@ export {
   runHarnessCheck,
   runSkillSpectorStatic,
   runStage1,
+  stageDirForSkillSpector,
 } from './stage1.js';
-import { extractCodeSnippet } from './stage1.js';
 
-function buildSecurityReport(security, files) {
+const SEVERITY_RANK = {
+  critical: 0,
+  high: 1,
+  medium: 2,
+  low: 3,
+  info: 4,
+};
+
+export function buildSecurityReport(security, files, materializationMeta = null) {
   const findings = Array.isArray(security?.findings) ? security.findings : [];
   const categoryMap = new Map();
   for (const f of findings) {
@@ -47,7 +63,14 @@ function buildSecurityReport(security, files) {
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 
-  const observations = findings.slice(0, 12).map((f) => ({
+  // Always preserve critical/high findings ahead of medium/low/info when >12 exist
+  const sortedFindings = [...findings].sort((a, b) => {
+    const ra = SEVERITY_RANK[String(a?.severity ?? '').toLowerCase()] ?? 5;
+    const rb = SEVERITY_RANK[String(b?.severity ?? '').toLowerCase()] ?? 5;
+    return ra - rb;
+  });
+
+  const observations = sortedFindings.slice(0, 12).map((f) => ({
     ruleId: f.ruleId,
     category: f.category || 'Security Check',
     title: f.title || f.ruleId,
@@ -59,7 +82,7 @@ function buildSecurityReport(security, files) {
     snippet: extractCodeSnippet(files, f.file || '', f.line ?? null, 2),
   }));
 
-  return {
+  const report = {
     engine: security?.engine || 'builtin-static',
     scannerVersion: security?.scannerVersion || '2.12.0',
     scannedAt: security?.scannedAt || new Date().toISOString().slice(0, 10),
@@ -71,8 +94,33 @@ function buildSecurityReport(security, files) {
     categories,
     observations,
   };
+
+  if (materializationMeta && typeof materializationMeta === 'object') {
+    const skippedOversizeCount = Number(materializationMeta.skippedOversizeCount || 0);
+    const skippedBinaryCount = Number(materializationMeta.skippedBinaryCount || 0);
+    const skippedOpaqueBinaryCount = Number(materializationMeta.skippedOpaqueBinaryCount || 0);
+    const skippedSymlinkCount = Number(materializationMeta.skippedSymlinkCount || 0);
+    const truncatedByFileCap = Boolean(materializationMeta.truncatedByFileCap);
+    const partialScan = Boolean(
+      materializationMeta.partialScan ||
+        skippedOversizeCount > 0 ||
+        skippedOpaqueBinaryCount > 0 ||
+        skippedSymlinkCount > 0 ||
+        truncatedByFileCap
+    );
+    report.skippedOversizeCount = skippedOversizeCount;
+    report.skippedBinaryCount = skippedBinaryCount;
+    report.skippedOpaqueBinaryCount = skippedOpaqueBinaryCount;
+    report.skippedSymlinkCount = skippedSymlinkCount;
+    report.truncatedByFileCap = truncatedByFileCap;
+    if (partialScan) {
+      report.partialScan = true;
+      report.skippedFiles = skippedOversizeCount + skippedOpaqueBinaryCount + skippedSymlinkCount;
+    }
+  }
+
+  return report;
 }
-export { runStage2 } from './stage2.js';
 
 export const PR_COMMENT_MARKER = '<!-- skilltome-inspect-report:v1 -->';
 
@@ -80,9 +128,9 @@ export const PR_COMMENT_MARKER = '<!-- skilltome-inspect-report:v1 -->';
  * Runs the complete 2-stage Skilltome inspection pipeline on a materialized component directory.
  *
  * Returns a deterministic decision:
- *  - `decision: "publish"` -> cleared Stage 1 + Stage 2 security and >= 70 craft bar
+ *  - `decision: "publish"` -> cleared Stage 1 + remote/registry checks + Stage 2 security and >= 70 craft bar
  *  - `decision: "withhold"` -> passed security, below 70 craft bar (includes actionable PR feedback)
- *  - `decision: "reject"` -> failed Stage 1 schema/license/security or Stage 2 security audit
+ *  - `decision: "reject"` -> failed Stage 1 schema/license/materialization/MCP/security or Stage 2 security audit
  */
 export async function inspectComponent({
   dirPath,
@@ -92,9 +140,21 @@ export async function inspectComponent({
   preferExternalCli = true,
   requireExternalCli = false,
   rubricVersion = INSPECTOR_RUBRIC_VERSION,
+  allowPartialScan = false,
+  verifyMcpRegistry = false,
+  verifyRemoteMcpLive = true,
+  registryManifests = null,
+  fetchImpl = globalThis.fetch,
+  model = undefined,
 }) {
-  const { files, contentHash } = readMaterializedDirectory(dirPath);
-  const stage1 = runStage1(dirPath, manifest, files, { preferExternalCli, requireExternalCli });
+  const { files, contentHash, materializationMeta } = readMaterializedDirectory(dirPath);
+  const stage1 = runStage1(dirPath, manifest, files, {
+    preferExternalCli,
+    requireExternalCli,
+    materializationMeta,
+    allowPartialScan,
+    registryManifests,
+  });
 
   if (!stage1.passed) {
     return {
@@ -106,7 +166,64 @@ export async function inspectComponent({
       stage1,
       stage2: null,
       compiledManifest: null,
+      llmReviewed: false,
+      autoMergeEligible: false,
     };
+  }
+
+  // Live probe for hosted remote-mcp endpoints (TLS, domain match, OAuth/headers, Streamable HTTP handshake)
+  if (manifest?.source?.kind === 'remote-mcp' && verifyRemoteMcpLive) {
+    const remoteCheck = await verifyRemoteMcp(manifest, { fetchImpl });
+    if (!remoteCheck.valid) {
+      return {
+        id: manifest.id,
+        decision: 'reject',
+        reason: 'Failed remote MCP verification probe',
+        blockers: remoteCheck.errors.map((e) => `Remote MCP: ${e}`),
+        contentHash,
+        stage1: { ...stage1, remoteCheck },
+        stage2: null,
+        compiledManifest: null,
+        llmReviewed: false,
+        autoMergeEligible: false,
+      };
+    }
+    stage1.remoteCheck = remoteCheck;
+  }
+
+  // Optional npm/PyPI registry existence & repo-binding verification for git-backed MCPs
+  if (
+    manifest?.type === 'mcp' &&
+    (manifest?.source?.kind ?? 'git') === 'git' &&
+    verifyMcpRegistry &&
+    Array.isArray(stage1.serverJsonCheck?.packages)
+  ) {
+    const registryErrors = [];
+    for (const pkg of stage1.serverJsonCheck.packages) {
+      if (pkg.registryType !== 'npm' && pkg.registryType !== 'pypi') continue;
+      const pkgCheck = await verifyMcpPackageRegistry(pkg, {
+        expectedRepo: manifest.source.repo,
+        serverJsonName: stage1.serverJsonName,
+        fetchImpl,
+      });
+      if (!pkgCheck.valid) {
+        registryErrors.push(...pkgCheck.errors.map((e) => `MCP registry: ${e}`));
+      }
+    }
+    if (registryErrors.length > 0) {
+      return {
+        id: manifest.id,
+        decision: 'reject',
+        reason: 'Failed MCP package registry verification',
+        blockers: registryErrors,
+        contentHash,
+        stage1,
+        stage2: null,
+        compiledManifest: null,
+        llmReviewed: false,
+        autoMergeEligible: false,
+      };
+    }
   }
 
   const stage2 = await runStage2({
@@ -117,6 +234,7 @@ export async function inspectComponent({
     cache,
     judge,
     rubricVersion,
+    model,
   });
 
   if (stage2.securityVerdict === 'reject') {
@@ -131,6 +249,8 @@ export async function inspectComponent({
       stage1,
       stage2,
       compiledManifest: null,
+      llmReviewed: Boolean(stage2.llmReviewed),
+      autoMergeEligible: false,
     };
   }
 
@@ -145,6 +265,8 @@ export async function inspectComponent({
       stage1,
       stage2,
       compiledManifest: null,
+      llmReviewed: Boolean(stage2.llmReviewed),
+      autoMergeEligible: false,
     };
   }
 
@@ -162,7 +284,7 @@ export async function inspectComponent({
     },
   };
 
-  const securityReport = buildSecurityReport(stage1.security, files);
+  const securityReport = buildSecurityReport(stage1.security, files, materializationMeta);
 
   return {
     id: manifest.id,
@@ -175,6 +297,8 @@ export async function inspectComponent({
     stage2,
     securityReport,
     compiledManifest,
+    llmReviewed: Boolean(stage2.llmReviewed),
+    autoMergeEligible: Boolean(stage2.autoMergeEligible),
   };
 }
 

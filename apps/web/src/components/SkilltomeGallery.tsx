@@ -52,7 +52,7 @@ export interface CatalogItem {
   audit: {
     tier: 'featured' | 'listed';
     craftScore: number;
-    securityVerdict: 'pass' | 'reviewed';
+    securityVerdict: 'pass' | 'reviewed' | 'llm-reviewed';
     harnessCompat?: Record<string, string>;
   };
 }

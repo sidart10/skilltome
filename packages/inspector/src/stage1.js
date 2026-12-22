@@ -4,10 +4,14 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   HARNESS_IDS,
+  extractMcpServerSpec,
   isAllowedLicense,
   isBlockedProprietarySource,
   isRestrictedLicenseText,
+  isSafeRelativePath,
   validateManifest,
+  validateRequiresGraph,
+  validateServerJson,
 } from '@skilltome/schema';
 import { isBlockedProprietaryContent } from '@skilltome/schema/fingerprints';
 
@@ -59,6 +63,11 @@ const HIGH_RISK_PATTERNS = [
 const EXEC_FILE_RE =
   /(?:\.(?:sh|bash|zsh|py|js|mjs|cjs|ts|mts|cts|jsx|tsx|ps1|rb|bat|cmd|php|pl)|(?:^|\/)(?:Makefile|Dockerfile))$/i;
 
+const EXEC_CONFIG_FILE_RE =
+  /(?:(?:^|\/)(?:hooks\.json|\.claude-plugin\/hooks\.json|\.claude\/settings\.json|mcp\.json|\.mcp\.json|mcp_config\.json|server\.json|config\.toml)$|(?:^|\/)(?:hooks|routines)\/.+\.(?:json|ya?ml|toml|sh|bash|js|mjs|ts|py)$|(?:^|\/)\.github\/workflows\/.+\.ya?ml$)/i;
+
+const STATUS_SEVERITY = { native: 0, adapted: 1, unsupported: 2 };
+
 function isExecutableOrScriptFile(file) {
   if (!file || typeof file.path !== 'string') return false;
   if (EXEC_FILE_RE.test(file.path)) return true;
@@ -66,7 +75,12 @@ function isExecutableOrScriptFile(file) {
   return false;
 }
 
-function tryRunCli(cmd, args) {
+function isExecutableConfigFile(file) {
+  if (!file || typeof file.path !== 'string') return false;
+  return EXEC_CONFIG_FILE_RE.test(file.path);
+}
+
+function tryRunCli(cmd, args, { acceptNonZeroStatus = false } = {}) {
   try {
     const stdout = execFileSync(cmd, args, {
       encoding: 'utf8',
@@ -84,6 +98,10 @@ function tryRunCli(cmd, args) {
     const stderr = typeof err?.stderr === 'string' ? err.stderr : '';
     // SkillSpector exits 1 on high risk while still emitting valid JSON on stdout.
     if ((exitCode === 0 || exitCode === 1) && stdout.trim().startsWith('{')) {
+      return { available: true, exitCode, stdout, stderr };
+    }
+    // SkillEvaluator `validate` exits non-zero with plain-text diagnostics when validation fails.
+    if (acceptNonZeroStatus && exitCode !== null) {
       return { available: true, exitCode, stdout, stderr };
     }
     return {
@@ -224,40 +242,67 @@ function parseSkillSpectorOutput(stdout, scanDir = '') {
 }
 export { parseSkillSpectorOutput };
 
-function stageDirForSkillSpector(dirPath, manifest) {
+/**
+ * Stages a materialized directory into an isolated temp folder for SkillSpector.
+ * - Skips symlinks and `.skilltome-materialized.json`.
+ * - Promotes lowercase `skill.md` to `SKILL.md` in-place (recursively).
+ * - Only injects a synthetic root `SKILL.md` when NO root or nested `SKILL.md` exists,
+ *   preserving multi-skill plugin layouts without collapsing SkillSpector into single-skill mode.
+ */
+export function stageDirForSkillSpector(dirPath, manifest) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-sp-'));
   try {
     const skip = new Set(['.git', 'node_modules', '.cache', '.skilltome-materialized.json']);
-    const copySafe = (srcDir, dstDir) => {
+    let hasRootSkillMd = false;
+    let hasNestedSkillMd = false;
+
+    const copyAndNormalize = (srcDir, dstDir, depth) => {
       for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
         if (skip.has(entry.name) || entry.isSymbolicLink()) continue;
         const src = path.join(srcDir, entry.name);
         const dst = path.join(dstDir, entry.name);
         if (entry.isDirectory()) {
           fs.mkdirSync(dst, { recursive: true });
-          copySafe(src, dst);
+          copyAndNormalize(src, dst, depth + 1);
         } else if (entry.isFile()) {
           fs.copyFileSync(src, dst);
         }
       }
-    };
-    copySafe(path.resolve(dirPath), tmpDir);
 
-    // Promote lowercase skill.md to SKILL.md on case-sensitive Linux if present
-    const lowerSkill = path.join(tmpDir, 'skill.md');
-    const upperSkill = path.join(tmpDir, 'SKILL.md');
-    if (fs.existsSync(lowerSkill) && !fs.existsSync(upperSkill)) {
-      fs.renameSync(lowerSkill, upperSkill);
-    }
-    if (!fs.existsSync(upperSkill)) {
-      const safeName = String(manifest?.id || path.basename(dirPath)).replace(/[\r\n#]/g, ' ').trim().slice(0, 64);
-      const safeDesc = String(manifest?.storefront?.tagline || safeName).replace(/[\r\n]/g, ' ').trim().slice(0, 200);
+      // Promote lowercase skill.md to SKILL.md on case-sensitive Linux if present
+      const lowerSkill = path.join(dstDir, 'skill.md');
+      const upperSkill = path.join(dstDir, 'SKILL.md');
+      if (fs.existsSync(lowerSkill) && !fs.existsSync(upperSkill)) {
+        fs.renameSync(lowerSkill, upperSkill);
+      }
+      if (fs.existsSync(upperSkill)) {
+        if (depth === 0) hasRootSkillMd = true;
+        else hasNestedSkillMd = true;
+      }
+    };
+
+    copyAndNormalize(path.resolve(dirPath), tmpDir, 0);
+
+    let injectedSyntheticSkillMd = false;
+    if (!hasRootSkillMd && !hasNestedSkillMd) {
+      const upperSkill = path.join(tmpDir, 'SKILL.md');
+      const safeName = String(manifest?.id || path.basename(dirPath))
+        .replace(/[\r\n#]/g, ' ')
+        .trim()
+        .slice(0, 64);
+      const safeDesc = String(manifest?.storefront?.tagline || safeName)
+        .replace(/[\r\n]/g, ' ')
+        .trim()
+        .slice(0, 200);
       const wrapper = `---\nname: ${JSON.stringify(safeName)}\ndescription: ${JSON.stringify(safeDesc)}\n---\n\n# ${safeName}\n`;
       fs.writeFileSync(upperSkill, wrapper, 'utf8');
+      injectedSyntheticSkillMd = true;
     }
 
     return {
       scanDir: path.resolve(tmpDir),
+      injectedSyntheticSkillMd,
+      hasNestedSkillMd,
       cleanup: () => fs.rmSync(tmpDir, { recursive: true, force: true }),
     };
   } catch (err) {
@@ -286,7 +331,15 @@ export function runSkillSpectorStatic(
       const cli = tryRunCli('skillspector', ['scan', staged.scanDir, '--no-llm', '--format', 'json']);
       if (cli.available) {
         const parsed = parseSkillSpectorOutput(cli.stdout, staged.scanDir);
-        return { engine: 'nvidia-skillspector', exitCode: cli.exitCode, ...parsed };
+        if (staged.injectedSyntheticSkillMd && Number.isInteger(parsed.fileCount) && parsed.fileCount > 0) {
+          parsed.fileCount = Math.max(0, parsed.fileCount - 1);
+        }
+        return {
+          engine: 'nvidia-skillspector',
+          exitCode: cli.exitCode,
+          injectedSyntheticSkillMd: staged.injectedSyntheticSkillMd,
+          ...parsed,
+        };
       }
       failureReason = cli.error || 'skillspector CLI unavailable';
       shouldWarn = cli.exitCode !== null;
@@ -332,7 +385,8 @@ export function runSkillSpectorStatic(
 /**
  * Normalizes real NVIDIA SkillEvaluator `harness-check --json FILE` output
  * (`{ harness_compatibility: { [path]: [{ harness, status }] } }`) into Skilltome's
- * harness compatibility map, keeping fallback statuses for harnesses not in SkillEvaluator's profiles.
+ * harness compatibility map, merging ALL entries conservatively (worst status wins:
+ * `unsupported` > `adapted` > `native`).
  */
 export function parseSkillEvaluatorOutput(jsonText, fallbackCompat) {
   const parsed = JSON.parse(jsonText);
@@ -348,16 +402,29 @@ export function parseSkillEvaluatorOutput(jsonText, fallbackCompat) {
   };
 
   if (parsed.harness_compatibility && typeof parsed.harness_compatibility === 'object') {
-    const firstKey = Object.keys(parsed.harness_compatibility)[0];
-    const entries = firstKey ? parsed.harness_compatibility[firstKey] : null;
-    if (Array.isArray(entries)) {
-      const compat = { ...fallbackCompat };
+    const keys = Object.keys(parsed.harness_compatibility);
+    const merged = {};
+    let sawAnyEntry = false;
+
+    for (const key of keys) {
+      const entries = parsed.harness_compatibility[key];
+      if (!Array.isArray(entries)) continue;
       for (const entry of entries) {
         const id = String(entry?.harness ?? '').toLowerCase();
-        if (HARNESS_IDS.includes(id)) {
-          compat[id] = mapStatus(entry.status);
+        if (!HARNESS_IDS.includes(id)) continue;
+        sawAnyEntry = true;
+        const mapped = mapStatus(entry.status);
+        if (
+          !Object.prototype.hasOwnProperty.call(merged, id) ||
+          STATUS_SEVERITY[mapped] > STATUS_SEVERITY[merged[id]]
+        ) {
+          merged[id] = mapped;
         }
       }
+    }
+
+    if (sawAnyEntry || keys.length > 0) {
+      const compat = { ...fallbackCompat, ...merged };
       if (compat['grok-bot']) compat.grokbot = compat['grok-bot'];
       return compat;
     }
@@ -378,7 +445,7 @@ export function parseSkillEvaluatorOutput(jsonText, fallbackCompat) {
 }
 
 function computeBuiltinHarnessCompat(manifest, files) {
-  const hasHooks = files.some((f) => /hooks\.json$/i.test(f.path));
+  const hasHooks = files.some((f) => /(?:^|\/)(?:hooks\.json|\.claude\/settings\.json)$/i.test(f.path));
   const hasPluginManifest = files.some((f) => /plugin\.json$/i.test(f.path));
   const hasSkillMd = files.some((f) => /(^|\/)SKILL\.md$/i.test(f.path));
 
@@ -398,43 +465,230 @@ function computeBuiltinHarnessCompat(manifest, files) {
       compat[id] = 'native';
     }
   }
-  // Legacy compatibility key preserved until Tickets 19-20 migrate catalog/UI fully to grok-bot/grok-build
   compat.grokbot = compat['grok-bot'];
   return compat;
 }
 
 /**
- * Runs NVIDIA SkillEvaluator `harness-check` if on PATH, otherwise computes
- * deterministic multi-agent compatibility from files and component type.
+ * Runs NVIDIA SkillEvaluator `validate` + `harness-check` if on PATH.
+ * When `requireExternalCli` is true, fails closed on missing or crashed CLI instead
+ * of silently falling back to deterministic compatibility heuristics.
  */
-export function runHarnessCheck(dirPath, manifest, files, { preferExternalCli = true } = {}) {
+export function runHarnessCheck(
+  dirPath,
+  manifest,
+  files,
+  { preferExternalCli = true, requireExternalCli = false } = {}
+) {
   const fallbackCompat = computeBuiltinHarnessCompat(manifest, files);
 
-  if (preferExternalCli) {
+  if (preferExternalCli || requireExternalCli) {
+    const absDir = path.resolve(dirPath);
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-se-'));
     const outJson = path.join(tmpDir, 'harness.json');
     try {
-      const cli = tryRunCli('skillevaluator', ['harness-check', path.resolve(dirPath), '--json', outJson]);
+      const valCli = tryRunCli('skillevaluator', ['validate', absDir], { acceptNonZeroStatus: true });
+      if (!valCli.available) {
+        if (requireExternalCli) {
+          return {
+            engine: 'nvidia-skillevaluator-error',
+            harnessCompat: fallbackCompat,
+            validationPassed: false,
+            error: valCli.error || 'skillevaluator CLI unavailable',
+          };
+        }
+        return { engine: 'builtin-harness-check', harnessCompat: fallbackCompat, validationPassed: null };
+      }
+
+      const validationPassed = valCli.exitCode === 0;
+      const validationError = validationPassed
+        ? null
+        : (valCli.stderr || valCli.stdout || `skillevaluator validate exited ${valCli.exitCode}`)
+            .trim()
+            .slice(0, 400);
+
+      const cli = tryRunCli('skillevaluator', ['harness-check', absDir, '--json', outJson]);
       if (cli.exitCode === 0 && fs.existsSync(outJson)) {
         const harnessCompat = parseSkillEvaluatorOutput(fs.readFileSync(outJson, 'utf8'), fallbackCompat);
-        return { engine: 'nvidia-skillevaluator', harnessCompat };
+        return {
+          engine: 'nvidia-skillevaluator',
+          harnessCompat,
+          validationPassed,
+          ...(validationError ? { validationError } : {}),
+        };
       }
       if (cli.available && cli.exitCode === 0 && cli.stdout.trim().startsWith('{')) {
         const harnessCompat = parseSkillEvaluatorOutput(cli.stdout, fallbackCompat);
-        return { engine: 'nvidia-skillevaluator', harnessCompat };
+        return {
+          engine: 'nvidia-skillevaluator',
+          harnessCompat,
+          validationPassed,
+          ...(validationError ? { validationError } : {}),
+        };
       }
-    } catch {
-      // Fall through to built-in deterministic harness compatibility
+
+      if (requireExternalCli) {
+        return {
+          engine: 'nvidia-skillevaluator-error',
+          harnessCompat: fallbackCompat,
+          validationPassed,
+          error: cli.error || `skillevaluator harness-check exited ${cli.exitCode}`,
+          ...(validationError ? { validationError } : {}),
+        };
+      }
+      if (!validationPassed) {
+        return {
+          engine: 'builtin-harness-check',
+          harnessCompat: fallbackCompat,
+          validationPassed: false,
+          validationError,
+        };
+      }
+    } catch (err) {
+      if (requireExternalCli) {
+        return {
+          engine: 'nvidia-skillevaluator-error',
+          harnessCompat: fallbackCompat,
+          validationPassed: false,
+          error: err?.message || 'skillevaluator execution failed',
+        };
+      }
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   }
 
-  return { engine: 'builtin-harness-check', harnessCompat: fallbackCompat };
+  return { engine: 'builtin-harness-check', harnessCompat: fallbackCompat, validationPassed: null };
+}
+
+function validateDeclaredLicenseExpression(rawLicense) {
+  const cleaned = String(rawLicense ?? '').trim();
+  if (!cleaned) return { ok: true };
+  if (/^(?:UNLICENSED|PROPRIETARY|NONE)$/i.test(cleaned) || /^SEE\s+LICEN[CS]E\s+IN\b/i.test(cleaned)) {
+    return { ok: false, reason: `disallowed license "${cleaned}"` };
+  }
+  if (isRestrictedLicenseText(cleaned)) {
+    return { ok: false, reason: `restricted license "${cleaned}"` };
+  }
+
+  const unwrap = (s) => {
+    let cur = s.trim();
+    while (cur.startsWith('(') && cur.endsWith(')')) {
+      cur = cur.slice(1, -1).trim();
+    }
+    return cur;
+  };
+  const expr = unwrap(cleaned);
+
+  if (/\s+AND\s+/i.test(expr)) {
+    const parts = expr.split(/\s+AND\s+/i).map(unwrap).filter(Boolean);
+    const bad = parts.filter((p) => !isAllowedLicense(p));
+    if (bad.length > 0) {
+      return { ok: false, reason: `AND license expression includes disallowed term(s) in "${cleaned}"` };
+    }
+    return { ok: true };
+  }
+  if (/\s+OR\s+/i.test(expr)) {
+    const parts = expr.split(/\s+OR\s+/i).map(unwrap).filter(Boolean);
+    if (!parts.some((p) => isAllowedLicense(p))) {
+      return { ok: false, reason: `OR license expression has no allowlisted permissive option in "${cleaned}"` };
+    }
+    return { ok: true };
+  }
+  if (!isAllowedLicense(expr)) {
+    return { ok: false, reason: `license "${cleaned}" is not in the permissive SPDX allowlist` };
+  }
+  return { ok: true };
+}
+
+function extractTomlSectionLicense(text, allowedSections) {
+  const lines = String(text ?? '').split(/\r?\n/);
+  let currentSection = '';
+  const found = [];
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const sectionMatch = trimmed.match(/^\[([^\]]+)\]$/);
+    if (sectionMatch) {
+      currentSection = sectionMatch[1].trim().toLowerCase();
+      continue;
+    }
+    if (!allowedSections.includes(currentSection)) continue;
+    const strMatch = trimmed.match(/^license\s*=\s*(?:"([^"]*)"|'([^']*)')/);
+    if (strMatch) {
+      found.push(strMatch[1] ?? strMatch[2] ?? '');
+      continue;
+    }
+    const inlineMatch = trimmed.match(/^license\s*=\s*\{[^}]*\btext\s*=\s*(?:"([^"]*)"|'([^']*)')/);
+    if (inlineMatch) {
+      found.push(inlineMatch[1] ?? inlineMatch[2] ?? '');
+    }
+  }
+  return found;
+}
+
+function validatePackageManifestLicense(file) {
+  const issues = [];
+  const base = file.path.split('/').pop().toLowerCase();
+  const text = typeof file.text === 'string' ? file.text : '';
+
+  if (base === 'package.json') {
+    let pkg;
+    try {
+      pkg = JSON.parse(text);
+    } catch {
+      return issues;
+    }
+    if (!pkg || typeof pkg !== 'object') return issues;
+    if (pkg.license !== undefined && pkg.license !== null) {
+      const licStr =
+        typeof pkg.license === 'string'
+          ? pkg.license
+          : typeof pkg.license?.type === 'string'
+            ? pkg.license.type
+            : '';
+      if (licStr) {
+        const check = validateDeclaredLicenseExpression(licStr);
+        if (!check.ok) {
+          issues.push(`${file.path} declares ${check.reason}`);
+        }
+      }
+    }
+    if (Array.isArray(pkg.licenses)) {
+      for (const entry of pkg.licenses) {
+        const licStr = typeof entry === 'string' ? entry : String(entry?.type ?? '');
+        if (!licStr.trim()) continue;
+        const check = validateDeclaredLicenseExpression(licStr);
+        if (!check.ok) {
+          issues.push(`${file.path} declares ${check.reason}`);
+        }
+      }
+    }
+  } else if (base === 'pyproject.toml') {
+    const found = extractTomlSectionLicense(text, ['project', 'tool.poetry']);
+    for (const licStr of found) {
+      const check = validateDeclaredLicenseExpression(licStr);
+      if (!check.ok) {
+        issues.push(`${file.path} declares ${check.reason}`);
+      }
+    }
+  } else if (base === 'cargo.toml') {
+    const found = extractTomlSectionLicense(text, ['package']);
+    for (const licStr of found) {
+      const normalized = licStr.replace(/\s*\/\s*/g, ' OR ');
+      const check = validateDeclaredLicenseExpression(normalized);
+      if (!check.ok) {
+        issues.push(`${file.path} declares ${check.reason}`);
+      }
+    }
+  }
+  return issues;
 }
 
 /**
- * Scans bundled LICENSE / NOTICE files for proprietary no-redistribution text.
+ * Scans bundled LICENSE / NOTICE files (including nested subdirs) AND package
+ * manifest license declarations (`package.json`, `pyproject.toml`, `Cargo.toml`)
+ * for proprietary, copyleft, or mismatched licenses.
  */
 export function checkLicenseCompliance(manifest, files) {
   const issues = [];
@@ -468,7 +722,7 @@ export function checkLicenseCompliance(manifest, files) {
     if (repo && isBlockedProprietarySource(repo, repoPath)) {
       issues.push(`Blocked proprietary file path in bundle: ${repo}/${repoPath}`);
     }
-    if (isBlockedProprietaryContent(f.text)) {
+    if (isBlockedProprietaryContent(f.buffer ?? f.text)) {
       issues.push(`Blocked proprietary document-skill content fingerprint detected in ${f.path}`);
     }
     const base = f.path.split('/').pop().toLowerCase();
@@ -483,18 +737,40 @@ export function checkLicenseCompliance(manifest, files) {
         issues.push(`Disallowed/proprietary license clause detected in ${f.path}`);
       }
     }
+    if (base === 'package.json' || base === 'pyproject.toml' || base === 'cargo.toml') {
+      issues.push(...validatePackageManifestLicense(f));
+    }
   }
 
   return { passed: issues.length === 0, issues };
 }
 
+function resolveMaterializationMeta(dirPath, options) {
+  if (options.materializationMeta !== undefined) {
+    return options.materializationMeta;
+  }
+  if (!dirPath) return null;
+  const markerPath = path.join(dirPath, '.skilltome-materialized.json');
+  if (!fs.existsSync(markerPath)) return null;
+  try {
+    const parsed = JSON.parse(fs.readFileSync(markerPath, 'utf8'));
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed;
+    }
+    return { partialScan: true, corruptMarker: true };
+  } catch {
+    return { partialScan: true, corruptMarker: true };
+  }
+}
+
 /**
- * Executes complete Stage 1 deterministic verification.
+ * Executes complete fail-closed Stage 1 deterministic verification.
  */
 export function runStage1(dirPath, manifest, files, options = {}) {
   const blockers = [];
+  const sourceKind = manifest?.source?.kind ?? 'git';
 
-  // Validate structural manifest (without requiring pre-populated audit block)
+  // 1. Validate structural manifest (without requiring pre-populated audit block)
   const rawCandidate = { ...manifest };
   delete rawCandidate.audit;
   const schemaCheck = validateManifest(rawCandidate);
@@ -502,12 +778,113 @@ export function runStage1(dirPath, manifest, files, options = {}) {
     blockers.push(...schemaCheck.errors.map((e) => `Schema: ${e}`));
   }
 
+  // 2. Fail-closed materialization / partialScan gate
+  const materializationMeta = resolveMaterializationMeta(dirPath, options);
+  const partialScan = Boolean(
+    materializationMeta &&
+      (materializationMeta.partialScan === true ||
+        materializationMeta.corruptMarker === true ||
+        Number(materializationMeta.skippedOversizeCount || 0) > 0 ||
+        Number(materializationMeta.skippedOpaqueBinaryCount || 0) > 0 ||
+        Number(materializationMeta.skippedSymlinkCount || 0) > 0 ||
+        materializationMeta.truncatedByFileCap === true)
+  );
+  if (partialScan && !options.allowPartialScan) {
+    const reasons = [];
+    if (materializationMeta.corruptMarker) reasons.push('corrupt materialization marker');
+    if (materializationMeta.truncatedByFileCap) reasons.push('truncatedByFileCap=true');
+    if (Number(materializationMeta.skippedOversizeCount || 0) > 0) {
+      reasons.push(`skippedOversize=${materializationMeta.skippedOversizeCount}`);
+    }
+    if (Number(materializationMeta.skippedOpaqueBinaryCount || 0) > 0) {
+      reasons.push(`skippedOpaqueBinary=${materializationMeta.skippedOpaqueBinaryCount}`);
+    }
+    if (Number(materializationMeta.skippedSymlinkCount || 0) > 0) {
+      reasons.push(`skippedSymlinks=${materializationMeta.skippedSymlinkCount}`);
+    }
+    if (reasons.length === 0) reasons.push('partialScan=true');
+    blockers.push(`Materialization partialScan blocked: ${reasons.join(', ')}`);
+  }
+
+  // 3. Bundle file path safety & case-insensitive collision check
+  if (sourceKind === 'git') {
+    const seenLower = new Set();
+    for (const f of files) {
+      if (!isSafeRelativePath(f?.path) || f?.path === '') {
+        blockers.push(`Bundle: unsafe relative file path "${String(f?.path)}"`);
+        continue;
+      }
+      const lower = f.path.toLowerCase();
+      if (seenLower.has(lower)) {
+        blockers.push(`Bundle: case-insensitive path collision at "${f.path}"`);
+      }
+      seenLower.add(lower);
+    }
+  }
+
+  // 4. License compliance (including nested LICENSE & package.json/pyproject.toml/Cargo.toml)
   const licenseCheck = checkLicenseCompliance(manifest, files);
   if (!licenseCheck.passed) {
     blockers.push(...licenseCheck.issues.map((e) => `License: ${e}`));
   }
 
-  const security = runSkillSpectorStatic(dirPath, files, { ...options, manifest });
+  // 5. Git-backed MCP structural spec & Official MCP Registry server.json gate
+  let mcpSpec = null;
+  let serverJsonCheck = null;
+  let serverJsonName = null;
+  if (manifest?.type === 'mcp' && sourceKind === 'git') {
+    mcpSpec = extractMcpServerSpec(manifest, files);
+    if (!mcpSpec) {
+      blockers.push(
+        'MCP: missing valid version-pinned server.json or mcp.json launch spec (extractMcpServerSpec returned null)'
+      );
+    }
+    const serverJsonFiles = files.filter((f) => /(^|\/)server\.json$/i.test(f.path));
+    for (const sf of serverJsonFiles) {
+      let parsed;
+      try {
+        parsed = JSON.parse(sf.text);
+      } catch (err) {
+        blockers.push(`MCP server.json (${sf.path}): invalid JSON (${err.message})`);
+        continue;
+      }
+      const check = validateServerJson(parsed);
+      if (!serverJsonCheck) {
+        serverJsonCheck = check;
+        serverJsonName = typeof parsed?.name === 'string' ? parsed.name.trim() : null;
+      }
+      if (!check.valid) {
+        blockers.push(...check.errors.map((e) => `MCP server.json (${sf.path}): ${e}`));
+      }
+    }
+  }
+
+  // 6. Acyclic / non-dangling source.requires verification when registryManifests provided
+  if (
+    Array.isArray(options.registryManifests) &&
+    Array.isArray(manifest?.source?.requires) &&
+    manifest.source.requires.length > 0
+  ) {
+    const graphInput = [
+      ...options.registryManifests.filter((m) => m && m.id !== manifest.id),
+      manifest,
+    ];
+    const graphCheck = validateRequiresGraph(graphInput);
+    if (!graphCheck.valid) {
+      const relevant = graphCheck.errors.filter(
+        (err) => err.includes(`"${manifest.id}"`) || err.includes(manifest.id)
+      );
+      if (relevant.length > 0) {
+        blockers.push(...relevant.map((e) => `Requires: ${e}`));
+      }
+    }
+  }
+
+  // 7. Static security scan (SkillSpector for git bundles; metadata-only for remote-mcp)
+  const security =
+    sourceKind === 'remote-mcp'
+      ? { engine: 'remote-mcp-metadata', riskScore: 0, findings: [] }
+      : runSkillSpectorStatic(dirPath, files, { ...options, manifest });
   if (security.error) {
     blockers.push(`SkillSpector CLI required but unavailable/failed: ${security.error}`);
   } else if (security.recommendation === 'BLOCK' || security.recommendation === 'REJECT') {
@@ -520,12 +897,22 @@ export function runStage1(dirPath, manifest, files, options = {}) {
     blockers.push(`SkillSpector exited 1 flagging elevated risk (${security.riskScore}/100)`);
   }
 
+  // 8. SkillEvaluator validate + harness-check
   const harness = runHarnessCheck(dirPath, manifest, files, options);
+  if (harness.error) {
+    blockers.push(`SkillEvaluator CLI required but unavailable/failed: ${harness.error}`);
+  } else if (harness.validationPassed === false && harness.validationError) {
+    blockers.push(`SkillEvaluator validate failed: ${harness.validationError}`);
+  }
+
   const hasExecutableFiles = files.some((f) => isExecutableOrScriptFile(f));
+  const hasExecutableConfigFiles = files.some((f) => isExecutableConfigFile(f));
   const needsAgenticSecurityAudit =
     hasExecutableFiles ||
+    hasExecutableConfigFiles ||
     manifest.type === 'mcp' ||
     manifest.type === 'plugin' ||
+    manifest.type === 'routine' ||
     security.riskScore >= 15;
 
   return {
@@ -534,7 +921,13 @@ export function runStage1(dirPath, manifest, files, options = {}) {
     licenseCheck,
     security,
     harness,
+    mcpSpec,
+    serverJsonCheck,
+    serverJsonName,
+    materializationMeta,
+    partialScan,
     hasExecutableFiles,
+    hasExecutableConfigFiles,
     needsAgenticSecurityAudit,
   };
 }

@@ -1173,4 +1173,140 @@ export function ok() { return true; }
       /Blocked proprietary source path encountered/
     );
   });
+
+  it('materializes git MCP source dirs, filters symlinks (120000), counts binaries, and never drops Tier 0/1 behind the 40-file cap (Ticket 19)', () => {
+    const mcpTree = [
+      { path: 'src/server.ts', sha: '1'.repeat(40), size: 500, mode: '100644' },
+      { path: 'arxiv_mcp_server/server.py', sha: '2'.repeat(40), size: 600, mode: '100644' },
+      { path: 'pyproject.toml', sha: '3'.repeat(40), size: 200, mode: '100644' },
+      { path: 'server.json', sha: '4'.repeat(40), size: 250, mode: '100644' },
+      { path: 'Dockerfile', sha: '5'.repeat(40), size: 150, mode: '100644' },
+      { path: 'LICENSE', sha: '6'.repeat(40), size: 120, mode: '100644' },
+      { path: 'node_modules/pkg/index.js', sha: '7'.repeat(40), size: 100, mode: '100644' },
+      { path: 'tests/server.test.ts', sha: '8'.repeat(40), size: 100, mode: '100644' },
+      { path: 'dist/bundle.js', sha: '9'.repeat(40), size: 100, mode: '100644' },
+      { path: 'link-to-outside', sha: 'a'.repeat(40), size: 20, mode: '120000' },
+      { path: 'logo.png', sha: 'b'.repeat(40), size: 1024, mode: '100644' },
+      { path: 'bin/helper.wasm', sha: 'c'.repeat(40), size: 2048, mode: '100644' },
+      { path: 'cache/mod.pyc', sha: 'd'.repeat(40), size: 256, mode: '100644' },
+    ];
+    const pickedMcp = selectManifestBlobs(mcpTree, {
+      id: 'demo-git-mcp',
+      type: 'mcp',
+      source: { repo: 'example/demo-mcp', path: '', commit: 'a'.repeat(40), license: 'MIT' },
+    });
+    const pickedPaths = pickedMcp.map((f) => f.repoPath);
+    for (const req of ['src/server.ts', 'arxiv_mcp_server/server.py', 'pyproject.toml', 'server.json', 'Dockerfile', 'LICENSE']) {
+      assert.ok(pickedPaths.includes(req), `expected MCP fetch to include ${req}`);
+    }
+    for (const excl of ['node_modules/pkg/index.js', 'tests/server.test.ts', 'dist/bundle.js', 'link-to-outside', 'logo.png', 'bin/helper.wasm', 'cache/mod.pyc']) {
+      assert.equal(pickedPaths.includes(excl), false, `expected MCP fetch to exclude ${excl}`);
+    }
+    assert.equal(pickedMcp.skippedSymlinkCount, 1);
+    assert.deepEqual(pickedMcp.skippedSymlinks, ['link-to-outside']);
+    assert.equal(pickedMcp.skippedBinaryCount, 3);
+    assert.equal(pickedMcp.skippedOpaqueBinaryCount, 2);
+    assert.equal(pickedMcp.partialScan, true);
+
+    // 50 docs + 3 scripts + 2 hooks + 1 LICENSE -> ALL 6 Tier 0/1 files retained ahead of 40-file cap!
+    const largeTree = [];
+    for (let i = 0; i < 50; i++) {
+      largeTree.push({
+        path: `docs/note-${String(i).padStart(2, '0')}.md`,
+        sha: 'a'.repeat(40),
+        size: 100,
+        mode: '100644',
+      });
+    }
+    largeTree.push(
+      { path: 'z-scripts/a.sh', sha: '1'.repeat(40), size: 100, mode: '100644' },
+      { path: 'z-scripts/b.py', sha: '2'.repeat(40), size: 100, mode: '100644' },
+      { path: 'z-scripts/c.js', sha: '3'.repeat(40), size: 100, mode: '100644' },
+      { path: 'hooks/z-pre.json', sha: '4'.repeat(40), size: 100, mode: '100644' },
+      { path: 'hooks/post.json', sha: '5'.repeat(40), size: 100, mode: '100644' },
+      { path: 'LICENSE', sha: '6'.repeat(40), size: 100, mode: '100644' }
+    );
+    const pickedLarge = selectManifestBlobs(largeTree, {
+      id: 'big-plugin',
+      type: 'plugin',
+      source: { repo: 'example/big', path: '', include: ['docs', 'z-scripts', 'hooks', 'LICENSE'], commit: 'a'.repeat(40), license: 'MIT' },
+    });
+    const largePaths = pickedLarge.map((f) => f.repoPath);
+    for (const must of ['z-scripts/a.sh', 'z-scripts/b.py', 'z-scripts/c.js', 'hooks/z-pre.json', 'hooks/post.json', 'LICENSE']) {
+      assert.ok(largePaths.includes(must), `Tier 0/1 file ${must} must never be dropped behind 40-file cap`);
+    }
+    assert.equal(pickedLarge.truncatedByFileCap, true);
+    assert.equal(pickedLarge.partialScan, true);
+  });
+
+  it('pr-inspect --require-llm fails closed without API key and rejects cyclic/dangling source.requires (Ticket 19)', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-pr-req-'));
+    try {
+      const regDir = path.join(tmp, 'registry/skills');
+      const matDir = path.join(tmp, 'mat');
+      fs.mkdirSync(regDir, { recursive: true });
+      fs.mkdirSync(matDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(matDir, 'SKILL.md'),
+        `---\nname: req-skill\ndescription: Checks requires graph validation.\n---\n\n# Req Skill\n\n## Workflow\n1. Check inputs carefully.\n2. Verify dependencies are acyclic.\n3. Confirm zero dangling references remain.\n4. Run deterministic validation checks.\n\n## Checklist\n- [ ] Valid DAG\n- [ ] Clean license\n\n\`\`\`json\n{"ok":true}\n\`\`\`\n`,
+        'utf8'
+      );
+      fs.writeFileSync(path.join(matDir, 'LICENSE'), 'MIT License\n', 'utf8');
+
+      const danglingPath = path.join(regDir, 'dangling-skill.json');
+      fs.writeFileSync(
+        danglingPath,
+        JSON.stringify({
+          id: 'dangling-skill',
+          type: 'skill',
+          source: {
+            repo: 'example/dangling',
+            path: 'skills/dangling',
+            commit: 'a'.repeat(40),
+            license: 'MIT',
+            requires: ['nonexistent-ability'],
+          },
+          storefront: {
+            displayName: 'Dangling Skill',
+            category: 'engineering',
+            tagline: 'References a missing dependency and must be rejected.',
+            highlights: ['Missing dep', 'Rejected'],
+            artifactSeed: 'layered-glass-planes',
+          },
+        }),
+        'utf8'
+      );
+
+      const prevKey = process.env.ANTHROPIC_API_KEY;
+      try {
+        delete process.env.ANTHROPIC_API_KEY;
+        await assert.rejects(
+          () =>
+            inspectManifestFiles({
+              filePaths: [danglingPath],
+              appRoot: tmp,
+              requireLlm: true,
+              preferExternalCli: false,
+              materialize: async () => ({ dirPath: matDir }),
+            }),
+          /ANTHROPIC_API_KEY/
+        );
+      } finally {
+        if (prevKey !== undefined) process.env.ANTHROPIC_API_KEY = prevKey;
+      }
+
+      const report = await inspectManifestFiles({
+        filePaths: [danglingPath],
+        appRoot: tmp,
+        useLlm: false,
+        preferExternalCli: false,
+        materialize: async () => ({ dirPath: matDir }),
+      });
+      assert.equal(report.passed, false);
+      assert.equal(report.results[0].decision, 'reject');
+      assert.ok(report.results[0].blockers.some((b) => /dangling|requires/i.test(b)));
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });

@@ -414,6 +414,7 @@ export async function ingestManifestObject({
   dryRun = false,
   preferExternalCli = true,
   requireExternalCli = false,
+  requireLlm = false,
   useLlm = 'auto',
   materialize = materializeManifest,
   resolveHeadCommit = null,
@@ -557,7 +558,7 @@ export async function ingestManifestObject({
 
   const resolved = customJudge
     ? { judge: customJudge, rubricVersion: customRubricVersion, mode: 'custom' }
-    : resolveStage2Judge({ useLlm });
+    : resolveStage2Judge({ useLlm, requireLlm });
   const cache = new InspectionCache(inspectionCachePath);
 
   let dirPath;
@@ -753,6 +754,7 @@ async function runCli() {
   const snapshotAt = getArgValue(argv, '--snapshot-at');
   const renderCommentFrom = getArgValue(argv, '--render-comment-from');
   const requireExternalCli = argv.includes('--require-external-cli');
+  const requireLlm = argv.includes('--require-llm');
   const offline = argv.includes('--offline');
   const dryRun = argv.includes('--dry-run');
   const prPending = argv.includes('--pr-pending');
@@ -809,6 +811,7 @@ async function runCli() {
       offline,
       dryRun,
       requireExternalCli,
+      requireLlm,
       useLlm,
     });
   } catch (err) {

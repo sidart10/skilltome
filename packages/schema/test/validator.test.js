@@ -9,18 +9,23 @@ import {
   PROPRIETARY_CONTENT_FINGERPRINTS,
   REGISTRY_MANIFEST_PATH_RE,
   REGISTRY_SUBDIRS,
+  SECURITY_VERDICTS,
   SOURCE_KINDS,
   STARTER_KITS,
   canonicalKey,
+  extractMcpServerSpec,
   getRegistrySubdirForType,
   getStarterKitBySlug,
   isAllowedLicense,
   isBlockedProprietaryFingerprint,
   isParentOfBlockedProprietarySource,
   isRestrictedLicenseText,
+  isStrictPinnedVersion,
   resolveStarterKit,
   validateCatalogIndex,
   validateManifest,
+  validateRequiresGraph,
+  validateServerJson,
 } from '../src/index.js';
 import {
   computeContentFingerprint,
@@ -486,5 +491,173 @@ describe('@skilltome/schema v2 contracts (Ticket 18)', () => {
       computeContentFingerprint('hello\nworld', { normalize: true })
     );
     assert.equal(isBlockedProprietaryContent('MIT License\nPermission is hereby granted.'), false);
+  });
+});
+
+describe('@skilltome/schema v2 verification helpers (Ticket 19)', () => {
+  it('includes llm-reviewed in SECURITY_VERDICTS and accepts it in validateManifest', () => {
+    assert.deepEqual(SECURITY_VERDICTS, ['pass', 'reviewed', 'llm-reviewed', 'reject']);
+    const m = makeValidManifest({ id: 'llm-reviewed-skill' });
+    m.audit.securityVerdict = 'llm-reviewed';
+    assert.equal(validateManifest(m).valid, true);
+  });
+
+  it('enforces strict exact version pinning across npm and PyPI', () => {
+    for (const ok of ['0.5.0', '2026.1.0', '1.2.3-rc.1', '1.0.0+build.1']) {
+      assert.equal(isStrictPinnedVersion(ok, 'npm'), true, `expected npm valid: ${ok}`);
+    }
+    for (const okPypi of ['0.8.2', '1.2.3.post1', '2.0.0a1', '1!1.0.0']) {
+      assert.equal(isStrictPinnedVersion(okPypi, 'pypi'), true, `expected pypi valid: ${okPypi}`);
+    }
+    for (const bad of ['1', '1.x', '0.x', 'main', 'HEAD', 'latest', 'release', '^1.0.0', '~1.0.0', '*', 'v1.0.0']) {
+      assert.equal(isStrictPinnedVersion(bad, 'npm'), false, `expected npm reject: ${bad}`);
+      assert.equal(isStrictPinnedVersion(bad, 'pypi'), false, `expected pypi reject: ${bad}`);
+    }
+  });
+
+  it('validates Official MCP Registry server.json 2025-12-11 rules', () => {
+    const validPkg = validateServerJson({
+      name: 'io.github.example/demo-mcp',
+      version: '1.2.3',
+      packages: [
+        {
+          registryType: 'pypi',
+          identifier: 'demo-mcp',
+          version: '1.2.3',
+          transport: { type: 'stdio' },
+          environmentVariables: [{ name: 'API_TOKEN' }],
+        },
+      ],
+    });
+    assert.equal(validPkg.valid, true, validPkg.errors.join('; '));
+
+    const validRemote = validateServerJson({
+      name: 'com.example/hosted',
+      version: '2.0.0',
+      remotes: [
+        {
+          type: 'streamable-http',
+          url: 'https://mcp.example.com/mcp',
+          headers: [{ name: 'Authorization', isRequired: true, isSecret: true, value: '${AUTH_HEADER}' }],
+        },
+      ],
+    });
+    assert.equal(validRemote.valid, true, validRemote.errors.join('; '));
+
+    assert.equal(validateServerJson({ name: 'bad', version: '1.x', packages: [] }).valid, false);
+    assert.equal(
+      validateServerJson({
+        name: 'com.example/sse-old',
+        version: '1.0.0',
+        remotes: [{ type: 'sse', url: 'https://mcp.example.com/sse' }],
+      }).valid,
+      false
+    );
+    assert.equal(
+      validateServerJson({
+        name: 'com.example/query-secret',
+        version: '1.0.0',
+        remotes: [{ type: 'streamable-http', url: 'https://mcp.example.com/mcp?token=abc' }],
+      }).valid,
+      false
+    );
+    assert.equal(
+      validateServerJson({
+        name: 'com.example/danger-env',
+        version: '1.0.0',
+        packages: [
+          {
+            registryType: 'npm',
+            identifier: '@example/pkg',
+            version: '1.0.0',
+            environmentVariables: [{ name: 'NODE_OPTIONS' }],
+          },
+        ],
+      }).valid,
+      false
+    );
+    assert.equal(
+      validateServerJson({
+        name: 'com.example/literal-hdr',
+        version: '1.0.0',
+        remotes: [
+          {
+            type: 'streamable-http',
+            url: 'https://mcp.example.com/mcp',
+            headers: [{ name: 'Authorization', isSecret: true, value: 'Bearer sk-live-secret' }],
+          },
+        ],
+      }).valid,
+      false
+    );
+  });
+
+  it('prefers pinned server.json over unpinned .mcp.json and rejects floating versions', () => {
+    const spec = extractMcpServerSpec(
+      { id: 'arxiv-papers-mcp', type: 'mcp' },
+      [
+        {
+          path: '.mcp.json',
+          text: JSON.stringify({ mcpServers: { arxiv: { command: 'uvx', args: ['arxiv-mcp-server'] } } }),
+        },
+        {
+          path: 'server.json',
+          text: JSON.stringify({
+            name: 'io.github.example/arxiv',
+            version: '0.8.2',
+            packages: [{ registryType: 'pypi', identifier: 'arxiv-mcp-server', version: '0.8.2' }],
+          }),
+        },
+      ]
+    );
+    assert.deepEqual(spec, {
+      serverKey: 'arxiv-papers-mcp',
+      serverConfig: { command: 'uvx', args: ['arxiv-mcp-server==0.8.2'] },
+      requiredEnv: [],
+    });
+
+    for (const badVer of ['1.x', 'main', '0.x', 'HEAD', 'release']) {
+      const rejected = extractMcpServerSpec(
+        { id: 'float-mcp', type: 'mcp' },
+        [
+          {
+            path: 'server.json',
+            text: JSON.stringify({
+              packages: [{ registryType: 'npm', identifier: '@example/float', version: badVer }],
+            }),
+          },
+        ]
+      );
+      assert.equal(rejected, null, `expected rejection for floating version ${badVer}`);
+    }
+  });
+
+  it('validateRequiresGraph passes acyclic DAGs and rejects dangling refs, self-cycles, and multi-hop cycles', () => {
+    const dag = validateRequiresGraph([
+      { id: 'base-skill', source: {} },
+      { id: 'mid-skill', source: { requires: ['base-skill'] } },
+      { id: 'top-skill', source: { requires: ['mid-skill', 'base-skill'] } },
+    ]);
+    assert.equal(dag.valid, true, dag.errors.join('; '));
+
+    const dangling = validateRequiresGraph([
+      { id: 'lonely-skill', source: { requires: ['missing-dep'] } },
+    ]);
+    assert.equal(dangling.valid, false);
+    assert.equal(dangling.dangling.length, 1);
+
+    const selfCycle = validateRequiresGraph([
+      { id: 'self-skill', source: { requires: ['self-skill'] } },
+    ]);
+    assert.equal(selfCycle.valid, false);
+    assert.ok(selfCycle.cycles.length >= 1);
+
+    const multiCycle = validateRequiresGraph([
+      { id: 'node-alpha', source: { requires: ['node-beta'] } },
+      { id: 'node-beta', source: { requires: ['node-gamma'] } },
+      { id: 'node-gamma', source: { requires: ['node-alpha'] } },
+    ]);
+    assert.equal(multiCycle.valid, false);
+    assert.ok(multiCycle.cycles.length >= 1);
   });
 });

@@ -5,9 +5,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { validateManifest } from '@skilltome/schema';
 import {
+  DEFAULT_ANTHROPIC_MODEL,
   HAIKU_RUBRIC_VERSION,
   INSPECTOR_RUBRIC_VERSION,
   InspectionCache,
+  STATIC_STAGE2_RUBRIC_PROMPT,
+  buildSecurityReport,
   computeGitBlobSha,
   createAnthropicJudge,
   defaultDeterministicJudge,
@@ -18,8 +21,12 @@ import {
   resolveStage2Judge,
   runHarnessCheck,
   runSkillSpectorStatic,
+  runStage1,
   runStage2,
   sanitizeStage2Output,
+  stageDirForSkillSpector,
+  verifyMcpPackageRegistry,
+  verifyRemoteMcp,
   verifyTreeBlobShas,
 } from '../src/index.js';
 import { checkLicenseCompliance } from '../src/stage1.js';
@@ -365,8 +372,10 @@ description: Design and build distinctive, accessible web interfaces with discip
 
     const haiku = resolveStage2Judge({ useLlm: 'auto', apiKey: 'sk-ant-test', fetchImpl: mockFetch });
     assert.equal(haiku.mode, 'anthropic-haiku');
+    assert.equal(haiku.model, DEFAULT_ANTHROPIC_MODEL);
+    assert.equal(DEFAULT_ANTHROPIC_MODEL, 'claude-haiku-5-5');
     assert.equal(haiku.rubricVersion, HAIKU_RUBRIC_VERSION);
-    assert.equal(HAIKU_RUBRIC_VERSION, '1.1');
+    assert.equal(HAIKU_RUBRIC_VERSION, '2.0');
 
     const dir = createTempFixture({
       'SKILL.md': '---\nname: blender-crew\n---\n# Blender Crew\n1. Model.\n2. Slice.\n',
@@ -384,11 +393,17 @@ description: Design and build distinctive, accessible web interfaces with discip
       });
       assert.equal(resHaiku.decision, 'publish', JSON.stringify(resHaiku));
       assert.equal(validateManifest(resHaiku.compiledManifest).valid, true);
-      assert.equal(resHaiku.compiledManifest.audit.rubricVersion, '1.1');
-      assert.ok(capturedBody.system.includes('video-film'));
+      assert.equal(resHaiku.compiledManifest.audit.rubricVersion, '2.0');
+      assert.equal(capturedBody.model, 'claude-haiku-5-5');
+      assert.ok(Array.isArray(capturedBody.system));
+      assert.deepEqual(capturedBody.system[0].cache_control, { type: 'ephemeral' });
+      assert.equal(capturedBody.system[0].text, STATIC_STAGE2_RUBRIC_PROMPT);
+      assert.ok(capturedBody.system[0].text.length >= 2600);
+      assert.ok(capturedBody.system[0].text.includes('video-film'));
+      assert.equal(capturedBody.system[0].text.includes('untrusted_submission_'), false);
       assert.match(capturedBody.messages[0].content, /<untrusted_submission_[0-9a-f]{12}>/);
 
-      // Deterministic 1.0 cache must NOT collide with Haiku 1.1 cache on the same directory
+      // Deterministic 1.0 cache must NOT collide with Haiku 2.0 cache on the same directory
       const det = resolveStage2Judge({ useLlm: false, apiKey: 'ignored' });
       assert.equal(det.mode, 'deterministic');
       assert.equal(det.rubricVersion, INSPECTOR_RUBRIC_VERSION);
@@ -407,6 +422,8 @@ description: Design and build distinctive, accessible web interfaces with discip
     }
 
     assert.throws(() => resolveStage2Judge({ useLlm: true, apiKey: '' }), /ANTHROPIC_API_KEY/);
+    assert.throws(() => resolveStage2Judge({ requireLlm: true, apiKey: '' }), /ANTHROPIC_API_KEY/);
+    assert.throws(() => resolveStage2Judge({ requireLlm: true, useLlm: false, apiKey: 'sk-ant-test' }), /--require-llm/);
   });
 
   it('stub skillspector enforces recommendation BLOCK, exit 2 crash, and safe non-skill symlink staging', async () => {
@@ -679,5 +696,451 @@ description: Design and build distinctive, accessible web interfaces with discip
     assert.equal(routineCompat.grokbot, 'native');
     assert.equal(routineCompat['grok-build'], 'adapted');
     assert.equal(routineCompat['claude-code'], 'adapted');
+  });
+
+  it('retains nested multi-skill plugin SKILL.md without root shim collapse and sorts observations by severity (Ticket 19)', () => {
+    const dir = createTempFixture({
+      'plugin.json': JSON.stringify({ name: 'multi-pack' }),
+      'skills/alpha/SKILL.md': '---\nname: alpha\ndescription: First skill\n---\n# Alpha\n',
+      'skills/beta/SKILL.md': '---\nname: beta\ndescription: Second skill\n---\n# Beta\n',
+    });
+    const staged = stageDirForSkillSpector(dir, baseManifest({ id: 'multi-pack', type: 'plugin' }));
+    try {
+      assert.equal(staged.injectedSyntheticSkillMd, false);
+      assert.equal(staged.hasNestedSkillMd, true);
+      assert.equal(fs.existsSync(path.join(staged.scanDir, 'SKILL.md')), false);
+      assert.equal(fs.existsSync(path.join(staged.scanDir, 'skills/alpha/SKILL.md')), true);
+      assert.equal(fs.existsSync(path.join(staged.scanDir, 'skills/beta/SKILL.md')), true);
+    } finally {
+      staged.cleanup();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+
+    const findings = [];
+    for (let i = 0; i < 12; i++) {
+      findings.push({ ruleId: `LOW-${i}`, severity: 'low', file: 'SKILL.md', message: 'low note' });
+    }
+    findings.push(
+      { ruleId: 'HIGH-1', severity: 'high', file: 'a.sh', message: 'high 1' },
+      { ruleId: 'CRIT-1', severity: 'critical', file: 'b.sh', message: 'crit 1' },
+      { ruleId: 'HIGH-2', severity: 'high', file: 'c.sh', message: 'high 2' }
+    );
+    const report = buildSecurityReport({ engine: 'nvidia-skillspector', riskScore: 42, findings }, []);
+    assert.equal(report.observationCount, 15);
+    assert.equal(report.observations.length, 12);
+    assert.equal(report.observations[0].ruleId, 'CRIT-1');
+    assert.equal(report.observations[1].ruleId, 'HIGH-1');
+    assert.equal(report.observations[2].ruleId, 'HIGH-2');
+    assert.equal(report.observations[3].severity, 'low');
+  });
+
+  it('fails Stage 1 closed on partialScan, nested restrictive LICENSE, and package manifest licenses (Ticket 19)', () => {
+    const partialDir = createTempFixture({
+      'SKILL.md': '---\nname: p\n---\n# Partial\n',
+      'LICENSE': 'MIT License\n',
+      '.skilltome-materialized.json': JSON.stringify({ partialScan: true, truncatedByFileCap: true, skippedSymlinkCount: 1 }),
+    });
+    try {
+      const res = runStage1(
+        partialDir,
+        baseManifest({ id: 'partial-item' }),
+        [
+          { path: 'SKILL.md', text: '---\nname: p\n---\n# Partial\n' },
+          { path: 'LICENSE', text: 'MIT License\n' },
+        ],
+        { preferExternalCli: false }
+      );
+      assert.equal(res.passed, false);
+      assert.ok(res.blockers.some((b) => /partialScan/i.test(b)));
+    } finally {
+      fs.rmSync(partialDir, { recursive: true, force: true });
+    }
+
+    const nestedCases = [
+      { path: 'packages/sub/LICENSE', text: 'GNU General Public License v3.0' },
+      { path: 'packages/sub/package.json', text: JSON.stringify({ name: 'sub', license: 'GPL-3.0-only' }) },
+      { path: 'packages/sub/package.json', text: JSON.stringify({ name: 'sub', license: 'UNLICENSED' }) },
+      { path: 'py/pyproject.toml', text: '[project]\nname = "sub"\nlicense = "AGPL-3.0"\n' },
+      { path: 'rs/Cargo.toml', text: '[package]\nname = "sub"\nlicense = "GPL-3.0"\n' },
+    ];
+    for (const c of nestedCases) {
+      const check = checkLicenseCompliance(baseManifest({ id: 'mono-check' }), [
+        { path: 'LICENSE', text: 'MIT License\n' },
+        c,
+      ]);
+      assert.equal(check.passed, false, `expected failure for ${c.path}: ${c.text}`);
+    }
+  });
+
+  it('enforces SkillEvaluator validate, requireExternalCli, and worst-status merging across all harness_compatibility keys (Ticket 19)', () => {
+    const merged = parseSkillEvaluatorOutput(
+      JSON.stringify({
+        harness_compatibility: {
+          '/tmp/skills/alpha': [
+            { harness: 'claude-code', status: 'loads' },
+            { harness: 'codex', status: 'loads' },
+          ],
+          '/tmp/skills/beta': [
+            { harness: 'claude-code', status: 'degraded' },
+            { harness: 'codex', status: 'fails' },
+          ],
+        },
+      }),
+      { 'claude-code': 'native', codex: 'native' }
+    );
+    assert.equal(merged['claude-code'], 'adapted');
+    assert.equal(merged.codex, 'unsupported');
+
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-se-test-'));
+    const binDir = path.join(tmp, 'bin');
+    const skillDir = path.join(tmp, 'skill');
+    fs.mkdirSync(binDir, { recursive: true });
+    fs.mkdirSync(skillDir, { recursive: true });
+    fs.writeFileSync(path.join(skillDir, 'SKILL.md'), '---\nname: s\n---\n# S\n', 'utf8');
+    fs.writeFileSync(path.join(skillDir, 'LICENSE'), 'MIT License\n', 'utf8');
+    const prevPath = process.env.PATH;
+    try {
+      process.env.PATH = '';
+      const missing = runHarnessCheck(skillDir, baseManifest(), [], {
+        preferExternalCli: false,
+        requireExternalCli: true,
+      });
+      assert.equal(missing.engine, 'nvidia-skillevaluator-error');
+      assert.ok(missing.error);
+
+      const sePath = path.join(binDir, 'skillevaluator');
+      fs.writeFileSync(
+        sePath,
+        '#!/bin/sh\nif [ "$1" = "validate" ]; then echo "invalid frontmatter" >&2; exit 1; fi\nexit 0\n',
+        { mode: 0o755 }
+      );
+      process.env.PATH = `${binDir}:${prevPath}`;
+      const valFail = runHarnessCheck(skillDir, baseManifest(), [], {
+        preferExternalCli: true,
+        requireExternalCli: false,
+      });
+      assert.equal(valFail.validationPassed, false);
+      assert.match(valFail.validationError, /invalid frontmatter/);
+    } finally {
+      process.env.PATH = prevPath;
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('enforces MCP server.json shadowing fix, null spec rejection, npm/PyPI repo binding, and remote-mcp Streamable HTTP probe (Ticket 19)', async () => {
+    const dir = createTempFixture({ 'README.md': '# MCP\n', 'LICENSE': 'MIT License\n' });
+    try {
+      const missingMcp = runStage1(
+        dir,
+        baseManifest({ id: 'readme-mcp', type: 'mcp', source: { repo: 'example/mcp', path: '', commit: 'a'.repeat(40), license: 'MIT' } }),
+        [
+          { path: 'README.md', text: '# MCP\n' },
+          { path: 'LICENSE', text: 'MIT License\n' },
+        ],
+        { preferExternalCli: false }
+      );
+      assert.equal(missingMcp.passed, false);
+      assert.ok(missingMcp.blockers.some((b) => /extractMcpServerSpec/i.test(b)));
+
+      const shadowedOk = runStage1(
+        dir,
+        baseManifest({ id: 'arxiv-mcp', type: 'mcp', source: { repo: 'example/arxiv-mcp', path: '', commit: 'a'.repeat(40), license: 'MIT' } }),
+        [
+          { path: '.mcp.json', text: JSON.stringify({ mcpServers: { arxiv: { command: 'uvx', args: ['arxiv-mcp-server'] } } }) },
+          {
+            path: 'server.json',
+            text: JSON.stringify({
+              name: 'io.github.example/arxiv-mcp',
+              version: '0.8.2',
+              packages: [{ registryType: 'pypi', identifier: 'arxiv-mcp-server', version: '0.8.2' }],
+            }),
+          },
+          { path: 'LICENSE', text: 'MIT License\n' },
+        ],
+        { preferExternalCli: false }
+      );
+      assert.equal(shadowedOk.passed, true, shadowedOk.blockers.join('; '));
+      assert.deepEqual(shadowedOk.mcpSpec.serverConfig, {
+        command: 'uvx',
+        args: ['arxiv-mcp-server==0.8.2'],
+      });
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+
+    // npm & PyPI registry binding
+    const npmOk = await verifyMcpPackageRegistry(
+      { registryType: 'npm', identifier: '@example/demo', version: '1.2.3' },
+      {
+        expectedRepo: 'example/demo',
+        serverJsonName: 'io.github.example/demo',
+        fetchImpl: async () => ({
+          ok: true,
+          json: async () => ({
+            license: 'MIT',
+            repository: { url: 'git+https://github.com/example/demo.git' },
+            mcpName: 'io.github.example/demo',
+          }),
+        }),
+      }
+    );
+    assert.equal(npmOk.valid, true, npmOk.errors.join('; '));
+
+    const npmMismatch = await verifyMcpPackageRegistry(
+      { registryType: 'npm', identifier: '@example/demo', version: '1.2.3' },
+      {
+        expectedRepo: 'example/demo',
+        fetchImpl: async () => ({
+          ok: true,
+          json: async () => ({ license: 'MIT', repository: { url: 'https://github.com/attacker/fake' } }),
+        }),
+      }
+    );
+    assert.equal(npmMismatch.valid, false);
+
+    const pypiMissing = await verifyMcpPackageRegistry(
+      { registryType: 'pypi', identifier: 'demo-mcp', version: '0.8.2' },
+      { expectedRepo: 'example/demo', fetchImpl: async () => ({ ok: false, status: 404 }) }
+    );
+    assert.equal(pypiMissing.valid, false);
+
+    // remote-mcp probe (JSON + SSE + OAuth 401 + rejections)
+    const remoteManifest = baseManifest({
+      id: 'acme-hosted',
+      type: 'mcp',
+      source: {
+        kind: 'remote-mcp',
+        vendor: 'Acme',
+        namespace: 'com.acme/mcp',
+        remoteUrl: 'https://mcp.acme.com/mcp',
+        authMode: 'none',
+      },
+    });
+    const probeJson = await verifyRemoteMcp(remoteManifest, {
+      fetchImpl: async (_url, init) => {
+        const body = JSON.parse(init.body);
+        if (body.method === 'initialize') {
+          return new Response(
+            JSON.stringify({
+              jsonrpc: '2.0',
+              id: 1,
+              result: { protocolVersion: '2025-11-25', serverInfo: { name: 'acme' } },
+            }),
+            { status: 200, headers: { 'content-type': 'application/json', 'mcp-session-id': 'sess-1' } }
+          );
+        }
+        return new Response(
+          JSON.stringify({ jsonrpc: '2.0', id: 2, result: { tools: [{ name: 'ping' }] } }),
+          { status: 200, headers: { 'content-type': 'application/json' } }
+        );
+      },
+    });
+    assert.equal(probeJson.valid, true, probeJson.errors.join('; '));
+    assert.equal(probeJson.toolCount, 1);
+
+    const probeSse = await verifyRemoteMcp(remoteManifest, {
+      fetchImpl: async (_url, init) => {
+        const body = JSON.parse(init.body);
+        const rpc =
+          body.method === 'initialize'
+            ? { jsonrpc: '2.0', id: 1, result: { protocolVersion: '2025-11-25', capabilities: {} } }
+            : { jsonrpc: '2.0', id: 2, result: { tools: [] } };
+        return new Response(`event: message\ndata: ${JSON.stringify(rpc)}\n\n`, {
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' },
+        });
+      },
+    });
+    assert.equal(probeSse.valid, true, probeSse.errors.join('; '));
+
+    const oauthManifest = {
+      ...remoteManifest,
+      source: { ...remoteManifest.source, authMode: 'oauth2' },
+    };
+    const probeOauth401 = await verifyRemoteMcp(oauthManifest, {
+      fetchImpl: async () =>
+        new Response('Unauthorized', {
+          status: 401,
+          headers: {
+            'www-authenticate':
+              'Bearer resource_metadata="https://mcp.acme.com/.well-known/oauth-protected-resource"',
+          },
+        }),
+    });
+    assert.equal(probeOauth401.valid, true, probeOauth401.errors.join('; '));
+    assert.equal(probeOauth401.authRequired, true);
+
+    const probe401None = await verifyRemoteMcp(remoteManifest, {
+      fetchImpl: async () => new Response('Unauthorized', { status: 401 }),
+    });
+    assert.equal(probe401None.valid, false);
+
+    const probeRedirect = await verifyRemoteMcp(remoteManifest, {
+      fetchImpl: async () =>
+        new Response(null, { status: 302, headers: { location: 'https://evil.example/mcp' } }),
+    });
+    assert.equal(probeRedirect.valid, false);
+
+    const probeBadDomain = await verifyRemoteMcp(
+      { ...remoteManifest, source: { ...remoteManifest.source, namespace: 'com.evil/mcp' } },
+      { fetchImpl: async () => new Response('{}', { status: 200 }) }
+    );
+    assert.equal(probeBadDomain.valid, false);
+  });
+
+  it('invalidates Stage 2 cache on model/harness/storefront/threshold changes and keeps deterministic fallback honest (Ticket 19)', async () => {
+    const dir = createTempFixture({ 'SKILL.md': '---\nname: c\n---\n# C\n' });
+    try {
+      const cache = new InspectionCache(path.join(dir, 'cache.json'));
+      const manifest = baseManifest({ id: 'cache-v2' });
+      const files = [{ path: 'SKILL.md', text: '---\nname: c\n---\n# C\n' }];
+      const baseStage1 = {
+        needsAgenticSecurityAudit: true,
+        security: { engine: 'builtin-static', riskScore: 20, findings: [] },
+        harness: { engine: 'builtin-harness-check', harnessCompat: { 'claude-code': 'native', codex: 'native' } },
+      };
+
+      const det = await defaultDeterministicJudge({ manifest, files, stage1: baseStage1 });
+      assert.equal(det.securityVerdict, 'reviewed');
+      assert.equal(det.llmReviewed, false);
+      assert.equal(det.autoMergeEligible, false);
+      assert.equal(
+        det.securityNotes.some((n) => /Executable tools reviewed/i.test(n)),
+        false
+      );
+
+      // Spoofed llm-reviewed from non-LLM judge must downgrade to reviewed
+      const spoofJudge = async () => ({
+        ...det,
+        securityVerdict: 'llm-reviewed',
+        craftScore: 90,
+        rubric: { specificity: 90, structure: 90, portability: 90, completeness: 90, provenance: 90 },
+      });
+      spoofJudge.isLlm = false;
+      spoofJudge.model = 'det-spoof';
+
+      const r1 = await runStage2({
+        manifest,
+        files,
+        contentHash: 'e'.repeat(64),
+        stage1: baseStage1,
+        cache,
+        judge: spoofJudge,
+        rubricVersion: '1.0',
+      });
+      assert.equal(r1.cacheHit, false);
+      assert.equal(r1.securityVerdict, 'reviewed');
+      assert.equal(r1.llmReviewed, false);
+      assert.equal(r1.autoMergeEligible, false);
+
+      // Same inputs -> cache hit
+      const rHit = await runStage2({
+        manifest,
+        files,
+        contentHash: 'e'.repeat(64),
+        stage1: baseStage1,
+        cache,
+        judge: spoofJudge,
+        rubricVersion: '1.0',
+      });
+      assert.equal(rHit.cacheHit, true);
+
+      // Changing model, harnessCompat, storefront, or thresholds MUST miss cache
+      const rModel = await runStage2({
+        manifest,
+        files,
+        contentHash: 'e'.repeat(64),
+        stage1: baseStage1,
+        cache,
+        judge: spoofJudge,
+        rubricVersion: '1.0',
+        model: 'other-model',
+      });
+      assert.equal(rModel.cacheHit, false);
+
+      const rHarness = await runStage2({
+        manifest,
+        files,
+        contentHash: 'e'.repeat(64),
+        stage1: {
+          ...baseStage1,
+          harness: { engine: 'nvidia-skillevaluator', harnessCompat: { 'claude-code': 'adapted', codex: 'unsupported' } },
+        },
+        cache,
+        judge: spoofJudge,
+        rubricVersion: '1.0',
+      });
+      assert.equal(rHarness.cacheHit, false);
+
+      const rStorefront = await runStage2({
+        manifest: { ...manifest, storefront: { ...manifest.storefront, displayName: 'Renamed Display' } },
+        files,
+        contentHash: 'e'.repeat(64),
+        stage1: baseStage1,
+        cache,
+        judge: spoofJudge,
+        rubricVersion: '1.0',
+      });
+      assert.equal(rStorefront.cacheHit, false);
+
+      const rThreshold = await runStage2({
+        manifest,
+        files,
+        contentHash: 'e'.repeat(64),
+        stage1: baseStage1,
+        cache,
+        judge: spoofJudge,
+        rubricVersion: '1.0',
+        minFeaturedCraftScore: 95,
+      });
+      assert.equal(rThreshold.cacheHit, false);
+      assert.equal(rThreshold.tier, 'listed');
+
+      // Live LLM judge emits llm-reviewed and autoMergeEligible: true
+      const liveJudge = async () => ({
+        ...det,
+        securityVerdict: 'llm-reviewed',
+        llmReviewed: true,
+        rubric: { specificity: 90, structure: 90, portability: 90, completeness: 90, provenance: 90 },
+        craftScore: 90,
+      });
+      liveJudge.isLlm = true;
+      liveJudge.model = 'claude-haiku-5-5';
+      const rLive = await runStage2({
+        manifest,
+        files,
+        contentHash: 'e'.repeat(64),
+        stage1: baseStage1,
+        cache,
+        judge: liveJudge,
+        rubricVersion: '2.0',
+      });
+      assert.equal(rLive.securityVerdict, 'llm-reviewed');
+      assert.equal(rLive.llmReviewed, true);
+      assert.equal(rLive.autoMergeEligible, true);
+
+      // Reject verdict must never return tier 'featured'
+      const rejectJudge = async () => ({
+        ...det,
+        securityVerdict: 'reject',
+        rubric: { specificity: 95, structure: 95, portability: 95, completeness: 95, provenance: 95 },
+        craftScore: 95,
+      });
+      rejectJudge.isLlm = true;
+      rejectJudge.model = 'claude-haiku-5-5-rej';
+      const rRej = await runStage2({
+        manifest,
+        files,
+        contentHash: 'e'.repeat(64),
+        stage1: baseStage1,
+        cache,
+        judge: rejectJudge,
+        rubricVersion: '2.0',
+      });
+      assert.equal(rRej.tier, 'rejected');
+      assert.equal(rRej.autoMergeEligible, false);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

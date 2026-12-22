@@ -1,6 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { isSafeRelativePath } from '@skilltome/schema';
+import {
+  extractMcpServerSpec,
+  isSafeRelativePath,
+  validateRequiresGraph,
+} from '@skilltome/schema';
 import { computeGitBlobSha } from '@skilltome/inspector';
 
 export class SecurityError extends Error {
@@ -141,10 +145,23 @@ export function toFileBuffer(content) {
  *   targetRoot: string,
  *   files: Array<{ path: string, content: Buffer | Uint8Array | string, gitBlobSha?: string }>,
  *   expectedShas?: Record<string, string> | null,
+ *   manifest?: any,
+ *   catalogItems?: Array<any> | null,
+ *   strictMcpSpec?: boolean,
  * }} params
- * @returns {{ verifiedFiles: Array<{ path: string, absPath: string, buffer: Buffer, gitBlobSha: string }>, blobs: Record<string, string> }}
+ * @returns {{ verifiedFiles: Array<{ path: string, absPath: string, buffer: Buffer, gitBlobSha: string }>, blobs: Record<string, string>, mcpSpec: any }}
  */
-export function verifyBundlePreflight({ targetRoot, files, expectedShas = null }) {
+export function verifyBundlePreflight({
+  targetRoot,
+  files,
+  expectedShas = null,
+  manifest = null,
+  catalogItems = null,
+  strictMcpSpec = false,
+}) {
+  if (manifest) {
+    assertSafeAbilityId(manifest.id);
+  }
   if (!Array.isArray(files) || files.length === 0) {
     throw new SecurityError('EMPTY_BUNDLE', 'Refusing to install an empty ability bundle.');
   }
@@ -240,5 +257,59 @@ export function verifyBundlePreflight({ targetRoot, files, expectedShas = null }
   }
 
   verifiedFiles.sort((a, b) => a.path.localeCompare(b.path));
-  return { verifiedFiles, blobs: sortedBlobs };
+
+  if (
+    manifest &&
+    catalogItems &&
+    Array.isArray(manifest.source?.requires) &&
+    manifest.source.requires.length > 0
+  ) {
+    const graphCheck = validateRequiresGraph([
+      ...catalogItems.filter((item) => item && item.id !== manifest.id),
+      manifest,
+    ]);
+    if (!graphCheck.valid) {
+      throw new SecurityError(
+        'INVALID_REQUIRES_GRAPH',
+        graphCheck.errors.join('; '),
+        graphCheck
+      );
+    }
+  }
+
+  let mcpSpec = null;
+  if (manifest?.type === 'mcp' && (manifest.source?.kind ?? 'git') === 'git') {
+    mcpSpec = extractMcpServerSpec(manifest, verifiedFiles);
+    if (strictMcpSpec && !mcpSpec) {
+      throw new SecurityError(
+        'INVALID_MCP_SPEC',
+        `MCP ability "${manifest.id}" lacks a valid version-pinned server.json or mcp.json launch spec.`
+      );
+    }
+  }
+
+  return { verifiedFiles, blobs: sortedBlobs, mcpSpec };
+}
+
+/**
+ * Pure dry-run CLI preflight helper validating bundle paths, SHAs, acyclic
+ * non-dangling `source.requires`, and (optionally) pinned MCP launch specs
+ * without touching disk.
+ */
+export function preflightAbilityBundle({
+  manifest,
+  files,
+  catalogItems = [],
+  expectedShas = null,
+  targetRoot = '/virtual/skilltome-preflight',
+  strictMcpSpec = true,
+}) {
+  return verifyBundlePreflight({
+    targetRoot,
+    files,
+    expectedShas,
+    manifest,
+    catalogItems,
+    strictMcpSpec,
+  });
 }

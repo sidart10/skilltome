@@ -7,6 +7,7 @@ import { computeGitBlobSha } from '@skilltome/inspector';
 import {
   SecurityError,
   addAbilities,
+  preflightAbilityBundle,
   readLockfile,
   removeAbility,
   runDoctor,
@@ -1080,6 +1081,95 @@ describe('@skilltome/cli end-to-end suite', () => {
       );
     } finally {
       fs.rmSync(guardWs, { recursive: true, force: true });
+    }
+  });
+
+  it('rejects cyclic/dangling source.requires in dry-run addAbilities and preflightAbilityBundle, and resolves pinned server.json over .mcp.json (Ticket 19)', async () => {
+    const cyclicCatalog = makeCatalogFixture();
+    cyclicCatalog.items[0].source.requires = ['supabase-db-mcp'];
+    cyclicCatalog.items[1].source.requires = ['calm-writing-coach'];
+
+    await assert.rejects(
+      () =>
+        addAbilities({
+          ids: ['calm-writing-coach'],
+          agent: 'claude',
+          dryRun: true,
+          cwd: workspaceDir,
+          homeDir,
+          catalog: cyclicCatalog,
+          fetchFiles: createMockFetcher('v1'),
+        }),
+      (err) => err instanceof SecurityError && err.code === 'INVALID_REQUIRES_GRAPH'
+    );
+
+    const danglingCatalog = makeCatalogFixture();
+    danglingCatalog.items[0].source.requires = ['does-not-exist'];
+    await assert.rejects(
+      () =>
+        addAbilities({
+          ids: ['calm-writing-coach'],
+          agent: 'claude',
+          dryRun: true,
+          cwd: workspaceDir,
+          homeDir,
+          catalog: danglingCatalog,
+          fetchFiles: createMockFetcher('v1'),
+        }),
+      (err) => err instanceof SecurityError && err.code === 'INVALID_REQUIRES_GRAPH'
+    );
+
+    assert.throws(
+      () =>
+        preflightAbilityBundle({
+          manifest: {
+            id: 'bad-req-skill',
+            type: 'skill',
+            source: { repo: 'example/bad', path: '', commit: COMMIT_A, license: 'MIT', requires: ['missing-dep'] },
+          },
+          files: [{ path: 'SKILL.md', content: Buffer.from('# Hi\n', 'utf8') }],
+          catalogItems: [],
+        }),
+      (err) => err instanceof SecurityError && err.code === 'INVALID_REQUIRES_GRAPH'
+    );
+
+    // Shadowing fix: unpinned .mcp.json must NOT hide pinned server.json
+    const shadowedSpec = extractMcpServerSpec(
+      { id: 'arxiv-papers-mcp', type: 'mcp' },
+      [
+        {
+          path: '.mcp.json',
+          buffer: Buffer.from(JSON.stringify({ mcpServers: { arxiv: { command: 'uvx', args: ['arxiv-mcp-server'] } } })),
+        },
+        {
+          path: 'server.json',
+          buffer: Buffer.from(
+            JSON.stringify({
+              name: 'io.github.example/arxiv',
+              version: '0.8.2',
+              packages: [{ registryType: 'pypi', identifier: 'arxiv-mcp-server', version: '0.8.2' }],
+            })
+          ),
+        },
+      ]
+    );
+    assert.deepEqual(shadowedSpec.serverConfig, { command: 'uvx', args: ['arxiv-mcp-server==0.8.2'] });
+
+    for (const floating of ['1.x', 'main']) {
+      assert.equal(
+        extractMcpServerSpec(
+          { id: 'float-mcp', type: 'mcp' },
+          [
+            {
+              path: 'server.json',
+              buffer: Buffer.from(
+                JSON.stringify({ packages: [{ registryType: 'npm', identifier: 'pkg', version: floating }] })
+              ),
+            },
+          ]
+        ),
+        null
+      );
     }
   });
 });

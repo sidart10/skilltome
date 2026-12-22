@@ -12,9 +12,10 @@ const offline = args.has('--offline');
 const writeAudits = args.has('--write-audits');
 const skipBundles = args.has('--no-bundles');
 const requireExternalCli = args.has('--require-external-cli');
+const requireLlm = args.has('--require-llm');
 const strict = args.has('--strict');
 const useLlm = args.has('--no-llm') ? false : args.has('--llm') ? true : 'auto';
-const { judge, rubricVersion, mode } = resolveStage2Judge({ useLlm });
+const { judge, rubricVersion, mode } = resolveStage2Judge({ useLlm, requireLlm });
 
 const result = await compileCatalog({
   registryDir: path.join(appRoot, 'registry'),

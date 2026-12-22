@@ -13,6 +13,14 @@ export {
 } from './licenses.js';
 
 export {
+  DANGEROUS_ENV_KEYS,
+  SERVER_JSON_REGISTRY_TYPES,
+  extractMcpServerSpec,
+  isStrictPinnedVersion,
+  validateServerJson,
+} from './mcp-server.js';
+
+export {
   STARTER_KITS,
   getStarterKitBySlug,
   resolveStarterKit,
@@ -38,7 +46,10 @@ export {
   canonicalKey,
   getRegistrySubdirForType,
   isSafeRelativePath,
+  namespaceMatchesHostname,
   normalizeGitHubRepo,
+  parseSafeHttpsUrl,
   validateCatalogIndex,
   validateManifest,
+  validateRequiresGraph,
 } from './validator.js';

@@ -13,6 +13,7 @@ export {
   SecurityError,
   assertSafeAbilityId,
   assertSafeTargetPath,
+  preflightAbilityBundle,
   verifyBundlePreflight,
 } from './security.js';
 

@@ -4,15 +4,31 @@ import path from 'node:path';
 
 /**
  * Recursively walks a directory in deterministic sorted order and returns
- * relative POSIX paths + contents, plus a deterministic SHA-256 contentHash.
+ * relative POSIX paths + contents + raw buffers, plus a deterministic SHA-256
+ * contentHash and parsed `.skilltome-materialized.json` metadata (if present).
  * @param {string} rootDir
  */
 export function readMaterializedDirectory(rootDir) {
   const files = [];
+  let materializationMeta = null;
+
+  const markerPath = path.join(rootDir, '.skilltome-materialized.json');
+  if (fs.existsSync(markerPath)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(markerPath, 'utf8'));
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        materializationMeta = parsed;
+      } else {
+        materializationMeta = { partialScan: true, corruptMarker: true };
+      }
+    } catch {
+      materializationMeta = { partialScan: true, corruptMarker: true };
+    }
+  }
 
   function walk(currentDir, prefix) {
     const entries = fs.readdirSync(currentDir, { withFileTypes: true }).sort((a, b) =>
-      a.name.localeCompare(b.name)
+      a.name < b.name ? -1 : a.name > b.name ? 1 : 0
     );
     for (const entry of entries) {
       if (
@@ -35,6 +51,7 @@ export function readMaterializedDirectory(rootDir) {
           size: buffer.length,
           gitBlobSha,
           text: buffer.toString('utf8'),
+          buffer,
         });
       }
     }
@@ -53,6 +70,7 @@ export function readMaterializedDirectory(rootDir) {
   return {
     files,
     contentHash: hash.digest('hex'),
+    materializationMeta,
   };
 }
 

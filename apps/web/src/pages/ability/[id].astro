@@ -137,7 +137,7 @@ const tags: string[] = Array.isArray((item.storefront as any).tags) ? (item.stor
         </div>
         <div class="fm-sub-card">
           <div class="fm-sheet-by">Security Verdict</div>
-          <div class="fm-item-title">{item.audit.securityVerdict === 'pass' ? 'Passed Clean' : 'Reviewed'}</div>
+          <div class="fm-item-title">{item.audit.securityVerdict === 'pass' ? 'Passed Clean' : item.audit.securityVerdict === 'llm-reviewed' ? 'LLM Reviewed' : 'Reviewed'}</div>
           <p class="fm-item-tagline">NVIDIA SkillSpector risk score {item.audit.skillspectorRisk}/100.</p>
         </div>
         <div class="fm-sub-card">

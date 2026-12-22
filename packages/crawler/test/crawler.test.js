@@ -222,6 +222,19 @@ describe('@skilltome/crawler discovery pipeline', () => {
       const goodDir = path.join(tmp, 'good-mcp');
       fs.mkdirSync(registryDir, { recursive: true });
       writeHighCraftSkill(goodDir, 'good-mcp');
+      fs.writeFileSync(
+        path.join(goodDir, 'server.json'),
+        JSON.stringify(
+          {
+            name: 'io.example/good-mcp',
+            version: '1.0.0',
+            packages: [{ registryType: 'npm', identifier: '@example/good-mcp', version: '1.0.0' }],
+          },
+          null,
+          2
+        ),
+        'utf8'
+      );
 
       const report = await runDiscovery({
         registryDir,
