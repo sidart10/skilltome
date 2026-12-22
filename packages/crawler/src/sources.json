@@ -171,6 +171,55 @@
       "type": "skill",
       "scanDir": "skills",
       "excludePaths": []
+    },
+    {
+      "repo": "stripe/ai",
+      "defaultLicense": "MIT",
+      "type": "skill",
+      "scanDir": "skills",
+      "excludePaths": []
+    },
+    {
+      "repo": "upstash/context7",
+      "defaultLicense": "MIT",
+      "type": "skill",
+      "scanDir": "skills",
+      "excludePaths": []
+    },
+    {
+      "repo": "huggingface/skills",
+      "defaultLicense": "Apache-2.0",
+      "type": "skill",
+      "scanDir": "skills",
+      "excludePaths": []
+    },
+    {
+      "repo": "supabase/mcp",
+      "defaultLicense": "Apache-2.0",
+      "type": "mcp",
+      "scanDir": "packages",
+      "excludePaths": ["packages/mcp-ui", "packages/mcp-utils"]
+    },
+    {
+      "repo": "cloudflare/mcp-server-cloudflare",
+      "defaultLicense": "Apache-2.0",
+      "type": "mcp",
+      "scanDir": "apps",
+      "excludePaths": ["apps/demo-day"]
+    },
+    {
+      "repo": "microsoft/skills",
+      "defaultLicense": "MIT",
+      "type": "skill",
+      "scanDir": ".github/skills",
+      "excludePaths": []
+    },
+    {
+      "repo": "microsoft/skills",
+      "defaultLicense": "MIT",
+      "type": "plugin",
+      "scanDir": ".github/plugins",
+      "excludePaths": []
     }
   ]
 }

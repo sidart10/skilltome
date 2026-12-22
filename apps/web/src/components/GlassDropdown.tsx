@@ -4,6 +4,7 @@ export interface GlassDropdownOption {
   id: string;
   label: string;
   count?: number;
+  badge?: string;
 }
 
 interface SingleProps {
@@ -240,6 +241,7 @@ export default function GlassDropdown(props: GlassDropdownProps) {
                     )}
                   </span>
                   <span className="fm-dd-label">{opt.label}</span>
+                  {opt.badge && <span className="fm-dd-badge">{opt.badge}</span>}
                   {opt.count !== undefined && <span className="fm-dd-count">{opt.count}</span>}
                 </button>
               );

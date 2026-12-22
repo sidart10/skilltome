@@ -223,4 +223,21 @@ describe('@skilltome/web storefront contracts', () => {
     );
     assert.deepEqual(leftovers, [], `Leftover fm-brand-orb reference(s): ${leftovers.join(', ')}`);
   });
+
+  it('supports Official Creators filter, quiet SkillSpector tooltip, Trending leaderboard, and bulk My Kit actions', () => {
+    const gallery = fs.readFileSync(path.join(webRoot, 'src/components/SkilltomeGallery.tsx'), 'utf8');
+    const dropdown = fs.readFileSync(path.join(webRoot, 'src/components/GlassDropdown.tsx'), 'utf8');
+
+    assert.match(dropdown, /opt\.badge/);
+    assert.match(dropdown, /fm-dd-badge/);
+    assert.match(gallery, /OFFICIAL_CREATORS/);
+    assert.match(gallery, /selectedCreators/);
+    assert.match(gallery, /label="Creators"/);
+    assert.match(gallery, /Verified by NVIDIA SkillSpector/);
+    assert.match(gallery, /MIN_POPULARITY_DISPLAY/);
+    assert.match(gallery, /BULK_KIT_MAX/);
+    assert.match(gallery, /bulkAddFiltered/);
+    assert.match(gallery, /undoBulkAdd/);
+    assert.match(gallery, /fm-leaderboard/);
+  });
 });

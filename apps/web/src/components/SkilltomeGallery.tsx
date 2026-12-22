@@ -101,9 +101,43 @@ const SORT_OPTIONS = [
 
 const PAGE_SIZE = 18;
 const STORAGE_KEY = 'skilltome-my-kit';
+const MIN_POPULARITY_DISPLAY = 10;
+const BULK_KIT_MIN = 2;
+const BULK_KIT_MAX = 25;
+
+const OFFICIAL_CREATORS = new Set([
+  'anthropics',
+  'openai',
+  'cloudflare',
+  'vercel-labs',
+  'modelcontextprotocol',
+  'google-labs-code',
+  'google',
+  'microsoft',
+  'github',
+  'supabase-community',
+  'supabase',
+  'huggingface',
+  'neondatabase',
+  'upstash',
+  'firecrawl',
+  'makenotion',
+  'stripe',
+  'aimlapi',
+  'obra',
+  'sidart10',
+]);
+
+function creatorKey(repo: string): string {
+  return (repo.split('/')[0] || 'community').toLowerCase();
+}
+
+function isOfficialCreator(repo: string): boolean {
+  return OFFICIAL_CREATORS.has(creatorKey(repo));
+}
 
 function creatorLabel(repo: string): string {
-  const owner = repo.split('/')[0] || 'Community';
+  const rawOwner = repo.split('/')[0] || 'Community';
   const labels: Record<string, string> = {
     anthropics: 'Anthropic',
     openai: 'OpenAI',
@@ -115,15 +149,22 @@ function creatorLabel(repo: string): string {
     google: 'Google',
     github: 'GitHub',
     'supabase-community': 'Supabase',
+    supabase: 'Supabase',
+    huggingface: 'Hugging Face',
     neondatabase: 'Neon',
     upstash: 'Upstash',
     firecrawl: 'Firecrawl',
     makenotion: 'Notion',
+    stripe: 'Stripe',
+    aimlapi: 'AI/ML API',
     obra: 'Obra',
+    t3dotgg: 'T3',
+    'off-grid-ai': 'Off-Grid AI',
     'heygen-com': 'HeyGen',
+    sidart10: 'Skilltome Originals',
     'skilltome-community': 'Skilltome Curated',
   };
-  return labels[owner] ?? owner;
+  return labels[rawOwner.toLowerCase()] ?? rawOwner;
 }
 
 function typeLabel(type: CatalogItem['type']): string {
@@ -164,6 +205,8 @@ function portabilityScore(item: CatalogItem): number {
 export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
+  const [selectedCreators, setSelectedCreators] = useState<string[]>([]);
+  const [viewMode, setViewMode] = useState<'gallery' | 'trending'>('gallery');
   const [sortBy, setSortBy] = useState<string>('curated');
   const [selectedApp, setSelectedApp] = useState<AiApp>('Claude');
   const [query, setQuery] = useState('');
@@ -171,6 +214,7 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [kitIds, setKitIds] = useState<string[]>([]);
   const [sharedPreviewIds, setSharedPreviewIds] = useState<string[]>([]);
+  const [lastBulkAdded, setLastBulkAdded] = useState<string[] | null>(null);
   const [authResolved, setAuthResolved] = useState(false);
   const [kitOpen, setKitOpen] = useState(false);
   const [kitInstallOpen, setKitInstallOpen] = useState(false);
@@ -185,6 +229,7 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
   const modalSheetRef = useRef<HTMLElement>(null);
   const kitModalSheetRef = useRef<HTMLElement>(null);
   const lastFocusedRef = useRef<HTMLElement | null>(null);
+  const bulkUndoTimerRef = useRef<number | null>(null);
   const kitIdsRef = useRef<string[]>([]);
   const authUserRef = useRef<AuthUser | null>(null);
   const syncGenRef = useRef(0);
@@ -328,7 +373,16 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
   // Reset pagination whenever filters/search/sort change
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [selectedCategories, selectedTypes, sortBy, query]);
+  }, [selectedCategories, selectedTypes, selectedCreators, sortBy, query]);
+
+  // Clear pending bulk undo timer on unmount
+  useEffect(() => {
+    return () => {
+      if (bulkUndoTimerRef.current !== null) {
+        window.clearTimeout(bulkUndoTimerRef.current);
+      }
+    };
+  }, []);
 
   // Reset modal tab and lazily load full SkillSpector report for the active ability
   useEffect(() => {
@@ -412,29 +466,68 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
       .map(([id]) => ({ id, label: formatCategoryLabel(id) }));
   }, [items]);
 
+  // Derive creators dynamically, sorting official verified organizations first
+  const dynamicCreators = useMemo(() => {
+    const map = new Map<string, { id: string; label: string; official: boolean; total: number }>();
+    for (const item of items) {
+      const id = creatorKey(item.source.repo);
+      const existing = map.get(id);
+      if (existing) {
+        existing.total += 1;
+      } else {
+        map.set(id, {
+          id,
+          label: creatorLabel(item.source.repo),
+          official: isOfficialCreator(item.source.repo),
+          total: 1,
+        });
+      }
+    }
+    return Array.from(map.values()).sort(
+      (a, b) =>
+        Number(b.official) - Number(a.official) ||
+        b.total - a.total ||
+        a.label.localeCompare(b.label)
+    );
+  }, [items]);
+
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {};
     for (const item of items) {
       if (selectedTypes.length > 0 && !selectedTypes.includes(item.type)) continue;
+      if (selectedCreators.length > 0 && !selectedCreators.includes(creatorKey(item.source.repo))) continue;
       counts[item.storefront.category] = (counts[item.storefront.category] ?? 0) + 1;
     }
     return counts;
-  }, [items, selectedTypes]);
+  }, [items, selectedTypes, selectedCreators]);
 
   const typeCounts = useMemo(() => {
     const counts: Record<string, number> = {};
     for (const item of items) {
       if (selectedCategories.length > 0 && !selectedCategories.includes(item.storefront.category)) continue;
+      if (selectedCreators.length > 0 && !selectedCreators.includes(creatorKey(item.source.repo))) continue;
       counts[item.type] = (counts[item.type] ?? 0) + 1;
     }
     return counts;
-  }, [items, selectedCategories]);
+  }, [items, selectedCategories, selectedCreators]);
+
+  const creatorCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const item of items) {
+      if (selectedCategories.length > 0 && !selectedCategories.includes(item.storefront.category)) continue;
+      if (selectedTypes.length > 0 && !selectedTypes.includes(item.type)) continue;
+      const key = creatorKey(item.source.repo);
+      counts[key] = (counts[key] ?? 0) + 1;
+    }
+    return counts;
+  }, [items, selectedCategories, selectedTypes]);
 
   const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = items.filter((item) => {
       if (selectedCategories.length > 0 && !selectedCategories.includes(item.storefront.category)) return false;
       if (selectedTypes.length > 0 && !selectedTypes.includes(item.type)) return false;
+      if (selectedCreators.length > 0 && !selectedCreators.includes(creatorKey(item.source.repo))) return false;
       if (!q) return true;
       const haystack = [
         item.storefront.displayName,
@@ -471,11 +564,28 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
       );
     }
     return list;
-  }, [items, selectedCategories, selectedTypes, sortBy, query, trendingMap]);
+  }, [items, selectedCategories, selectedTypes, selectedCreators, sortBy, query, trendingMap]);
 
   const visibleItems = useMemo(
     () => filteredItems.slice(0, visibleCount),
     [filteredItems, visibleCount]
+  );
+
+  const leaderboardItems = useMemo(
+    () =>
+      [...filteredItems]
+        .sort(
+          (a, b) =>
+            (trendingMap[b.id] ?? 0) - (trendingMap[a.id] ?? 0) ||
+            b.audit.craftScore - a.audit.craftScore
+        )
+        .slice(0, 15),
+    [filteredItems, trendingMap]
+  );
+
+  const unaddedFilteredIds = useMemo(
+    () => filteredItems.map((i) => i.id).filter((id) => !kitIds.includes(id)),
+    [filteredItems, kitIds]
   );
 
   const activeItem = useMemo(
@@ -489,11 +599,15 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
   );
 
   const hasActiveFilters =
-    selectedCategories.length > 0 || selectedTypes.length > 0 || query.trim() !== '';
+    selectedCategories.length > 0 ||
+    selectedTypes.length > 0 ||
+    selectedCreators.length > 0 ||
+    query.trim() !== '';
 
   function resetFilters() {
     setSelectedCategories([]);
     setSelectedTypes([]);
+    setSelectedCreators([]);
     setSortBy('curated');
     setQuery('');
   }
@@ -529,6 +643,84 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
         setCopiedNotice('Could not sync Kit');
         window.setTimeout(() => setCopiedNotice(''), 2200);
       });
+    }
+  }
+
+  function bulkAddFiltered() {
+    if (!hasActiveFilters) return;
+    if (unaddedFilteredIds.length < BULK_KIT_MIN || unaddedFilteredIds.length > BULK_KIT_MAX) return;
+    const toAdd = [...unaddedFilteredIds];
+    const prev = [...kitIdsRef.current];
+    const activeUser = authUserRef.current;
+    const activeSyncGen = syncGenRef.current;
+    const seq = ++toggleSeqRef.current;
+    const next = Array.from(new Set([...prev, ...toAdd]));
+
+    setKitIds(next);
+    kitIdsRef.current = next;
+    setLastBulkAdded(toAdd);
+    if (bulkUndoTimerRef.current !== null) {
+      window.clearTimeout(bulkUndoTimerRef.current);
+    }
+    bulkUndoTimerRef.current = window.setTimeout(() => {
+      setLastBulkAdded(null);
+      bulkUndoTimerRef.current = null;
+    }, 8000);
+
+    if (activeUser) {
+      mergeCloudKit(toAdd)
+        .then(({ kit }) => {
+          if (syncGenRef.current !== activeSyncGen || authUserRef.current?.id !== activeUser.id) return;
+          if (seq !== toggleSeqRef.current) return;
+          setCloudKit(kit);
+          setKitIds(kit.abilityIds);
+          kitIdsRef.current = kit.abilityIds;
+        })
+        .catch(() => {
+          if (syncGenRef.current !== activeSyncGen || authUserRef.current?.id !== activeUser.id) return;
+          setKitIds(prev);
+          kitIdsRef.current = prev;
+          setLastBulkAdded(null);
+          setCopiedNotice('Could not sync Kit');
+          window.setTimeout(() => setCopiedNotice(''), 2200);
+        });
+    }
+  }
+
+  function undoBulkAdd() {
+    if (!lastBulkAdded || lastBulkAdded.length === 0) return;
+    const toRemove = [...lastBulkAdded];
+    const removeSet = new Set(toRemove);
+    const activeUser = authUserRef.current;
+    const activeSyncGen = syncGenRef.current;
+    const seq = ++toggleSeqRef.current;
+
+    if (bulkUndoTimerRef.current !== null) {
+      window.clearTimeout(bulkUndoTimerRef.current);
+      bulkUndoTimerRef.current = null;
+    }
+    setLastBulkAdded(null);
+    setKitIds((prev) => {
+      const updated = prev.filter((id) => !removeSet.has(id));
+      kitIdsRef.current = updated;
+      return updated;
+    });
+
+    if (activeUser) {
+      Promise.allSettled(toRemove.map((id) => removeCloudKitItem(id)))
+        .then(() => fetchCloudKit())
+        .then((remote) => {
+          if (syncGenRef.current !== activeSyncGen || authUserRef.current?.id !== activeUser.id) return;
+          if (seq !== toggleSeqRef.current) return;
+          setCloudKit(remote);
+          setKitIds(remote.abilityIds);
+          kitIdsRef.current = remote.abilityIds;
+        })
+        .catch(() => {
+          if (syncGenRef.current !== activeSyncGen || authUserRef.current?.id !== activeUser.id) return;
+          setCopiedNotice('Could not sync undo');
+          window.setTimeout(() => setCopiedNotice(''), 2200);
+        });
     }
   }
 
@@ -804,9 +996,45 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
               count: typeCounts[t.id] ?? 0,
             }))}
           />
+          <GlassDropdown
+            multi
+            label="Creators"
+            allLabel="All Creators"
+            values={selectedCreators}
+            onChange={setSelectedCreators}
+            options={dynamicCreators.map((c) => ({
+              id: c.id,
+              label: c.label,
+              badge: c.official ? 'Official' : undefined,
+              count: creatorCounts[c.id] ?? 0,
+            }))}
+          />
         </div>
 
         <div className="fm-glass-filter-group">
+          <button
+            type="button"
+            className={`fm-view-toggle${viewMode === 'trending' ? ' is-active' : ''}`}
+            aria-pressed={viewMode === 'trending'}
+            onClick={() => setViewMode((m) => (m === 'trending' ? 'gallery' : 'trending'))}
+            title="Toggle Trending leaderboard"
+          >
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M2.5 11.5l3.5-3.5 2.5 2.5 5-5.5" />
+              <path d="M10.5 5h3v3" />
+            </svg>
+            <span>Trending</span>
+          </button>
           <GlassDropdown
             label="Sort"
             value={sortBy}
@@ -820,17 +1048,134 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
       {/* Subtle Results Meta */}
       <div className="fm-results-meta">
         <span>
-          Showing {visibleItems.length} of {filteredItems.length} verified{' '}
-          {filteredItems.length === 1 ? 'ability' : 'abilities'} · Installing for {selectedApp}
+          {viewMode === 'trending'
+            ? `Top ${leaderboardItems.length} of ${filteredItems.length}`
+            : `Showing ${visibleItems.length} of ${filteredItems.length}`}{' '}
+          verified {filteredItems.length === 1 ? 'ability' : 'abilities'} · Installing for {selectedApp}
         </span>
-        {hasActiveFilters && (
-          <button type="button" className="fm-link-reset" onClick={resetFilters}>
-            Reset filters
-          </button>
-        )}
+        <div className="fm-results-actions">
+          {hasActiveFilters &&
+            unaddedFilteredIds.length >= BULK_KIT_MIN &&
+            unaddedFilteredIds.length <= BULK_KIT_MAX && (
+              <button
+                type="button"
+                className="fm-btn-bulk"
+                onClick={bulkAddFiltered}
+              >
+                + Add {unaddedFilteredIds.length} to My Kit
+              </button>
+            )}
+          {hasActiveFilters && (
+            <button type="button" className="fm-link-reset" onClick={resetFilters}>
+              Reset filters
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Open-Stage Liquid Glass Gallery */}
+      {lastBulkAdded && lastBulkAdded.length > 0 && (
+        <div className="fm-undo-bar" role="status" aria-live="polite">
+          <span>
+            Added {lastBulkAdded.length} {lastBulkAdded.length === 1 ? 'ability' : 'abilities'} to My Kit.
+          </span>
+          <button type="button" className="fm-link-reset" onClick={undoBulkAdd}>
+            Undo
+          </button>
+        </div>
+      )}
+
+      {/* Open-Stage Liquid Glass Gallery or Trending Leaderboard */}
+      {viewMode === 'trending' ? (
+        <main className="fm-leaderboard" aria-label="Trending abilities leaderboard">
+          <div className="fm-leaderboard-head">
+            <span className="fm-leaderboard-title">Trending Leaderboard</span>
+            <span className="fm-sheet-by">
+              Ranked by anonymous 30-day usage (Do Not Track respected) ·{' '}
+              <a href="/trust" className="fm-link-subtle">How it works</a>
+            </span>
+          </div>
+          {leaderboardItems.length === 0 ? (
+            <div className="fm-empty">
+              <p className="fm-item-title">
+                No abilities match {query ? `“${query}”` : 'these filters'} yet.
+              </p>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  className="fm-btn-glass"
+                  style={{ marginTop: 'var(--fm-space-4)' }}
+                  onClick={resetFilters}
+                >
+                  Show all abilities
+                </button>
+              )}
+            </div>
+          ) : (
+            <ol className="fm-leaderboard-list">
+              {leaderboardItems.map((item, idx) => {
+                const added = kitIds.includes(item.id);
+                const usageCount = trendingMap[item.id] ?? 0;
+                const official = isOfficialCreator(item.source.repo);
+                return (
+                  <li
+                    key={item.id}
+                    className="fm-leaderboard-row"
+                    onClick={() => {
+                      setSelectedId(item.id);
+                      recordAnonymousEvent(item.id, 'view', selectedApp);
+                    }}
+                  >
+                    <span className="fm-leaderboard-rank">#{idx + 1}</span>
+                    <div
+                      className="fm-leaderboard-icon"
+                      style={{ '--fm-stage-glow': stageGlowVar(item.storefront.artifactSeed) } as React.CSSProperties}
+                    >
+                      <ArtifactIcon seed={item.storefront.artifactSeed} idSuffix={`lb-${item.id}`} />
+                    </div>
+                    <div className="fm-leaderboard-info">
+                      <div className="fm-card-creator">
+                        <span>{creatorLabel(item.source.repo)}</span>
+                        {official && <span className="fm-card-official-tag">Official</span>}
+                      </div>
+                      <button
+                        type="button"
+                        className="fm-card-title-btn fm-item-title"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedId(item.id);
+                          recordAnonymousEvent(item.id, 'view', selectedApp);
+                        }}
+                      >
+                        {item.storefront.displayName}
+                      </button>
+                      <p className="fm-item-tagline">{item.storefront.tagline}</p>
+                    </div>
+                    <div className="fm-leaderboard-right">
+                      <span className="fm-card-pop">
+                        {usageCount >= MIN_POPULARITY_DISPLAY
+                          ? `${usageCount} uses`
+                          : item.audit.tier === 'featured'
+                            ? 'Featured'
+                            : 'Rising'}
+                      </span>
+                      <button
+                        type="button"
+                        className={`fm-btn-glass${added ? ' is-added' : ''}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleInKit(item.id);
+                        }}
+                      >
+                        {added ? 'Added' : 'Get'}
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </main>
+      ) : (
       <main className="fm-gallery" aria-label="Verified abilities gallery">
         {visibleItems.length === 0 ? (
           <div className="fm-empty">
@@ -874,6 +1219,12 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
                 </div>
 
                 <div className="fm-caption">
+                  <div className="fm-card-creator">
+                    <span>{creatorLabel(item.source.repo)}</span>
+                    {isOfficialCreator(item.source.repo) && (
+                      <span className="fm-card-official-tag">Official</span>
+                    )}
+                  </div>
                   <h2 className="fm-item-title">
                     <button
                       type="button"
@@ -892,7 +1243,11 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
 
                 <div className="fm-plinth-foot">
                   <div className="fm-card-meta">
-                    <span className="fm-trust">
+                    <span
+                      className="fm-trust"
+                      title="Verified by NVIDIA SkillSpector"
+                      aria-label="Verified by NVIDIA SkillSpector"
+                    >
                       <svg
                         className="fm-trust-icon"
                         width="13"
@@ -910,6 +1265,11 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
                       </svg>
                       Verified
                     </span>
+                    {(trendingMap[item.id] ?? 0) >= MIN_POPULARITY_DISPLAY && (
+                      <span className="fm-card-pop" title="Anonymous 30-day usage">
+                        {trendingMap[item.id]} uses
+                      </span>
+                    )}
                     <div className="fm-card-logos" aria-label="Compatible platforms">
                       {Object.entries(item.audit.harnessCompat ?? {})
                         .filter(([, s]) => s === 'native')
@@ -941,9 +1301,10 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
           })
         )}
       </main>
+      )}
 
       {/* Paginated Load-More Bar */}
-      {visibleCount < filteredItems.length && (
+      {viewMode === 'gallery' && visibleCount < filteredItems.length && (
         <div className="fm-load-more">
           <button
             type="button"
