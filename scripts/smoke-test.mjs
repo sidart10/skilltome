@@ -182,6 +182,78 @@ if (mcpUrl) {
     );
   });
 
+  await check('MCP Worker OAuth 2.1 discovery, Streamable HTTP 405/400/401, protocol negotiation & annotations', async () => {
+    const [prmRoot, prmPersonal, asMeta] = await Promise.all([
+      fetch(`${mcpUrl}/.well-known/oauth-protected-resource`, { signal: t() }),
+      fetch(`${mcpUrl}/.well-known/oauth-protected-resource/mcp/personal`, { signal: t() }),
+      fetch(`${mcpUrl}/.well-known/oauth-authorization-server`, { signal: t() }),
+    ]);
+    assert.equal(prmRoot.status, 200);
+    assert.equal(prmPersonal.status, 200);
+    assert.equal(asMeta.status, 200);
+    const asJson = await asMeta.json();
+    assert.deepEqual(asJson.code_challenge_methods_supported, ['S256']);
+
+    const sseGet = await fetch(`${mcpUrl}/mcp`, {
+      headers: { accept: 'text/event-stream' },
+      signal: t(),
+    });
+    assert.equal(sseGet.status, 405);
+
+    const delRes = await fetch(`${mcpUrl}/mcp`, { method: 'DELETE', signal: t() });
+    assert.equal(delRes.status, 405);
+
+    const personal401 = await fetch(`${mcpUrl}/mcp/personal`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize' }),
+      signal: t(),
+    });
+    assert.equal(personal401.status, 401);
+    assert.match(
+      personal401.headers.get('www-authenticate') || '',
+      /resource_metadata="/
+    );
+
+    const badProto = await fetch(`${mcpUrl}/mcp`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'mcp-protocol-version': '2026-07-28' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize' }),
+      signal: t(),
+    });
+    assert.equal(badProto.status, 400);
+
+    const initRes = await fetch(`${mcpUrl}/mcp`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 2,
+        method: 'initialize',
+        params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'smoke', version: '1.0' }, _meta: { probe: true } },
+      }),
+      signal: t(),
+    });
+    assert.equal(initRes.status, 200);
+    const initJson = await initRes.json();
+    assert.equal(initJson.result?.protocolVersion, '2025-06-18');
+    assert.ok(typeof initJson.result?.instructions === 'string' && initJson.result.instructions.length > 40);
+
+    const listRes = await fetch(`${mcpUrl}/mcp`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/list', params: {} }),
+      signal: t(),
+    });
+    const listJson = await listRes.json();
+    assert.equal(listJson.result?.tools?.length, 7);
+    for (const tool of listJson.result.tools) {
+      assert.ok(tool.title && tool.annotations?.title === tool.title);
+      assert.equal(typeof tool.annotations?.readOnlyHint, 'boolean');
+      assert.ok(tool.outputSchema?.type === 'object');
+    }
+  });
+
   await check('MCP Worker GET /api/v1/telemetry/trending returns 200 JSON', async () => {
     const res = await fetch(`${mcpUrl}/api/v1/telemetry/trending`, { signal: t() });
     assert.equal(res.status, 200);

@@ -13,3 +13,4 @@ apps/web/public/bundles/
 coverage/
 .claude/settings.local.json
 .codex/
+.antigravity/langfuse.json

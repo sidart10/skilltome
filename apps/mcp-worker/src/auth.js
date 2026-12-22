@@ -186,48 +186,82 @@ export function createAuth(env, ctx = null) {
 
 function parseAuthorizationHeader(request) {
   const authHeader = request.headers.get('authorization');
-  if (!authHeader) return { present: false, token: null };
-  const match = authHeader.match(/^Bearer\s+(st_live_[a-f0-9]{24,64})$/);
-  return { present: true, token: match ? match[1] : null };
+  if (!authHeader) return { present: false, kind: null, token: null };
+  const match = authHeader.match(/^Bearer\s+((st_live_|st_oauth_)[a-f0-9]{24,64})$/);
+  if (!match) return { present: true, kind: 'invalid', token: null };
+  return {
+    present: true,
+    kind: match[2] === 'st_oauth_' ? 'oauth' : 'token',
+    token: match[1],
+  };
 }
 
 /**
- * Resolves the authenticated Skilltome user from either:
+ * Resolves the authenticated Skilltome user from:
  *   1. `Authorization: Bearer st_live_...` personal MCP token (D1 `mcp_tokens`)
- *   2. Better Auth session cookie (`createAuth(env).api.getSession`)
+ *   2. `Authorization: Bearer st_oauth_...` OAuth 2.1 access token (ONLY when `options.allowOAuth === true`)
+ *   3. Better Auth session cookie (`createAuth(env).api.getSession`)
  * If an Authorization header is present but invalid, do NOT fall back to cookies.
- * Returns `{ user, authMethod: 'token' | 'session', tokenId? }` or `null`.
+ * Rethrows verifier/D1 outages with `err.isAuthStoreError = true` so callers answer `503` (never `401`).
  */
 export async function resolveAuthenticatedUser(request, env, options = {}) {
   if (typeof options.resolveAuth === 'function') {
-    return options.resolveAuth(request, env);
+    const resolved = await options.resolveAuth(request, env);
+    if (resolved !== undefined) return resolved;
   }
 
   const db = env?.TELEMETRY_DB;
   const authHeader = parseAuthorizationHeader(request);
   if (authHeader.present) {
-    if (!authHeader.token || !db) return null;
+    if (!authHeader.token) return null;
+    if (!db) {
+      const err = new Error('Authentication database binding unavailable');
+      err.isAuthStoreError = true;
+      throw err;
+    }
+
+    if (authHeader.kind === 'oauth') {
+      if (options.allowOAuth !== true) return null;
+      const { verifyOAuthAccessToken } = await import('./oauth.js');
+      const verified = await verifyOAuthAccessToken(db, authHeader.token, {
+        expectedResource: options.expectedResource ?? null,
+        nowMs: options.nowMs ?? Date.now(),
+        ctx: options.ctx ?? null,
+      });
+      if (!verified.ok) {
+        if (options.onAuthFailure) options.onAuthFailure(verified.error);
+        return null;
+      }
+      return verified.session;
+    }
+
     const tokenHash = await hashToken(authHeader.token);
     let row = null;
     try {
-      row = await db
-        .prepare(
-          'SELECT t.id AS token_id, t.last_used_at, u.id, u.name, u.email, u.image, u.terms_accepted_at, u.legal_version FROM mcp_tokens t JOIN user u ON u.id = t.user_id WHERE t.token_hash = ? AND t.revoked_at IS NULL'
-        )
-        .bind(tokenHash)
-        .first();
-    } catch (err) {
-      if (!/no such column/i.test(String(err?.message || ''))) throw err;
-      row = await db
-        .prepare(
-          'SELECT t.id AS token_id, t.last_used_at, u.id, u.name, u.email, u.image FROM mcp_tokens t JOIN user u ON u.id = t.user_id WHERE t.token_hash = ? AND t.revoked_at IS NULL'
-        )
-        .bind(tokenHash)
-        .first();
+      try {
+        row = await db
+          .prepare(
+            'SELECT t.id AS token_id, t.last_used_at, u.id, u.name, u.email, u.image, u.terms_accepted_at, u.legal_version FROM mcp_tokens t JOIN user u ON u.id = t.user_id WHERE t.token_hash = ? AND t.revoked_at IS NULL'
+          )
+          .bind(tokenHash)
+          .first();
+      } catch (err) {
+        if (!/no such column/i.test(String(err?.message || ''))) throw err;
+        row = await db
+          .prepare(
+            'SELECT t.id AS token_id, t.last_used_at, u.id, u.name, u.email, u.image FROM mcp_tokens t JOIN user u ON u.id = t.user_id WHERE t.token_hash = ? AND t.revoked_at IS NULL'
+          )
+          .bind(tokenHash)
+          .first();
+      }
+    } catch (cause) {
+      const err = new Error(cause instanceof Error ? cause.message : 'Token lookup failed');
+      err.isAuthStoreError = true;
+      throw err;
     }
     if (!row) return null;
 
-    const nowMs = Date.now();
+    const nowMs = options.nowMs ?? Date.now();
     if (row.last_used_at == null || nowMs - Number(row.last_used_at) > 300_000) {
       const touch = db
         .prepare('UPDATE mcp_tokens SET last_used_at = ? WHERE id = ?')
@@ -287,6 +321,12 @@ export async function resolveAuthenticatedUser(request, env, options = {}) {
       }
     } catch (err) {
       console.error('Session verification error:', err);
+      const msg = String(err?.message || '');
+      if (/D1_|SQLITE_|database|temporarily|network|connection|timeout/i.test(msg)) {
+        const wrapped = new Error('Authentication store temporarily unavailable');
+        wrapped.isAuthStoreError = true;
+        throw wrapped;
+      }
       return null;
     }
   }

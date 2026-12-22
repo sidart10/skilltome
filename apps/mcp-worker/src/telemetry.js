@@ -54,6 +54,29 @@ export function normalizeClientIp(rawIp) {
 }
 
 /**
+ * Computes a stable, secret-keyed HMAC bucket key for durable cross-isolate D1 rate limiting
+ * without storing raw IP addresses.
+ */
+export async function stableClientBucketKey(rawIp, secret, prefix = 'ip', windowTag = '') {
+  const norm = normalizeClientIp(rawIp);
+  const enc = new TextEncoder();
+  const keyMat = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(String(secret || 'skilltome-fallback-key')),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = await crypto.subtle.sign('HMAC', keyMat, enc.encode(`${prefix}:${windowTag}:${norm}`));
+  const bytes = new Uint8Array(sig);
+  let hex = '';
+  for (let i = 0; i < 8; i++) {
+    hex += bytes[i].toString(16).padStart(2, '0');
+  }
+  return `${prefix}:${hex}`;
+}
+
+/**
  * Computes an ephemeral per-isolate hashed bucket key from a raw IP (zero PII persisted).
  */
 export async function ephemeralClientBucketKey(rawIp, salt, prefix = 'ip') {
@@ -159,6 +182,10 @@ export function createMemoryD1() {
   const submissions = new Map();
   /** @type {Map<string, { id: string, key: string, count: number, last_request: number }>} */
   const rateLimits = new Map();
+  const oauthClients = new Map();
+  const oauthCodes = new Map();
+  const oauthTokens = new Map();
+  const mcpCallLogs = [];
 
   function makeStatement(sql, boundParams = []) {
     const normalized = sql.replace(/\s+/g, ' ').trim();
@@ -340,7 +367,99 @@ export function createMemoryD1() {
           for (const [k, v] of mcpTokens) {
             if (v.user_id === id) mcpTokens.delete(k);
           }
+          for (const [k, v] of oauthCodes) {
+            if (v.user_id === id) oauthCodes.delete(k);
+          }
+          for (const [k, v] of oauthTokens) {
+            if (v.user_id === id) oauthTokens.delete(k);
+          }
           return { success: true, meta: { changes: deleted ? 1 : 0 } };
+        }
+        if (normalized.startsWith('INSERT OR IGNORE INTO oauth_clients') || normalized.startsWith('INSERT OR REPLACE INTO oauth_clients') || normalized.startsWith('INSERT INTO oauth_clients')) {
+          const [client_id, client_name, redirect_uris_json, client_secret_hash, token_endpoint_auth_method, grant_types_json, scope, created_at, last_used_at] = boundParams;
+          if (normalized.startsWith('INSERT OR IGNORE') && oauthClients.has(client_id)) {
+            return { success: true, meta: { changes: 0 } };
+          }
+          oauthClients.set(client_id, {
+            client_id, client_name, redirect_uris_json, client_secret_hash: client_secret_hash ?? null,
+            token_endpoint_auth_method, grant_types_json, scope, created_at, last_used_at,
+          });
+          return { success: true, meta: { changes: 1 } };
+        }
+        if (normalized.startsWith('UPDATE oauth_clients SET last_used_at = ? WHERE client_id = ?')) {
+          const [last_used_at, client_id] = boundParams;
+          const c = oauthClients.get(client_id);
+          if (c) c.last_used_at = last_used_at;
+          return { success: true, meta: { changes: c ? 1 : 0 } };
+        }
+        if (normalized.startsWith('INSERT INTO oauth_codes')) {
+          const [code_hash, client_id, user_id, redirect_uri, scope, resource, code_challenge, code_challenge_method, expires_at, created_at] = boundParams;
+          oauthCodes.set(code_hash, {
+            code_hash, client_id, user_id, redirect_uri, scope, resource,
+            code_challenge, code_challenge_method, expires_at, used_at: null, created_at,
+          });
+          return { success: true, meta: { changes: 1 } };
+        }
+        if (normalized.startsWith('UPDATE oauth_codes SET used_at = ? WHERE code_hash = ? AND used_at IS NULL')) {
+          const [used_at, code_hash] = boundParams;
+          const row = oauthCodes.get(code_hash);
+          if (row && row.used_at === null) {
+            row.used_at = used_at;
+            return { success: true, meta: { changes: 1 } };
+          }
+          return { success: true, meta: { changes: 0 } };
+        }
+        if (normalized.startsWith('INSERT INTO oauth_tokens')) {
+          const [id, user_id, client_id, access_token_hash, refresh_token_hash, scope, resource, expires_at, refresh_expires_at, created_at] = boundParams;
+          oauthTokens.set(id, {
+            id, user_id, client_id, access_token_hash, refresh_token_hash: refresh_token_hash ?? null,
+            scope, resource, expires_at, refresh_expires_at: refresh_expires_at ?? null,
+            revoked_at: null, last_used_at: null, created_at,
+          });
+          return { success: true, meta: { changes: 1 } };
+        }
+        if (normalized.startsWith('UPDATE oauth_tokens SET revoked_at = ? WHERE user_id = ? AND client_id = ? AND revoked_at IS NULL')) {
+          const [revoked_at, user_id, client_id] = boundParams;
+          let changes = 0;
+          for (const t of oauthTokens.values()) {
+            if (t.user_id === user_id && t.client_id === client_id && t.revoked_at === null) {
+              t.revoked_at = revoked_at;
+              changes += 1;
+            }
+          }
+          return { success: true, meta: { changes } };
+        }
+        if (normalized.startsWith('UPDATE oauth_tokens SET revoked_at = ? WHERE id = ? AND user_id = ? AND revoked_at IS NULL')) {
+          const [revoked_at, id, user_id] = boundParams;
+          const t = oauthTokens.get(id);
+          if (t && t.user_id === user_id && t.revoked_at === null) {
+            t.revoked_at = revoked_at;
+            return { success: true, meta: { changes: 1 } };
+          }
+          return { success: true, meta: { changes: 0 } };
+        }
+        if (normalized.startsWith('UPDATE oauth_tokens SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL')) {
+          const [revoked_at, id] = boundParams;
+          const t = oauthTokens.get(id);
+          if (t && t.revoked_at === null) {
+            t.revoked_at = revoked_at;
+            return { success: true, meta: { changes: 1 } };
+          }
+          return { success: true, meta: { changes: 0 } };
+        }
+        if (normalized.startsWith('UPDATE oauth_tokens SET last_used_at = ? WHERE id = ?')) {
+          const [last_used_at, id] = boundParams;
+          const t = oauthTokens.get(id);
+          if (t) t.last_used_at = last_used_at;
+          return { success: true, meta: { changes: t ? 1 : 0 } };
+        }
+        if (normalized.startsWith('INSERT INTO mcp_call_logs')) {
+          const [id, created_at, endpoint, http_method, rpc_method, tool_name, auth_kind, actor_id, client_label, protocol_version, status, outcome, duration_ms] = boundParams;
+          mcpCallLogs.push({
+            id, created_at, endpoint, http_method, rpc_method, tool_name,
+            auth_kind, actor_id, client_label, protocol_version, status, outcome, duration_ms,
+          });
+          return { success: true, meta: { changes: 1 } };
         }
         if (normalized.startsWith('INSERT OR REPLACE INTO rate_limit')) {
           const [id, key, last_request] = boundParams;
@@ -365,7 +484,27 @@ export function createMemoryD1() {
           }
           return { success: true, meta: { changes: r ? 1 : 0 } };
         }
-        if (normalized.startsWith('DELETE FROM session') || normalized.startsWith('DELETE FROM verification') || normalized.startsWith('DELETE FROM rate_limit') || normalized.startsWith('DELETE FROM telemetry_events')) {
+        if (normalized.startsWith('DELETE FROM mcp_call_logs WHERE actor_id = ?')) {
+          const [actorId] = boundParams;
+          let changes = 0;
+          for (let i = mcpCallLogs.length - 1; i >= 0; i--) {
+            if (mcpCallLogs[i].actor_id === actorId) {
+              mcpCallLogs.splice(i, 1);
+              changes += 1;
+            }
+          }
+          return { success: true, meta: { changes } };
+        }
+        if (
+          normalized.startsWith('DELETE FROM session') ||
+          normalized.startsWith('DELETE FROM verification') ||
+          normalized.startsWith('DELETE FROM rate_limit') ||
+          normalized.startsWith('DELETE FROM telemetry_events') ||
+          normalized.startsWith('DELETE FROM oauth_codes') ||
+          normalized.startsWith('DELETE FROM oauth_tokens') ||
+          normalized.startsWith('DELETE FROM oauth_clients') ||
+          normalized.startsWith('DELETE FROM mcp_call_logs')
+        ) {
           return { success: true, meta: { changes: 0 } };
         }
         throw new Error(`Unsupported D1 run statement in memory adapter: ${normalized}`);
@@ -484,6 +623,72 @@ export function createMemoryD1() {
             .map((s) => ({ id: s.id }));
           return { success: true, results };
         }
+        if (normalized.includes('FROM oauth_clients WHERE client_id = ?')) {
+          const [client_id] = boundParams;
+          const c = oauthClients.get(client_id);
+          return { success: true, results: c ? [c] : [] };
+        }
+        if (normalized.includes('FROM oauth_codes WHERE code_hash = ?')) {
+          const [code_hash] = boundParams;
+          const c = oauthCodes.get(code_hash);
+          return { success: true, results: c ? [c] : [] };
+        }
+        if (normalized.includes('FROM oauth_tokens WHERE refresh_token_hash = ?')) {
+          const [refresh_token_hash] = boundParams;
+          const t = [...oauthTokens.values()].find((r) => r.refresh_token_hash === refresh_token_hash);
+          return { success: true, results: t ? [t] : [] };
+        }
+        if (normalized.includes('FROM oauth_tokens WHERE access_token_hash = ? OR refresh_token_hash = ?')) {
+          const [access_hash, refresh_hash] = boundParams;
+          const t = [...oauthTokens.values()].find(
+            (r) => r.access_token_hash === access_hash || r.refresh_token_hash === refresh_hash
+          );
+          return { success: true, results: t ? [{ id: t.id, client_id: t.client_id }] : [] };
+        }
+        if (normalized.includes('FROM oauth_tokens t JOIN user u ON u.id = t.user_id JOIN oauth_clients c')) {
+          const [access_hash] = boundParams;
+          const t = [...oauthTokens.values()].find((r) => r.access_token_hash === access_hash);
+          if (!t) return { success: true, results: [] };
+          const u = users.get(t.user_id);
+          const c = oauthClients.get(t.client_id);
+          if (!u || !c) return { success: true, results: [] };
+          return {
+            success: true,
+            results: [{
+              token_id: t.id,
+              user_id: t.user_id,
+              client_id: t.client_id,
+              scope: t.scope,
+              resource: t.resource,
+              expires_at: t.expires_at,
+              revoked_at: t.revoked_at,
+              last_used_at: t.last_used_at,
+              client_name: c.client_name,
+              name: u.name,
+              email: u.email,
+              image: u.image ?? null,
+              terms_accepted_at: u.terms_accepted_at ?? null,
+              legal_version: u.legal_version ?? null,
+            }],
+          };
+        }
+        if (normalized.includes('FROM oauth_tokens t JOIN oauth_clients c ON c.client_id = t.client_id WHERE t.user_id = ?')) {
+          const [user_id] = boundParams;
+          const results = [...oauthTokens.values()]
+            .filter((t) => t.user_id === user_id && t.revoked_at === null)
+            .sort((a, b) => b.created_at - a.created_at)
+            .map((t) => ({
+              id: t.id,
+              client_id: t.client_id,
+              client_name: oauthClients.get(t.client_id)?.client_name ?? t.client_id,
+              scope: t.scope,
+              resource: t.resource,
+              created_at: t.created_at,
+              last_used_at: t.last_used_at,
+              expires_at: t.expires_at,
+            }));
+          return { success: true, results };
+        }
         throw new Error(`Unsupported D1 all statement in memory adapter: ${normalized}`);
       },
       async first() {
@@ -501,6 +706,10 @@ export function createMemoryD1() {
     kitItems,
     mcpTokens,
     submissions,
+    oauthClients,
+    oauthCodes,
+    oauthTokens,
+    mcpCallLogs,
     prepare(sql) {
       return makeStatement(sql);
     },

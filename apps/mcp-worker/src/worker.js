@@ -16,7 +16,24 @@ import {
   removeKitItem,
   updateKitSettings,
 } from './kits.js';
-import { getMcpDiscovery, handleMcpRpc } from './mcp.js';
+import {
+  MCP_SUPPORTED_PROTOCOL_VERSIONS,
+  getMcpDiscovery,
+  handleMcpRequest,
+  writeMcpCallLog,
+} from './mcp.js';
+import {
+  buildOAuthRedirectUrl,
+  exchangeOAuthToken,
+  getAuthorizationServerMetadata,
+  getProtectedResourceMetadata,
+  issueAuthorizationCode,
+  listUserOAuthGrants,
+  registerOAuthClient,
+  revokeOAuthToken,
+  revokeUserOAuthGrant,
+  validateAuthorizeParams,
+} from './oauth.js';
 import {
   MAX_SUBMISSION_BYTES,
   createSubmission,
@@ -31,6 +48,7 @@ import {
   handleTelemetryEvent,
   handleTelemetryTrending,
   normalizeClientIp,
+  stableClientBucketKey,
 } from './telemetry.js';
 import {
   createPersonalMcpToken,
@@ -41,6 +59,23 @@ import {
 const ALLOW_METHODS = 'GET, POST, PATCH, DELETE, OPTIONS';
 const ALLOW_HEADERS =
   'Content-Type, Accept, Authorization, DNT, X-Skilltome-Do-Not-Track, Mcp-Session-Id, MCP-Protocol-Version';
+const EXPOSE_HEADERS = 'WWW-Authenticate, Retry-After, MCP-Protocol-Version';
+
+function classifyUserAgent(ua) {
+  const s = String(ua || '').toLowerCase();
+  if (!s) return null;
+  if (s.includes('claude')) return 'claude';
+  if (s.includes('chatgpt') || s.includes('openai')) return 'chatgpt';
+  if (s.includes('codex')) return 'codex';
+  if (s.includes('cursor')) return 'cursor';
+  if (s.includes('vscode') || s.includes('visual studio code')) return 'vscode';
+  if (s.includes('mcp-inspector') || s.includes('inspector')) return 'mcp-inspector';
+  if (s.includes('skilltome')) return 'skilltome';
+  if (s.includes('grok')) return 'grokbot';
+  if (s.includes('curl/')) return 'curl';
+  if (s.includes('node') || s.includes('undici')) return 'node';
+  return 'other';
+}
 
 const CATALOG_CACHE_TTL_MS = 120_000;
 const CATALOG_FAILURE_BACKOFF_MS = 30_000;
@@ -67,6 +102,7 @@ function isPrivatePath(pathname, method) {
   if (pathname === '/api/v1/account' || pathname.startsWith('/api/v1/account/')) return true;
   if (pathname === '/api/v1/kit' || pathname.startsWith('/api/v1/kit/')) return true;
   if (pathname === '/api/v1/tokens' || pathname.startsWith('/api/v1/tokens/')) return true;
+  if (pathname.startsWith('/api/v1/oauth/')) return true;
   if (pathname === '/api/v1/submissions' && method === 'GET') return true;
   return false;
 }
@@ -79,6 +115,7 @@ function getCorsHeaders(request, env = {}, isPrivate = false) {
       'access-control-allow-credentials': 'true',
       'access-control-allow-methods': ALLOW_METHODS,
       'access-control-allow-headers': ALLOW_HEADERS,
+      'access-control-expose-headers': EXPOSE_HEADERS,
       vary: 'Origin',
     };
   }
@@ -86,6 +123,7 @@ function getCorsHeaders(request, env = {}, isPrivate = false) {
     return {
       'access-control-allow-methods': ALLOW_METHODS,
       'access-control-allow-headers': ALLOW_HEADERS,
+      'access-control-expose-headers': EXPOSE_HEADERS,
       vary: 'Origin',
     };
   }
@@ -93,6 +131,7 @@ function getCorsHeaders(request, env = {}, isPrivate = false) {
     'access-control-allow-origin': '*',
     'access-control-allow-methods': ALLOW_METHODS,
     'access-control-allow-headers': ALLOW_HEADERS,
+    'access-control-expose-headers': EXPOSE_HEADERS,
     vary: 'Origin',
   };
 }
@@ -193,11 +232,17 @@ export async function runScheduledCleanup(env, nowMs = Date.now()) {
   if (!db) return;
   const staleRateCutoff = nowMs - 86_400_000;
   const eventCutoffDay = formatUtcDay(nowMs - 30 * 86_400_000);
+  const logCutoffMs = nowMs - 90 * 86_400_000;
+  const clientCutoffMs = nowMs - 90 * 86_400_000;
   const stmts = [
     db.prepare('DELETE FROM session WHERE expires_at < ?').bind(nowMs),
     db.prepare('DELETE FROM verification WHERE expires_at < ?').bind(nowMs),
     db.prepare('DELETE FROM rate_limit WHERE last_request < ?').bind(staleRateCutoff),
     db.prepare('DELETE FROM telemetry_events WHERE day < ?').bind(eventCutoffDay),
+    db.prepare('DELETE FROM oauth_codes WHERE expires_at < ?').bind(nowMs),
+    db.prepare('DELETE FROM oauth_tokens WHERE COALESCE(refresh_expires_at, expires_at) < ? OR (revoked_at IS NOT NULL AND revoked_at < ?)').bind(nowMs, staleRateCutoff),
+    db.prepare('DELETE FROM oauth_clients WHERE COALESCE(last_used_at, created_at) < ? AND NOT EXISTS (SELECT 1 FROM oauth_tokens t WHERE t.client_id = oauth_clients.client_id AND t.revoked_at IS NULL AND COALESCE(t.refresh_expires_at, t.expires_at) > ?)').bind(clientCutoffMs, nowMs),
+    db.prepare('DELETE FROM mcp_call_logs WHERE created_at < ?').bind(logCutoffMs),
   ];
   try {
     if (typeof db.batch === 'function') {
@@ -224,6 +269,25 @@ export function createWorkerHandler(options = {}) {
   const getIsolateSalt = () => {
     if (!isolateSalt) isolateSalt = crypto.randomUUID();
     return isolateSalt;
+  };
+  const makeCimdRateLimitCheck = (request, env, nowMs) => {
+    const hourTag = new Date(nowMs).toISOString().slice(0, 13);
+    return async () => {
+      if (!env?.TELEMETRY_DB) return true;
+      const cimdKey = await stableClientBucketKey(
+        request.headers.get('cf-connecting-ip'),
+        env?.BETTER_AUTH_SECRET || getIsolateSalt(),
+        'cimd',
+        hourTag
+      );
+      return (
+        await checkDurableRateLimit(env.TELEMETRY_DB, cimdKey, {
+          windowMs: 3_600_000,
+          maxRequests: 30,
+          nowMs,
+        })
+      ).allowed;
+    };
   };
   const nowFn = options.now ?? (() => Date.now());
   const fetchFn = options.fetchImpl ?? ((...args) => globalThis.fetch(...args));
@@ -461,6 +525,7 @@ export function createWorkerHandler(options = {}) {
           const db = env.TELEMETRY_DB;
           const stmts = [
             db.prepare('DELETE FROM submissions WHERE user_id = ?').bind(sessionInfo.user.id),
+            db.prepare('DELETE FROM mcp_call_logs WHERE actor_id = ?').bind(sessionInfo.user.id),
             db.prepare('DELETE FROM user WHERE id = ?').bind(sessionInfo.user.id),
           ];
           if (typeof db.batch === 'function') {
@@ -830,92 +895,692 @@ export function createWorkerHandler(options = {}) {
           });
         }
 
-        if (pathname === '/mcp' && request.method === 'GET') {
-          return jsonResponse(getMcpDiscovery(mcpBaseUrl), 200, corsHeaders);
+        // --- OAuth 2.1 Discovery Metadata (RFC 9728 & RFC 8414) ---
+        if (
+          (pathname === '/.well-known/oauth-protected-resource' ||
+            pathname === '/.well-known/oauth-protected-resource/mcp' ||
+            pathname === '/.well-known/oauth-protected-resource/mcp/personal') &&
+          request.method === 'GET'
+        ) {
+          const resourcePath =
+            pathname === '/.well-known/oauth-protected-resource/mcp' ? '/mcp' : '/mcp/personal';
+          return jsonResponse(
+            getProtectedResourceMetadata(mcpBaseUrl, resourcePath, baseUrl),
+            200,
+            corsHeaders,
+            { 'cache-control': 'public, max-age=3600' }
+          );
         }
 
-        if (pathname === '/mcp' && request.method === 'POST') {
-          const rawIp = request.headers.get('cf-connecting-ip');
-          const ipKey = normalizeClientIp(rawIp);
-          if (!mcpLimiter.check(`mcp:${ipKey}`).allowed) {
-            return jsonResponse(
-              {
-                jsonrpc: '2.0',
-                id: null,
-                error: { code: -32000, message: 'Rate limit exceeded. Please retry shortly.' },
-              },
-              429,
-              corsHeaders
-            );
-          }
+        if (pathname === '/.well-known/oauth-authorization-server' && request.method === 'GET') {
+          return jsonResponse(getAuthorizationServerMetadata(mcpBaseUrl), 200, corsHeaders, {
+            'cache-control': 'public, max-age=3600',
+          });
+        }
 
+        // --- OAuth 2.1 Protocol Endpoints (RFC 7591 DCR, Authorize, Token, Revoke) ---
+        if (pathname === '/oauth/register' && request.method === 'POST') {
+          const nowMs = nowFn();
+          const hourTag = new Date(nowMs).toISOString().slice(0, 13);
+          const dayTag = formatUtcDay(nowMs);
+          const regIpKey = await stableClientBucketKey(
+            request.headers.get('cf-connecting-ip'),
+            env?.BETTER_AUTH_SECRET || getIsolateSalt(),
+            'dcr',
+            hourTag
+          );
+          if (env?.TELEMETRY_DB) {
+            const [rl, globalRl] = await Promise.all([
+              checkDurableRateLimit(env.TELEMETRY_DB, regIpKey, {
+                windowMs: 3_600_000,
+                maxRequests: 10,
+                nowMs,
+              }),
+              checkDurableRateLimit(env.TELEMETRY_DB, `global:dcr_day:${dayTag}`, {
+                windowMs: 86_400_000,
+                maxRequests: 200,
+                nowMs,
+              }),
+            ]);
+            if (!rl.allowed || !globalRl.allowed) {
+              return jsonResponse(
+                { error: 'slow_down', error_description: 'Too many client registrations. Retry later.' },
+                429,
+                corsHeaders,
+                { 'retry-after': '600', ...NO_STORE_HEADERS }
+              );
+            }
+          }
           const parsed = await readJsonWithLimit(request, 16_384);
           if (!parsed.ok) {
             return jsonResponse(
-              {
-                jsonrpc: '2.0',
-                id: null,
-                error: { code: parsed.status === 413 ? -32600 : -32700, message: parsed.error },
-              },
+              { error: 'invalid_client_metadata', error_description: parsed.error },
               parsed.status,
-              corsHeaders
-            );
-          }
-          const rpcPayload = parsed.data;
-          const toolName =
-            rpcPayload?.method === 'tools/call' ? rpcPayload?.params?.name : null;
-          const needsAuth =
-            PERSONAL_MCP_TOOLS.has(toolName) ||
-            Boolean(request.headers.get('authorization')) ||
-            hasBetterAuthSessionCookie(request.headers.get('cookie')) ||
-            typeof options.resolveAuth === 'function';
-
-          const catalog = await resolveCatalog(env);
-          let sessionInfo = null;
-          if (needsAuth) {
-            sessionInfo = await resolveAuthenticatedUser(request, env, authOpts);
-            if (!sessionInfo && request.headers.get('authorization')) {
-              if (!mcpBadTokenLimiter.check(`badtok:${ipKey}`).allowed) {
-                return jsonResponse(
-                  {
-                    jsonrpc: '2.0',
-                    id: rpcPayload?.id ?? null,
-                    error: { code: -32000, message: 'Too many invalid authentication attempts.' },
-                  },
-                  429,
-                  corsHeaders
-                );
-              }
-            }
-          }
-
-          if (sessionInfo?.authMethod === 'session' && !isTrustedCookieMutation(request, sessionInfo, env)) {
-            return jsonResponse(
-              {
-                jsonrpc: '2.0',
-                id: rpcPayload?.id ?? null,
-                error: { code: -32600, message: 'Untrusted request origin' },
-              },
-              403,
               corsHeaders,
               NO_STORE_HEADERS
             );
           }
-          const rpcResponse = await handleMcpRpc(rpcPayload, catalog, {
-            baseUrl,
-            mcpBaseUrl,
-            authUser: sessionInfo?.user ?? null,
-            db: env?.TELEMETRY_DB ?? null,
-          });
-          if (rpcResponse === null) {
-            return emptyResponse(202, corsHeaders);
+          const res = await registerOAuthClient(env?.TELEMETRY_DB, parsed.data, nowMs);
+          return jsonResponse(res.body, res.status, corsHeaders, NO_STORE_HEADERS);
+        }
+
+        if (pathname === '/oauth/authorize' && request.method === 'GET') {
+          if (!env?.TELEMETRY_DB) {
+            return jsonResponse({ error: 'server_error', error_description: 'Database unavailable' }, 503, corsHeaders, NO_STORE_HEADERS);
           }
+          const nowMs = nowFn();
+          const checked = await validateAuthorizeParams(env.TELEMETRY_DB, url, mcpBaseUrl, {
+            fetchImpl: fetchFn,
+            nowMs,
+            checkCimdRateLimit: makeCimdRateLimitCheck(request, env, nowMs),
+          });
+          if (!checked.ok) {
+            return jsonResponse(
+              { error: checked.error, error_description: checked.error_description },
+              checked.status,
+              corsHeaders,
+              NO_STORE_HEADERS
+            );
+          }
+          const consentUrl = new URL(`${baseUrl.replace(/\/+$/, '')}/oauth/authorize`);
+          for (const key of ['response_type', 'client_id', 'redirect_uri', 'scope', 'resource', 'code_challenge', 'code_challenge_method', 'state']) {
+            const val = url.searchParams.get(key);
+            if (val !== null) consentUrl.searchParams.set(key, val);
+          }
+          return new Response(null, {
+            status: 302,
+            headers: {
+              ...SECURITY_HEADERS,
+              ...NO_STORE_HEADERS,
+              location: consentUrl.toString(),
+            },
+          });
+        }
+
+        if (pathname === '/oauth/token' && request.method === 'POST') {
+          const tokIpKey = await ephemeralClientBucketKey(
+            request.headers.get('cf-connecting-ip'),
+            getIsolateSalt(),
+            'otok'
+          );
+          if (!mcpLimiter.check(tokIpKey).allowed) {
+            return jsonResponse(
+              { error: 'slow_down', error_description: 'Rate limit exceeded' },
+              429,
+              corsHeaders,
+              { 'retry-after': '60', ...NO_STORE_HEADERS }
+            );
+          }
+          const raw = await readTextWithLimit(request, 16_384);
+          if (!raw.ok) {
+            return jsonResponse(
+              { error: 'invalid_request', error_description: raw.error },
+              raw.status,
+              corsHeaders,
+              NO_STORE_HEADERS
+            );
+          }
+          const ct = (request.headers.get('content-type') || '').toLowerCase();
+          let params;
+          if (ct.includes('application/json')) {
+            try {
+              params = JSON.parse(raw.text);
+            } catch {
+              return jsonResponse(
+                { error: 'invalid_request', error_description: 'Invalid JSON body' },
+                400,
+                corsHeaders,
+                NO_STORE_HEADERS
+              );
+            }
+          } else {
+            params = new URLSearchParams(raw.text);
+          }
+          const res = await exchangeOAuthToken(env?.TELEMETRY_DB, params, {
+            mcpBaseUrl,
+            nowMs: nowFn(),
+          });
+          return jsonResponse(res.body, res.status, corsHeaders, NO_STORE_HEADERS);
+        }
+
+        if (pathname === '/oauth/revoke' && request.method === 'POST') {
+          const revIpKey = await ephemeralClientBucketKey(
+            request.headers.get('cf-connecting-ip'),
+            getIsolateSalt(),
+            'orev'
+          );
+          if (!mcpLimiter.check(revIpKey).allowed) {
+            return jsonResponse(
+              { error: 'slow_down', error_description: 'Rate limit exceeded' },
+              429,
+              corsHeaders,
+              { 'retry-after': '60', ...NO_STORE_HEADERS }
+            );
+          }
+          const raw = await readTextWithLimit(request, 8_192);
+          if (!raw.ok) {
+            return jsonResponse({ error: 'invalid_request' }, raw.status, corsHeaders, NO_STORE_HEADERS);
+          }
+          const ct = (request.headers.get('content-type') || '').toLowerCase();
+          let token = '';
+          let clientId = null;
+          let clientSecret = null;
+          if (ct.includes('application/json')) {
+            try {
+              const data = JSON.parse(raw.text);
+              token = typeof data?.token === 'string' ? data.token : '';
+              clientId = typeof data?.client_id === 'string' ? data.client_id : null;
+              clientSecret = typeof data?.client_secret === 'string' ? data.client_secret : null;
+            } catch {
+              return jsonResponse({ error: 'invalid_request' }, 400, corsHeaders, NO_STORE_HEADERS);
+            }
+          } else {
+            const sp = new URLSearchParams(raw.text);
+            token = sp.get('token') || '';
+            clientId = sp.get('client_id') || null;
+            clientSecret = sp.get('client_secret') || null;
+          }
+          const revRes = await revokeOAuthToken(env?.TELEMETRY_DB, {
+            token,
+            clientId,
+            clientSecret,
+            nowMs: nowFn(),
+          });
+          return jsonResponse(revRes.body, revRes.status, corsHeaders, NO_STORE_HEADERS);
+        }
+
+        // --- Private Browser OAuth Consent & Connected App Management ---
+        if (pathname === '/api/v1/oauth/context' && request.method === 'GET') {
+          const sessionInfo = await resolveAuthenticatedUser(request, env, authOpts);
+          if (!sessionInfo) {
+            return jsonResponse({ error: 'Authentication required' }, 401, corsHeaders, NO_STORE_HEADERS);
+          }
+          if (sessionInfo.authMethod !== 'session') {
+            return jsonResponse({ error: 'Browser session required' }, 403, corsHeaders, NO_STORE_HEADERS);
+          }
+          if (!env?.TELEMETRY_DB) {
+            return jsonResponse({ error: 'Database unavailable' }, 503, corsHeaders, NO_STORE_HEADERS);
+          }
+          const nowMs = nowFn();
+          const checked = await validateAuthorizeParams(env.TELEMETRY_DB, url, mcpBaseUrl, {
+            fetchImpl: fetchFn,
+            nowMs,
+            checkCimdRateLimit: makeCimdRateLimitCheck(request, env, nowMs),
+          });
+          if (!checked.ok) {
+            return jsonResponse(
+              { error: checked.error_description || checked.error },
+              checked.status,
+              corsHeaders,
+              NO_STORE_HEADERS
+            );
+          }
+          let redirectHost = checked.params.redirectUri;
+          try {
+            const parsedUri = new URL(checked.params.redirectUri);
+            redirectHost = parsedUri.host || parsedUri.protocol;
+          } catch {}
           return jsonResponse(
-            rpcResponse,
+            {
+              clientId: checked.params.clientId,
+              clientName: checked.params.clientName,
+              redirectHost,
+              scope: checked.params.scope,
+              scopes: checked.params.scopes,
+              resource: checked.params.resource,
+            },
             200,
             corsHeaders,
-            sessionInfo ? NO_STORE_HEADERS : {}
+            NO_STORE_HEADERS
           );
+        }
+
+        if (pathname === '/api/v1/oauth/approve' && request.method === 'POST') {
+          const sessionInfo = await resolveAuthenticatedUser(request, env, authOpts);
+          if (!sessionInfo) {
+            return jsonResponse({ error: 'Authentication required' }, 401, corsHeaders, NO_STORE_HEADERS);
+          }
+          if (sessionInfo.authMethod !== 'session') {
+            return jsonResponse({ error: 'Browser session required' }, 403, corsHeaders, NO_STORE_HEADERS);
+          }
+          if (!isTrustedCookieMutation(request, sessionInfo, env)) {
+            return jsonResponse({ error: 'Untrusted request origin' }, 403, corsHeaders, NO_STORE_HEADERS);
+          }
+          if (!env?.TELEMETRY_DB) {
+            return jsonResponse({ error: 'Database unavailable' }, 503, corsHeaders, NO_STORE_HEADERS);
+          }
+          const parsed = await readJsonWithLimit(request, 8_192);
+          if (!parsed.ok) {
+            return jsonResponse({ error: parsed.error }, parsed.status, corsHeaders, NO_STORE_HEADERS);
+          }
+          const nowMs = nowFn();
+          const checked = await validateAuthorizeParams(env.TELEMETRY_DB, parsed.data, mcpBaseUrl, {
+            fetchImpl: fetchFn,
+            nowMs,
+            checkCimdRateLimit: makeCimdRateLimitCheck(request, env, nowMs),
+          });
+          if (!checked.ok) {
+            return jsonResponse(
+              { error: checked.error_description || checked.error },
+              checked.status,
+              corsHeaders,
+              NO_STORE_HEADERS
+            );
+          }
+          if (parsed.data?.decision !== 'approve') {
+            return jsonResponse(
+              {
+                redirectUrl: buildOAuthRedirectUrl(checked.params.redirectUri, {
+                  error: 'access_denied',
+                  error_description: 'The user declined this connection.',
+                  state: checked.params.state || undefined,
+                }),
+              },
+              200,
+              corsHeaders,
+              NO_STORE_HEADERS
+            );
+          }
+          const code = await issueAuthorizationCode(env.TELEMETRY_DB, {
+            clientId: checked.params.clientId,
+            userId: sessionInfo.user.id,
+            redirectUri: checked.params.redirectUri,
+            scope: checked.params.scope,
+            resource: checked.params.resource,
+            codeChallenge: checked.params.codeChallenge,
+            nowMs: nowFn(),
+          });
+          return jsonResponse(
+            {
+              redirectUrl: buildOAuthRedirectUrl(checked.params.redirectUri, {
+                code,
+                state: checked.params.state || undefined,
+              }),
+            },
+            200,
+            corsHeaders,
+            NO_STORE_HEADERS
+          );
+        }
+
+        if (pathname === '/api/v1/oauth/grants' && request.method === 'GET') {
+          const sessionInfo = await resolveAuthenticatedUser(request, env, authOpts);
+          if (!sessionInfo) {
+            return jsonResponse({ error: 'Authentication required' }, 401, corsHeaders, NO_STORE_HEADERS);
+          }
+          if (sessionInfo.authMethod !== 'session') {
+            return jsonResponse({ error: 'Browser session required' }, 403, corsHeaders, NO_STORE_HEADERS);
+          }
+          if (!env?.TELEMETRY_DB) {
+            return jsonResponse({ error: 'Database unavailable' }, 503, corsHeaders, NO_STORE_HEADERS);
+          }
+          const grants = await listUserOAuthGrants(env.TELEMETRY_DB, sessionInfo.user.id);
+          return jsonResponse({ grants }, 200, corsHeaders, NO_STORE_HEADERS);
+        }
+
+        if (pathname.startsWith('/api/v1/oauth/grants/') && request.method === 'DELETE') {
+          const sessionInfo = await resolveAuthenticatedUser(request, env, authOpts);
+          if (!sessionInfo) {
+            return jsonResponse({ error: 'Authentication required' }, 401, corsHeaders, NO_STORE_HEADERS);
+          }
+          if (sessionInfo.authMethod !== 'session') {
+            return jsonResponse({ error: 'Browser session required' }, 403, corsHeaders, NO_STORE_HEADERS);
+          }
+          if (!isTrustedCookieMutation(request, sessionInfo, env)) {
+            return jsonResponse({ error: 'Untrusted request origin' }, 403, corsHeaders, NO_STORE_HEADERS);
+          }
+          if (!env?.TELEMETRY_DB) {
+            return jsonResponse({ error: 'Database unavailable' }, 503, corsHeaders, NO_STORE_HEADERS);
+          }
+          let grantId = '';
+          try {
+            grantId = decodeURIComponent(pathname.slice('/api/v1/oauth/grants/'.length));
+          } catch {
+            return jsonResponse({ error: 'Invalid grant id' }, 400, corsHeaders, NO_STORE_HEADERS);
+          }
+          if (!grantId || grantId.includes('/')) {
+            return jsonResponse({ error: 'Invalid grant id' }, 400, corsHeaders, NO_STORE_HEADERS);
+          }
+          const revoked = await revokeUserOAuthGrant(
+            env.TELEMETRY_DB,
+            sessionInfo.user.id,
+            grantId,
+            nowFn()
+          );
+          if (!revoked) {
+            return jsonResponse({ error: 'Connected app not found' }, 404, corsHeaders, NO_STORE_HEADERS);
+          }
+          return jsonResponse({ revoked: true, id: grantId }, 200, corsHeaders, NO_STORE_HEADERS);
+        }
+
+        // --- Hosted MCP Endpoints (/mcp public+optional, /mcp/personal OAuth-first) ---
+        if (pathname === '/mcp' || pathname === '/mcp/personal') {
+          const isPersonalEndpoint = pathname === '/mcp/personal';
+          const resourceMetaUrl = `${mcpBaseUrl.replace(/\/+$/, '')}/.well-known/oauth-protected-resource${pathname}`;
+          const buildWwwAuth = (extra = '') =>
+            `Bearer resource_metadata="${resourceMetaUrl}"${extra ? `, ${extra}` : ''}`;
+          const startedAt = nowFn();
+          const recordCall = (meta) => {
+            if (!env?.TELEMETRY_DB) return;
+            const logPromise = writeMcpCallLog(env.TELEMETRY_DB, {
+              createdAt: startedAt,
+              endpoint: pathname,
+              httpMethod: request.method,
+              rpcMethod: meta.rpcMethod ?? null,
+              toolName: meta.toolName ?? null,
+              authKind: meta.authKind ?? 'none',
+              actorId: meta.actorId ?? null,
+              clientLabel:
+                meta.clientLabel ??
+                classifyUserAgent(request.headers.get('user-agent')),
+              protocolVersion:
+                meta.protocolVersion ??
+                request.headers.get('mcp-protocol-version') ??
+                null,
+              status: meta.status,
+              outcome: meta.outcome,
+              durationMs: Math.max(0, nowFn() - startedAt),
+            });
+            if (ctx?.waitUntil) {
+              ctx.waitUntil(logPromise);
+            } else {
+              return logPromise;
+            }
+          };
+
+          if (request.method === 'DELETE' || request.method === 'PUT' || request.method === 'PATCH') {
+            await recordCall({ status: 405, outcome: 'method_not_allowed' });
+            return jsonResponse(
+              { error: { code: 'method_not_allowed', message: 'Stateless Streamable HTTP accepts POST only.' } },
+              405,
+              corsHeaders,
+              { allow: 'POST, OPTIONS' }
+            );
+          }
+
+          if (request.method === 'GET') {
+            if (isPersonalEndpoint) {
+              const hasAuth = Boolean(request.headers.get('authorization'));
+              let sess = null;
+              try {
+                if (hasAuth || hasBetterAuthSessionCookie(request.headers.get('cookie'))) {
+                  sess = await resolveAuthenticatedUser(request, env, {
+                    ...authOpts,
+                    allowOAuth: true,
+                    expectedResource: `${mcpBaseUrl.replace(/\/+$/, '')}${pathname}`,
+                    nowMs: nowFn(),
+                  });
+                }
+              } catch (err) {
+                if (err?.isAuthStoreError) {
+                  await recordCall({ status: 503, outcome: 'authorization_unavailable' });
+                  return jsonResponse(
+                    { error: { code: 'authorization_unavailable', message: 'Authentication store temporarily unavailable' } },
+                    503,
+                    corsHeaders,
+                    NO_STORE_HEADERS
+                  );
+                }
+                throw err;
+              }
+              if (!sess) {
+                await recordCall({ status: 401, outcome: hasAuth ? 'invalid_token' : 'auth_required' });
+                return jsonResponse(
+                  { error: { code: hasAuth ? 'invalid_token' : 'auth_required', message: 'Authenticate with OAuth 2.1 or a personal Skilltome token.' } },
+                  401,
+                  corsHeaders,
+                  { 'www-authenticate': buildWwwAuth(hasAuth ? 'error="invalid_token"' : ''), ...NO_STORE_HEADERS }
+                );
+              }
+              await recordCall({ status: 405, outcome: 'sse_not_supported', authKind: sess.authMethod, actorId: sess.user.id });
+              return jsonResponse(
+                { error: { code: 'method_not_allowed', message: 'Server does not open GET SSE streams; use POST.' } },
+                405,
+                corsHeaders,
+                { allow: 'POST, OPTIONS', ...NO_STORE_HEADERS }
+              );
+            }
+
+            const accept = (request.headers.get('accept') || '').toLowerCase();
+            if (accept.includes('text/event-stream')) {
+              await recordCall({ status: 405, outcome: 'sse_not_supported' });
+              return jsonResponse(
+                { error: { code: 'method_not_allowed', message: 'Server does not open GET SSE streams; use POST.' } },
+                405,
+                corsHeaders,
+                { allow: 'POST, OPTIONS' }
+              );
+            }
+            await recordCall({ status: 200, outcome: 'discovery' });
+            return jsonResponse(getMcpDiscovery(mcpBaseUrl), 200, corsHeaders);
+          }
+
+          if (request.method === 'POST') {
+            const rawIp = request.headers.get('cf-connecting-ip');
+            const ipKey = normalizeClientIp(rawIp);
+            if (!mcpLimiter.check(`mcp:${ipKey}`).allowed) {
+              await recordCall({ status: 429, outcome: 'rate_limited' });
+              return jsonResponse(
+                {
+                  jsonrpc: '2.0',
+                  id: null,
+                  error: { code: -32000, message: 'Rate limit exceeded. Please retry shortly.' },
+                },
+                429,
+                corsHeaders,
+                { 'retry-after': '60' }
+              );
+            }
+
+            const contentType = (request.headers.get('content-type') || '').toLowerCase();
+            if (!contentType.includes('application/json')) {
+              await recordCall({ status: 415, outcome: 'unsupported_media_type' });
+              return jsonResponse(
+                { error: { code: 'unsupported_media_type', message: 'Content-Type must be application/json' } },
+                415,
+                corsHeaders
+              );
+            }
+
+            const protoHeader = request.headers.get('mcp-protocol-version');
+            if (protoHeader && !MCP_SUPPORTED_PROTOCOL_VERSIONS.includes(protoHeader.trim())) {
+              await recordCall({
+                status: 400,
+                outcome: 'unsupported_protocol',
+                protocolVersion: protoHeader.trim(),
+                rpcMethod: request.headers.get('mcp-method') || null,
+              });
+              return jsonResponse(
+                {
+                  error: {
+                    code: 'unsupported_protocol',
+                    message: `Unsupported MCP-Protocol-Version "${protoHeader.trim()}". Supported: ${MCP_SUPPORTED_PROTOCOL_VERSIONS.join(', ')}`,
+                  },
+                },
+                400,
+                corsHeaders
+              );
+            }
+
+            const parsed = await readJsonWithLimit(request, 16_384);
+            if (!parsed.ok) {
+              await recordCall({ status: parsed.status, outcome: parsed.status === 413 ? 'payload_too_large' : 'parse_error' });
+              return jsonResponse(
+                {
+                  jsonrpc: '2.0',
+                  id: null,
+                  error: { code: parsed.status === 413 ? -32600 : -32700, message: parsed.error },
+                },
+                parsed.status,
+                corsHeaders
+              );
+            }
+
+            const rpcPayload = parsed.data;
+            const toolName =
+              rpcPayload && !Array.isArray(rpcPayload) && rpcPayload.method === 'tools/call'
+                ? rpcPayload.params?.name
+                : null;
+            const hasAuthHeader = Boolean(request.headers.get('authorization'));
+            const needsAuth =
+              isPersonalEndpoint ||
+              PERSONAL_MCP_TOOLS.has(toolName) ||
+              hasAuthHeader ||
+              hasBetterAuthSessionCookie(request.headers.get('cookie')) ||
+              typeof options.resolveAuth === 'function';
+
+            let sessionInfo = null;
+            let authFailReason = null;
+            if (needsAuth) {
+              try {
+                sessionInfo = await resolveAuthenticatedUser(request, env, {
+                  ...authOpts,
+                  allowOAuth: true,
+                  expectedResource: `${mcpBaseUrl.replace(/\/+$/, '')}${pathname}`,
+                  nowMs: nowFn(),
+                  onAuthFailure: (reason) => {
+                    authFailReason = reason;
+                  },
+                });
+              } catch (err) {
+                if (err?.isAuthStoreError) {
+                  await recordCall({
+                    status: 503,
+                    outcome: 'authorization_unavailable',
+                    rpcMethod: rpcPayload?.method ?? null,
+                    toolName,
+                  });
+                  return jsonResponse(
+                    {
+                      error: {
+                        code: 'authorization_unavailable',
+                        message: 'Authentication store temporarily unavailable. Please retry shortly.',
+                      },
+                    },
+                    503,
+                    corsHeaders,
+                    NO_STORE_HEADERS
+                  );
+                }
+                throw err;
+              }
+
+              if (!sessionInfo && hasAuthHeader) {
+                if (!mcpBadTokenLimiter.check(`badtok:${ipKey}`).allowed) {
+                  await recordCall({
+                    status: 429,
+                    outcome: 'bad_token_rate_limited',
+                    rpcMethod: rpcPayload?.method ?? null,
+                    toolName,
+                  });
+                  return jsonResponse(
+                    {
+                      jsonrpc: '2.0',
+                      id: rpcPayload?.id ?? null,
+                      error: { code: -32000, message: 'Too many invalid authentication attempts.' },
+                    },
+                    429,
+                    corsHeaders,
+                    { 'retry-after': '60' }
+                  );
+                }
+                const outcome = authFailReason || 'invalid_token';
+                await recordCall({
+                  status: 401,
+                  outcome,
+                  authKind: 'bearer_rejected',
+                  rpcMethod: rpcPayload?.method ?? null,
+                  toolName,
+                });
+                return jsonResponse(
+                  {
+                    error: {
+                      code: 'invalid_token',
+                      message:
+                        outcome === 'audience_mismatch'
+                          ? 'Access token audience does not match this MCP endpoint.'
+                          : 'Access token is invalid, expired, or revoked.',
+                    },
+                  },
+                  401,
+                  corsHeaders,
+                  { 'www-authenticate': buildWwwAuth('error="invalid_token"'), ...NO_STORE_HEADERS }
+                );
+              }
+            }
+
+            if (isPersonalEndpoint && !sessionInfo) {
+              await recordCall({
+                status: 401,
+                outcome: 'auth_required',
+                rpcMethod: rpcPayload?.method ?? null,
+                toolName,
+              });
+              return jsonResponse(
+                {
+                  error: {
+                    code: 'auth_required',
+                    message: 'Authentication required. Sign in via OAuth 2.1 or pass Authorization: Bearer st_live_...',
+                  },
+                },
+                401,
+                corsHeaders,
+                { 'www-authenticate': buildWwwAuth(), ...NO_STORE_HEADERS }
+              );
+            }
+
+            if (sessionInfo?.authMethod === 'session' && !isTrustedCookieMutation(request, sessionInfo, env)) {
+              await recordCall({
+                status: 403,
+                outcome: 'untrusted_origin',
+                authKind: 'session',
+                actorId: sessionInfo.user.id,
+                rpcMethod: rpcPayload?.method ?? null,
+                toolName,
+              });
+              return jsonResponse(
+                {
+                  jsonrpc: '2.0',
+                  id: rpcPayload?.id ?? null,
+                  error: { code: -32600, message: 'Untrusted request origin' },
+                },
+                403,
+                corsHeaders,
+                NO_STORE_HEADERS
+              );
+            }
+
+            const catalog = await resolveCatalog(env);
+            const mcpRes = await handleMcpRequest(rpcPayload, catalog, {
+              baseUrl,
+              mcpBaseUrl,
+              authUser: sessionInfo?.user ?? null,
+              authScopes: sessionInfo?.scopes ?? null,
+              db: env?.TELEMETRY_DB ?? null,
+            });
+
+            await recordCall({
+              status: mcpRes.status,
+              outcome: mcpRes.outcome,
+              rpcMethod: mcpRes.rpcMethod,
+              toolName: mcpRes.toolName,
+              authKind: sessionInfo?.authMethod ?? 'none',
+              actorId: sessionInfo ? sessionInfo.user.id : null,
+              clientLabel: sessionInfo?.clientId ?? mcpRes.clientInfoName ?? null,
+              protocolVersion: mcpRes.protocolVersion,
+            });
+
+            if (mcpRes.rpc === null) {
+              return emptyResponse(202, corsHeaders);
+            }
+            const extraHeaders = {
+              ...(sessionInfo ? NO_STORE_HEADERS : {}),
+              ...(mcpRes.insufficientScope
+                ? { 'www-authenticate': buildWwwAuth(`error="insufficient_scope", scope="${mcpRes.insufficientScope}"`) }
+                : {}),
+            };
+            return jsonResponse(mcpRes.rpc, mcpRes.status, corsHeaders, extraHeaders);
+          }
         }
 
         if (pathname === '/api/v1/telemetry/event' && request.method === 'POST') {

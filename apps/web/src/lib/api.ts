@@ -57,6 +57,26 @@ export interface SubmissionRecord {
   createdAt: number;
 }
 
+export interface OAuthGrantInfo {
+  id: string;
+  clientId: string;
+  clientName: string;
+  scope: string;
+  resource: string;
+  createdAt: number;
+  lastUsedAt: number | null;
+  expiresAt: number;
+}
+
+export interface OAuthConsentContext {
+  clientId: string;
+  clientName: string;
+  redirectHost: string;
+  scope: string;
+  scopes: string[];
+  resource: string;
+}
+
 async function apiJson(path: string, init: RequestInit = {}) {
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
@@ -299,6 +319,29 @@ export async function submitAbilityInApp(manifest: Record<string, unknown>): Pro
 export async function listMySubmissions(): Promise<SubmissionRecord[]> {
   const data = await apiJson('/api/v1/submissions');
   return Array.isArray(data?.submissions) ? data.submissions : [];
+}
+
+export async function fetchOAuthContext(queryString: string): Promise<OAuthConsentContext> {
+  return apiJson(`/api/v1/oauth/context${queryString}`);
+}
+
+export async function approveOAuthRequest(
+  params: Record<string, string>,
+  decision: 'approve' | 'deny'
+): Promise<{ redirectUrl: string }> {
+  return apiJson('/api/v1/oauth/approve', {
+    method: 'POST',
+    body: JSON.stringify({ ...params, decision }),
+  });
+}
+
+export async function listOAuthGrants(): Promise<OAuthGrantInfo[]> {
+  const data = await apiJson('/api/v1/oauth/grants');
+  return Array.isArray(data?.grants) ? data.grants : [];
+}
+
+export async function revokeOAuthGrant(id: string): Promise<void> {
+  await apiJson(`/api/v1/oauth/grants/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
 export function notifyAuthChanged(user: AuthUser | null) {

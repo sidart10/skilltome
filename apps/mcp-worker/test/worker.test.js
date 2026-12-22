@@ -91,7 +91,7 @@ describe('@skilltome/mcp-worker — MCP JSON-RPC 2.0 against compiled catalog.js
     });
     assert.equal(init.res.status, 200);
     assert.equal(init.body.id, 1);
-    assert.equal(init.body.result.serverInfo.name, 'skilltome-catalog-mcp');
+    assert.equal(init.body.result.serverInfo.name, 'skilltome');
     assert.ok(init.body.result.capabilities.tools);
 
     const list = await rpcCall(worker, env, {
@@ -900,7 +900,8 @@ describe('@skilltome/mcp-worker — Wave 2 Better Auth, Cloud Kit, MCP tokens & 
     );
     const unauthBody = await unauthMcp.json();
     assert.equal(unauthBody.result.isError, true);
-    assert.equal(unauthBody.result.structuredContent.setupUrl, 'https://skilltome.xyz/account');
+    assert.equal(unauthBody.result.structuredContent, undefined);
+    assert.equal(JSON.parse(unauthBody.result.content[0].text).setupUrl, 'https://skilltome.xyz/account');
 
     // Create token using browser session
     const sessionWorker = createWorkerHandler({
@@ -1052,7 +1053,9 @@ describe('@skilltome/mcp-worker — Wave 2 Better Auth, Cloud Kit, MCP tokens & 
       }),
       env
     );
-    assert.equal((await afterRevoke.json()).result.isError, true);
+    assert.equal(afterRevoke.status, 401);
+    assert.match(afterRevoke.headers.get('www-authenticate') || '', /error="invalid_token"/);
+    assert.equal((await afterRevoke.json()).error?.code, 'invalid_token');
   });
 
   it('validates and persists in-app submissions, rejects duplicates (409), and returns GitHub issue handoff when configured', async () => {

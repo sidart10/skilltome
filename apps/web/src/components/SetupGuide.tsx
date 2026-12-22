@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { PlatformLogo } from './PlatformLogo';
 
 const MCP_URL = 'https://mcp.skilltome.xyz/mcp';
+const PERSONAL_MCP_URL = 'https://mcp.skilltome.xyz/mcp/personal';
 const HEALTH_URL = 'https://mcp.skilltome.xyz/health';
 
 const CLIENTS = [
@@ -14,6 +15,9 @@ const CLIENTS = [
         mcpServers: {
           skilltome: {
             url: MCP_URL,
+          },
+          'skilltome-personal': {
+            url: PERSONAL_MCP_URL,
           },
         },
       },
@@ -40,18 +44,8 @@ const CLIENTS = [
   {
     id: 'codex',
     label: 'Codex',
-    path: '.codex/mcp.json',
-    snippet: JSON.stringify(
-      {
-        mcpServers: {
-          skilltome: {
-            url: MCP_URL,
-          },
-        },
-      },
-      null,
-      2
-    ),
+    path: '.codex/config.toml',
+    snippet: `[mcp_servers.skilltome]\nurl = "${MCP_URL}"\n\n[mcp_servers.skilltome_personal]\nurl = "${PERSONAL_MCP_URL}"`,
   },
   {
     id: 'grokbot',
@@ -74,19 +68,31 @@ const CLIENTS = [
 const MCP_TOOLS = [
   {
     name: 'search_abilities',
-    desc: 'Search verified abilities by natural intent, category (product, video-film, design, etc.), type, or platform.',
+    desc: 'Public · Search verified abilities by keyword, category, type, or platform.',
   },
   {
     name: 'inspect_ability',
-    desc: 'Read full plain-English summary, highlights, license, pinned GitHub commit SHA, and cross-platform compatibility.',
+    desc: 'Public · Read plain-English summary, license, pinned GitHub SHA, security score, and compatibility.',
   },
   {
     name: 'list_categories',
-    desc: 'Discover all live categories and ability counts currently published in the Skilltome catalog.',
+    desc: 'Public · List all live categories and ability counts published in the Skilltome catalog.',
   },
   {
     name: 'get_install_guide',
-    desc: 'Get tailored 1-click download, copyable instructions, or CLI commands for any ability and AI app.',
+    desc: 'Public · Get tailored download, copyable instructions, MCP snippet, and CLI commands per platform.',
+  },
+  {
+    name: 'get_my_kit',
+    desc: 'OAuth (kit:read) or token · Read your cloud-synced Kit, share URL, and 1-line CLI sync command.',
+  },
+  {
+    name: 'save_to_kit',
+    desc: 'OAuth (kit:write) or token · Save a verified ability id to your personal cloud Kit.',
+  },
+  {
+    name: 'remove_from_kit',
+    desc: 'OAuth (kit:write) or token · Remove an ability id from your personal cloud Kit.',
   },
 ];
 
@@ -115,12 +121,18 @@ export default function SetupGuide() {
       const [listRes, catRes] = await Promise.all([
         fetch(MCP_URL, {
           method: 'POST',
-          headers: { 'content-type': 'application/json' },
+          headers: {
+            'content-type': 'application/json',
+            accept: 'application/json, text/event-stream',
+          },
           body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
         }),
         fetch(MCP_URL, {
           method: 'POST',
-          headers: { 'content-type': 'application/json' },
+          headers: {
+            'content-type': 'application/json',
+            accept: 'application/json, text/event-stream',
+          },
           body: JSON.stringify({
             jsonrpc: '2.0',
             id: 2,
@@ -206,9 +218,23 @@ export default function SetupGuide() {
             className="fm-btn-glass"
             onClick={() => copy(MCP_URL, 'mcp-url')}
           >
-            {copiedKey === 'mcp-url' ? 'Copied URL' : 'Copy URL'}
+            {copiedKey === 'mcp-url' ? 'Copied URL' : 'Copy public URL'}
           </button>
         </div>
+
+        <div className="fm-mcp-endpoint-row">
+          <code className="fm-code-inline">{PERSONAL_MCP_URL}</code>
+          <button
+            type="button"
+            className="fm-btn-glass"
+            onClick={() => copy(PERSONAL_MCP_URL, 'mcp-personal-url')}
+          >
+            {copiedKey === 'mcp-personal-url' ? 'Copied URL' : 'Copy OAuth URL'}
+          </button>
+        </div>
+        <p className="fm-sheet-by">
+          Use <code>/mcp</code> for login-free catalog discovery, or <code>/mcp/personal</code> for 1-click OAuth 2.1 in Claude.ai, ChatGPT Connectors, Claude Code (<code>/mcp</code>), and MCP Inspector.
+        </p>
 
         <div className="fm-apps" role="group" aria-label="Choose MCP client" style={{ justifyContent: 'flex-start' }}>
           {CLIENTS.map((c) => (

@@ -103,7 +103,17 @@ import {
             <tr>
               <td><strong>Personal MCP tokens</strong><br /><code>mcp_tokens</code></td>
               <td><code>user_id</code>, token label, display prefix (<code>st_live_xxxx</code>), <strong>SHA-256 <code>token_hash</code></strong>, <code>last_used_at</code>, <code>revoked_at</code></td>
-              <td>Authenticate <code>get_my_kit</code>, <code>save_to_kit</code>, and <code>remove_from_kit</code> on <code>POST /mcp</code> (Art. 6(1)(b) contract). Raw <code>st_live_...</code> tokens are shown once at creation and never stored.</td>
+              <td>Authenticate <code>get_my_kit</code>, <code>save_to_kit</code>, and <code>remove_from_kit</code> on <code>/mcp</code> and <code>/mcp/personal</code> (Art. 6(1)(b) contract). Raw <code>st_live_...</code> tokens are shown once at creation and never stored.</td>
+            </tr>
+            <tr>
+              <td><strong>Connected MCP apps (OAuth 2.1)</strong><br /><code>oauth_clients</code>, <code>oauth_codes</code>, <code>oauth_tokens</code></td>
+              <td>Registered client id/name/redirect URIs (optional hashed client secret), short-lived hashed PKCE authorization codes, hashed access/refresh tokens, granted scopes (<code>kit:read</code>, <code>kit:write</code>), audience URL, expiry/revocation timestamps</td>
+              <td>Support 1-click OAuth 2.1 connections on <code>/mcp/personal</code> for compatible AI clients (Art. 6(1)(b) contract). Revoke anytime on <code>/account</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>MCP call diagnostics</strong><br /><code>mcp_call_logs</code></td>
+              <td>Timestamp, endpoint (<code>/mcp</code> or <code>/mcp/personal</code>), HTTP/JSON-RPC method, tool name, auth kind, account user id, sanitized client app label (not raw <code>User-Agent</code>), protocol version, HTTP status, outcome code, duration (ms)</td>
+              <td>Monitor reliability and diagnose refused client calls (Art. 6(1)(f) legitimate interest). <strong>Zero arguments, prompt text, ability content, emails, raw tokens, client secrets, or IP addresses are stored.</strong> Rows older than 90 days are purged daily, and all account-linked rows are deleted when you delete your account.</td>
             </tr>
             <tr>
               <td><strong>Repo submissions</strong><br /><code>submissions</code></td>
@@ -193,7 +203,7 @@ import {
         <li><strong>Accounts, Kits, and submissions:</strong> kept while your account exists so your synced data stays available. You can permanently delete your account, Kits, tokens, and D1 submission records anytime via <em>Delete account</em> on <code>/account</code>, or email{' '}
           <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} class="fm-link-subtle">{LEGAL_CONTACT_EMAIL}</a>. Public GitHub issues opened via <code>/submit</code> can also be closed/edited on{' '}
           <a href={LEGAL_ISSUES_URL} target="_blank" rel="noreferrer" class="fm-link-subtle">GitHub</a>.</li>
-        <li><strong>Anonymous telemetry:</strong> aggregate counters in <code>telemetry_daily</code> contain no personal identifiers; legacy <code>telemetry_events</code> rows older than 30 days are purged daily.</li>
+        <li><strong>Anonymous telemetry &amp; MCP diagnostics:</strong> aggregate counters in <code>telemetry_daily</code> contain no personal identifiers; legacy <code>telemetry_events</code> rows older than 30 days and <code>mcp_call_logs</code> rows older than 90 days are purged daily. Expired <code>oauth_codes</code>, <code>oauth_tokens</code> past their refresh expiry (up to 30 days) or revoked for over 24 hours, and unused <code>oauth_clients</code> (&gt;90 days with no active tokens) are also purged daily.</li>
       </ul>
     </section>
 

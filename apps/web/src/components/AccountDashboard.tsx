@@ -5,10 +5,12 @@ import {
   fetchCloudKit,
   fetchMe,
   listMySubmissions,
+  listOAuthGrants,
   listTokens,
   notifyAuthChanged,
   recordLegalConsent,
   removeCloudKitItem,
+  revokeOAuthGrant,
   revokeToken,
   safeIssueUrl,
   signOut,
@@ -16,6 +18,7 @@ import {
   type AuthUser,
   type CloudKit,
   type McpTokenInfo,
+  type OAuthGrantInfo,
   type SubmissionRecord,
 } from '../lib/api';
 import { LEGAL_LAST_UPDATED_ISO } from '../lib/legal';
@@ -28,6 +31,7 @@ export default function AccountDashboard() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [kit, setKit] = useState<CloudKit | null>(null);
   const [tokens, setTokens] = useState<McpTokenInfo[]>([]);
+  const [grants, setGrants] = useState<OAuthGrantInfo[]>([]);
   const [submissions, setSubmissions] = useState<SubmissionRecord[]>([]);
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
@@ -60,18 +64,21 @@ export default function AccountDashboard() {
       }
       setUser(me.user);
       if (me.user) {
-        const [k, t, s] = await Promise.all([
+        const [k, t, g, s] = await Promise.all([
           fetchCloudKit(),
           listTokens(),
+          listOAuthGrants(),
           listMySubmissions(),
         ]);
         if (gen !== hydrateGenRef.current) return;
         setKit(k);
         setTokens(t);
+        setGrants(g);
         setSubmissions(s);
       } else {
         setKit(null);
         setTokens([]);
+        setGrants([]);
         setSubmissions([]);
         setNewToken(null);
       }
@@ -149,6 +156,16 @@ export default function AccountDashboard() {
     }
   }
 
+  async function handleRevokeGrant(id: string) {
+    setStatusMsg('');
+    try {
+      await revokeOAuthGrant(id);
+      setGrants((prev) => prev.filter((g) => g.id !== id));
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : 'Could not revoke connected app');
+    }
+  }
+
   async function handleDeleteAccount(e: React.FormEvent) {
     e.preventDefault();
     if (deleteConfirm !== 'DELETE' || deleting) return;
@@ -160,6 +177,7 @@ export default function AccountDashboard() {
       setUser(null);
       setKit(null);
       setTokens([]);
+      setGrants([]);
       setSubmissions([]);
       setNewToken(null);
       setDeleteConfirm('');
@@ -187,6 +205,7 @@ export default function AccountDashboard() {
     setUser(null);
     setKit(null);
     setTokens([]);
+    setGrants([]);
     setSubmissions([]);
     setNewToken(null);
     await signOut();
@@ -426,6 +445,39 @@ export default function AccountDashboard() {
         )}
       </section>
 
+      {/* 2b. Connected MCP Apps (OAuth 2.1) */}
+      <section className="fm-sheet fm-setup-card">
+        <div>
+          <h2 className="fm-sheet-title">Connected MCP Apps ({grants.length})</h2>
+          <p className="fm-sheet-desc" style={{ marginTop: 'var(--fm-space-1)' }}>
+            Apps signed in with OAuth 2.1 at <code>https://mcp.skilltome.xyz/mcp/personal</code>. Revoke any connection immediately.
+          </p>
+        </div>
+
+        {grants.length > 0 ? (
+          <div className="fm-install-bundle-list">
+            {grants.map((grant) => (
+              <div key={grant.id} className="fm-install-bundle-row">
+                <div>
+                  <div className="fm-install-bundle-name">{grant.clientName}</div>
+                  <div className="fm-sheet-by">
+                    Scopes: <code>{grant.scope}</code> ·{' '}
+                    {grant.lastUsedAt
+                      ? `Last used ${new Date(grant.lastUsedAt).toLocaleDateString()}`
+                      : `Connected ${new Date(grant.createdAt).toLocaleDateString()}`}
+                  </div>
+                </div>
+                <button type="button" className="fm-btn-glass" onClick={() => handleRevokeGrant(grant.id)}>
+                  Revoke
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="fm-sheet-by">No connected OAuth apps yet. Point Claude.ai, ChatGPT, or Claude Code at <code>https://mcp.skilltome.xyz/mcp/personal</code> to connect.</p>
+        )}
+      </section>
+
       {/* 3. My Submissions */}
       <section className="fm-sheet fm-setup-card">
         <div className="fm-sheet-top">
@@ -471,7 +523,7 @@ export default function AccountDashboard() {
         <div>
           <h2 className="fm-sheet-title">Delete account &amp; data</h2>
           <p className="fm-sheet-desc" style={{ marginTop: 'var(--fm-space-1)' }}>
-            Permanently deletes your account, sessions, Cloud Kit, active MCP tokens, and submission records from Cloudflare D1.
+            Permanently deletes your account, sessions, Cloud Kit, active MCP tokens, connected OAuth apps, and submission records from Cloudflare D1.
           </p>
         </div>
         <form className="fm-token-form" onSubmit={handleDeleteAccount}>

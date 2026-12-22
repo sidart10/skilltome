@@ -23,6 +23,10 @@
   Cache-Control: public, max-age=0, must-revalidate
 /account/*
   Cache-Control: public, max-age=0, must-revalidate
+/oauth
+  Cache-Control: public, max-age=0, must-revalidate
+/oauth/*
+  Cache-Control: public, max-age=0, must-revalidate
 /kit
   Cache-Control: public, max-age=0, must-revalidate
 /kit/*
