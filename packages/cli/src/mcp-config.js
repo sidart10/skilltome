@@ -62,6 +62,11 @@ function tomlKey(key) {
   return /^[A-Za-z0-9_-]+$/.test(key) ? key : JSON.stringify(key);
 }
 
+function hasTomlInlineRootTable(content, rootKey) {
+  const rootExpr = escapeRegExp(rootKey);
+  return new RegExp(`^\\s*${rootExpr}\\s*=\\s*\\{`, 'm').test(content);
+}
+
 function hasTomlServerEntry(content, rootKey, serverKey) {
   const escaped = escapeRegExp(serverKey);
   const dblQuoted = escapeRegExp(JSON.stringify(serverKey));
@@ -110,22 +115,44 @@ function removeTomlServerBlocks(content, rootKey, serverKey) {
       continue;
     }
 
-    // Track triple-quoted multiline TOML strings so `[...]` inside strings isn't mistaken for a header
+    // Track single-line and triple-quoted TOML strings so `[...]` or `'''` inside strings
+    // isn't mistaken for a table header or multiline string boundary.
     if (!skipping) {
       out.push(line);
     }
-    for (let i = 0; i < line.length - 2; i++) {
+    let singleLineQuote = null;
+    for (let i = 0; i < line.length; i++) {
       const ch = line[i];
-      if (!multilineQuote && ch === '#') break;
-      if (ch === '\\' && multilineQuote === '"""') {
-        i += 1;
+      if (multilineQuote) {
+        if (ch === '\\' && multilineQuote === '"""') {
+          i += 1;
+          continue;
+        }
+        if (line.slice(i, i + 3) === multilineQuote) {
+          multilineQuote = null;
+          i += 2;
+        }
         continue;
       }
+      if (singleLineQuote) {
+        if (ch === '\\' && singleLineQuote === '"') {
+          i += 1;
+          continue;
+        }
+        if (ch === singleLineQuote) {
+          singleLineQuote = null;
+        }
+        continue;
+      }
+      if (ch === '#') break;
       const tri = line.slice(i, i + 3);
       if (tri === '"""' || tri === "'''") {
-        if (!multilineQuote) multilineQuote = tri;
-        else if (multilineQuote === tri) multilineQuote = null;
+        multilineQuote = tri;
         i += 2;
+        continue;
+      }
+      if (ch === '"' || ch === "'") {
+        singleLineQuote = ch;
       }
     }
   }
@@ -191,6 +218,11 @@ export function preflightHarnessMcpConfig({
 
   const raw = fs.readFileSync(absConfigPath, 'utf8');
   if (harness.mcpFormat === 'toml') {
+    if (hasTomlInlineRootTable(raw, rootKey)) {
+      throw new Error(
+        `Existing ${relConfigPath} defines "${rootKey}" as an inline table. Convert it to [${rootKey}.<name>] sections before adding "${serverKey}".`
+      );
+    }
     const hasKey = hasTomlServerEntry(raw, rootKey, serverKey);
     if (hasKey && serverKey !== ownedServerKey && !force) {
       throw new Error(

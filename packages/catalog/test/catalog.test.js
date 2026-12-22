@@ -1544,6 +1544,44 @@ export function ok() { return true; }
       assert.equal(mcpbManifest.server.mcp_config.env.HELPER_API_KEY, '${user_config.HELPER_API_KEY}');
       assert.equal(mcpbManifest.user_config.HELPER_API_KEY.required, true);
       assert.equal(mcpbManifest.user_config.HELPER_API_KEY.sensitive, true);
+
+      // Verify LICENSE.md variant preservation + uvx PEP-440 version fallback + local node file bundling
+      const uvxDir = path.join(tmp, 'uvx-mcp');
+      fs.mkdirSync(uvxDir, { recursive: true });
+      fs.writeFileSync(path.join(uvxDir, 'LICENSE.md'), 'MIT License\n', 'utf8');
+      fs.writeFileSync(
+        path.join(uvxDir, 'mcp.json'),
+        JSON.stringify({ mcpServers: { py: { command: 'uvx', args: ['demo-py-mcp==2.4.1'] } } }),
+        'utf8'
+      );
+      const uvxBuilt = buildMcpbBundle(
+        { ...stdioManifest, id: 'uvx-demo-mcp' },
+        uvxDir,
+        bundlesDir
+      );
+      assert.equal(uvxBuilt.manifest.version, '2.4.1');
+      assert.equal(uvxBuilt.manifest.server.type, 'uv');
+      assert.match(execFileSync('unzip', ['-l', uvxBuilt.mcpbPath], { encoding: 'utf8' }), /LICENSE\.md/);
+
+      const localNodeDir = path.join(tmp, 'local-node-mcp');
+      fs.mkdirSync(path.join(localNodeDir, 'dist'), { recursive: true });
+      fs.writeFileSync(path.join(localNodeDir, 'LICENSE'), 'MIT License\n', 'utf8');
+      fs.writeFileSync(path.join(localNodeDir, 'dist/index.js'), 'console.log("ok");\n', 'utf8');
+      fs.writeFileSync(
+        path.join(localNodeDir, 'mcp.json'),
+        JSON.stringify({ mcpServers: { local: { command: 'node', args: ['dist/index.js'] } } }),
+        'utf8'
+      );
+      const localBuilt = buildMcpbBundle(
+        { ...stdioManifest, id: 'local-node-mcp' },
+        localNodeDir,
+        bundlesDir
+      );
+      assert.equal(localBuilt.manifest.server.type, 'node');
+      assert.match(
+        execFileSync('unzip', ['-l', localBuilt.mcpbPath], { encoding: 'utf8' }),
+        /dist\/index\.js/
+      );
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

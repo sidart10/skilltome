@@ -50,15 +50,27 @@ function validateLockEntryScopeAndTargets(entry, fallbackScope) {
       `Invalid targets list in skilltome.lock.json for "${entry?.id || 'unknown'}".`
     );
   }
+  const normalizedTargets = [];
   for (const target of targets) {
-    if (typeof target !== 'string' || !Object.prototype.hasOwnProperty.call(HARNESSES, target)) {
+    if (typeof target !== 'string') {
       throw new SecurityError(
         'INVALID_LOCKFILE',
         `Unknown target harness "${String(target)}" in skilltome.lock.json for "${entry?.id || 'unknown'}".`
       );
     }
+    // Migrate legacy v0.1.0 lockfiles that recorded the removed "grokbot" CLI target
+    const mapped = target === 'grokbot' ? 'grok-build' : target;
+    if (!Object.prototype.hasOwnProperty.call(HARNESSES, mapped)) {
+      throw new SecurityError(
+        'INVALID_LOCKFILE',
+        `Unknown target harness "${String(target)}" in skilltome.lock.json for "${entry?.id || 'unknown'}".`
+      );
+    }
+    if (!normalizedTargets.includes(mapped)) {
+      normalizedTargets.push(mapped);
+    }
   }
-  return { scope, targets };
+  return { scope, targets: normalizedTargets };
 }
 
 function validateLockEntryProvenance(entry) {
@@ -211,6 +223,9 @@ function ensureRelativeSymlink(
   fs.symlinkSync(relTarget, linkPath, linkType);
 }
 
+// Legacy v0.1.0 bridge dirs accepted strictly for safe doctor/upgrade/remove cleanup
+const LEGACY_BRIDGE_DIRS = Object.freeze(['.agent/skills', '.grokbot/skills']);
+
 function isAllowedManagedPath(id, rel, kind) {
   if (kind === 'canonical') {
     return rel === `.agents/skills/${id}` || rel === `.agents/mcp/${id}`;
@@ -219,7 +234,10 @@ function isAllowedManagedPath(id, rel, kind) {
     return rel === `.claude/plugins/${id}` || rel === `.claude/agents/${id}`;
   }
   if (kind === 'bridge') {
-    return Object.values(HARNESSES).some((h) => rel === `${h.skillsDir}/${id}`);
+    return (
+      Object.values(HARNESSES).some((h) => rel === `${h.skillsDir}/${id}`) ||
+      LEGACY_BRIDGE_DIRS.some((dir) => rel === `${dir}/${id}`)
+    );
   }
   return false;
 }

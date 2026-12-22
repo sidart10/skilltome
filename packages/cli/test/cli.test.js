@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { computeGitBlobSha } from '@skilltome/inspector';
 import {
   SecurityError,
@@ -1335,12 +1336,14 @@ describe('@skilltome/cli end-to-end suite', () => {
     assert.equal(fs.lstatSync(path.join(workspaceDir, '.codex/skills/daily-brief-routine')).isSymbolicLink(), true);
     assert.equal(fs.lstatSync(path.join(workspaceDir, '.claude/skills/daily-brief-routine')).isSymbolicLink(), true);
 
-    // Verify zero `.grokbot/` references remain in CLI, MCP worker, or catalog compiler source
-    const appRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..');
+    // Verify zero `.grokbot/` references remain in CLI adapters, MCP worker, or catalog compiler
+    // (installer.js retains only LEGACY_BRIDGE_DIRS strictly to clean up pre-Ticket-20 lockfiles)
+    const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
     for (const relDir of ['packages/cli/src', 'apps/mcp-worker/src', 'packages/catalog/src']) {
       const absDir = path.join(appRoot, relDir);
       for (const file of fs.readdirSync(absDir)) {
         if (!/\.(js|mjs|ts)$/.test(file)) continue;
+        if (relDir === 'packages/cli/src' && file === 'installer.js') continue;
         const src = fs.readFileSync(path.join(absDir, file), 'utf8');
         assert.equal(
           src.includes('.grokbot'),
@@ -1349,5 +1352,70 @@ describe('@skilltome/cli end-to-end suite', () => {
         );
       }
     }
+
+    // Legacy v0.1.0 lockfile with .agent/skills/, .grokbot/skills/, and target "grokbot" upgrades & removes cleanly
+    const legacyCatalog = makeCatalogFixture();
+    const legacyAdd = await runCli(['add', 'calm-writing-coach', '--agent', 'grok-build'], {
+      cwd: workspaceDir,
+      homeDir,
+      catalog: legacyCatalog,
+      fetchFiles: createMockFetcher('v1'),
+    });
+    assert.equal(legacyAdd.exitCode, 0, legacyAdd.stderr);
+    const oldAgLink = path.join(workspaceDir, '.agent/skills/calm-writing-coach');
+    const oldGbLink = path.join(workspaceDir, '.grokbot/skills/calm-writing-coach');
+    const canonicalDir = path.join(workspaceDir, '.agents/skills/calm-writing-coach');
+    fs.mkdirSync(path.dirname(oldAgLink), { recursive: true });
+    fs.mkdirSync(path.dirname(oldGbLink), { recursive: true });
+    fs.symlinkSync(path.relative(path.dirname(oldAgLink), canonicalDir), oldAgLink, 'dir');
+    fs.symlinkSync(path.relative(path.dirname(oldGbLink), canonicalDir), oldGbLink, 'dir');
+    const lockPath = path.join(workspaceDir, 'skilltome.lock.json');
+    const legacyLock = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
+    legacyLock.abilities['calm-writing-coach'].targets = ['grokbot', 'antigravity'];
+    legacyLock.abilities['calm-writing-coach'].bridges = [
+      '.agent/skills/calm-writing-coach',
+      '.grokbot/skills/calm-writing-coach',
+    ];
+    fs.writeFileSync(lockPath, JSON.stringify(legacyLock, null, 2));
+
+    const legacyDoc = await runDoctor({ cwd: workspaceDir, homeDir });
+    assert.equal(legacyDoc.healthy, true, JSON.stringify(legacyDoc.issues));
+
+    await removeAbility({ id: 'calm-writing-coach', cwd: workspaceDir, homeDir });
+    assert.equal(fs.existsSync(oldAgLink), false);
+    assert.equal(fs.existsSync(oldGbLink), false);
+
+    // TOML parser handles triple-quote sequences inside single-line strings and rejects inline root tables
+    const tomlDir = path.join(tmpRoot, 'toml-edge');
+    fs.mkdirSync(path.join(tomlDir, '.grok'), { recursive: true });
+    const inlineCfg = path.join(tomlDir, '.grok/config.toml');
+    fs.writeFileSync(inlineCfg, 'mcp_servers = { existing = { command = "echo" } }\n', 'utf8');
+    assert.throws(
+      () =>
+        preflightHarnessMcpConfig({
+          scopeRoot: tomlDir,
+          scope: 'project',
+          harnessId: 'grok-build',
+          serverKey: 'added',
+        }),
+      /inline table/i
+    );
+
+    const trickyCfg = path.join(tomlDir, '.grok/config.toml');
+    fs.writeFileSync(
+      trickyCfg,
+      '[mcp_servers.alpha]\ncommand = "echo"\nnote = "contains \'\'\'"\n\n[mcp_servers.beta]\ncommand = "node"\n',
+      'utf8'
+    );
+    const removed = removeHarnessMcpConfig({
+      scopeRoot: tomlDir,
+      relConfigPath: '.grok/config.toml',
+      harnessId: 'grok-build',
+      serverKey: 'beta',
+    });
+    assert.equal(removed.removed, true);
+    const afterTricky = fs.readFileSync(trickyCfg, 'utf8');
+    assert.match(afterTricky, /\[mcp_servers\.alpha\]/);
+    assert.equal(afterTricky.includes('[mcp_servers.beta]'), false);
   });
 });

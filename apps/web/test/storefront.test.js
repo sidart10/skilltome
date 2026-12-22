@@ -265,6 +265,12 @@ describe('@skilltome/web storefront contracts', () => {
     assert.match(prefill, /^grokbot:\/\/app\/v1\/prompt\?text=/);
     assert.ok(prefill.length < 1000, `Grok Bot prefill URL exceeded 1,000-char cap (${prefill.length})`);
 
+    const claudePrefill = shortDocMod.buildPromptPrefillUrl(sample.id, 'claude');
+    assert.match(claudePrefill, /^claude:\/\/claude\.ai\/new\?q=/);
+
+    const verbatim = shortDocMod.renderShortAbilityDocument(sample, '# Verbatim Skill\n\nExact content.\r\n');
+    assert.equal(verbatim, '# Verbatim Skill\n\nExact content.\n');
+
     // When dist/ is built, verify every published ability produced extensionless dist/s/<id>
     const distShortDir = path.join(webRoot, 'dist/s');
     if (fs.existsSync(distShortDir)) {

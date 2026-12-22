@@ -23,6 +23,7 @@ const result = await compileCatalog({
   catalogOutPath: path.join(appRoot, 'apps/web/src/data/catalog.json'),
   securityReportsOutPath: path.join(appRoot, 'apps/web/src/data/security-reports.json'),
   bundlesDir: skipBundles ? null : path.join(appRoot, 'apps/web/public/bundles'),
+  shortDocsDir: skipBundles ? null : path.join(appRoot, 'apps/web/src/data/short-docs'),
   cacheRoot: path.join(appRoot, '.cache/upstream'),
   inspectionCachePath: path.join(appRoot, '.cache/inspection-cache.json'),
   offline,

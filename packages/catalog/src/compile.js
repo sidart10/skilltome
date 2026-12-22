@@ -88,11 +88,17 @@ function detectMcpbVersion(materializedDir, args = []) {
     }
   }
   for (const arg of args) {
-    const m = String(arg).match(/@(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/);
-    if (m) return m[1];
+    const s = String(arg);
+    const npmMatch = s.match(/@(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/);
+    if (npmMatch) return npmMatch[1];
+    const pypiMatch = s.match(/==(\d+\.\d+(?:\.\d+)?(?:[A-Za-z0-9.+-]*)?)$/);
+    if (pypiMatch) return pypiMatch[1];
   }
   return '0.1.0';
 }
+
+const UNSAFE_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const MCPB_ROOT_EXTRA_RE = /^(?:LICENSE|LICENCE|COPYING|NOTICE)(?:\.(?:md|txt))?$|^README\.md$/i;
 
 /**
  * Builds an MCPB v0.3 Desktop Extension manifest object for eligible local stdio MCP servers.
@@ -121,9 +127,16 @@ export function buildMcpbManifest(item, materializedDir) {
           : 'binary';
 
   const args = Array.isArray(spec.serverConfig.args) ? [...spec.serverConfig.args] : [];
-  const envObj = { ...(spec.serverConfig.env || {}) };
-  const userConfig = {};
+  const envObj = Object.create(null);
+  if (spec.serverConfig.env && typeof spec.serverConfig.env === 'object') {
+    for (const [k, v] of Object.entries(spec.serverConfig.env)) {
+      if (UNSAFE_OBJECT_KEYS.has(k)) continue;
+      envObj[k] = v;
+    }
+  }
+  const userConfig = Object.create(null);
   for (const varName of spec.requiredEnv || []) {
+    if (UNSAFE_OBJECT_KEYS.has(varName)) continue;
     userConfig[varName] = {
       type: 'string',
       title: varName,
@@ -151,41 +164,49 @@ export function buildMcpbManifest(item, materializedDir) {
       mcp_config: {
         command: cmd,
         args,
-        ...(Object.keys(envObj).length > 0 ? { env: envObj } : {}),
+        ...(Object.keys(envObj).length > 0 ? { env: { ...envObj } } : {}),
       },
     },
-    ...(Object.keys(userConfig).length > 0 ? { user_config: userConfig } : {}),
+    ...(Object.keys(userConfig).length > 0 ? { user_config: { ...userConfig } } : {}),
   };
 }
 
 /**
  * Emits a `.mcpb` (`manifest_version: "0.3"`) archive for an eligible local stdio MCP server.
+ * Bundles full non-symlink materialized files for local `node`/`python`/`binary` servers, and
+ * `manifest.json` + license/notice/README variants for `npx`/`uvx` launcher packages.
  * Returns `{ mcpbPath, manifest }` or `null` if the item is not eligible.
  */
-export function buildMcpbBundle(item, materializedDir, bundlesDir) {
+export function buildMcpbBundle(item, materializedDir, bundlesDir, { manifest: precomputedManifest = undefined } = {}) {
   if (typeof item?.id !== 'string' || !SLUG_RE.test(item.id)) {
     throw new Error(`Unsafe ability id for mcpb generation: "${String(item?.id)}"`);
   }
-  const manifest = buildMcpbManifest(item, materializedDir);
+  const manifest =
+    precomputedManifest !== undefined
+      ? precomputedManifest
+      : buildMcpbManifest(item, materializedDir);
   if (!manifest) return null;
 
   const absBundlesDir = path.resolve(bundlesDir);
   fs.mkdirSync(absBundlesDir, { recursive: true });
   const stagingRoot = fs.mkdtempSync(path.join(os.tmpdir(), `skilltome-mcpb-${item.id}-`));
   try {
+    const cmdName = path.posix.basename(String(manifest.server?.mcp_config?.command || '')).toLowerCase();
+    const isRemoteLauncher = cmdName === 'npx' || cmdName === 'uvx';
+    if (isRemoteLauncher) {
+      for (const entry of fs.readdirSync(materializedDir, { withFileTypes: true })) {
+        if (entry.isSymbolicLink() || !entry.isFile()) continue;
+        if (!MCPB_ROOT_EXTRA_RE.test(entry.name)) continue;
+        fs.copyFileSync(path.join(materializedDir, entry.name), path.join(stagingRoot, entry.name));
+      }
+    } else {
+      copyDirNoSymlinks(materializedDir, stagingRoot);
+    }
     fs.writeFileSync(
       path.join(stagingRoot, 'manifest.json'),
       JSON.stringify(manifest, null, 2) + '\n',
       'utf8'
     );
-    for (const extraName of ['LICENSE', 'NOTICE', 'README.md']) {
-      const src = path.join(materializedDir, extraName);
-      if (!fs.existsSync(src)) continue;
-      const stat = fs.lstatSync(src);
-      if (!stat.isSymbolicLink() && stat.isFile()) {
-        fs.copyFileSync(src, path.join(stagingRoot, extraName));
-      }
-    }
     const mcpbPath = path.join(absBundlesDir, `${item.id}.mcpb`);
     fs.rmSync(mcpbPath, { force: true });
     execFileSync('zip', ['-r', '-q', '-X', '-y', mcpbPath, '.'], { cwd: stagingRoot });
@@ -269,7 +290,7 @@ function copyDirNoSymlinks(srcDir, dstDir) {
   }
 }
 
-export function buildEverydayBundles(item, materializedDir, bundlesDir) {
+export function buildEverydayBundles(item, materializedDir, bundlesDir, { mcpbManifest = undefined } = {}) {
   if (typeof item?.id !== 'string' || !SLUG_RE.test(item.id)) {
     throw new Error(`Unsafe ability id for bundle generation: "${String(item?.id)}"`);
   }
@@ -286,8 +307,11 @@ export function buildEverydayBundles(item, materializedDir, bundlesDir) {
     copyDirNoSymlinks(materializedDir, pkgDir);
 
     if (hasSkillMd && rootSkill.filename && rootSkill.filename !== 'SKILL.md') {
-      // Rename via a temp name so case-insensitive filesystems (macOS) update directory casing
-      const tmpSkill = path.join(pkgDir, '.__skilltome-skill-md.tmp');
+      // Rename via a unique temp name so case-insensitive filesystems (macOS) update directory casing
+      let tmpSkill = path.join(pkgDir, `.__skilltome-skill-${process.pid}-${Date.now()}.tmp`);
+      while (fs.existsSync(tmpSkill)) {
+        tmpSkill = `${tmpSkill}-x`;
+      }
       fs.renameSync(path.join(pkgDir, rootSkill.filename), tmpSkill);
       fs.renameSync(tmpSkill, path.join(pkgDir, 'SKILL.md'));
     }
@@ -314,7 +338,10 @@ export function buildEverydayBundles(item, materializedDir, bundlesDir) {
     const bundlePath = hasSkillMd ? skillPath : zipPath;
     execFileSync('zip', ['-r', '-q', '-X', '-y', bundlePath, `./${item.id}`], { cwd: stagingRoot });
 
-    const mcpbRes = item.type === 'mcp' ? buildMcpbBundle(item, materializedDir, absBundlesDir) : null;
+    const mcpbRes =
+      item.type === 'mcp'
+        ? buildMcpbBundle(item, materializedDir, absBundlesDir, { manifest: mcpbManifest })
+        : null;
 
     return {
       bundlePath,
@@ -437,7 +464,7 @@ export async function compileCatalog({
             ...(compiled.type === 'mcp' ? { mcpRuntimeExternal: true } : {}),
           };
         }
-        pendingWrites.push({ filePath, compiled, dirPath, rootSkill });
+        pendingWrites.push({ filePath, compiled, dirPath, rootSkill, mcpbManifest });
       } else if (result.decision === 'withhold') {
         withheld.push({ id: manifest.id, reason: result.reason, feedback: result.feedback });
       } else {
@@ -475,12 +502,12 @@ export async function compileCatalog({
   // Defer registry writes, bundle builds & short-docs until catalog schema passes atomically
   const expectedBundleFiles = new Set();
   const expectedShortDocs = new Set();
-  for (const { filePath, compiled, dirPath, rootSkill } of pendingWrites) {
+  for (const { filePath, compiled, dirPath, rootSkill, mcpbManifest } of pendingWrites) {
     if (writeAudits) {
       fs.writeFileSync(filePath, JSON.stringify(compiled, null, 2) + '\n', 'utf8');
     }
     if (bundlesDir) {
-      const built = buildEverydayBundles(compiled, dirPath, bundlesDir);
+      const built = buildEverydayBundles(compiled, dirPath, bundlesDir, { mcpbManifest });
       expectedBundleFiles.add(path.basename(built.bundlePath));
       if (built.mcpbPath) {
         expectedBundleFiles.add(path.basename(built.mcpbPath));

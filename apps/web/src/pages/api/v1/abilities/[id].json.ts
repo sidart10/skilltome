@@ -28,7 +28,9 @@ export function GET({ props }: { props: { item: (typeof catalogData.items)[numbe
       catalog: '/api/v1/catalog.json',
       page: `/ability/${item.id}`,
       short: `/s/${item.id}`,
-      upstream: `https://github.com/${item.source.repo}/tree/${item.source.commit}${item.source.path ? `/${item.source.path}` : ''}`,
+      upstream: item.source.repo
+        ? `https://github.com/${item.source.repo}/tree/${item.source.commit}${item.source.path ? `/${item.source.path}` : ''}`
+        : ((item.source as { remoteUrl?: string }).remoteUrl ?? `/ability/${item.id}`),
     },
   };
 

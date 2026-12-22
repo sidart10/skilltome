@@ -71,8 +71,8 @@ export function classifyUserAgent(ua) {
   if (s.includes('vscode') || s.includes('visual studio code')) return 'vscode';
   if (s.includes('mcp-inspector') || s.includes('inspector')) return 'mcp-inspector';
   if (s.includes('skilltome')) return 'skilltome';
-  if (s.includes('grok-cli') || s.includes('grok-build')) return 'grok-build';
-  if (s.includes('grok-bot') || s.includes('grokbot') || s.includes('grok')) return 'grok-bot';
+  if (/\bgrok[_-](?:cli|build)\b/.test(s)) return 'grok-build';
+  if (/\bgrok(?:[_-]?bot)?\b/.test(s)) return 'grok-bot';
   if (s.includes('curl/')) return 'curl';
   if (s.includes('node') || s.includes('undici')) return 'node';
   return 'other';

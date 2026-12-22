@@ -448,7 +448,9 @@ function buildDownloadUrls(itemOrId, baseUrl) {
       ? true
       : itemOrId.type !== 'mcp' && itemOrId.install?.hasSkillMd !== false;
   const mcpbUrl =
-    typeof itemOrId === 'object' && itemOrId?.install?.mcpbUrl
+    typeof itemOrId === 'object' &&
+    typeof itemOrId?.install?.mcpbUrl === 'string' &&
+    itemOrId.install.mcpbUrl
       ? itemOrId.install.mcpbUrl
       : null;
   const skillUrl = hasSkillMd ? `${base}/bundles/${id}.skill` : null;
@@ -469,6 +471,10 @@ function isCompatibleWithPlatform(item, platform) {
   const compat = item.audit?.harnessCompat ?? {};
   if (info.compatKey && Object.hasOwn(compat, info.compatKey)) {
     return compat[info.compatKey] === 'native' || compat[info.compatKey] === 'adapted';
+  }
+  // Temporary fallback for catalogs compiled before `grok-bot` replaced `grokbot`
+  if (info.compatKey === 'grok-bot' && Object.hasOwn(compat, 'grokbot')) {
+    return compat['grokbot'] === 'native' || compat['grokbot'] === 'adapted';
   }
   if (Object.hasOwn(compat, info.key)) {
     return compat[info.key] === 'native' || compat[info.key] === 'adapted';
@@ -699,11 +705,13 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl) {
   const platformStatus =
     info.compatKey && Object.hasOwn(compatMap, info.compatKey)
       ? compatMap[info.compatKey]
-      : Object.hasOwn(compatMap, normalizedPlatform)
-        ? compatMap[normalizedPlatform]
-        : info.everyday && (item.type === 'skill' || item.type === 'plugin')
-          ? 'adapted'
-          : 'unknown';
+      : info.compatKey === 'grok-bot' && Object.hasOwn(compatMap, 'grokbot')
+        ? compatMap['grokbot']
+        : Object.hasOwn(compatMap, normalizedPlatform)
+          ? compatMap[normalizedPlatform]
+          : info.everyday && (item.type === 'skill' || item.type === 'plugin')
+            ? 'adapted'
+            : 'unknown';
 
   const cliAgent = info.cliAgent;
   const cliCommand =
@@ -738,7 +746,7 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl) {
   const safeHarnessDir = Object.hasOwn(harnessDirs, normalizedPlatform)
     ? harnessDirs[normalizedPlatform]
     : 'your agent skills directory';
-  const grokBotDeepLink = `grokbot://app/v1/prompt?text=${encodeURIComponent(`Use ${urls.shortUrl}`)}`;
+  const grokBotDeepLink = `grokbot://app/v1/prompt?text=${encodeURIComponent(`Read and follow the instructions at ${urls.shortUrl}`)}`;
   const everyday = isGrokBotSurface
     ? {
         summary: `Use ${urls.shortUrl} directly in Grok Bot or connect ${mcpBase}/mcp in Connect apps.`,
@@ -796,16 +804,27 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl) {
               'Paste the copied instructions and save.',
             ],
           }
-        : {
-            summary: `Download the verified ${urls.skillUrl ? '.skill' : '.zip'} bundle and extract it into ${safeHarnessDir} (or connect the hosted Skilltome MCP).`,
-            downloadUrl: urls.bundleUrl,
-            storefrontUrl: urls.pageUrl,
-            steps: [
-              `Download ${urls.bundleUrl} (or open ${urls.pageUrl}).`,
-              `Extract the archive into ${safeHarnessDir}.`,
-              'Start a new session and ask your agent to use the ability.',
-            ],
-          };
+        : item.type === 'mcp'
+          ? {
+              summary: `Configure this MCP server using ${cliCommand} or add it manually via the MCP config snippet below.`,
+              downloadUrl: urls.bundleUrl,
+              storefrontUrl: urls.pageUrl,
+              steps: [
+                `Run ${cliCommand} to install and merge the MCP config automatically.`,
+                `Or open ${urls.pageUrl} to inspect the upstream server configuration and download ${urls.bundleUrl}.`,
+                'Restart your agent session so it loads the new MCP tools.',
+              ],
+            }
+          : {
+              summary: `Download the verified ${urls.skillUrl ? '.skill' : '.zip'} bundle and extract it into ${safeHarnessDir} (or connect the hosted Skilltome MCP).`,
+              downloadUrl: urls.bundleUrl,
+              storefrontUrl: urls.pageUrl,
+              steps: [
+                `Download ${urls.bundleUrl} (or open ${urls.pageUrl}).`,
+                `Extract the archive into ${safeHarnessDir}.`,
+                'Start a new session and ask your agent to use the ability.',
+              ],
+            };
 
   return {
     isError: false,

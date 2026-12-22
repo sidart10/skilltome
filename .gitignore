@@ -4,6 +4,7 @@ dist/
 .wrangler/
 .cache/
 apps/web/public/bundles/
+apps/web/src/data/short-docs/
 .env
 .env.*
 !.env.example

@@ -1413,8 +1413,10 @@ describe('@skilltome/mcp-worker — Wave 2 Better Auth, Cloud Kit, MCP tokens & 
   it('classifies grok-cli/* as grok-build, never grok-bot, and emits accurate install guides for grok-build, grok-bot, codex, antigravity, and .mcpb items', async () => {
     assert.equal(classifyUserAgent('grok-cli/0.4.2'), 'grok-build');
     assert.equal(classifyUserAgent('grok-build/1.0'), 'grok-build');
+    assert.equal(classifyUserAgent('grok_cli/0.9'), 'grok-build');
     assert.equal(classifyUserAgent('Grok-Bot/1.0'), 'grok-bot');
     assert.equal(classifyUserAgent('grokbot/1.0'), 'grok-bot');
+    assert.equal(classifyUserAgent('ngrok/3.0'), 'other');
 
     const { worker, env, db } = makeTestWorker();
     const res = await worker.fetch(
@@ -1534,5 +1536,50 @@ describe('@skilltome/mcp-worker — Wave 2 Better Auth, Cloud Kit, MCP tokens & 
       noSkillGuide.body.result.structuredContent.everyday.summary.includes('.skill'),
       false
     );
+
+    // MCP items on CLI harnesses must not tell users to extract into skills/
+    const mcpCodexGuide = await rpcCall(customWorker, env, {
+      jsonrpc: '2.0',
+      id: 8,
+      method: 'tools/call',
+      params: { name: 'get_install_guide', arguments: { id: 'fixture-mcpb-server', platform: 'codex' } },
+    });
+    assert.equal(
+      mcpCodexGuide.body.result.structuredContent.everyday.steps.join(' ').includes('.codex/skills/'),
+      false
+    );
+    assert.match(mcpCodexGuide.body.result.structuredContent.everyday.summary, /npx skilltome add/);
+
+    // Temporary grok-bot -> grokbot fallback works on un-recompiled catalogs across non-skill types
+    const grokTeamSearch = await rpcCall(worker, env, {
+      jsonrpc: '2.0',
+      id: 9,
+      method: 'tools/call',
+      params: { name: 'search_abilities', arguments: { platform: 'grok-bot', type: 'team', limit: 5 } },
+    });
+    assert.ok(grokTeamSearch.body.result.structuredContent.returned >= 1);
+
+    // Verify get_my_kit honors platform -> cliAgent mapping cleanly (no --agent grok-bot / --agent auto)
+    const kitDb = createMemoryD1();
+    const kitUser = { id: 'usr_kit_plat', name: 'Kit Plat', email: 'k@example.com' };
+    kitDb.users.set(kitUser.id, kitUser);
+    const { handleMcpRequest } = await import('../src/mcp.js');
+    for (const [plat, expected] of [
+      ['grok-bot', /--agent grok-build$/],
+      ['grok-build', /--agent grok-build$/],
+      ['chatgpt', /sync --kit me$/],
+    ]) {
+      const kRes = await handleMcpRequest(
+        {
+          jsonrpc: '2.0',
+          id: `kit-${plat}`,
+          method: 'tools/call',
+          params: { name: 'get_my_kit', arguments: { platform: plat } },
+        },
+        catalog,
+        { authUser: kitUser, authScopes: new Set(['kit:read']), db: kitDb }
+      );
+      assert.match(kRes.rpc.result.structuredContent.syncCommand, expected);
+    }
   });
 });

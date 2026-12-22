@@ -32,7 +32,7 @@ function normalizeOrigin(baseUrl: string): string {
  * Returns the compact `/s/<id>` raw Markdown URL for an ability.
  */
 export function buildShortAbilityUrl(id: string, baseUrl = SHORT_URL_ORIGIN): string {
-  return `${normalizeOrigin(baseUrl)}/s/${id}`;
+  return `${normalizeOrigin(baseUrl)}/s/${encodeURIComponent(id)}`;
 }
 
 /**
@@ -48,7 +48,7 @@ export function buildPromptPrefillUrl(
   const prompt = `Read and follow the instructions at ${shortUrl}`;
   const encoded = encodeURIComponent(prompt);
   if (target === 'grok-bot') return `grokbot://app/v1/prompt?text=${encoded}`;
-  if (target === 'claude') return `https://claude.ai/new?q=${encoded}`;
+  if (target === 'claude') return `claude://claude.ai/new?q=${encoded}`;
   return `https://chatgpt.com/?q=${encoded}`;
 }
 
