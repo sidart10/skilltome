@@ -180,15 +180,69 @@ export async function runDiscovery({
   mode = 'all',
   dryRun = true,
   maxNewPerRun = 15,
+  maxEvaluations = 25,
+  maxRuntimeMs = 15 * 60_000,
 } = {}) {
   const existingEntries = loadRegistryManifests(registryDir);
   const existingIds = new Set(existingEntries.map((e) => e.manifest.id));
   const existingBySource = new Map(
-    existingEntries.map((e) => [sourceKey(e.manifest.source.repo, e.manifest.source.path), e])
+    existingEntries
+      .filter((e) => (e.manifest.source?.kind ?? 'git') === 'git' && e.manifest.source?.repo)
+      .map((e) => [sourceKey(e.manifest.source.repo, e.manifest.source.path), e])
   );
 
   const cache = new InspectionCache(inspectionCachePath);
   const headCache = new Map();
+  const compareCache = new Map();
+  const startedAt = Date.now();
+  let evaluations = 0;
+  let runtimeHalted = false;
+
+  const hasTimeAndBudget = () => {
+    if (budgetHalted || runtimeHalted) return false;
+    if (evaluations >= maxEvaluations) {
+      runtimeHalted = true;
+      skipped.push({
+        id: 'discovery-limit',
+        kind: 'runtime',
+        reason: `Reached maxEvaluations (${maxEvaluations}); halting cleanly to preserve cache and CI timeout.`,
+      });
+      return false;
+    }
+    if (Date.now() - startedAt >= maxRuntimeMs) {
+      runtimeHalted = true;
+      skipped.push({
+        id: 'discovery-timeout',
+        kind: 'runtime',
+        reason: `Reached maxRuntimeMs (${maxRuntimeMs}); halting cleanly to preserve cache and CI timeout.`,
+      });
+      return false;
+    }
+    return true;
+  };
+
+  const ROOT_LEGAL_FILE_RE = /^(?:licen[cs]e|copying|notice)(?:\.[A-Za-z0-9]+)?$/i;
+  const didSubdirChange = (compareResult, subPath) => {
+    if (!subPath) return true;
+    if (!compareResult || compareResult.truncated || !Array.isArray(compareResult.files)) return true;
+    const normSub = String(subPath).replace(/^\/+|\/+$/g, '');
+    if (!normSub) return true;
+    return compareResult.files.some((entry) => {
+      const candidates = [entry?.filename, entry?.previous_filename].filter(Boolean);
+      return candidates.some((raw) => {
+        const clean = String(raw).replace(/^\/+/, '');
+        return clean === normSub || clean.startsWith(`${normSub}/`) || ROOT_LEGAL_FILE_RE.test(clean);
+      });
+    });
+  };
+
+  async function getCompareCommits(repo, baseSha, headSha) {
+    const key = `${repo.toLowerCase()}::${baseSha}..${headSha}`;
+    if (!compareCache.has(key)) {
+      compareCache.set(key, await github.compareCommits(repo, baseSha, headSha));
+    }
+    return compareCache.get(key);
+  }
 
   async function getRepoHead(repo) {
     const key = repo.toLowerCase();
@@ -211,6 +265,7 @@ export async function runDiscovery({
   if (mode === 'deep-audit') {
     for (const entry of existingEntries) {
       const m = entry.manifest;
+      if ((m.source?.kind ?? 'git') !== 'git' || !m.source?.repo) continue;
       try {
         const head = await getRepoHead(m.source.repo);
         if (head?.archived === true) {
@@ -255,6 +310,8 @@ export async function runDiscovery({
       skipped,
       tierAUpdates: [],
       tierBItems: [],
+      evaluations,
+      runtimeHalted,
       budgetHalted: false,
       budgetHaltedCode: null,
       haltedReason: null,
@@ -265,8 +322,9 @@ export async function runDiscovery({
   // 1. Check existing pinned manifests for newer upstream commits (skipped in viral-scout mode)
   if (mode !== 'viral-scout') {
     for (const entry of existingEntries) {
-      if (budgetHalted) break;
+      if (budgetHalted || runtimeHalted) break;
       const m = entry.manifest;
+      if ((m.source?.kind ?? 'git') !== 'git' || !m.source?.repo) continue;
       let head;
       try {
         head = await getRepoHead(m.source.repo);
@@ -276,6 +334,26 @@ export async function runDiscovery({
       }
 
       if (!head?.sha || head.sha === m.source.commit) continue;
+
+      let cachedCompare = null;
+      let compareError = null;
+      if (typeof github.compareCommits === 'function') {
+        try {
+          cachedCompare = await getCompareCommits(m.source.repo, m.source.commit, head.sha);
+          if (m.source.path && !didSubdirChange(cachedCompare, m.source.path)) {
+            skipped.push({
+              id: m.id,
+              kind: 'update',
+              reason: `Subdir "${m.source.path}" untouched in ${m.source.commit.slice(0, 8)}..${head.sha.slice(0, 8)}`,
+            });
+            continue;
+          }
+        } catch (err) {
+          compareError = err;
+        }
+      }
+
+      if (!hasTimeAndBudget()) break;
 
       if (isBlockedProprietarySource(m.source.repo, m.source.path || '')) {
         skipped.push({ id: m.id, kind: 'update', reason: 'Blocked proprietary source path' });
@@ -324,6 +402,7 @@ export async function runDiscovery({
           }
           candidate.source.license = detected;
         }
+        evaluations += 1;
         const result = await inspectComponent({
           dirPath,
           manifest: candidate,
@@ -360,15 +439,14 @@ export async function runDiscovery({
           });
           let diffGuard;
           if (typeof github.compareCommits === 'function') {
-            try {
-              const changedFiles = await github.compareCommits(m.source.repo, m.source.commit, head.sha);
-              diffGuard = evaluateTierADiffGuard(changedFiles);
-            } catch (err) {
+            if (cachedCompare) {
+              diffGuard = evaluateTierADiffGuard(cachedCompare);
+            } else {
               diffGuard = {
                 safeForTierA: false,
                 demoted: true,
                 tier: 'B',
-                reasons: [`compare-failed:${err.message}`],
+                reasons: [`compare-failed:${compareError?.message || 'unknown'}`],
                 flaggedFiles: [],
               };
             }
@@ -432,7 +510,7 @@ export async function runDiscovery({
     return true;
   });
   for (const src of sources) {
-    if (budgetHalted || additions.length >= maxNewPerRun) break;
+    if (budgetHalted || runtimeHalted || additions.length >= maxNewPerRun) break;
 
     let head;
     let subdirs;
@@ -460,7 +538,7 @@ export async function runDiscovery({
           : null;
 
     for (const subPath of subdirs) {
-      if (budgetHalted || additions.length >= maxNewPerRun) break;
+      if (budgetHalted || runtimeHalted || additions.length >= maxNewPerRun) break;
       if (excluded.has(subPath)) continue;
       if (existingBySource.has(sourceKey(src.repo, subPath))) continue;
       if (isBlockedProprietarySource(src.repo, subPath)) {
@@ -471,6 +549,7 @@ export async function runDiscovery({
         skipped.push({ id: subPath, kind: 'addition', reason: 'No verified permissive license' });
         continue;
       }
+      if (!hasTimeAndBudget()) break;
 
       const baseSlug = toSlug(subPath ? path.posix.basename(subPath) : src.repo.split('/')[1] || '');
       if (!baseSlug || baseSlug.length < 3) continue;
@@ -492,7 +571,7 @@ export async function runDiscovery({
         },
         storefront: {
           displayName: toDisplayName(baseSlug),
-          category: 'work',
+          category: 'everyday',
           tagline: `Verified ${src.type || 'skill'} from ${src.repo.split('/')[0]} for everyday workflows.`,
           plainSummary: `Curated from ${src.repo} and verified through Skilltome Stage 1 & Stage 2 security and craftsmanship checks.`,
           highlights: ['Safety verified', 'Pinned source', 'Works across apps'],
@@ -520,6 +599,7 @@ export async function runDiscovery({
           }
           candidate.source.license = detected;
         }
+        evaluations += 1;
         const result = await inspectComponent({
           dirPath,
           manifest: candidate,
@@ -594,7 +674,7 @@ export async function runDiscovery({
   const remoteCandidates = [];
 
   // 3. Optional Official MCP Registry API discovery channel (skipped in viral-scout mode)
-  if (mode !== 'viral-scout' && !budgetHalted && sourcesConfig?.mcpRegistry?.enabled && additions.length < maxNewPerRun) {
+  if (mode !== 'viral-scout' && !budgetHalted && !runtimeHalted && sourcesConfig?.mcpRegistry?.enabled && additions.length < maxNewPerRun) {
     let mcpCandidates = [];
     try {
       const mcpResult = await mcpRegistryFetcher({
@@ -614,7 +694,7 @@ export async function runDiscovery({
     }
 
     for (const mc of mcpCandidates) {
-      if (budgetHalted || additions.length >= maxNewPerRun) break;
+      if (budgetHalted || runtimeHalted || additions.length >= maxNewPerRun) break;
       if (mc.sourceKind === 'remote-mcp') {
         remoteCandidates.push(mc);
         skipped.push({
@@ -657,6 +737,7 @@ export async function runDiscovery({
         skipped.push({ id: candidateSlug, kind: 'addition', reason: `No verified permissive license (${head.license ?? 'none'})` });
         continue;
       }
+      if (!hasTimeAndBudget()) break;
 
       const candidate = {
         id: candidateSlug,
@@ -680,6 +761,7 @@ export async function runDiscovery({
 
       try {
         const { dirPath } = await materialize(candidate, { cacheRoot });
+        evaluations += 1;
         const result = await inspectComponent({
           dirPath,
           manifest: candidate,
@@ -798,6 +880,8 @@ export async function runDiscovery({
     archivedRepos,
     prunedCacheEntries,
     skipped,
+    evaluations,
+    runtimeHalted,
     budgetHalted,
     budgetHaltedCode,
     haltedReason,
@@ -819,6 +903,7 @@ export function formatDiscoveryPrBody(report) {
     `- **SHA updates verified:** ${report.updates.length}`,
     `- **New abilities verified:** ${report.additions.length}`,
     `- **Skipped / withheld / rejected:** ${report.skipped.length}`,
+    `- **Evaluated:** ${report.evaluations ?? (report.updates.length + report.additions.length)}${report.runtimeHalted ? ' *(halted cleanly at evaluation/runtime bound)*' : ''}`,
     '',
   ];
 

@@ -274,4 +274,106 @@ describe('@skilltome/crawler discovery pipeline', () => {
     assert.equal(detectPermissiveLicenseFromText('GNU General Public License v3.0'), null);
     assert.equal(detectPermissiveLicenseFromText('All rights reserved. Proprietary.'), null);
   });
+
+  it('skips remote-mcp updates, untouched monorepo subdirs, and halts cleanly at maxEvaluations', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-crawler-bounds-'));
+    try {
+      const registryDir = path.join(tmp, 'registry');
+      const fixturesDir = path.join(tmp, 'fixtures');
+      fs.mkdirSync(path.join(registryDir, 'skills'), { recursive: true });
+      fs.mkdirSync(path.join(registryDir, 'mcps'), { recursive: true });
+      const goodDir = path.join(fixturesDir, 'good');
+      writeHighCraftSkill(goodDir, 'good');
+
+      fs.writeFileSync(
+        path.join(registryDir, 'mcps/hosted-demo.json'),
+        JSON.stringify({
+          id: 'hosted-demo',
+          type: 'mcp',
+          source: {
+            kind: 'remote-mcp',
+            vendor: 'Acme',
+            namespace: 'com.acme/mcp',
+            remoteUrl: 'https://mcp.acme.com/mcp',
+            authMode: 'none',
+          },
+          storefront: {
+            displayName: 'Hosted Demo',
+            category: 'automation',
+            tagline: 'Remote MCP entry that has no git repo to update.',
+            highlights: ['Hosted', 'No install'],
+            artifactSeed: 'frosted-orb-ring',
+          },
+        }),
+        'utf8'
+      );
+
+      fs.writeFileSync(
+        path.join(registryDir, 'skills/untouched-skill.json'),
+        JSON.stringify({
+          id: 'untouched-skill',
+          type: 'skill',
+          source: { repo: 'example/mono', path: 'skills/untouched', commit: '1'.repeat(40), license: 'MIT' },
+          storefront: {
+            displayName: 'Untouched Skill',
+            category: 'everyday',
+            tagline: 'Should be skipped when only an unrelated subdir changed.',
+            highlights: ['Clean', 'Pinned'],
+            artifactSeed: 'layered-glass-planes',
+          },
+        }),
+        'utf8'
+      );
+
+      let materializeCalls = 0;
+      let judgeCalls = 0;
+      let compareCalls = 0;
+
+      const report = await runDiscovery({
+        registryDir,
+        sourcesConfig: {
+          sources: [{ repo: 'example/mono', defaultLicense: 'MIT', type: 'skill', scanDir: 'skills', excludePaths: [] }],
+        },
+        github: {
+          async getHeadCommit() {
+            return { sha: '2'.repeat(40), branch: 'main', license: 'MIT' };
+          },
+          async listSubdirs() {
+            return ['skills/new-one', 'skills/new-two'];
+          },
+          async compareCommits() {
+            compareCalls += 1;
+            return { files: [{ filename: 'skills/unrelated/SKILL.md' }], status: 'ahead', truncated: false };
+          },
+        },
+        materialize: async () => {
+          materializeCalls += 1;
+          return { dirPath: goodDir };
+        },
+        judge: async ({ manifest }) => {
+          judgeCalls += 1;
+          return {
+            securityVerdict: 'pass',
+            rubric: { specificity: 80, structure: 80, portability: 80, completeness: 80, provenance: 80 },
+            craftScore: 80,
+            storefront: manifest.storefront,
+          };
+        },
+        cacheRoot: path.join(tmp, 'cache'),
+        preferExternalCli: false,
+        maxEvaluations: 1,
+        dryRun: true,
+      });
+
+      assert.equal(compareCalls, 1);
+      assert.equal(materializeCalls, 1, 'Untouched subdir must not materialize; only 1 new candidate should run before maxEvaluations=1');
+      assert.equal(judgeCalls, 1);
+      assert.equal(report.evaluations, 1);
+      assert.equal(report.runtimeHalted, true);
+      assert.ok(report.skipped.some((s) => s.id === 'untouched-skill' && /untouched/i.test(s.reason)));
+      assert.ok(report.skipped.some((s) => s.kind === 'runtime' && /maxEvaluations/i.test(s.reason)));
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });

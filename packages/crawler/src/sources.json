@@ -134,14 +134,14 @@
       "repo": "off-grid-ai/skills",
       "defaultLicense": "MIT",
       "type": "skill",
-      "scanDir": "testing",
+      "scanDir": "testing/skills",
       "excludePaths": []
     },
     {
       "repo": "off-grid-ai/skills",
       "defaultLicense": "MIT",
       "type": "skill",
-      "scanDir": "review",
+      "scanDir": "review/skills",
       "excludePaths": []
     },
     {

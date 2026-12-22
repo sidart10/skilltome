@@ -43,6 +43,12 @@ if (!ALLOWED_MODES.has(mode)) {
 }
 const maxNewRaw = Number(readArgValue('--max-new', '15'));
 const maxNewPerRun = Number.isInteger(maxNewRaw) && maxNewRaw >= 0 ? Math.min(15, maxNewRaw) : 15;
+const maxEvalsRaw = Number(readArgValue('--max-evals', '25'));
+const maxEvaluations = Number.isInteger(maxEvalsRaw) && maxEvalsRaw >= 1 && maxEvalsRaw <= 100 ? maxEvalsRaw : 25;
+const maxRuntimeMinRaw = Number(readArgValue('--max-runtime-min', '15'));
+const maxRuntimeMs =
+  (Number.isInteger(maxRuntimeMinRaw) && maxRuntimeMinRaw >= 1 && maxRuntimeMinRaw <= 20 ? maxRuntimeMinRaw : 15) *
+  60_000;
 const prBodyOut = readArgValue('--pr-body', null);
 const gateOut = readArgValue('--gate-out', null);
 const budgetFile = readArgValue('--budget-file', path.join(appRoot, '.cache/spend-budget.json'));
@@ -85,6 +91,8 @@ const report = await runDiscovery({
   mode,
   dryRun,
   maxNewPerRun,
+  maxEvaluations,
+  maxRuntimeMs,
 });
 
 const haltedReason = report.haltedReason || null;

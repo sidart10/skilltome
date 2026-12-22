@@ -239,8 +239,12 @@ describe('Ticket 24 — Tier A auto-merge gate & mode/spend-halt handling', () =
           async getHeadCommit() {
             return { sha: '2'.repeat(40), branch: 'main', license: 'MIT' };
           },
-          async compareCommits() {
-            return { files: [{ filename: 'SKILL.md' }], status: 'ahead', truncated: false };
+          async compareCommits(_repo) {
+            return {
+              files: [{ filename: 'skills/item-one/SKILL.md' }, { filename: 'skills/item-two/SKILL.md' }],
+              status: 'ahead',
+              truncated: false,
+            };
           },
         },
         judge: async () => {
