@@ -41,22 +41,25 @@ await check('GET / returns 200 HTML storefront', async () => {
   assert.match(html, /Give your AI new abilities/i);
 });
 
-await check('GET /setup, /trust, /submit, /kits, and /links return 200 HTML pages', async () => {
-  const [setupRes, trustRes, submitRes, kitsRes, linksRes] = await Promise.all([
+await check('GET /setup, /trust, /submit, /kits, /grokbot, and /links return 200 HTML pages', async () => {
+  const [setupRes, trustRes, submitRes, kitsRes, grokRes, linksRes] = await Promise.all([
     fetch(`${webUrl}/setup`, { signal: t() }),
     fetch(`${webUrl}/trust`, { signal: t() }),
     fetch(`${webUrl}/submit`, { signal: t() }),
     fetch(`${webUrl}/kits`, { signal: t() }),
+    fetch(`${webUrl}/grokbot`, { signal: t() }),
     fetch(`${webUrl}/links`, { signal: t() }),
   ]);
   assert.equal(setupRes.status, 200);
   assert.equal(trustRes.status, 200);
   assert.equal(submitRes.status, 200);
   assert.equal(kitsRes.status, 200);
+  assert.equal(grokRes.status, 200);
   assert.equal(linksRes.status, 200);
   assert.match(await trustRes.text(), /SkillSpector/i);
   assert.match(await submitRes.text(), /Submit/i);
   assert.match(await kitsRes.text(), /Indie Founder Kit/i);
+  assert.match(await grokRes.text(), /Grokbot|Daily Grokbot Kit/i);
   assert.match(await linksRes.text(), /Curated Starter Kits/i);
 });
 
@@ -76,7 +79,7 @@ await check('GET /ability/product-launch-squad returns 200 experimental team pag
   assert.match(html, /Grokbot/i);
 });
 
-await check('GET /api/v1/catalog.json validates strictly against @skilltome/schema (>=115 items, 5 types, >=12 categories)', async () => {
+await check('GET /api/v1/catalog.json validates strictly against @skilltome/schema (>=115 items, 6 types, >=12 categories)', async () => {
   const res = await fetch(`${webUrl}/api/v1/catalog.json`, { signal: t() });
   assert.equal(res.status, 200);
   const json = await res.json();
@@ -84,12 +87,22 @@ await check('GET /api/v1/catalog.json validates strictly against @skilltome/sche
   assert.equal(checkRes.valid, true, checkRes.errors.join('; '));
   assert.ok(json.items.length >= 115, `Expected >=115 items, got ${json.items.length}`);
   const types = new Set(json.items.map((i) => i.type));
-  for (const t of ['skill', 'plugin', 'mcp', 'agent', 'team']) {
+  for (const t of ['skill', 'plugin', 'mcp', 'agent', 'team', 'routine']) {
     assert.ok(types.has(t), `Expected type "${t}" in catalog`);
   }
   const cats = new Set(json.items.map((i) => i.storefront.category));
   assert.ok(cats.size >= 12, `Expected >=12 categories, got ${cats.size}`);
   firstId = json.items[0].id;
+});
+
+await check('GET /s/<id> returns 200 raw text/plain Markdown', async () => {
+  assert.ok(firstId, 'No ability id available from catalog.json');
+  const res = await fetch(`${webUrl}/s/${firstId}`, { signal: t() });
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type') || '', /text\/plain/i);
+  const body = await res.text();
+  assert.ok(body.trim().length > 20, `Expected non-empty short doc for ${firstId}`);
+  assert.equal(/^\s*(?:<!doctype html|<html)/i.test(body), false, `/s/${firstId} must not serve HTML`);
 });
 
 await check('GET /api/v1/abilities/<id>.json returns 200 detail payload', async () => {
@@ -246,11 +259,36 @@ if (mcpUrl) {
       signal: t(),
     });
     const listJson = await listRes.json();
-    assert.equal(listJson.result?.tools?.length, 7);
+    assert.equal(listJson.result?.tools?.length, 8);
+    assert.ok(
+      listJson.result.tools.some((tool) => tool.name === 'load_ability'),
+      'Expected load_ability in MCP tools/list'
+    );
     for (const tool of listJson.result.tools) {
       assert.ok(tool.title && tool.annotations?.title === tool.title);
       assert.equal(typeof tool.annotations?.readOnlyHint, 'boolean');
       assert.ok(tool.outputSchema?.type === 'object');
+    }
+
+    if (firstId) {
+      const loadRes = await fetch(`${mcpUrl}/mcp`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 4,
+          method: 'tools/call',
+          params: { name: 'load_ability', arguments: { id: firstId } },
+        }),
+        signal: t(),
+      });
+      assert.equal(loadRes.status, 200);
+      const loadJson = await loadRes.json();
+      assert.equal(loadJson.result?.isError, undefined, `load_ability failed: ${JSON.stringify(loadJson)}`);
+      assert.ok(
+        (loadJson.result?.content?.[0]?.text || '').trim().length > 20,
+        'Expected non-empty Markdown payload from load_ability'
+      );
     }
   });
 
@@ -261,13 +299,21 @@ if (mcpUrl) {
     assert.ok(Array.isArray(json.items));
   });
 
-  await check('MCP Worker GET /api/v1/kits/founder-kit returns curated kit', async () => {
-    const res = await fetch(`${mcpUrl}/api/v1/kits/founder-kit`, { signal: t() });
-    assert.equal(res.status, 200);
-    const json = await res.json();
-    assert.equal(json.kit?.slug, 'founder-kit');
-    assert.equal(json.kit?.isCurated, true);
-    assert.ok(Array.isArray(json.kit?.abilityIds) && json.kit.abilityIds.length >= 4);
+  await check('MCP Worker GET /api/v1/kits/founder-kit and daily-grokbot-kit return curated kits', async () => {
+    const [founderRes, grokRes] = await Promise.all([
+      fetch(`${mcpUrl}/api/v1/kits/founder-kit`, { signal: t() }),
+      fetch(`${mcpUrl}/api/v1/kits/daily-grokbot-kit`, { signal: t() }),
+    ]);
+    assert.equal(founderRes.status, 200);
+    assert.equal(grokRes.status, 200);
+    const founderJson = await founderRes.json();
+    const grokJson = await grokRes.json();
+    assert.equal(founderJson.kit?.slug, 'founder-kit');
+    assert.equal(founderJson.kit?.isCurated, true);
+    assert.ok(Array.isArray(founderJson.kit?.abilityIds) && founderJson.kit.abilityIds.length >= 4);
+    assert.equal(grokJson.kit?.slug, 'daily-grokbot-kit');
+    assert.equal(grokJson.kit?.isCurated, true);
+    assert.ok(Array.isArray(grokJson.kit?.abilityIds) && grokJson.kit.abilityIds.length >= 4);
   });
 }
 
