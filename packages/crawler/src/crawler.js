@@ -97,10 +97,11 @@ function toSlug(raw) {
 const RESTRICTED_LICENSE_TEXT_RE =
   /\b(?:GNU\s+(?:AFFERO\s+|LESSER\s+|LIBRARY\s+)?GENERAL\s+PUBLIC\s+LICENSE|AGPL|Mozilla\s+Public\s+License|\bMPL[- ]2\.0\b|Commons\s+Clause|PolyForm|Server\s+Side\s+Public\s+License|Business\s+Source\s+License|Functional\s+Source\s+License|Creative\s+Commons[\s\S]{0,80}(?:NonCommercial|ShareAlike)|CC-BY-NC|Elastic\s+License|All rights reserved\.\s*Additional restrictions)\b/i;
 
-function detectPermissiveLicenseFromText(text) {
+export function detectPermissiveLicenseFromText(text) {
   if (/MIT License|Permission is hereby granted, free of charge/i.test(text)) return 'MIT';
   if (/Apache License[\s\S]{0,40}Version 2\.0/i.test(text)) return 'Apache-2.0';
   if (/ISC License|Permission to use, copy, modify, and\/or distribute this software for any purpose/i.test(text)) return 'ISC';
+  if (/\bzlib License\b|This software is provided 'as-is', without any express or implied[\s\S]{0,60}warranty/i.test(text)) return 'Zlib';
   if (/Redistribution and use in source and binary forms/i.test(text)) {
     return /neither the name of/i.test(text) ? 'BSD-3-Clause' : 'BSD-2-Clause';
   }

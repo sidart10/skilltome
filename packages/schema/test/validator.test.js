@@ -4,6 +4,7 @@ import {
   ARTIFACT_SEEDS,
   STARTER_KITS,
   getStarterKitBySlug,
+  isAllowedLicense,
   resolveStarterKit,
   validateCatalogIndex,
   validateManifest,
@@ -104,6 +105,14 @@ describe('@skilltome/schema validateManifest', () => {
     const m2 = makeValidManifest();
     m2.source.include = ['SKILL.md', '../escape.sh'];
     assert.equal(validateManifest(m2).valid, false);
+  });
+
+  it('accepts OSI-approved Zlib permissive license in allowlist and manifest validation', () => {
+    assert.equal(isAllowedLicense('Zlib'), true);
+    const m = makeValidManifest({ id: 'zlib-licensed-skill' });
+    m.source.license = 'Zlib';
+    const res = validateManifest(m);
+    assert.equal(res.valid, true, res.errors.join('; '));
   });
 
   it('rejects proprietary, copyleft, or missing licenses', () => {

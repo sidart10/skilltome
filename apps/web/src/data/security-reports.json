@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-22T06:49:09.671Z",
+  "generatedAt": "2026-12-22T07:39:33.466Z",
   "scannerVersion": "2.12.0",
-  "totalScanned": 210,
-  "cleanCount": 81,
-  "observedCount": 129,
+  "totalScanned": 212,
+  "cleanCount": 82,
+  "observedCount": 130,
   "maxRisk": 49,
   "categoryTotals": [
     {
@@ -12,7 +12,7 @@
     },
     {
       "name": "Supply Chain",
-      "count": 120
+      "count": 127
     },
     {
       "name": "Excessive Agency",
@@ -28,7 +28,7 @@
     },
     {
       "name": "Agent Snooping",
-      "count": 40
+      "count": 41
     },
     {
       "name": "Rogue Agent",
@@ -12037,6 +12037,18 @@
         }
       ]
     },
+    "openvfx-use": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 0,
+      "severity": "LOW",
+      "recommendation": "CAUTION",
+      "fileCount": 2,
+      "observationCount": 0,
+      "categories": [],
+      "observations": []
+    },
     "workspace-memory-guide": {
       "engine": "nvidia-skillspector",
       "scannerVersion": "2.12.0",
@@ -15457,6 +15469,325 @@
             {
               "line": 127,
               "text": "  -d '{\"tool_name\":\"create_3d_model\",\"tool_params\":{\"model_type\":\"box\",\"parameters\":{\"width\":40,\"depth\":30,\"height\":20,\"thickness\":2}}}'",
+              "highlight": false
+            }
+          ]
+        }
+      ],
+      "mcpRuntimeExternal": true
+    },
+    "openvfx-mcp": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 14,
+      "severity": "LOW",
+      "recommendation": "SAFE",
+      "fileCount": 6,
+      "observationCount": 8,
+      "categories": [
+        {
+          "name": "Supply Chain",
+          "count": 7
+        },
+        {
+          "name": "Agent Snooping",
+          "count": 1
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "AS3",
+          "category": "Agent Snooping",
+          "title": "Skill Enumeration",
+          "severity": "medium",
+          "file": "README.md",
+          "line": 160,
+          "message": "Skill enumerates or reads other installed skills. Access to other skills' SKILL.md files or the skills directory reveals prompt instructions, capabilities, and secrets that should be invisible to peer skills.",
+          "remediation": "Remove all code or instructions that list or read other skills' files or directories. Skills should operate independently; cross-skill access is a privilege escalation.",
+          "snippet": [
+            {
+              "line": 158,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 159,
+              "text": "See the [installation guide](plugins/README.md) for Claude Code, Codex, Gemini CLI and other MCP clients.",
+              "highlight": false
+            },
+            {
+              "line": 160,
+              "text": "Agents can also follow the [OpenVFX game integration skill](.agents/skills/openvfx-use/SKILL.md).",
+              "highlight": true
+            },
+            {
+              "line": 161,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 162,
+              "text": "## Repository structure",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "SC1",
+          "category": "Supply Chain",
+          "title": "Unpinned Dependencies",
+          "severity": "low",
+          "file": "package.json",
+          "line": 21,
+          "message": "Dependencies lack version pinning, allowing potential malicious package updates. Consider pinning versions.",
+          "remediation": "Pin all dependency versions in requirements.txt or pyproject.toml. Use exact versions (==) or compatible ranges. Run pip-audit regularly.",
+          "snippet": [
+            {
+              "line": 19,
+              "text": "  },",
+              "highlight": false
+            },
+            {
+              "line": 20,
+              "text": "  \"devDependencies\": {",
+              "highlight": false
+            },
+            {
+              "line": 21,
+              "text": "    \"@types/node\": \"^22.0.0\",",
+              "highlight": true
+            },
+            {
+              "line": 22,
+              "text": "    \"@types/three\": \"^0.174.0\",",
+              "highlight": false
+            },
+            {
+              "line": 23,
+              "text": "    \"esbuild\": \"^0.25.0\",",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "SC1",
+          "category": "Supply Chain",
+          "title": "Unpinned Dependencies",
+          "severity": "low",
+          "file": "package.json",
+          "line": 22,
+          "message": "Dependencies lack version pinning, allowing potential malicious package updates. Consider pinning versions.",
+          "remediation": "Pin all dependency versions in requirements.txt or pyproject.toml. Use exact versions (==) or compatible ranges. Run pip-audit regularly.",
+          "snippet": [
+            {
+              "line": 20,
+              "text": "  \"devDependencies\": {",
+              "highlight": false
+            },
+            {
+              "line": 21,
+              "text": "    \"@types/node\": \"^22.0.0\",",
+              "highlight": false
+            },
+            {
+              "line": 22,
+              "text": "    \"@types/three\": \"^0.174.0\",",
+              "highlight": true
+            },
+            {
+              "line": 23,
+              "text": "    \"esbuild\": \"^0.25.0\",",
+              "highlight": false
+            },
+            {
+              "line": 24,
+              "text": "    \"phaser\": \"4.2.1\",",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "SC1",
+          "category": "Supply Chain",
+          "title": "Unpinned Dependencies",
+          "severity": "low",
+          "file": "package.json",
+          "line": 23,
+          "message": "Dependencies lack version pinning, allowing potential malicious package updates. Consider pinning versions.",
+          "remediation": "Pin all dependency versions in requirements.txt or pyproject.toml. Use exact versions (==) or compatible ranges. Run pip-audit regularly.",
+          "snippet": [
+            {
+              "line": 21,
+              "text": "    \"@types/node\": \"^22.0.0\",",
+              "highlight": false
+            },
+            {
+              "line": 22,
+              "text": "    \"@types/three\": \"^0.174.0\",",
+              "highlight": false
+            },
+            {
+              "line": 23,
+              "text": "    \"esbuild\": \"^0.25.0\",",
+              "highlight": true
+            },
+            {
+              "line": 24,
+              "text": "    \"phaser\": \"4.2.1\",",
+              "highlight": false
+            },
+            {
+              "line": 25,
+              "text": "    \"three\": \"^0.174.0\",",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "SC4",
+          "category": "Supply Chain",
+          "title": "Unverifiable Dependency: esbuild has 2 known advisory(ies) (GHSA-67mh-4wv8-2f99 (esbuild enables any website to send any requests to the development server and r); GHSA-g7r4-m6w7-qqqr (esbuild allows arbitrary file read when running the development server on Window)), but the manifest does not pin a version, so it is unknown whether the installed release is affected",
+          "severity": "low",
+          "file": "package.json",
+          "line": 23,
+          "message": "Dependency has known vulnerabilities (CVEs). Using packages with unpatched security flaws exposes the environment to known exploits.",
+          "remediation": "Update the dependency to a patched version that addresses the known CVE. Check OSV (osv.dev) or NVD for details on the vulnerability.",
+          "snippet": [
+            {
+              "line": 21,
+              "text": "    \"@types/node\": \"^22.0.0\",",
+              "highlight": false
+            },
+            {
+              "line": 22,
+              "text": "    \"@types/three\": \"^0.174.0\",",
+              "highlight": false
+            },
+            {
+              "line": 23,
+              "text": "    \"esbuild\": \"^0.25.0\",",
+              "highlight": true
+            },
+            {
+              "line": 24,
+              "text": "    \"phaser\": \"4.2.1\",",
+              "highlight": false
+            },
+            {
+              "line": 25,
+              "text": "    \"three\": \"^0.174.0\",",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "SC1",
+          "category": "Supply Chain",
+          "title": "Unpinned Dependencies",
+          "severity": "low",
+          "file": "package.json",
+          "line": 25,
+          "message": "Dependencies lack version pinning, allowing potential malicious package updates. Consider pinning versions.",
+          "remediation": "Pin all dependency versions in requirements.txt or pyproject.toml. Use exact versions (==) or compatible ranges. Run pip-audit regularly.",
+          "snippet": [
+            {
+              "line": 23,
+              "text": "    \"esbuild\": \"^0.25.0\",",
+              "highlight": false
+            },
+            {
+              "line": 24,
+              "text": "    \"phaser\": \"4.2.1\",",
+              "highlight": false
+            },
+            {
+              "line": 25,
+              "text": "    \"three\": \"^0.174.0\",",
+              "highlight": true
+            },
+            {
+              "line": 26,
+              "text": "    \"typescript\": \"^5.8.0\"",
+              "highlight": false
+            },
+            {
+              "line": 27,
+              "text": "  }",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "SC4",
+          "category": "Supply Chain",
+          "title": "Unverifiable Dependency: three has 1 known advisory(ies) (CVE-2020-28496 (Denial of service in three)), but the manifest does not pin a version, so it is unknown whether the installed release is affected",
+          "severity": "low",
+          "file": "package.json",
+          "line": 25,
+          "message": "Dependency has known vulnerabilities (CVEs). Using packages with unpatched security flaws exposes the environment to known exploits.",
+          "remediation": "Update the dependency to a patched version that addresses the known CVE. Check OSV (osv.dev) or NVD for details on the vulnerability.",
+          "snippet": [
+            {
+              "line": 23,
+              "text": "    \"esbuild\": \"^0.25.0\",",
+              "highlight": false
+            },
+            {
+              "line": 24,
+              "text": "    \"phaser\": \"4.2.1\",",
+              "highlight": false
+            },
+            {
+              "line": 25,
+              "text": "    \"three\": \"^0.174.0\",",
+              "highlight": true
+            },
+            {
+              "line": 26,
+              "text": "    \"typescript\": \"^5.8.0\"",
+              "highlight": false
+            },
+            {
+              "line": 27,
+              "text": "  }",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "SC1",
+          "category": "Supply Chain",
+          "title": "Unpinned Dependencies",
+          "severity": "low",
+          "file": "package.json",
+          "line": 26,
+          "message": "Dependencies lack version pinning, allowing potential malicious package updates. Consider pinning versions.",
+          "remediation": "Pin all dependency versions in requirements.txt or pyproject.toml. Use exact versions (==) or compatible ranges. Run pip-audit regularly.",
+          "snippet": [
+            {
+              "line": 24,
+              "text": "    \"phaser\": \"4.2.1\",",
+              "highlight": false
+            },
+            {
+              "line": 25,
+              "text": "    \"three\": \"^0.174.0\",",
+              "highlight": false
+            },
+            {
+              "line": 26,
+              "text": "    \"typescript\": \"^5.8.0\"",
+              "highlight": true
+            },
+            {
+              "line": 27,
+              "text": "  }",
+              "highlight": false
+            },
+            {
+              "line": 28,
+              "text": "}",
               "highlight": false
             }
           ]

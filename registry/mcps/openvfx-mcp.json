@@ -1,0 +1,47 @@
+{
+  "id": "openvfx-mcp",
+  "type": "mcp",
+  "source": {
+    "repo": "open-era/OpenVFX",
+    "path": "",
+    "commit": "ae97a265741873b7215229868efe1db046dc2871",
+    "license": "Zlib"
+  },
+  "storefront": {
+    "displayName": "OpenVFX Effects Server",
+    "category": "design",
+    "tags": [
+      "game-vfx",
+      "mcp",
+      "webgl",
+      "threejs"
+    ],
+    "tagline": "Searches ready-made 2D and 3D game visual effects directly from your AI.",
+    "plainSummary": "Connects your AI to OpenVFX over Streamable HTTP MCP to search browser game effects by plain-English description and pull integration snippets.",
+    "highlights": [
+      "Natural-language search",
+      "Hosted HTTP MCP",
+      "2D & 3D game VFX",
+      "Zlib open source"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "f1aa420a510da38a74150cb5c1e56aa1750913306060122299adeb8a8a931bc6",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 14,
+    "securityVerdict": "pass",
+    "craftScore": 86,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

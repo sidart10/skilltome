@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
-import { formatDiscoveryPrBody, runDiscovery } from '../src/crawler.js';
+import { detectPermissiveLicenseFromText, formatDiscoveryPrBody, runDiscovery } from '../src/crawler.js';
 import { fetchOfficialMcpRegistryCandidates } from '../src/mcp-registry.js';
 
 function writeHighCraftSkill(dir, name) {
@@ -248,5 +248,17 @@ describe('@skilltome/crawler discovery pipeline', () => {
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
+  });
+
+  it('detects standard zlib license text as Zlib and returns null for copyleft/proprietary text', () => {
+    const zlibText = [
+      'zlib License',
+      '(C) 2026 Contributors',
+      "This software is provided 'as-is', without any express or implied",
+      'warranty. In no event will the authors be held liable for any damages',
+    ].join('\n');
+    assert.equal(detectPermissiveLicenseFromText(zlibText), 'Zlib');
+    assert.equal(detectPermissiveLicenseFromText('GNU General Public License v3.0'), null);
+    assert.equal(detectPermissiveLicenseFromText('All rights reserved. Proprietary.'), null);
   });
 });

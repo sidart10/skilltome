@@ -12,6 +12,7 @@ export const ALLOWED_SPDX_LICENSES = Object.freeze([
   'BSD-2-Clause',
   'BSD-3-Clause',
   'ISC',
+  'Zlib',
   'CC0-1.0',
   'CC-BY-4.0',
 ]);

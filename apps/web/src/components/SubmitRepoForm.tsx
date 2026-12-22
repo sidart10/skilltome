@@ -401,7 +401,7 @@ export default function SubmitRepoForm() {
           <ol className="fm-submit-steps">
             <li>
               <span className="fm-step-num">1</span>
-              <span>Paste a public GitHub repository with an MIT, Apache-2.0, BSD, ISC, CC0, or CC-BY-4.0 license.</span>
+              <span>Paste a public GitHub repository with an MIT, Apache-2.0, BSD, ISC, Zlib, CC0, or CC-BY-4.0 license.</span>
             </li>
             <li>
               <span className="fm-step-num">2</span>

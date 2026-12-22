@@ -1,0 +1,47 @@
+{
+  "id": "openvfx-use",
+  "type": "skill",
+  "source": {
+    "repo": "open-era/OpenVFX",
+    "path": ".agents/skills/openvfx-use",
+    "commit": "ae97a265741873b7215229868efe1db046dc2871",
+    "license": "Zlib"
+  },
+  "storefront": {
+    "displayName": "OpenVFX Effects Guide",
+    "category": "design",
+    "tags": [
+      "game-vfx",
+      "webgl",
+      "threejs",
+      "canvas"
+    ],
+    "tagline": "Adds ready-made 2D and 3D game visual effects without hand-writing shaders.",
+    "plainSummary": "Guides your AI to find and integrate seekable WebGL, Three.js, Phaser, PixiJS, and Canvas 2D visual effects from the OpenVFX library.",
+    "highlights": [
+      "WebGL & Canvas 2D",
+      "Three.js & Phaser",
+      "Sound & motion feel",
+      "Theme-matched packs"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "394e55af2bcbd387c6273856eb998cc745d02fd039ea2ec18235d0307fdfcc8b",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 90,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}
