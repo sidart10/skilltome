@@ -1087,4 +1087,119 @@ describe('@skilltome/mcp-worker — OAuth 2.1, Streamable HTTP & per-call logs',
       (err) => err && err.isAuthStoreError === true
     );
   });
+
+  it('supports RFC 8252 §7.3 dynamic loopback port matching while keeping HTTPS exact and token exchange exact', async () => {
+    const db = createMemoryD1();
+    const { worker, env } = makeEnv(db, [ALICE]);
+
+    const loopClient = await (
+      await worker.fetch(
+        new Request('https://mcp.skilltome.xyz/oauth/register', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            client_name: 'T3 Code Loopback',
+            redirect_uris: ['http://127.0.0.1:27830/callback'],
+            token_endpoint_auth_method: 'none',
+          }),
+        }),
+        env
+      )
+    ).json();
+
+    const httpsClient = await (
+      await worker.fetch(
+        new Request('https://mcp.skilltome.xyz/oauth/register', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            client_name: 'HTTPS Client',
+            redirect_uris: ['https://client.example.org/callback'],
+            token_endpoint_auth_method: 'none',
+          }),
+        }),
+        env
+      )
+    ).json();
+
+    const pkce = generatePkce();
+    const mkAuth = (cid, ruri) =>
+      `https://mcp.skilltome.xyz/oauth/authorize?response_type=code&client_id=${encodeURIComponent(cid)}&redirect_uri=${encodeURIComponent(ruri)}&code_challenge=${pkce.challenge}&code_challenge_method=S256`;
+
+    // Different ephemeral loopback port with identical host & path -> allowed
+    const okPort = await worker.fetch(new Request(mkAuth(loopClient.client_id, 'http://127.0.0.1:54321/callback')), env);
+    assert.equal(okPort.status, 302);
+
+    // Wrong path -> rejected
+    const badPath = await worker.fetch(new Request(mkAuth(loopClient.client_id, 'http://127.0.0.1:54321/wrong')), env);
+    assert.equal(badPath.status, 400);
+
+    // Different loopback host (localhost vs 127.0.0.1) -> rejected
+    const badHost = await worker.fetch(new Request(mkAuth(loopClient.client_id, 'http://localhost:54321/callback')), env);
+    assert.equal(badHost.status, 400);
+
+    // HTTPS client with different port -> rejected
+    const badHttpsPort = await worker.fetch(
+      new Request(mkAuth(httpsClient.client_id, 'https://client.example.org:8443/callback')),
+      env
+    );
+    assert.equal(badHttpsPort.status, 400);
+
+    // Token exchange MUST still enforce exact redirect_uri including port
+    const approveRes = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/oauth/approve', {
+        method: 'POST',
+        headers: {
+          cookie: 'session=usr_alice',
+          origin: 'https://skilltome.xyz',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          response_type: 'code',
+          client_id: loopClient.client_id,
+          redirect_uri: 'http://127.0.0.1:54321/callback',
+          code_challenge: pkce.challenge,
+          code_challenge_method: 'S256',
+          scope: 'kit:read',
+          resource: 'https://mcp.skilltome.xyz/mcp/personal',
+          decision: 'approve',
+        }),
+      }),
+      env
+    );
+    assert.equal(approveRes.status, 200);
+    const code = new URL((await approveRes.json()).redirectUrl).searchParams.get('code');
+
+    const mismatchPortTok = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/oauth/token', {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          grant_type: 'authorization_code',
+          code,
+          client_id: loopClient.client_id,
+          redirect_uri: 'http://127.0.0.1:27830/callback',
+          code_verifier: pkce.verifier,
+        }),
+      }),
+      env
+    );
+    assert.equal(mismatchPortTok.status, 400);
+
+    const exactPortTok = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/oauth/token', {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          grant_type: 'authorization_code',
+          code,
+          client_id: loopClient.client_id,
+          redirect_uri: 'http://127.0.0.1:54321/callback',
+          code_verifier: pkce.verifier,
+        }),
+      }),
+      env
+    );
+    assert.equal(exactPortTok.status, 200);
+  });
 });

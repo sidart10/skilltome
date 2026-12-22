@@ -145,6 +145,44 @@ export function isValidRedirectUri(raw) {
   return false;
 }
 
+/**
+ * Matches a requested redirect_uri against registered client redirect URIs.
+ * Enforces exact string match for HTTPS and native schemes, and RFC 8252 §7.3
+ * dynamic ephemeral port matching for HTTP loopback redirect URIs.
+ */
+export function matchesRegisteredRedirectUri(requestedUri, registeredUris) {
+  if (!isValidRedirectUri(requestedUri) || !Array.isArray(registeredUris)) return false;
+  if (registeredUris.includes(requestedUri)) return true;
+  let parsedReq;
+  try {
+    parsedReq = new URL(requestedUri);
+  } catch {
+    return false;
+  }
+  if (parsedReq.protocol !== 'http:' || !isLoopbackHost(parsedReq.hostname)) {
+    return false;
+  }
+  const reqHost = parsedReq.hostname.toLowerCase().replace(/\.+$/, '');
+  return registeredUris.some((reg) => {
+    if (typeof reg !== 'string') return false;
+    let parsedReg;
+    try {
+      parsedReg = new URL(reg);
+    } catch {
+      return false;
+    }
+    if (parsedReg.protocol !== 'http:' || !isLoopbackHost(parsedReg.hostname)) {
+      return false;
+    }
+    const regHost = parsedReg.hostname.toLowerCase().replace(/\.+$/, '');
+    return (
+      regHost === reqHost &&
+      parsedReg.pathname === parsedReq.pathname &&
+      parsedReg.search === parsedReq.search
+    );
+  });
+}
+
 export function isValidCimdClientId(clientId) {
   if (typeof clientId !== 'string' || clientId.length > 512) return false;
   let parsed;
@@ -609,7 +647,7 @@ export async function validateAuthorizeParams(
   if (!client) {
     return { ok: false, status: 400, error: 'invalid_client', error_description: 'Unknown or invalid client_id' };
   }
-  if (!redirectUri || !client.redirectUris.includes(redirectUri) || !isValidRedirectUri(redirectUri)) {
+  if (!redirectUri || !matchesRegisteredRedirectUri(redirectUri, client.redirectUris)) {
     return {
       ok: false,
       status: 400,

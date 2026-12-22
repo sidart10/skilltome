@@ -50,8 +50,8 @@ OAuth 2.1 access tokens (`st_oauth_...`) are strictly refused on all REST `/api/
 - `GET /.well-known/oauth-protected-resource/mcp/personal`
 - `GET /.well-known/oauth-authorization-server`
 - `POST /oauth/register` (RFC 7591 DCR; durable limit 10/hr per IP + 200/day global)
-- `GET /oauth/authorize` (validates client, exact redirect URI, S256 PKCE, audience, scopes; redirects `302` to `https://skilltome.xyz/oauth/authorize`)
-- `POST /oauth/token` (`authorization_code` with S256 PKCE + single-use replay revocation; rotating `refresh_token`)
+- `GET /oauth/authorize` (validates client, exact redirect URI — allowing RFC 8252 §7.3 dynamic ephemeral port matching for registered HTTP loopback `redirect_uri`s — S256 PKCE, audience, scopes; redirects `302` to `https://skilltome.xyz/oauth/authorize`)
+- `POST /oauth/token` (`authorization_code` with exact `redirect_uri` including port, S256 PKCE + single-use replay revocation; rotating `refresh_token`)
 - `POST /oauth/revoke` (RFC 7009)
 - Browser-session-only endpoints (CSRF checked): `GET /api/v1/oauth/context`, `POST /api/v1/oauth/approve`, `GET /api/v1/oauth/grants`, `DELETE /api/v1/oauth/grants/:id`
 - Supports both **DCR** and **CIMD** (`https://` Client ID Metadata Documents with SSRF protection, `redirect: 'error'`, 5s timeout, 16 KB cap).
