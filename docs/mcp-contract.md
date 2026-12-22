@@ -31,6 +31,14 @@ OAuth 2.1 access tokens (`st_oauth_...`) are strictly refused on all REST `/api/
 | `save_to_kit` | `kit:write` or `st_live_` | No | No | `id` | Idempotent add; rejects unknown ability ids |
 | `remove_from_kit` | `kit:write` or `st_live_` | No | Yes | `id` | Removes item from saved Kit |
 
+## Persistent Sessions & Zero-Drop OAuth 2.1
+- **Browser sessions (Better Auth):** 90-day idle expiry (`SESSION_EXPIRES_IN_SEC = 7776000`) refreshed daily on activity (`SESSION_UPDATE_AGE_SEC = 86400`). `resolveAuthenticatedUser` calls `auth.api.getSession({ headers, returnHeaders: true })` and forwards every slid `Set-Cookie` header back through the Worker response pipeline.
+- **OAuth 2.1 tokens:** 24-hour access tokens + **90-day sliding idle refresh tokens** (each valid rotation extends `refresh_expires_at` to `now + 90d`).
+- **Concurrent refresh leeway:** Re-presenting a just-rotated refresh token within **30 seconds** (up to **3** retries) issues a sibling pair in the same `family_id` without killing active sessions — prevents Wi-Fi drops and parallel tool calls from logging users out. Replays after 30s or past 3 retries revoke only that device's `family_id` (other devices stay connected).
+- **Mid-refresh access grace window:** A rotated access token stays valid for **60 seconds** for in-flight tool calls. Explicit revocation (`POST /oauth/revoke` or `DELETE /api/v1/oauth/grants/:id`) clears `rotated_at = NULL` and kills the entire `family_id` immediately (zero grace window).
+- **Transient D1 resilience:** Outages on `POST /oauth/token` and `POST /oauth/revoke` return HTTP `503` + `Retry-After: 5` + `{ error: 'temporarily_unavailable' }` (never `400 invalid_grant`). Frontend `fetchMe()` retries once after 500ms on network/5xx/429 and preserves active session state instead of flashing "Sign in".
+- **Cleanup retention:** Revoked/rotated `oauth_tokens` are retained for 30 days (delayed replay detection); never-used DCR clients are purged after 7 days; previously granted clients with zero active tokens are kept for 365 days.
+
 ## Three Error Layers
 - **HTTP layer:** `400 unsupported_protocol`, `401` (`WWW-Authenticate`), `403 insufficient_scope` (`WWW-Authenticate`), `405` (`Allow: POST, OPTIONS`), `413`, `415`, `429` (`Retry-After`), `503 authorization_unavailable` (never `401` on D1/verifier outage).
 - **JSON-RPC layer:** `-32700` parse error, `-32600` invalid/batch request, `-32601` unknown method, `-32602` unknown tool / invalid arguments.

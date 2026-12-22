@@ -4,7 +4,10 @@ export const ALLOWED_OAUTH_SCOPES = Object.freeze(['kit:read', 'kit:write']);
 export const DEFAULT_OAUTH_SCOPE = 'kit:read kit:write';
 export const OAUTH_CODE_TTL_MS = 5 * 60_000;
 export const OAUTH_ACCESS_TTL_MS = 24 * 3600_000;
-export const OAUTH_REFRESH_TTL_MS = 30 * 86_400_000;
+export const OAUTH_REFRESH_TTL_MS = 90 * 86_400_000; // 90-day sliding idle window
+export const OAUTH_REFRESH_LEEWAY_MS = 30_000; // 30s concurrent/retry leeway
+export const OAUTH_MAX_LEEWAY_USES = 3;
+export const OAUTH_ACCESS_GRACE_MS = 60_000; // 60s in-flight access-token grace after rotation only
 
 const ALLOWED_CLIENT_AUTH_METHODS = new Set(['none', 'client_secret_post']);
 const ALLOWED_NATIVE_REDIRECT_SCHEMES = new Set(['cursor:', 'vscode:', 'vscode-insiders:']);
@@ -258,7 +261,7 @@ async function verifyConfidentialClientSecret(client, suppliedSecret) {
   return constantTimeEqual(suppliedHash, client.clientSecretHash);
 }
 
-export async function registerOAuthClient(db, body, nowMs = Date.now()) {
+export async function registerOAuthClient(db, body, nowMs = Date.now(), { beforeInsert = null } = {}) {
   if (!db) {
     return { status: 503, body: { error: 'server_error', error_description: 'Database binding is not configured' } };
   }
@@ -333,9 +336,16 @@ export async function registerOAuthClient(db, body, nowMs = Date.now()) {
     clientSecretHash = await hashToken(clientSecret);
   }
 
+  if (typeof beforeInsert === 'function') {
+    const gate = await beforeInsert();
+    if (gate && gate.ok === false) {
+      return { status: gate.status ?? 429, body: gate.body };
+    }
+  }
+
   await db
     .prepare(
-      'INSERT INTO oauth_clients (client_id, client_name, redirect_uris_json, client_secret_hash, token_endpoint_auth_method, grant_types_json, scope, created_at, last_used_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+      'INSERT INTO oauth_clients (client_id, client_name, redirect_uris_json, client_secret_hash, token_endpoint_auth_method, grant_types_json, scope, created_at, last_used_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)'
     )
     .bind(
       clientId,
@@ -345,7 +355,6 @@ export async function registerOAuthClient(db, body, nowMs = Date.now()) {
       rawAuthMethod,
       JSON.stringify(grantTypes),
       normalizedScope,
-      nowMs,
       nowMs
     )
     .run();
@@ -457,8 +466,9 @@ export async function resolveOAuthClient(
       signal: AbortSignal.timeout(CIMD_TIMEOUT_MS),
     });
     if (!res.ok) return null;
-    const ct = (res.headers?.get?.('content-type') || '').toLowerCase();
-    if (ct && !ct.includes('json')) return null;
+    const rawCt = (res.headers?.get?.('content-type') || '').toLowerCase();
+    const mediaType = rawCt.split(';')[0].trim();
+    if (mediaType !== 'application/json' && !mediaType.endsWith('+json')) return null;
     const text = await readBoundedText(res, CIMD_MAX_BYTES);
     doc = JSON.parse(text);
   } catch {
@@ -472,13 +482,16 @@ export async function resolveOAuthClient(
   if (!uris.every((u) => isValidRedirectUri(u))) return null;
 
   const clientName = sanitizeClientName(doc.client_name || new URL(trimmedId).hostname);
-  const scope = normalizeScopes(doc.scope) || DEFAULT_OAUTH_SCOPE;
+  const hasDocScope = doc.scope !== undefined && doc.scope !== null && doc.scope !== '';
+  if (hasDocScope && typeof doc.scope !== 'string') return null;
+  const scope = hasDocScope && doc.scope.trim() !== '' ? normalizeScopes(doc.scope) : DEFAULT_OAUTH_SCOPE;
+  if (!scope) return null;
   const grantTypes = ['authorization_code', 'refresh_token'];
 
   // INSERT OR IGNORE avoids DELETE+INSERT cascade wiping concurrent oauth_codes / oauth_tokens
-  await db
+  const insertRes = await db
     .prepare(
-      'INSERT OR IGNORE INTO oauth_clients (client_id, client_name, redirect_uris_json, client_secret_hash, token_endpoint_auth_method, grant_types_json, scope, created_at, last_used_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+      'INSERT OR IGNORE INTO oauth_clients (client_id, client_name, redirect_uris_json, client_secret_hash, token_endpoint_auth_method, grant_types_json, scope, created_at, last_used_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)'
     )
     .bind(
       trimmedId,
@@ -488,10 +501,29 @@ export async function resolveOAuthClient(
       'none',
       JSON.stringify(grantTypes),
       scope,
-      nowMs,
       nowMs
     )
     .run();
+
+  if (!insertRes?.meta?.changes) {
+    const stored = await db
+      .prepare(
+        'SELECT client_id, client_name, redirect_uris_json, client_secret_hash, token_endpoint_auth_method, grant_types_json, scope, created_at, last_used_at FROM oauth_clients WHERE client_id = ?'
+      )
+      .bind(trimmedId)
+      .first();
+    if (stored) {
+      return {
+        clientId: stored.client_id,
+        clientName: stored.client_name,
+        redirectUris: parseRedirectUrisJson(stored.redirect_uris_json),
+        clientSecretHash: stored.client_secret_hash ?? null,
+        tokenEndpointAuthMethod: stored.token_endpoint_auth_method || 'none',
+        grantTypes: parseRedirectUrisJson(stored.grant_types_json),
+        scope: stored.scope || DEFAULT_OAUTH_SCOPE,
+      };
+    }
+  }
 
   return {
     clientId: trimmedId,
@@ -663,9 +695,114 @@ export function buildOAuthRedirectUrl(redirectUri, queryParams = {}) {
   return url.toString();
 }
 
+function tempUnavailableResponse() {
+  return {
+    status: 503,
+    retryAfter: 5,
+    body: {
+      error: 'temporarily_unavailable',
+      error_description: 'Authentication store temporarily unavailable. Please retry shortly.',
+    },
+  };
+}
+
+async function revokeTokenFamily(db, { familyId, userId, clientId, nowMs }) {
+  await db
+    .prepare(
+      'UPDATE oauth_tokens SET revoked_at = COALESCE(revoked_at, ?), rotated_at = NULL WHERE (family_id = ? OR id = ?) AND user_id = ? AND client_id = ? AND (revoked_at IS NULL OR rotated_at IS NOT NULL)'
+    )
+    .bind(nowMs, familyId, familyId, userId, clientId)
+    .run();
+}
+
+async function issueTokenPairBatch(db, { userId, clientId, familyId, scope, resource, nowMs, sourceTokenId = null }) {
+  const accessToken = `st_oauth_${randomHex(24)}`;
+  const refreshToken = `st_rt_${randomHex(24)}`;
+  const [accessHash, refreshHash] = await Promise.all([
+    hashToken(accessToken),
+    hashToken(refreshToken),
+  ]);
+  const tokenId = crypto.randomUUID();
+  const expiresAt = nowMs + OAUTH_ACCESS_TTL_MS;
+  const refreshExpiresAt = nowMs + OAUTH_REFRESH_TTL_MS;
+
+  if (sourceTokenId) {
+    // Conditional insert prevents TOCTOU race if explicit revoke clears rotated_at between UPDATE and INSERT
+    const insertRes = await db
+      .prepare(
+        'INSERT INTO oauth_tokens (id, user_id, client_id, family_id, access_token_hash, refresh_token_hash, scope, resource, expires_at, refresh_expires_at, revoked_at, rotated_at, leeway_uses, last_used_at, created_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, 0, NULL, ? WHERE EXISTS (SELECT 1 FROM oauth_tokens WHERE id = ? AND rotated_at IS NOT NULL)'
+      )
+      .bind(
+        tokenId,
+        userId,
+        clientId,
+        familyId,
+        accessHash,
+        refreshHash,
+        scope,
+        resource,
+        expiresAt,
+        refreshExpiresAt,
+        nowMs,
+        sourceTokenId
+      )
+      .run();
+    if (!insertRes?.meta?.changes) {
+      return {
+        status: 400,
+        body: { error: 'invalid_grant', error_description: 'Token family was revoked during refresh' },
+      };
+    }
+    await db
+      .prepare('UPDATE oauth_clients SET last_used_at = ? WHERE client_id = ?')
+      .bind(nowMs, clientId)
+      .run();
+  } else {
+    const writeStmts = [
+      db
+        .prepare(
+          'INSERT INTO oauth_tokens (id, user_id, client_id, family_id, access_token_hash, refresh_token_hash, scope, resource, expires_at, refresh_expires_at, revoked_at, rotated_at, leeway_uses, last_used_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, 0, NULL, ?)'
+        )
+        .bind(
+          tokenId,
+          userId,
+          clientId,
+          familyId,
+          accessHash,
+          refreshHash,
+          scope,
+          resource,
+          expiresAt,
+          refreshExpiresAt,
+          nowMs
+        ),
+      db
+        .prepare('UPDATE oauth_clients SET last_used_at = ? WHERE client_id = ?')
+        .bind(nowMs, clientId),
+    ];
+    if (typeof db.batch === 'function') {
+      await db.batch(writeStmts);
+    } else {
+      for (const s of writeStmts) await s.run();
+    }
+  }
+
+  return {
+    status: 200,
+    body: {
+      access_token: accessToken,
+      token_type: 'Bearer',
+      expires_in: Math.floor(OAUTH_ACCESS_TTL_MS / 1000),
+      refresh_token: refreshToken,
+      scope,
+      resource,
+    },
+  };
+}
+
 export async function exchangeOAuthToken(db, formOrJson, { mcpBaseUrl, nowMs = Date.now() } = {}) {
   if (!db) {
-    return { status: 503, body: { error: 'server_error', error_description: 'Database binding is not configured' } };
+    return tempUnavailableResponse();
   }
   const grantType = getParam(formOrJson, 'grant_type').trim();
   const clientId = getParam(formOrJson, 'client_id').trim();
@@ -675,280 +812,276 @@ export async function exchangeOAuthToken(db, formOrJson, { mcpBaseUrl, nowMs = D
     return { status: 400, body: { error: 'invalid_request', error_description: 'client_id is required' } };
   }
 
-  // Authenticate client BEFORE inspecting code/token state or running replay revocations
-  const client = await resolveOAuthClient(db, clientId, { fetchImpl: null, nowMs });
-  if (!client) {
-    return { status: 401, body: { error: 'invalid_client', error_description: 'Unknown client_id' } };
-  }
-  const secretOk = await verifyConfidentialClientSecret(client, clientSecret);
-  if (!secretOk) {
-    return { status: 401, body: { error: 'invalid_client', error_description: 'Invalid or missing client_secret' } };
-  }
-
-  if (grantType === 'authorization_code') {
-    const code = getParam(formOrJson, 'code').trim();
-    const redirectUri = getParam(formOrJson, 'redirect_uri').trim();
-    const codeVerifier = getParam(formOrJson, 'code_verifier').trim();
-    const requestedResource = getParam(formOrJson, 'resource').trim();
-
-    if (!code || !redirectUri || !PKCE_VERIFIER_RE.test(codeVerifier)) {
-      return {
-        status: 400,
-        body: { error: 'invalid_request', error_description: 'code, redirect_uri, and valid code_verifier are required' },
-      };
+  try {
+    // Authenticate client BEFORE inspecting code/token state or running replay revocations
+    const client = await resolveOAuthClient(db, clientId, { fetchImpl: null, nowMs });
+    if (!client) {
+      return { status: 401, body: { error: 'invalid_client', error_description: 'Unknown client_id' } };
+    }
+    const secretOk = await verifyConfidentialClientSecret(client, clientSecret);
+    if (!secretOk) {
+      return { status: 401, body: { error: 'invalid_client', error_description: 'Invalid or missing client_secret' } };
     }
 
-    const codeHash = await hashToken(code);
-    const codeRow = await db
-      .prepare(
-        'SELECT code_hash, client_id, user_id, redirect_uri, scope, resource, code_challenge, code_challenge_method, expires_at, used_at FROM oauth_codes WHERE code_hash = ?'
-      )
-      .bind(codeHash)
-      .first();
+    if (grantType === 'authorization_code') {
+      const code = getParam(formOrJson, 'code').trim();
+      const redirectUri = getParam(formOrJson, 'redirect_uri').trim();
+      const codeVerifier = getParam(formOrJson, 'code_verifier').trim();
+      const requestedResource = getParam(formOrJson, 'resource').trim();
 
-    if (!codeRow || codeRow.client_id !== clientId) {
-      return { status: 400, body: { error: 'invalid_grant', error_description: 'Authorization code is invalid or expired' } };
-    }
-
-    // RFC 9700 replay protection: revoke all tokens for this user+client on reused code
-    if (codeRow.used_at !== null && codeRow.used_at !== undefined) {
-      await db
-        .prepare('UPDATE oauth_tokens SET revoked_at = ? WHERE user_id = ? AND client_id = ? AND revoked_at IS NULL')
-        .bind(nowMs, codeRow.user_id, codeRow.client_id)
-        .run();
-      return { status: 400, body: { error: 'invalid_grant', error_description: 'Authorization code has already been used' } };
-    }
-
-    if (Number(codeRow.expires_at) <= nowMs) {
-      return { status: 400, body: { error: 'invalid_grant', error_description: 'Authorization code has expired' } };
-    }
-    if (codeRow.redirect_uri !== redirectUri) {
-      return { status: 400, body: { error: 'invalid_grant', error_description: 'redirect_uri mismatch' } };
-    }
-    if (requestedResource) {
-      const normReq = normalizeOAuthResource(requestedResource, mcpBaseUrl);
-      if (!normReq || normReq !== codeRow.resource) {
-        return { status: 400, body: { error: 'invalid_target', error_description: 'resource does not match authorized audience' } };
+      if (!code || !redirectUri || !PKCE_VERIFIER_RE.test(codeVerifier)) {
+        return {
+          status: 400,
+          body: { error: 'invalid_request', error_description: 'code, redirect_uri, and valid code_verifier are required' },
+        };
       }
-    }
 
-    const computedChallenge = await computePkceS256(codeVerifier);
-    if (!constantTimeEqual(computedChallenge, codeRow.code_challenge)) {
-      return { status: 400, body: { error: 'invalid_grant', error_description: 'PKCE code_verifier mismatch' } };
-    }
-
-    const consumeRes = await db
-      .prepare('UPDATE oauth_codes SET used_at = ? WHERE code_hash = ? AND used_at IS NULL')
-      .bind(nowMs, codeHash)
-      .run();
-    if (!consumeRes?.meta?.changes) {
-      await db
-        .prepare('UPDATE oauth_tokens SET revoked_at = ? WHERE user_id = ? AND client_id = ? AND revoked_at IS NULL')
-        .bind(nowMs, codeRow.user_id, codeRow.client_id)
-        .run();
-      return { status: 400, body: { error: 'invalid_grant', error_description: 'Authorization code has already been used' } };
-    }
-
-    const accessToken = `st_oauth_${randomHex(24)}`;
-    const refreshToken = `st_rt_${randomHex(24)}`;
-    const [accessHash, refreshHash] = await Promise.all([
-      hashToken(accessToken),
-      hashToken(refreshToken),
-    ]);
-    const tokenId = crypto.randomUUID();
-    const expiresAt = nowMs + OAUTH_ACCESS_TTL_MS;
-    const refreshExpiresAt = nowMs + OAUTH_REFRESH_TTL_MS;
-
-    const writeStmts = [
-      db
+      const codeHash = await hashToken(code);
+      const codeRow = await db
         .prepare(
-          'INSERT INTO oauth_tokens (id, user_id, client_id, access_token_hash, refresh_token_hash, scope, resource, expires_at, refresh_expires_at, revoked_at, last_used_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?)'
+          'SELECT code_hash, client_id, user_id, redirect_uri, scope, resource, code_challenge, code_challenge_method, expires_at, used_at FROM oauth_codes WHERE code_hash = ?'
         )
-        .bind(
-          tokenId,
-          codeRow.user_id,
-          codeRow.client_id,
-          accessHash,
-          refreshHash,
-          codeRow.scope,
-          codeRow.resource,
-          expiresAt,
-          refreshExpiresAt,
-          nowMs
-        ),
-      db
-        .prepare('UPDATE oauth_clients SET last_used_at = ? WHERE client_id = ?')
-        .bind(nowMs, codeRow.client_id),
-    ];
-    if (typeof db.batch === 'function') {
-      await db.batch(writeStmts);
-    } else {
-      for (const s of writeStmts) await s.run();
-    }
+        .bind(codeHash)
+        .first();
 
-    return {
-      status: 200,
-      body: {
-        access_token: accessToken,
-        token_type: 'Bearer',
-        expires_in: Math.floor(OAUTH_ACCESS_TTL_MS / 1000),
-        refresh_token: refreshToken,
+      if (!codeRow || codeRow.client_id !== clientId) {
+        return { status: 400, body: { error: 'invalid_grant', error_description: 'Authorization code is invalid or expired' } };
+      }
+
+      // RFC 9700 replay protection: revoke all active & grace-window tokens for this user+client on reused code
+      if (codeRow.used_at !== null && codeRow.used_at !== undefined) {
+        await db
+          .prepare(
+            'UPDATE oauth_tokens SET revoked_at = COALESCE(revoked_at, ?), rotated_at = NULL WHERE user_id = ? AND client_id = ? AND (revoked_at IS NULL OR rotated_at IS NOT NULL)'
+          )
+          .bind(nowMs, codeRow.user_id, codeRow.client_id)
+          .run();
+        return { status: 400, body: { error: 'invalid_grant', error_description: 'Authorization code has already been used' } };
+      }
+
+      if (Number(codeRow.expires_at) <= nowMs) {
+        return { status: 400, body: { error: 'invalid_grant', error_description: 'Authorization code has expired' } };
+      }
+      if (codeRow.redirect_uri !== redirectUri) {
+        return { status: 400, body: { error: 'invalid_grant', error_description: 'redirect_uri mismatch' } };
+      }
+      if (requestedResource) {
+        const normReq = normalizeOAuthResource(requestedResource, mcpBaseUrl);
+        if (!normReq || normReq !== codeRow.resource) {
+          return { status: 400, body: { error: 'invalid_target', error_description: 'resource does not match authorized audience' } };
+        }
+      }
+
+      const computedChallenge = await computePkceS256(codeVerifier);
+      if (!constantTimeEqual(computedChallenge, codeRow.code_challenge)) {
+        return { status: 400, body: { error: 'invalid_grant', error_description: 'PKCE code_verifier mismatch' } };
+      }
+
+      const consumeRes = await db
+        .prepare('UPDATE oauth_codes SET used_at = ? WHERE code_hash = ? AND used_at IS NULL')
+        .bind(nowMs, codeHash)
+        .run();
+      if (!consumeRes?.meta?.changes) {
+        await db
+          .prepare(
+            'UPDATE oauth_tokens SET revoked_at = COALESCE(revoked_at, ?), rotated_at = NULL WHERE user_id = ? AND client_id = ? AND (revoked_at IS NULL OR rotated_at IS NOT NULL)'
+          )
+          .bind(nowMs, codeRow.user_id, codeRow.client_id)
+          .run();
+        return { status: 400, body: { error: 'invalid_grant', error_description: 'Authorization code has already been used' } };
+      }
+
+      return await issueTokenPairBatch(db, {
+        userId: codeRow.user_id,
+        clientId: codeRow.client_id,
+        familyId: crypto.randomUUID(),
         scope: codeRow.scope,
         resource: codeRow.resource,
-      },
-    };
-  }
-
-  if (grantType === 'refresh_token') {
-    const refreshToken = getParam(formOrJson, 'refresh_token').trim();
-    const requestedResource = getParam(formOrJson, 'resource').trim();
-    const requestedScope = getParam(formOrJson, 'scope');
-    if (!refreshToken) {
-      return {
-        status: 400,
-        body: { error: 'invalid_request', error_description: 'refresh_token is required' },
-      };
-    }
-    const refreshHash = await hashToken(refreshToken);
-    const row = await db
-      .prepare(
-        'SELECT id, user_id, client_id, scope, resource, refresh_expires_at, revoked_at FROM oauth_tokens WHERE refresh_token_hash = ?'
-      )
-      .bind(refreshHash)
-      .first();
-
-    if (!row || row.client_id !== clientId) {
-      return { status: 400, body: { error: 'invalid_grant', error_description: 'Refresh token is invalid, expired, or revoked' } };
+        nowMs,
+      });
     }
 
-    // Revoke active token family on replay of a previously rotated/revoked refresh token
-    if (row.revoked_at !== null) {
-      await db
-        .prepare('UPDATE oauth_tokens SET revoked_at = ? WHERE user_id = ? AND client_id = ? AND revoked_at IS NULL')
-        .bind(nowMs, row.user_id, row.client_id)
-        .run();
-      return { status: 400, body: { error: 'invalid_grant', error_description: 'Refresh token was already revoked or rotated' } };
-    }
-
-    if (Number(row.refresh_expires_at || 0) <= nowMs) {
-      return { status: 400, body: { error: 'invalid_grant', error_description: 'Refresh token has expired' } };
-    }
-
-    if (requestedResource) {
-      const normReq = normalizeOAuthResource(requestedResource, mcpBaseUrl);
-      if (!normReq || normReq !== row.resource) {
-        return { status: 400, body: { error: 'invalid_target', error_description: 'resource does not match authorized audience' } };
+    if (grantType === 'refresh_token') {
+      const refreshToken = getParam(formOrJson, 'refresh_token').trim();
+      const requestedResource = getParam(formOrJson, 'resource').trim();
+      const requestedScope = getParam(formOrJson, 'scope');
+      if (!refreshToken) {
+        return {
+          status: 400,
+          body: { error: 'invalid_request', error_description: 'refresh_token is required' },
+        };
       }
-    }
-
-    const nextScope = normalizeScopes(requestedScope, row.scope);
-    if (!nextScope || !isScopeSubset(nextScope, row.scope)) {
-      return { status: 400, body: { error: 'invalid_scope', error_description: 'Cannot expand scope on refresh' } };
-    }
-
-    const newAccess = `st_oauth_${randomHex(24)}`;
-    const newRefresh = `st_rt_${randomHex(24)}`;
-    const [newAccessHash, newRefreshHash] = await Promise.all([
-      hashToken(newAccess),
-      hashToken(newRefresh),
-    ]);
-    const newId = crypto.randomUUID();
-    const expiresAt = nowMs + OAUTH_ACCESS_TTL_MS;
-    // Preserve original absolute refresh expiry instead of sliding forever
-    const refreshExpiresAt = Number(row.refresh_expires_at);
-
-    const revokeRes = await db
-      .prepare('UPDATE oauth_tokens SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL')
-      .bind(nowMs, row.id)
-      .run();
-    if (!revokeRes?.meta?.changes) {
-      await db
-        .prepare('UPDATE oauth_tokens SET revoked_at = ? WHERE user_id = ? AND client_id = ? AND revoked_at IS NULL')
-        .bind(nowMs, row.user_id, row.client_id)
-        .run();
-      return { status: 400, body: { error: 'invalid_grant', error_description: 'Refresh token was already rotated' } };
-    }
-
-    const writeStmts = [
-      db
+      const refreshHash = await hashToken(refreshToken);
+      const row = await db
         .prepare(
-          'INSERT INTO oauth_tokens (id, user_id, client_id, access_token_hash, refresh_token_hash, scope, resource, expires_at, refresh_expires_at, revoked_at, last_used_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?)'
+          'SELECT id, user_id, client_id, family_id, scope, resource, refresh_expires_at, revoked_at, rotated_at, leeway_uses FROM oauth_tokens WHERE refresh_token_hash = ?'
         )
-        .bind(
-          newId,
-          row.user_id,
-          row.client_id,
-          newAccessHash,
-          newRefreshHash,
-          nextScope,
-          row.resource,
-          expiresAt,
-          refreshExpiresAt,
-          nowMs
-        ),
-      db
-        .prepare('UPDATE oauth_clients SET last_used_at = ? WHERE client_id = ?')
-        .bind(nowMs, row.client_id),
-    ];
-    if (typeof db.batch === 'function') {
-      await db.batch(writeStmts);
-    } else {
-      for (const s of writeStmts) await s.run();
+        .bind(refreshHash)
+        .first();
+
+      if (!row || row.client_id !== clientId) {
+        return { status: 400, body: { error: 'invalid_grant', error_description: 'Refresh token is invalid, expired, or revoked' } };
+      }
+
+      if (Number(row.refresh_expires_at || 0) <= nowMs) {
+        return { status: 400, body: { error: 'invalid_grant', error_description: 'Refresh token has expired' } };
+      }
+      if (requestedResource) {
+        const normReq = normalizeOAuthResource(requestedResource, mcpBaseUrl);
+        if (!normReq || normReq !== row.resource) {
+          return { status: 400, body: { error: 'invalid_target', error_description: 'resource does not match authorized audience' } };
+        }
+      }
+
+      const nextScope = normalizeScopes(requestedScope, row.scope);
+      if (!nextScope || !isScopeSubset(nextScope, row.scope)) {
+        return { status: 400, body: { error: 'invalid_scope', error_description: 'Cannot expand scope on refresh' } };
+      }
+
+      const familyId = row.family_id || row.id;
+
+      const tryLeewayAndIssue = async (targetRow) => {
+        if (
+          targetRow.rotated_at == null ||
+          nowMs - Number(targetRow.rotated_at) > OAUTH_REFRESH_LEEWAY_MS
+        ) {
+          await revokeTokenFamily(db, {
+            familyId,
+            userId: row.user_id,
+            clientId: row.client_id,
+            nowMs,
+          });
+          return {
+            status: 400,
+            body: { error: 'invalid_grant', error_description: 'Refresh token was already revoked or rotated' },
+          };
+        }
+
+        const leewayRes = await db
+          .prepare(
+            'UPDATE oauth_tokens SET leeway_uses = leeway_uses + 1 WHERE id = ? AND revoked_at IS NOT NULL AND rotated_at IS NOT NULL AND leeway_uses < ?'
+          )
+          .bind(row.id, OAUTH_MAX_LEEWAY_USES)
+          .run();
+
+        if (!leewayRes?.meta?.changes) {
+          await revokeTokenFamily(db, {
+            familyId,
+            userId: row.user_id,
+            clientId: row.client_id,
+            nowMs,
+          });
+          return {
+            status: 400,
+            body: { error: 'invalid_grant', error_description: 'Refresh token replay limit exceeded' },
+          };
+        }
+
+        return await issueTokenPairBatch(db, {
+          userId: row.user_id,
+          clientId: row.client_id,
+          familyId,
+          scope: nextScope,
+          resource: row.resource,
+          nowMs,
+          sourceTokenId: row.id,
+        });
+      };
+
+      // Explicit revocation (rotated_at == null) fails immediately with zero leeway
+      if (row.revoked_at !== null) {
+        if (row.rotated_at == null) {
+          return {
+            status: 400,
+            body: { error: 'invalid_grant', error_description: 'Refresh token was revoked' },
+          };
+        }
+        return await tryLeewayAndIssue(row);
+      }
+
+      const revokeRes = await db
+        .prepare('UPDATE oauth_tokens SET revoked_at = ?, rotated_at = ? WHERE id = ? AND revoked_at IS NULL')
+        .bind(nowMs, nowMs, row.id)
+        .run();
+
+      if (!revokeRes?.meta?.changes) {
+        const latest = await db
+          .prepare('SELECT revoked_at, rotated_at, leeway_uses FROM oauth_tokens WHERE id = ?')
+          .bind(row.id)
+          .first();
+        if (latest && latest.rotated_at != null) {
+          return await tryLeewayAndIssue({ ...row, ...latest });
+        }
+        return {
+          status: 400,
+          body: { error: 'invalid_grant', error_description: 'Refresh token was already revoked or rotated' },
+        };
+      }
+
+      return await issueTokenPairBatch(db, {
+        userId: row.user_id,
+        clientId: row.client_id,
+        familyId,
+        scope: nextScope,
+        resource: row.resource,
+        nowMs,
+        sourceTokenId: row.id,
+      });
     }
 
     return {
-      status: 200,
+      status: 400,
       body: {
-        access_token: newAccess,
-        token_type: 'Bearer',
-        expires_in: Math.floor(OAUTH_ACCESS_TTL_MS / 1000),
-        refresh_token: newRefresh,
-        scope: nextScope,
-        resource: row.resource,
+        error: 'unsupported_grant_type',
+        error_description: 'Supported grant types: authorization_code, refresh_token',
       },
     };
+  } catch (err) {
+    console.error('OAuth token endpoint store error:', err);
+    return tempUnavailableResponse();
   }
-
-  return {
-    status: 400,
-    body: {
-      error: 'unsupported_grant_type',
-      error_description: 'Supported grant types: authorization_code, refresh_token',
-    },
-  };
 }
 
 export async function revokeOAuthToken(db, { token, clientId = null, clientSecret = null, nowMs = Date.now() }) {
-  if (!db || typeof token !== 'string' || !token.trim()) return { status: 200, body: { ok: true } };
-  if (clientId) {
-    const client = await resolveOAuthClient(db, clientId, { fetchImpl: null, nowMs });
-    if (client && !(await verifyConfidentialClientSecret(client, clientSecret))) {
-      return { status: 401, body: { error: 'invalid_client', error_description: 'Invalid or missing client_secret' } };
-    }
-  }
-  const tokenHash = await hashToken(token.trim());
-  const byToken = await db
-    .prepare(
-      'SELECT id, client_id FROM oauth_tokens WHERE access_token_hash = ? OR refresh_token_hash = ?'
-    )
-    .bind(tokenHash, tokenHash)
-    .first();
-  if (byToken) {
-    if (clientId && byToken.client_id !== clientId) {
-      return { status: 200, body: { ok: true } };
-    }
-    if (!clientId) {
-      const owningClient = await resolveOAuthClient(db, byToken.client_id, { fetchImpl: null, nowMs });
-      if (owningClient && owningClient.tokenEndpointAuthMethod === 'client_secret_post') {
-        return { status: 401, body: { error: 'invalid_client', error_description: 'client_secret is required' } };
+  if (!db) return tempUnavailableResponse();
+  if (typeof token !== 'string' || !token.trim()) return { status: 200, body: { ok: true } };
+  try {
+    if (clientId) {
+      const client = await resolveOAuthClient(db, clientId, { fetchImpl: null, nowMs });
+      if (client && !(await verifyConfidentialClientSecret(client, clientSecret))) {
+        return { status: 401, body: { error: 'invalid_client', error_description: 'Invalid or missing client_secret' } };
       }
     }
-    await db
-      .prepare('UPDATE oauth_tokens SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL')
-      .bind(nowMs, byToken.id)
-      .run();
+    const tokenHash = await hashToken(token.trim());
+    const byToken = await db
+      .prepare(
+        'SELECT id, family_id, client_id FROM oauth_tokens WHERE access_token_hash = ? OR refresh_token_hash = ?'
+      )
+      .bind(tokenHash, tokenHash)
+      .first();
+    if (byToken) {
+      if (clientId && byToken.client_id !== clientId) {
+        return { status: 200, body: { ok: true } };
+      }
+      if (!clientId) {
+        const owningClient = await resolveOAuthClient(db, byToken.client_id, { fetchImpl: null, nowMs });
+        if (owningClient && owningClient.tokenEndpointAuthMethod === 'client_secret_post') {
+          return { status: 401, body: { error: 'invalid_client', error_description: 'client_secret is required' } };
+        }
+      }
+      const familyId = byToken.family_id || byToken.id;
+      await db
+        .prepare(
+          'UPDATE oauth_tokens SET revoked_at = COALESCE(revoked_at, ?), rotated_at = NULL WHERE (family_id = ? OR id = ?) AND client_id = ? AND (revoked_at IS NULL OR rotated_at IS NOT NULL)'
+        )
+        .bind(nowMs, familyId, familyId, byToken.client_id)
+        .run();
+    }
+    return { status: 200, body: { ok: true } };
+  } catch (err) {
+    console.error('OAuth revoke endpoint store error:', err);
+    return tempUnavailableResponse();
   }
-  return { status: 200, body: { ok: true } };
 }
 
 export async function verifyOAuthAccessToken(
@@ -969,7 +1102,7 @@ export async function verifyOAuthAccessToken(
   try {
     row = await db
       .prepare(
-        'SELECT t.id AS token_id, t.user_id, t.client_id, t.scope, t.resource, t.expires_at, t.revoked_at, t.last_used_at, c.client_name, u.name, u.email, u.image, u.terms_accepted_at, u.legal_version FROM oauth_tokens t JOIN user u ON u.id = t.user_id JOIN oauth_clients c ON c.client_id = t.client_id WHERE t.access_token_hash = ?'
+        'SELECT t.id AS token_id, t.user_id, t.client_id, t.family_id, t.scope, t.resource, t.expires_at, t.revoked_at, t.rotated_at, t.last_used_at, c.client_name, u.name, u.email, u.image, u.terms_accepted_at, u.legal_version FROM oauth_tokens t JOIN user u ON u.id = t.user_id JOIN oauth_clients c ON c.client_id = t.client_id WHERE t.access_token_hash = ?'
       )
       .bind(accessHash)
       .first();
@@ -979,7 +1112,13 @@ export async function verifyOAuthAccessToken(
     throw err;
   }
 
-  if (!row || row.revoked_at !== null || Number(row.expires_at) <= nowMs) {
+  const inRotationGrace =
+    row &&
+    row.revoked_at !== null &&
+    row.rotated_at !== null &&
+    nowMs - Number(row.rotated_at) <= OAUTH_ACCESS_GRACE_MS;
+
+  if (!row || Number(row.expires_at) <= nowMs || (row.revoked_at !== null && !inRotationGrace)) {
     return { ok: false, error: 'invalid_token' };
   }
   if (expectedResource) {
@@ -1013,6 +1152,7 @@ export async function verifyOAuthAccessToken(
       },
       authMethod: 'oauth',
       tokenId: row.token_id,
+      familyId: row.family_id || row.token_id,
       clientId: row.client_id,
       clientName: row.client_name,
       scopes,
@@ -1021,29 +1161,46 @@ export async function verifyOAuthAccessToken(
   };
 }
 
-export async function listUserOAuthGrants(db, userId) {
+export async function listUserOAuthGrants(db, userId, nowMs = Date.now()) {
   const res = await db
     .prepare(
-      'SELECT t.id, t.client_id, c.client_name, t.scope, t.resource, t.created_at, t.last_used_at, t.expires_at FROM oauth_tokens t JOIN oauth_clients c ON c.client_id = t.client_id WHERE t.user_id = ? AND t.revoked_at IS NULL ORDER BY t.created_at DESC'
+      'SELECT t.id, t.client_id, t.family_id, c.client_name, t.scope, t.resource, t.created_at, t.last_used_at, t.expires_at, t.refresh_expires_at FROM oauth_tokens t JOIN oauth_clients c ON c.client_id = t.client_id WHERE t.user_id = ? AND t.revoked_at IS NULL AND COALESCE(t.refresh_expires_at, t.expires_at) > ? ORDER BY t.created_at DESC'
     )
-    .bind(userId)
+    .bind(userId, nowMs)
     .all();
-  return (res?.results ?? []).map((r) => ({
-    id: r.id,
-    clientId: r.client_id,
-    clientName: r.client_name,
-    scope: r.scope,
-    resource: r.resource,
-    createdAt: Number(r.created_at),
-    lastUsedAt: r.last_used_at == null ? null : Number(r.last_used_at),
-    expiresAt: Number(r.expires_at),
-  }));
+  const seenFamilies = new Set();
+  const out = [];
+  for (const r of res?.results ?? []) {
+    const fam = r.family_id || r.id;
+    if (seenFamilies.has(fam)) continue;
+    seenFamilies.add(fam);
+    out.push({
+      id: r.id,
+      clientId: r.client_id,
+      clientName: r.client_name,
+      scope: r.scope,
+      resource: r.resource,
+      createdAt: Number(r.created_at),
+      lastUsedAt: r.last_used_at == null ? null : Number(r.last_used_at),
+      expiresAt: Number(r.expires_at),
+      refreshExpiresAt: r.refresh_expires_at == null ? null : Number(r.refresh_expires_at),
+    });
+  }
+  return out;
 }
 
 export async function revokeUserOAuthGrant(db, userId, grantId, nowMs = Date.now()) {
+  const target = await db
+    .prepare('SELECT id, family_id FROM oauth_tokens WHERE id = ? AND user_id = ?')
+    .bind(grantId, userId)
+    .first();
+  if (!target) return false;
+  const familyId = target.family_id || target.id;
   const res = await db
-    .prepare('UPDATE oauth_tokens SET revoked_at = ? WHERE id = ? AND user_id = ? AND revoked_at IS NULL')
-    .bind(nowMs, grantId, userId)
+    .prepare(
+      'UPDATE oauth_tokens SET revoked_at = COALESCE(revoked_at, ?), rotated_at = NULL WHERE (family_id = ? OR id = ?) AND user_id = ? AND (revoked_at IS NULL OR rotated_at IS NOT NULL)'
+    )
+    .bind(nowMs, familyId, familyId, userId)
     .run();
   return Boolean(res?.meta?.changes);
 }

@@ -185,7 +185,7 @@ import {
               <td>Better Auth <code>session cookie</code> (<code>__Secure-better-auth.session_token</code>) &amp; OAuth state (<code>better-auth.state</code>)</td>
               <td><code>HttpOnly; Secure; SameSite=Lax; Domain=.skilltome.xyz</code> cookie ({LEGAL_SERVICE_NAME} via Better Auth)</td>
               <td>Strictly essential authentication cookie shared between <code>skilltome.xyz</code> and <code>mcp.skilltome.xyz</code>. Set only when you sign in.</td>
-              <td>Until sign-out or 7-day session expiration.</td>
+              <td>Until sign-out or 90-day inactive session expiration (automatically extended while active).</td>
             </tr>
           </tbody>
         </table>
@@ -200,10 +200,10 @@ import {
       <ul>
         <li><strong>Sessions, OAuth state &amp; rate-limit counters:</strong> expired <code>session</code> and <code>verification</code> rows and <code>rate_limit</code> rows older than 24 hours are purged daily.</li>
         <li><strong>Personal MCP tokens:</strong> remain valid until you click <em>Revoke</em> on <code>/account</code> (revocation sets <code>revoked_at</code> and blocks further use immediately).</li>
-        <li><strong>Accounts, Kits, and submissions:</strong> kept while your account exists so your synced data stays available. You can permanently delete your account, Kits, tokens, and D1 submission records anytime via <em>Delete account</em> on <code>/account</code>, or email{' '}
+        <li><strong>Accounts, Kits, connected apps, and submissions:</strong> kept while your account exists so your synced data stays available. You can permanently delete your account, Kits, personal tokens, connected OAuth apps, account-linked <code>mcp_call_logs</code>, and D1 submission records anytime via <em>Delete account</em> on <code>/account</code>, or email{' '}
           <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} class="fm-link-subtle">{LEGAL_CONTACT_EMAIL}</a>. Public GitHub issues opened via <code>/submit</code> can also be closed/edited on{' '}
           <a href={LEGAL_ISSUES_URL} target="_blank" rel="noreferrer" class="fm-link-subtle">GitHub</a>.</li>
-        <li><strong>Anonymous telemetry &amp; MCP diagnostics:</strong> aggregate counters in <code>telemetry_daily</code> contain no personal identifiers; legacy <code>telemetry_events</code> rows older than 30 days and <code>mcp_call_logs</code> rows older than 90 days are purged daily. Expired <code>oauth_codes</code>, <code>oauth_tokens</code> past their refresh expiry (up to 30 days) or revoked for over 24 hours, and unused <code>oauth_clients</code> (&gt;90 days with no active tokens) are also purged daily.</li>
+        <li><strong>Anonymous telemetry &amp; MCP diagnostics:</strong> aggregate counters in <code>telemetry_daily</code> contain no personal identifiers; legacy <code>telemetry_events</code> rows older than 30 days and <code>mcp_call_logs</code> rows older than 90 days are purged daily. Expired <code>oauth_codes</code>, <code>oauth_tokens</code> past their 90-day sliding refresh expiry or revoked for over 30 days, never-used <code>oauth_clients</code> (&gt;7 days), and unused previously-granted <code>oauth_clients</code> (&gt;365 days with no active tokens) are also purged daily.</li>
       </ul>
     </section>
 

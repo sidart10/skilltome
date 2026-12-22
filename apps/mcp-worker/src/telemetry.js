@@ -376,13 +376,13 @@ export function createMemoryD1() {
           return { success: true, meta: { changes: deleted ? 1 : 0 } };
         }
         if (normalized.startsWith('INSERT OR IGNORE INTO oauth_clients') || normalized.startsWith('INSERT OR REPLACE INTO oauth_clients') || normalized.startsWith('INSERT INTO oauth_clients')) {
-          const [client_id, client_name, redirect_uris_json, client_secret_hash, token_endpoint_auth_method, grant_types_json, scope, created_at, last_used_at] = boundParams;
+          const [client_id, client_name, redirect_uris_json, client_secret_hash, token_endpoint_auth_method, grant_types_json, scope, created_at, last_used_at = null] = boundParams;
           if (normalized.startsWith('INSERT OR IGNORE') && oauthClients.has(client_id)) {
             return { success: true, meta: { changes: 0 } };
           }
           oauthClients.set(client_id, {
             client_id, client_name, redirect_uris_json, client_secret_hash: client_secret_hash ?? null,
-            token_endpoint_auth_method, grant_types_json, scope, created_at, last_used_at,
+            token_endpoint_auth_method, grant_types_json, scope, created_at, last_used_at: last_used_at ?? null,
           });
           return { success: true, meta: { changes: 1 } };
         }
@@ -409,40 +409,93 @@ export function createMemoryD1() {
           }
           return { success: true, meta: { changes: 0 } };
         }
-        if (normalized.startsWith('INSERT INTO oauth_tokens')) {
-          const [id, user_id, client_id, access_token_hash, refresh_token_hash, scope, resource, expires_at, refresh_expires_at, created_at] = boundParams;
+        if (normalized.startsWith('INSERT INTO oauth_tokens') && normalized.includes('WHERE EXISTS (SELECT 1 FROM oauth_tokens WHERE id = ? AND rotated_at IS NOT NULL)')) {
+          const [id, user_id, client_id, family_id, access_token_hash, refresh_token_hash, scope, resource, expires_at, refresh_expires_at, created_at, source_token_id] = boundParams;
+          const src = oauthTokens.get(source_token_id);
+          if (!src || src.rotated_at === null || src.rotated_at === undefined) {
+            return { success: true, meta: { changes: 0 } };
+          }
           oauthTokens.set(id, {
-            id, user_id, client_id, access_token_hash, refresh_token_hash: refresh_token_hash ?? null,
+            id, user_id, client_id, family_id: family_id ?? id,
+            access_token_hash, refresh_token_hash: refresh_token_hash ?? null,
             scope, resource, expires_at, refresh_expires_at: refresh_expires_at ?? null,
-            revoked_at: null, last_used_at: null, created_at,
+            revoked_at: null, rotated_at: null, leeway_uses: 0, last_used_at: null, created_at,
           });
           return { success: true, meta: { changes: 1 } };
         }
-        if (normalized.startsWith('UPDATE oauth_tokens SET revoked_at = ? WHERE user_id = ? AND client_id = ? AND revoked_at IS NULL')) {
+        if (normalized.startsWith('INSERT INTO oauth_tokens')) {
+          const [id, user_id, client_id, family_id, access_token_hash, refresh_token_hash, scope, resource, expires_at, refresh_expires_at, created_at] = boundParams;
+          oauthTokens.set(id, {
+            id, user_id, client_id, family_id: family_id ?? id,
+            access_token_hash, refresh_token_hash: refresh_token_hash ?? null,
+            scope, resource, expires_at, refresh_expires_at: refresh_expires_at ?? null,
+            revoked_at: null, rotated_at: null, leeway_uses: 0, last_used_at: null, created_at,
+          });
+          return { success: true, meta: { changes: 1 } };
+        }
+        if (normalized.startsWith('UPDATE oauth_tokens SET revoked_at = COALESCE(revoked_at, ?), rotated_at = NULL WHERE user_id = ? AND client_id = ?')) {
           const [revoked_at, user_id, client_id] = boundParams;
           let changes = 0;
           for (const t of oauthTokens.values()) {
-            if (t.user_id === user_id && t.client_id === client_id && t.revoked_at === null) {
-              t.revoked_at = revoked_at;
+            if (t.user_id === user_id && t.client_id === client_id && (t.revoked_at === null || t.rotated_at !== null)) {
+              if (t.revoked_at === null) t.revoked_at = revoked_at;
+              t.rotated_at = null;
               changes += 1;
             }
           }
           return { success: true, meta: { changes } };
         }
-        if (normalized.startsWith('UPDATE oauth_tokens SET revoked_at = ? WHERE id = ? AND user_id = ? AND revoked_at IS NULL')) {
-          const [revoked_at, id, user_id] = boundParams;
+        if (normalized.startsWith('UPDATE oauth_tokens SET revoked_at = COALESCE(revoked_at, ?), rotated_at = NULL WHERE (family_id = ? OR id = ?) AND user_id = ? AND client_id = ?')) {
+          const [revoked_at, family_id, id_fallback, user_id, client_id] = boundParams;
+          let changes = 0;
+          for (const t of oauthTokens.values()) {
+            if ((t.family_id === family_id || t.id === id_fallback) && t.user_id === user_id && t.client_id === client_id && (t.revoked_at === null || t.rotated_at !== null)) {
+              if (t.revoked_at === null) t.revoked_at = revoked_at;
+              t.rotated_at = null;
+              changes += 1;
+            }
+          }
+          return { success: true, meta: { changes } };
+        }
+        if (normalized.startsWith('UPDATE oauth_tokens SET revoked_at = COALESCE(revoked_at, ?), rotated_at = NULL WHERE (family_id = ? OR id = ?) AND user_id = ?')) {
+          const [revoked_at, family_id, id_fallback, user_id] = boundParams;
+          let changes = 0;
+          for (const t of oauthTokens.values()) {
+            if ((t.family_id === family_id || t.id === id_fallback) && t.user_id === user_id && (t.revoked_at === null || t.rotated_at !== null)) {
+              if (t.revoked_at === null) t.revoked_at = revoked_at;
+              t.rotated_at = null;
+              changes += 1;
+            }
+          }
+          return { success: true, meta: { changes } };
+        }
+        if (normalized.startsWith('UPDATE oauth_tokens SET revoked_at = COALESCE(revoked_at, ?), rotated_at = NULL WHERE (family_id = ? OR id = ?) AND client_id = ?')) {
+          const [revoked_at, family_id, id_fallback, client_id] = boundParams;
+          let changes = 0;
+          for (const t of oauthTokens.values()) {
+            if ((t.family_id === family_id || t.id === id_fallback) && t.client_id === client_id && (t.revoked_at === null || t.rotated_at !== null)) {
+              if (t.revoked_at === null) t.revoked_at = revoked_at;
+              t.rotated_at = null;
+              changes += 1;
+            }
+          }
+          return { success: true, meta: { changes } };
+        }
+        if (normalized.startsWith('UPDATE oauth_tokens SET leeway_uses = leeway_uses + 1 WHERE id = ? AND revoked_at IS NOT NULL AND rotated_at IS NOT NULL AND leeway_uses < ?')) {
+          const [id, maxUses] = boundParams;
           const t = oauthTokens.get(id);
-          if (t && t.user_id === user_id && t.revoked_at === null) {
-            t.revoked_at = revoked_at;
+          if (t && t.revoked_at !== null && t.rotated_at !== null && Number(t.leeway_uses || 0) < Number(maxUses)) {
+            t.leeway_uses = Number(t.leeway_uses || 0) + 1;
             return { success: true, meta: { changes: 1 } };
           }
           return { success: true, meta: { changes: 0 } };
         }
-        if (normalized.startsWith('UPDATE oauth_tokens SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL')) {
-          const [revoked_at, id] = boundParams;
+        if (normalized.startsWith('UPDATE oauth_tokens SET revoked_at = ?, rotated_at = ? WHERE id = ? AND revoked_at IS NULL')) {
+          const [revoked_at, rotated_at, id] = boundParams;
           const t = oauthTokens.get(id);
           if (t && t.revoked_at === null) {
             t.revoked_at = revoked_at;
+            t.rotated_at = rotated_at;
             return { success: true, meta: { changes: 1 } };
           }
           return { success: true, meta: { changes: 0 } };
@@ -638,12 +691,28 @@ export function createMemoryD1() {
           const t = [...oauthTokens.values()].find((r) => r.refresh_token_hash === refresh_token_hash);
           return { success: true, results: t ? [t] : [] };
         }
+        if (normalized.startsWith('SELECT revoked_at, rotated_at, leeway_uses FROM oauth_tokens WHERE id = ?')) {
+          const [id] = boundParams;
+          const t = oauthTokens.get(id);
+          return {
+            success: true,
+            results: t ? [{ revoked_at: t.revoked_at, rotated_at: t.rotated_at ?? null, leeway_uses: t.leeway_uses ?? 0 }] : [],
+          };
+        }
+        if (normalized.startsWith('SELECT id, family_id FROM oauth_tokens WHERE id = ? AND user_id = ?')) {
+          const [id, user_id] = boundParams;
+          const t = oauthTokens.get(id);
+          return {
+            success: true,
+            results: t && t.user_id === user_id ? [{ id: t.id, family_id: t.family_id ?? t.id }] : [],
+          };
+        }
         if (normalized.includes('FROM oauth_tokens WHERE access_token_hash = ? OR refresh_token_hash = ?')) {
           const [access_hash, refresh_hash] = boundParams;
           const t = [...oauthTokens.values()].find(
             (r) => r.access_token_hash === access_hash || r.refresh_token_hash === refresh_hash
           );
-          return { success: true, results: t ? [{ id: t.id, client_id: t.client_id }] : [] };
+          return { success: true, results: t ? [{ id: t.id, family_id: t.family_id ?? t.id, client_id: t.client_id }] : [] };
         }
         if (normalized.includes('FROM oauth_tokens t JOIN user u ON u.id = t.user_id JOIN oauth_clients c')) {
           const [access_hash] = boundParams;
@@ -658,10 +727,12 @@ export function createMemoryD1() {
               token_id: t.id,
               user_id: t.user_id,
               client_id: t.client_id,
+              family_id: t.family_id ?? t.id,
               scope: t.scope,
               resource: t.resource,
               expires_at: t.expires_at,
               revoked_at: t.revoked_at,
+              rotated_at: t.rotated_at ?? null,
               last_used_at: t.last_used_at,
               client_name: c.client_name,
               name: u.name,
@@ -673,19 +744,26 @@ export function createMemoryD1() {
           };
         }
         if (normalized.includes('FROM oauth_tokens t JOIN oauth_clients c ON c.client_id = t.client_id WHERE t.user_id = ?')) {
-          const [user_id] = boundParams;
+          const [user_id, nowCutoff] = boundParams;
           const results = [...oauthTokens.values()]
-            .filter((t) => t.user_id === user_id && t.revoked_at === null)
+            .filter(
+              (t) =>
+                t.user_id === user_id &&
+                t.revoked_at === null &&
+                Number(t.refresh_expires_at ?? t.expires_at) > Number(nowCutoff ?? 0)
+            )
             .sort((a, b) => b.created_at - a.created_at)
             .map((t) => ({
               id: t.id,
               client_id: t.client_id,
+              family_id: t.family_id ?? t.id,
               client_name: oauthClients.get(t.client_id)?.client_name ?? t.client_id,
               scope: t.scope,
               resource: t.resource,
               created_at: t.created_at,
               last_used_at: t.last_used_at,
               expires_at: t.expires_at,
+              refresh_expires_at: t.refresh_expires_at ?? null,
             }));
           return { success: true, results };
         }

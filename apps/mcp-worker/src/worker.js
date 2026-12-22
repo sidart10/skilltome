@@ -160,6 +160,40 @@ function jsonResponse(body, status = 200, corsHeaders = {}, extraHeaders = {}) {
   });
 }
 
+function appendSetCookies(response, cookies) {
+  if (!response || !Array.isArray(cookies) || cookies.length === 0) return response;
+  const headers = new Headers(response.headers);
+  const existingCookies =
+    typeof headers.getSetCookie === 'function'
+      ? headers.getSetCookie()
+      : headers.get('set-cookie')
+        ? [headers.get('set-cookie')]
+        : [];
+  const existingNames = new Set(
+    existingCookies
+      .map((c) => String(c).split('=')[0].trim().toLowerCase())
+      .filter(Boolean)
+  );
+  let added = false;
+  for (const cookie of cookies) {
+    if (typeof cookie !== 'string' || !cookie) continue;
+    const name = cookie.split('=')[0].trim().toLowerCase();
+    if (name && existingNames.has(name)) continue;
+    headers.append('set-cookie', cookie);
+    added = true;
+  }
+  if (!added) return response;
+  if (!headers.get('cache-control')) {
+    headers.set('cache-control', 'no-store');
+    headers.set('pragma', 'no-cache');
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 function emptyResponse(status = 204, corsHeaders = {}, extraHeaders = {}) {
   return new Response(null, {
     status,
@@ -233,15 +267,17 @@ export async function runScheduledCleanup(env, nowMs = Date.now()) {
   const staleRateCutoff = nowMs - 86_400_000;
   const eventCutoffDay = formatUtcDay(nowMs - 30 * 86_400_000);
   const logCutoffMs = nowMs - 90 * 86_400_000;
-  const clientCutoffMs = nowMs - 90 * 86_400_000;
+  const revokedCutoffMs = nowMs - 30 * 86_400_000;
+  const unusedClientCutoffMs = nowMs - 7 * 86_400_000;
+  const usedClientCutoffMs = nowMs - 365 * 86_400_000;
   const stmts = [
     db.prepare('DELETE FROM session WHERE expires_at < ?').bind(nowMs),
     db.prepare('DELETE FROM verification WHERE expires_at < ?').bind(nowMs),
     db.prepare('DELETE FROM rate_limit WHERE last_request < ?').bind(staleRateCutoff),
     db.prepare('DELETE FROM telemetry_events WHERE day < ?').bind(eventCutoffDay),
     db.prepare('DELETE FROM oauth_codes WHERE expires_at < ?').bind(nowMs),
-    db.prepare('DELETE FROM oauth_tokens WHERE COALESCE(refresh_expires_at, expires_at) < ? OR (revoked_at IS NOT NULL AND revoked_at < ?)').bind(nowMs, staleRateCutoff),
-    db.prepare('DELETE FROM oauth_clients WHERE COALESCE(last_used_at, created_at) < ? AND NOT EXISTS (SELECT 1 FROM oauth_tokens t WHERE t.client_id = oauth_clients.client_id AND t.revoked_at IS NULL AND COALESCE(t.refresh_expires_at, t.expires_at) > ?)').bind(clientCutoffMs, nowMs),
+    db.prepare('DELETE FROM oauth_tokens WHERE COALESCE(refresh_expires_at, expires_at) < ? OR (revoked_at IS NOT NULL AND revoked_at < ?)').bind(nowMs, revokedCutoffMs),
+    db.prepare('DELETE FROM oauth_clients WHERE ((last_used_at IS NULL AND created_at < ?) OR (last_used_at IS NOT NULL AND last_used_at < ?)) AND NOT EXISTS (SELECT 1 FROM oauth_tokens t WHERE t.client_id = oauth_clients.client_id AND t.revoked_at IS NULL AND COALESCE(t.refresh_expires_at, t.expires_at) > ?)').bind(unusedClientCutoffMs, usedClientCutoffMs, nowMs),
     db.prepare('DELETE FROM mcp_call_logs WHERE created_at < ?').bind(logCutoffMs),
   ];
   try {
@@ -371,8 +407,16 @@ export function createWorkerHandler(options = {}) {
 
       const baseUrl = env?.PUBLIC_BASE_URL || `${url.protocol}//${url.host}`;
       const mcpBaseUrl = env?.MCP_BASE_URL || `${url.protocol}//${url.host}`;
-      const authOpts = { resolveAuth: options.resolveAuth, ctx };
+      const pendingSetCookies = [];
+      const authOpts = {
+        resolveAuth: options.resolveAuth,
+        ctx,
+        onSetCookies: (cookies) => {
+          for (const c of cookies) pendingSetCookies.push(c);
+        },
+      };
 
+      const response = await (async () => {
       try {
         if (pathname === '/health' && (request.method === 'GET' || request.method === 'HEAD')) {
           if (request.method === 'HEAD') {
@@ -537,6 +581,8 @@ export function createWorkerHandler(options = {}) {
           const cookieAttr = isProd
             ? 'Path=/; Domain=.skilltome.xyz; HttpOnly; Secure; SameSite=Lax; Max-Age=0'
             : 'Path=/; HttpOnly; SameSite=Lax; Max-Age=0';
+          // Never re-emit a slid session cookie on an account-deletion response
+          pendingSetCookies.length = 0;
           const res = jsonResponse({ ok: true, deleted: true }, 200, corsHeaders, NO_STORE_HEADERS);
           res.headers.append('set-cookie', `__Secure-better-auth.session_token=; ${cookieAttr}`);
           res.headers.append('set-cookie', `better-auth.session_token=; ${cookieAttr}`);
@@ -930,19 +976,12 @@ export function createWorkerHandler(options = {}) {
             hourTag
           );
           if (env?.TELEMETRY_DB) {
-            const [rl, globalRl] = await Promise.all([
-              checkDurableRateLimit(env.TELEMETRY_DB, regIpKey, {
-                windowMs: 3_600_000,
-                maxRequests: 10,
-                nowMs,
-              }),
-              checkDurableRateLimit(env.TELEMETRY_DB, `global:dcr_day:${dayTag}`, {
-                windowMs: 86_400_000,
-                maxRequests: 200,
-                nowMs,
-              }),
-            ]);
-            if (!rl.allowed || !globalRl.allowed) {
+            const rl = await checkDurableRateLimit(env.TELEMETRY_DB, regIpKey, {
+              windowMs: 3_600_000,
+              maxRequests: 10,
+              nowMs,
+            });
+            if (!rl.allowed) {
               return jsonResponse(
                 { error: 'slow_down', error_description: 'Too many client registrations. Retry later.' },
                 429,
@@ -960,8 +999,29 @@ export function createWorkerHandler(options = {}) {
               NO_STORE_HEADERS
             );
           }
-          const res = await registerOAuthClient(env?.TELEMETRY_DB, parsed.data, nowMs);
-          return jsonResponse(res.body, res.status, corsHeaders, NO_STORE_HEADERS);
+          const res = await registerOAuthClient(env?.TELEMETRY_DB, parsed.data, nowMs, {
+            beforeInsert: env?.TELEMETRY_DB
+              ? async () => {
+                  const globalRl = await checkDurableRateLimit(env.TELEMETRY_DB, `global:dcr_day:${dayTag}`, {
+                    windowMs: 86_400_000,
+                    maxRequests: 200,
+                    nowMs,
+                  });
+                  if (!globalRl.allowed) {
+                    return {
+                      ok: false,
+                      status: 429,
+                      body: { error: 'slow_down', error_description: 'Daily client registration capacity reached. Retry later.' },
+                    };
+                  }
+                  return { ok: true };
+                }
+              : null,
+          });
+          return jsonResponse(res.body, res.status, corsHeaders, {
+            ...(res.status === 429 ? { 'retry-after': '600' } : {}),
+            ...NO_STORE_HEADERS,
+          });
         }
 
         if (pathname === '/oauth/authorize' && request.method === 'GET') {
@@ -1040,7 +1100,10 @@ export function createWorkerHandler(options = {}) {
             mcpBaseUrl,
             nowMs: nowFn(),
           });
-          return jsonResponse(res.body, res.status, corsHeaders, NO_STORE_HEADERS);
+          return jsonResponse(res.body, res.status, corsHeaders, {
+            ...(res.retryAfter ? { 'retry-after': String(res.retryAfter) } : {}),
+            ...NO_STORE_HEADERS,
+          });
         }
 
         if (pathname === '/oauth/revoke' && request.method === 'POST') {
@@ -1086,7 +1149,10 @@ export function createWorkerHandler(options = {}) {
             clientSecret,
             nowMs: nowFn(),
           });
-          return jsonResponse(revRes.body, revRes.status, corsHeaders, NO_STORE_HEADERS);
+          return jsonResponse(revRes.body, revRes.status, corsHeaders, {
+            ...(revRes.retryAfter ? { 'retry-after': String(revRes.retryAfter) } : {}),
+            ...NO_STORE_HEADERS,
+          });
         }
 
         // --- Private Browser OAuth Consent & Connected App Management ---
@@ -1214,7 +1280,7 @@ export function createWorkerHandler(options = {}) {
           if (!env?.TELEMETRY_DB) {
             return jsonResponse({ error: 'Database unavailable' }, 503, corsHeaders, NO_STORE_HEADERS);
           }
-          const grants = await listUserOAuthGrants(env.TELEMETRY_DB, sessionInfo.user.id);
+          const grants = await listUserOAuthGrants(env.TELEMETRY_DB, sessionInfo.user.id, nowFn());
           return jsonResponse({ grants }, 200, corsHeaders, NO_STORE_HEADERS);
         }
 
@@ -1642,6 +1708,8 @@ export function createWorkerHandler(options = {}) {
           corsHeaders
         );
       }
+      })();
+      return appendSetCookies(response, pendingSetCookies);
     },
     async scheduled(_event, env, ctx) {
       const work = runScheduledCleanup(env, nowFn());

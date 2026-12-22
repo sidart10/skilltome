@@ -66,6 +66,7 @@ export interface OAuthGrantInfo {
   createdAt: number;
   lastUsedAt: number | null;
   expiresAt: number;
+  refreshExpiresAt?: number | null;
 }
 
 export interface OAuthConsentContext {
@@ -96,34 +97,84 @@ async function apiJson(path: string, init: RequestInit = {}) {
 
 const MY_KIT_STORAGE_KEY = 'skilltome-my-kit';
 const ME_CACHE_TTL_MS = 5_000;
-let meInFlight: Promise<{ authenticated: boolean; user: AuthUser | null }> | null = null;
-let meCached: { at: number; value: { authenticated: boolean; user: AuthUser | null } } | null = null;
+export interface FetchMeResult {
+  authenticated: boolean;
+  user: AuthUser | null;
+  transientError?: boolean;
+}
+let meInFlight: Promise<FetchMeResult> | null = null;
+let meCached: { at: number; value: FetchMeResult } | null = null;
+let meCacheGen = 0;
 
 function invalidateMeCache() {
+  meCacheGen += 1;
   meInFlight = null;
   meCached = null;
 }
 
-export async function fetchMe(force = false): Promise<{ authenticated: boolean; user: AuthUser | null }> {
+async function fetchMeOnce(): Promise<{ ok: true; value: FetchMeResult } | { ok: false; transient: boolean }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/me`, {
+      credentials: 'include',
+      headers: { accept: 'application/json' },
+    });
+    if (res.status >= 500 || res.status === 429) {
+      return { ok: false, transient: true };
+    }
+    if (!res.ok) {
+      return { ok: false, transient: false };
+    }
+    const data = await res.json().catch(() => null);
+    if (!data || typeof data !== 'object' || Array.isArray(data) || typeof data.authenticated !== 'boolean') {
+      return { ok: false, transient: true };
+    }
+    return {
+      ok: true,
+      value: {
+        authenticated: Boolean(data.authenticated && data.user),
+        user: data.user ?? null,
+      },
+    };
+  } catch {
+    return { ok: false, transient: true };
+  }
+}
+
+export async function fetchMe(force = false): Promise<FetchMeResult> {
   if (!force && meCached && Date.now() - meCached.at < ME_CACHE_TTL_MS) {
     return meCached.value;
   }
   if (!force && meInFlight) {
     return meInFlight;
   }
-  const req = apiJson('/api/v1/me')
-    .then((data) => {
-      const value = {
-        authenticated: Boolean(data?.authenticated && data?.user),
-        user: data?.user ?? null,
-      };
-      meCached = { at: Date.now(), value };
-      return value;
-    })
-    .catch(() => ({ authenticated: false, user: null }))
-    .finally(() => {
-      if (meInFlight === req) meInFlight = null;
-    });
+  const gen = meCacheGen;
+  const previousUser = meCached?.value.authenticated ? meCached.value : null;
+  const req = (async (): Promise<FetchMeResult> => {
+    let attempt = await fetchMeOnce();
+    if (!attempt.ok && attempt.transient) {
+      await new Promise((r) => setTimeout(r, 500));
+      attempt = await fetchMeOnce();
+    }
+    if (attempt.ok) {
+      if (gen === meCacheGen) {
+        meCached = { at: Date.now(), value: attempt.value };
+      }
+      return attempt.value;
+    }
+    if (attempt.transient) {
+      if (gen === meCacheGen && previousUser) {
+        return { ...previousUser, transientError: true };
+      }
+      return { authenticated: false, user: null, transientError: true };
+    }
+    const signedOut: FetchMeResult = { authenticated: false, user: null };
+    if (gen === meCacheGen) {
+      meCached = { at: Date.now(), value: signedOut };
+    }
+    return signedOut;
+  })().finally(() => {
+    if (meInFlight === req) meInFlight = null;
+  });
   meInFlight = req;
   return req;
 }

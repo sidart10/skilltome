@@ -74,12 +74,15 @@ export default function OAuthConsent() {
   const [busy, setBusy] = useState(false);
   const [acceptedLegal, setAcceptedLegal] = useState(false);
   const [error, setError] = useState('');
+  const [authTransientError, setAuthTransientError] = useState(false);
+  const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     async function load() {
       setLoading(true);
       setError('');
+      setAuthTransientError(false);
       try {
         const search = typeof window !== 'undefined' ? window.location.search : '';
         const sp = new URLSearchParams(search);
@@ -87,8 +90,12 @@ export default function OAuthConsent() {
           if (!cancelled) setError('Duplicate OAuth parameters are not allowed.');
           return;
         }
-        const me = await fetchMe();
+        const me = await fetchMe(reloadTick > 0);
         if (cancelled) return;
+        if (me.transientError) {
+          setAuthTransientError(true);
+          return;
+        }
         if (me.user && !me.user.termsAcceptedAt) {
           try {
             const pending = sessionStorage.getItem('skilltome-consent-pending');
@@ -118,7 +125,7 @@ export default function OAuthConsent() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadTick]);
 
   async function handleSocial(provider: 'github' | 'google') {
     if (!acceptedLegal) {
@@ -172,6 +179,26 @@ export default function OAuthConsent() {
     return (
       <section className="fm-sheet fm-setup-card" aria-live="polite">
         <p className="fm-sheet-by">Checking connection request…</p>
+      </section>
+    );
+  }
+
+  if (authTransientError) {
+    return (
+      <section className="fm-sheet fm-setup-card" role="alert">
+        <h2 className="fm-sheet-title">Auth temporarily unreachable</h2>
+        <p className="fm-sheet-desc">
+          Temporarily unable to reach Skilltome auth — your session is still safe. Click Retry to continue connecting.
+        </p>
+        <div className="fm-sheet-actions">
+          <button
+            type="button"
+            className="fm-btn-primary"
+            onClick={() => setReloadTick((t) => t + 1)}
+          >
+            Retry
+          </button>
+        </div>
       </section>
     );
   }

@@ -15,6 +15,9 @@ export const DEV_TRUSTED_ORIGIN_PATTERNS = Object.freeze([
   /^http:\/\/skilltome\.localhost(?::\d+)?$/,
 ]);
 
+export const SESSION_EXPIRES_IN_SEC = 60 * 60 * 24 * 90; // 90 days idle window
+export const SESSION_UPDATE_AGE_SEC = 60 * 60 * 24; // refresh daily on activity
+
 export const TRUSTED_ORIGIN_PATTERNS = PROD_TRUSTED_ORIGIN_PATTERNS;
 
 export function allowDevOrigins(env = {}) {
@@ -137,6 +140,10 @@ export function createAuth(env, ctx = null) {
     }),
     secret: env.BETTER_AUTH_SECRET,
     baseURL,
+    session: {
+      expiresIn: SESSION_EXPIRES_IN_SEC,
+      updateAge: SESSION_UPDATE_AGE_SEC,
+    },
     emailAndPassword: {
       enabled: isEmailPasswordEnabled(env),
       minPasswordLength: 8,
@@ -207,7 +214,16 @@ function parseAuthorizationHeader(request) {
 export async function resolveAuthenticatedUser(request, env, options = {}) {
   if (typeof options.resolveAuth === 'function') {
     const resolved = await options.resolveAuth(request, env);
-    if (resolved !== undefined) return resolved;
+    if (resolved !== undefined) {
+      if (
+        Array.isArray(resolved?.setCookies) &&
+        resolved.setCookies.length > 0 &&
+        typeof options.onSetCookies === 'function'
+      ) {
+        options.onSetCookies(resolved.setCookies);
+      }
+      return resolved;
+    }
   }
 
   const db = env?.TELEMETRY_DB;
@@ -291,7 +307,28 @@ export async function resolveAuthenticatedUser(request, env, options = {}) {
   if (db && env?.BETTER_AUTH_SECRET && hasBetterAuthSessionCookie(cookieHeader)) {
     try {
       const auth = createAuth(env, options.ctx ?? null);
-      const sess = await auth.api.getSession({ headers: request.headers });
+      const sessionRes = await auth.api.getSession({
+        headers: request.headers,
+        returnHeaders: true,
+      });
+      const sess =
+        sessionRes && typeof sessionRes === 'object' && 'response' in sessionRes
+          ? sessionRes.response
+          : sessionRes;
+      const rawHeaders =
+        sessionRes && typeof sessionRes === 'object' && 'headers' in sessionRes
+          ? sessionRes.headers
+          : null;
+      const setCookies = rawHeaders
+        ? typeof rawHeaders.getSetCookie === 'function'
+          ? rawHeaders.getSetCookie()
+          : rawHeaders.get('set-cookie')
+            ? [rawHeaders.get('set-cookie')]
+            : []
+        : [];
+      if (setCookies.length > 0 && typeof options.onSetCookies === 'function') {
+        options.onSetCookies(setCookies);
+      }
       if (sess?.user) {
         let termsAcceptedAt = null;
         let legalVersion = null;
@@ -317,12 +354,17 @@ export async function resolveAuthenticatedUser(request, env, options = {}) {
             legalVersion,
           },
           authMethod: 'session',
+          ...(setCookies.length > 0 ? { setCookies } : {}),
         };
       }
     } catch (err) {
       console.error('Session verification error:', err);
-      const msg = String(err?.message || '');
-      if (/D1_|SQLITE_|database|temporarily|network|connection|timeout/i.test(msg)) {
+      const statusCode = Number(err?.statusCode ?? err?.status ?? 0);
+      const combinedMsg = `${err?.message || ''} ${err?.cause?.message || ''}`;
+      if (
+        statusCode >= 500 ||
+        /D1_|SQLITE_|database|temporarily|network|connection|timeout/i.test(combinedMsg)
+      ) {
         const wrapped = new Error('Authentication store temporarily unavailable');
         wrapped.isAuthStoreError = true;
         throw wrapped;

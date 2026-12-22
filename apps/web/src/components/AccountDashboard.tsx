@@ -43,14 +43,20 @@ export default function AccountDashboard() {
   const [consentChecked, setConsentChecked] = useState(false);
   const [copiedKey, setCopiedKey] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
+  const [authTransientError, setAuthTransientError] = useState(false);
   const hydrateGenRef = useRef(0);
 
   async function hydrate() {
     const gen = ++hydrateGenRef.current;
     setLoading(true);
+    setAuthTransientError(false);
     try {
       const me = await fetchMe();
       if (gen !== hydrateGenRef.current) return;
+      if (me.transientError && !me.user) {
+        setAuthTransientError(true);
+        return;
+      }
       if (me.user && !me.user.termsAcceptedAt) {
         try {
           const pending = sessionStorage.getItem('skilltome-consent-pending');
@@ -233,6 +239,23 @@ export default function AccountDashboard() {
     return (
       <section className="fm-sheet fm-setup-card">
         <div className="fm-sheet-by">Loading account…</div>
+      </section>
+    );
+  }
+
+  if (authTransientError && !user) {
+    return (
+      <section className="fm-sheet fm-setup-card" role="alert">
+        <h2 className="fm-sheet-title">Auth temporarily unreachable</h2>
+        <p className="fm-sheet-desc">
+          Temporarily unable to reach Skilltome auth — your session is still safe. Click Retry in a moment.
+        </p>
+        <div className="fm-sheet-actions">
+          <button type="button" className="fm-btn-primary" onClick={() => hydrate()}>
+            Retry
+          </button>
+          <a href="/" className="fm-btn-glass">← Back to gallery</a>
+        </div>
       </section>
     );
   }
@@ -461,7 +484,7 @@ export default function AccountDashboard() {
                 <div>
                   <div className="fm-install-bundle-name">{grant.clientName}</div>
                   <div className="fm-sheet-by">
-                    Scopes: <code>{grant.scope}</code> ·{' '}
+                    Scopes: <code>{grant.scope}</code> · Auto-renews while active (90-day idle window) ·{' '}
                     {grant.lastUsedAt
                       ? `Last used ${new Date(grant.lastUsedAt).toLocaleDateString()}`
                       : `Connected ${new Date(grant.createdAt).toLocaleDateString()}`}
