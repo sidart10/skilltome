@@ -24,7 +24,7 @@ import {
   preflightHarnessMcpConfig,
   removeHarnessMcpConfig,
 } from './mcp-config.js';
-import { fetchUpstreamAbilityFiles, findCatalogItem, loadCatalog } from './catalog.js';
+import { fetchUpstreamAbilityFiles, findCatalogItem, loadCatalog, stripUnsafeText } from './catalog.js';
 
 const CLAUDE_HOOK_FILE_RE = /(^|\/)(hooks\/|hooks\.json$|\.claude-plugin\/hooks\.json$|\.claude\/settings\.json$)/i;
 const GITHUB_REPO_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}$/;
@@ -533,6 +533,8 @@ async function installSingleAbility({
  * Resolves the effective lifecycle record for an ability id.
  * Live runtime `lifecycleOverrides[id]` takes precedence over static `item.lifecycle`.
  */
+const CLI_SLUG_RE = /^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$/;
+
 export function normalizeAbilityLifecycle(id, item = null, lifecycleOverrides = null) {
   const override =
     lifecycleOverrides &&
@@ -554,15 +556,19 @@ export function normalizeAbilityLifecycle(id, item = null, lifecycleOverrides = 
   }
   if (typeof raw === 'object' && !Array.isArray(raw)) {
     const state = LIFECYCLE_STATES.includes(raw.state) ? raw.state : 'active';
+    const rawReason = typeof raw.reason === 'string' ? stripUnsafeText(raw.reason).trim().slice(0, 240) : '';
+    const rawSuperseded =
+      state === 'tombstoned' && typeof raw.supersededBy === 'string' ? raw.supersededBy.trim() : '';
+    const safeSuperseded =
+      rawSuperseded && CLI_SLUG_RE.test(rawSuperseded) && rawSuperseded !== id ? rawSuperseded : null;
+    const rawHeld =
+      state === 'drift-hold' && typeof raw.heldCommit === 'string' ? raw.heldCommit.trim() : '';
+    const safeHeld = rawHeld && SHA40_RE.test(rawHeld) ? rawHeld : null;
     return {
       state,
-      reason: typeof raw.reason === 'string' && raw.reason.trim() ? raw.reason.trim() : null,
-      supersededBy:
-        typeof raw.supersededBy === 'string' && raw.supersededBy.trim()
-          ? raw.supersededBy.trim()
-          : null,
-      heldCommit:
-        typeof raw.heldCommit === 'string' && raw.heldCommit.trim() ? raw.heldCommit.trim() : null,
+      reason: rawReason || null,
+      supersededBy: safeSuperseded,
+      heldCommit: safeHeld,
     };
   }
   return { state: 'active', reason: null, supersededBy: null, heldCommit: null };
@@ -701,6 +707,8 @@ export async function syncAbilities({
   const results = [];
   const warnings = [];
 
+  // Pre-check ALL lockfile entries before fetching or touching disk so sync stays fail-closed
+  const lifecycleByEntry = new Map();
   for (const entry of entries) {
     assertSafeAbilityId(entry.id);
     const catalogItem = loadedCatalog ? findCatalogItem(loadedCatalog, entry.id) : null;
@@ -717,6 +725,11 @@ export async function syncAbilities({
         `Refusing to sync "${entry.id}": removed from Skilltome. Run "npx skilltome remove ${entry.id}".`
       );
     }
+    lifecycleByEntry.set(entry.id, lc);
+  }
+
+  for (const entry of entries) {
+    const lc = lifecycleByEntry.get(entry.id);
     if (lc.state === 'tombstoned') {
       const swap = lc.supersededBy ? ` Replacement: "${lc.supersededBy}".` : '';
       warnings.push(
@@ -785,6 +798,7 @@ export async function updateAbilities({
   force = false,
   catalog,
   catalogPath,
+  lifecycleOverrides = null,
   fetchFiles = fetchUpstreamAbilityFiles,
 }) {
   const scopeRoot = resolveScopeRoot({ scope, cwd, homeDir });
@@ -798,15 +812,58 @@ export async function updateAbilities({
 
   const targetIds = id ? [id] : Object.keys(lock.abilities);
   if (targetIds.length === 0) {
-    return { scope, scopeRoot, dryRun, updated: [] };
+    return { scope, scopeRoot, dryRun, updated: [], warnings: [] };
   }
 
-  const updated = [];
+  // Pre-check lifecycle gates before touching any installed ability
+  const lcById = new Map();
   for (const targetId of targetIds) {
     assertSafeAbilityId(targetId);
     const existing = lock.abilities[targetId];
     if (!existing) {
       throw new Error(`Ability "${targetId}" is not installed in ${path.basename(lockPath)}.`);
+    }
+    const item = findCatalogItem(loadedCatalog, targetId);
+    const lc = normalizeAbilityLifecycle(targetId, item, lifecycleOverrides);
+    if (lc.state === 'quarantined') {
+      throw new SecurityError(
+        'ABILITY_QUARANTINED',
+        `Refusing to update "${targetId}": paused for safety (quarantined)${lc.reason ? ` — ${lc.reason}` : ''}. Run "npx skilltome remove ${targetId}".`
+      );
+    }
+    if (lc.state === 'removed') {
+      throw new SecurityError(
+        'ABILITY_REMOVED',
+        `Refusing to update "${targetId}": removed from Skilltome. Run "npx skilltome remove ${targetId}".`
+      );
+    }
+    lcById.set(targetId, lc);
+  }
+
+  const updated = [];
+  const warnings = [];
+  for (const targetId of targetIds) {
+    const existing = lock.abilities[targetId];
+    const lc = lcById.get(targetId);
+    if (lc.state === 'tombstoned') {
+      const swap = lc.supersededBy ? ` Replacement: "${lc.supersededBy}".` : '';
+      warnings.push(
+        `INFO tombstoned: "${targetId}" is no longer listed; keeping local pinned snapshot.${swap}`
+      );
+      continue;
+    }
+    if (lc.state === 'drift-hold') {
+      const msg = `WARN drift-hold: "${targetId}" is held at its last clean SHA${lc.reason ? ` (${lc.reason})` : ''}; skipping upstream bump.`;
+      warnings.push(msg);
+      updated.push({
+        id: targetId,
+        previousCommit: existing.commit,
+        currentCommit: existing.commit,
+        changed: false,
+        dryRun,
+        held: true,
+      });
+      continue;
     }
     const { scope: entryScope, targets: entryTargets } = validateLockEntryScopeAndTargets(existing, scope);
     if (entryScope !== scope) {
@@ -853,6 +910,7 @@ export async function updateAbilities({
     scopeRoot,
     dryRun,
     updated,
+    warnings,
   };
 }
 

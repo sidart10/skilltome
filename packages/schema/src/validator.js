@@ -362,7 +362,7 @@ export function validateManifest(manifest, options = {}) {
 
   // Optional 5-state lifecycle enum or metadata object
   if (manifest.lifecycle !== undefined) {
-    validateLifecycle(manifest.lifecycle, errors);
+    validateLifecycle(manifest.lifecycle, errors, manifest.id);
   }
 
   // Optional audit block (required once compiled into public catalog; optional for raw un-audited submissions)
@@ -481,7 +481,7 @@ function validateInstallMetadata(install, errors) {
   }
 }
 
-function validateLifecycle(lifecycle, errors) {
+function validateLifecycle(lifecycle, errors, abilityId = null) {
   if (typeof lifecycle === 'string') {
     if (!LIFECYCLE_STATES.includes(lifecycle)) {
       errors.push(`lifecycle must be one of: ${LIFECYCLE_STATES.join(', ')}`);
@@ -506,8 +506,12 @@ function validateLifecycle(lifecycle, errors) {
   ) {
     errors.push('lifecycle.updatedAt, when provided, must be a valid ISO-8601 timestamp');
   }
-  if (lifecycle.supersededBy !== undefined && (typeof lifecycle.supersededBy !== 'string' || !SLUG_RE.test(lifecycle.supersededBy))) {
-    errors.push('lifecycle.supersededBy, when provided, must be a valid manifest id slug');
+  if (lifecycle.supersededBy !== undefined) {
+    if (typeof lifecycle.supersededBy !== 'string' || !SLUG_RE.test(lifecycle.supersededBy)) {
+      errors.push('lifecycle.supersededBy, when provided, must be a valid manifest id slug');
+    } else if (abilityId && lifecycle.supersededBy === abilityId) {
+      errors.push('lifecycle.supersededBy cannot reference the same manifest id');
+    }
   }
 }
 

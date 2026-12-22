@@ -57,19 +57,26 @@ export function normalizeManifestLifecycle(id, rawLifecycle) {
         : typeof rawLifecycle.effectiveAt === 'number' && Number.isFinite(rawLifecycle.effectiveAt)
           ? rawLifecycle.effectiveAt
           : null;
+    const rawSuperseded =
+      state === 'tombstoned' &&
+      typeof rawLifecycle.supersededBy === 'string' &&
+      SLUG_RE.test(rawLifecycle.supersededBy) &&
+      rawLifecycle.supersededBy !== id
+        ? rawLifecycle.supersededBy
+        : null;
+    const rawHeld =
+      state === 'drift-hold' &&
+      typeof rawLifecycle.heldCommit === 'string' &&
+      SHA40_RE.test(rawLifecycle.heldCommit)
+        ? rawLifecycle.heldCommit
+        : null;
     return {
       abilityId: id,
       state,
       reason: cleanReasonText(rawLifecycle.reason),
       effectiveAt: parsedTs,
-      supersededBy:
-        typeof rawLifecycle.supersededBy === 'string' && SLUG_RE.test(rawLifecycle.supersededBy)
-          ? rawLifecycle.supersededBy
-          : null,
-      heldCommit:
-        typeof rawLifecycle.heldCommit === 'string' && SHA40_RE.test(rawLifecycle.heldCommit)
-          ? rawLifecycle.heldCommit
-          : null,
+      supersededBy: rawSuperseded,
+      heldCommit: rawHeld,
       updatedAt: parsedTs,
     };
   }
@@ -116,6 +123,7 @@ export async function loadLifecycleMap(db, { cache = null, nowMs = Date.now(), t
     return cache.map;
   }
 
+  const cacheGen = cache ? (cache.generation ?? 0) : null;
   try {
     const res = await db
       .prepare(
@@ -131,17 +139,22 @@ export async function loadLifecycleMap(db, { cache = null, nowMs = Date.now(), t
         reason: cleanReasonText(row.reason),
         effectiveAt: Number.isFinite(Number(row.effective_at)) ? Number(row.effective_at) : null,
         supersededBy:
-          typeof row.superseded_by === 'string' && SLUG_RE.test(row.superseded_by)
+          row.state === 'tombstoned' &&
+          typeof row.superseded_by === 'string' &&
+          SLUG_RE.test(row.superseded_by) &&
+          row.superseded_by !== row.ability_id
             ? row.superseded_by
             : null,
         heldCommit:
-          typeof row.held_commit === 'string' && SHA40_RE.test(row.held_commit)
+          row.state === 'drift-hold' &&
+          typeof row.held_commit === 'string' &&
+          SHA40_RE.test(row.held_commit)
             ? row.held_commit
             : null,
         updatedAt: Number.isFinite(Number(row.updated_at)) ? Number(row.updated_at) : null,
       });
     }
-    if (cache) {
+    if (cache && (cache.generation ?? 0) === cacheGen) {
       cache.map = map;
       cache.expiresAt = nowMs + ttlMs;
     }
@@ -149,7 +162,7 @@ export async function loadLifecycleMap(db, { cache = null, nowMs = Date.now(), t
   } catch (err) {
     if (isMissingTableError(err, 'ability_lifecycle')) {
       const empty = new Map();
-      if (cache) {
+      if (cache && (cache.generation ?? 0) === cacheGen) {
         cache.map = empty;
         cache.expiresAt = nowMs + ttlMs;
       }
@@ -238,10 +251,31 @@ export async function setAbilityLifecycle(
     if (state !== 'tombstoned') {
       return { ok: false, status: 400, error: 'supersededBy is only allowed when state is "tombstoned".' };
     }
+    // Reject indirect redirect cycles (a -> b -> a)
+    const existingMap = await loadLifecycleMap(db, { nowMs, ttlMs: 0 });
+    const seen = new Set([cleanId]);
+    let cursor = cleanSupersededBy;
+    let steps = 0;
+    while (cursor && steps < 32) {
+      if (seen.has(cursor)) {
+        return {
+          ok: false,
+          status: 400,
+          error: `supersededBy "${cleanSupersededBy}" creates a redirect cycle involving "${cursor}".`,
+        };
+      }
+      seen.add(cursor);
+      const nextEntry = existingMap.get(cursor);
+      cursor = nextEntry?.state === 'tombstoned' ? nextEntry.supersededBy : null;
+      steps += 1;
+    }
   }
 
   let cleanHeldCommit = null;
   if (heldCommit !== null && heldCommit !== undefined && heldCommit !== '') {
+    if (state !== 'drift-hold') {
+      return { ok: false, status: 400, error: 'heldCommit is only allowed when state is "drift-hold".' };
+    }
     if (typeof heldCommit !== 'string' || !SHA40_RE.test(heldCommit.trim())) {
       return { ok: false, status: 400, error: 'heldCommit must be a 40-character lowercase hex git SHA.' };
     }

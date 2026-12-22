@@ -415,6 +415,7 @@ export const MCP_TOOLS = Object.freeze([
               reason: { type: ['string', 'null'] },
               effectiveAt: { type: ['number', 'null'] },
               supersededBy: { type: ['string', 'null'] },
+              heldCommit: { type: ['string', 'null'] },
               advice: { type: ['string', 'null'] },
             },
           },
@@ -498,6 +499,7 @@ function normalizeBaseUrl(baseUrl) {
 
 function buildGithubSourceUrl(source) {
   if (!source?.repo) return source?.remoteUrl ?? null;
+  if (!source?.commit) return `https://github.com/${source.repo}`;
   const pathSuffix = source.path ? `/${source.path}` : '';
   return `https://github.com/${source.repo}/tree/${source.commit}${pathSuffix}`;
 }

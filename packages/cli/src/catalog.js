@@ -23,7 +23,7 @@ const MAX_BLOBS_PER_ABILITY = 40;
 const FETCH_CONCURRENCY = 6;
 const FETCH_TIMEOUT_MS = 20_000;
 
-function stripUnsafeText(value) {
+export function stripUnsafeText(value) {
   return String(value ?? '')
     .replace(/\x1b\[[0-9;]*[A-Za-z]/g, '')
     .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '');
@@ -191,7 +191,10 @@ export async function fetchLifecycleOverrides({
   if (typeof fetchImpl !== 'function') return {};
   try {
     const parsed = new URL(mcpUrl || 'https://mcp.skilltome.xyz');
-    const isLoopback = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
+    const isLoopback =
+      parsed.hostname === 'localhost' ||
+      parsed.hostname === '127.0.0.1' ||
+      parsed.hostname === '[::1]';
     if (parsed.username || parsed.password) return {};
     if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && isLoopback)) return {};
     const res = await fetchImpl(`${parsed.origin}/api/v1/lifecycle`, {
@@ -199,13 +202,17 @@ export async function fetchLifecycleOverrides({
       redirect: 'error',
       signal: AbortSignal.timeout(5_000),
     });
-    if (!res?.ok) return {};
+    if (!res?.ok) {
+      process.stderr.write(`[skilltome] Warning: unable to reach lifecycle overrides (${res?.status ?? 'error'}); continuing with local/catalog metadata.\n`);
+      return {};
+    }
     const buf = await readBufferWithLimit(res, 1024 * 1024, 'Lifecycle overrides');
     const parsedJson = JSON.parse(buf.toString('utf8'));
     if (!parsedJson || typeof parsedJson !== 'object' || Array.isArray(parsedJson)) return {};
     const overrides = parsedJson.overrides;
     return overrides && typeof overrides === 'object' && !Array.isArray(overrides) ? overrides : {};
   } catch {
+    process.stderr.write('[skilltome] Warning: could not fetch live lifecycle overrides; continuing with local/catalog metadata.\n');
     return {};
   }
 }

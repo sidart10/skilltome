@@ -8,6 +8,8 @@ import { computeGitBlobSha } from '@skilltome/inspector';
 import {
   SecurityError,
   addAbilities,
+  fetchLifecycleOverrides,
+  normalizeAbilityLifecycle,
   preflightAbilityBundle,
   readLockfile,
   removeAbility,
@@ -1544,6 +1546,148 @@ describe('@skilltome/cli end-to-end suite', () => {
       });
       assert.equal(badDoc.exitCode, 1);
       assert.match(badDoc.stdout, /npx skilltome remove calm-writing-coach/);
+    }
+
+    // 5. updateAbilities enforces lifecycle gates (refuses quarantined/removed, holds drift-hold, skips tombstoned)
+    const updatedCatalog = makeCatalogFixture(COMMIT_B);
+    await assert.rejects(
+      () =>
+        updateAbilities({
+          id: 'calm-writing-coach',
+          cwd: workspaceDir,
+          homeDir,
+          catalog: updatedCatalog,
+          lifecycleOverrides: { 'calm-writing-coach': { state: 'quarantined' } },
+          fetchFiles: createMockFetcher('v2'),
+        }),
+      (err) => err instanceof SecurityError && err.code === 'ABILITY_QUARANTINED'
+    );
+    const holdUpdate = await runCli(['update', 'calm-writing-coach'], {
+      cwd: workspaceDir,
+      homeDir,
+      catalog: updatedCatalog,
+      lifecycleOverrides: { 'calm-writing-coach': { state: 'drift-hold', reason: 'Hold bump' } },
+      fetchFiles: createMockFetcher('v2'),
+    });
+    assert.equal(holdUpdate.exitCode, 0, holdUpdate.stderr);
+    assert.match(holdUpdate.stdout, /held \(drift-hold\)/);
+    assert.equal(readLockfile(workspaceDir).abilities['calm-writing-coach'].commit, COMMIT_A);
+
+    const tombUpdate = await runCli(['update', 'calm-writing-coach'], {
+      cwd: workspaceDir,
+      homeDir,
+      catalog: updatedCatalog,
+      lifecycleOverrides: {
+        'calm-writing-coach': { state: 'tombstoned', supersededBy: 'better-writer' },
+      },
+      fetchFiles: createMockFetcher('v2'),
+    });
+    assert.equal(tombUpdate.exitCode, 0, tombUpdate.stderr);
+    assert.match(tombUpdate.stdout, /better-writer/);
+
+    // 6. syncAbilities pre-checks ALL entries before installing any (atomicity)
+    const multiAdd = await addAbilities({
+      ids: ['supabase-db-mcp'],
+      agent: 'claude',
+      cwd: workspaceDir,
+      homeDir,
+      catalog,
+      fetchFiles,
+    });
+    assert.equal(multiAdd.results.length, 1);
+    let installedFirst = false;
+    await assert.rejects(
+      () =>
+        syncAbilities({
+          cwd: workspaceDir,
+          homeDir,
+          lifecycleOverrides: { 'supabase-db-mcp': { state: 'quarantined' } },
+          fetchFiles: async (it) => {
+            if (it.id === 'calm-writing-coach') installedFirst = true;
+            return fetchFiles(it);
+          },
+        }),
+      (err) => err instanceof SecurityError && err.code === 'ABILITY_QUARANTINED'
+    );
+    assert.equal(installedFirst, false, 'Quarantined second entry must abort before installing first entry');
+
+    // 7. normalizeAbilityLifecycle strips ANSI/control chars and rejects unsafe supersededBy
+    const sanitized = normalizeAbilityLifecycle('demo-skill', null, {
+      'demo-skill': {
+        state: 'tombstoned',
+        reason: 'bad\x1b[31mreason',
+        supersededBy: 'foo && rm -rf /',
+      },
+    });
+    assert.equal(sanitized.reason, 'badreason');
+    assert.equal(sanitized.supersededBy, null);
+    assert.equal(
+      normalizeAbilityLifecycle('demo-skill', null, {
+        'demo-skill': { state: 'tombstoned', supersededBy: 'demo-skill' },
+      }).supersededBy,
+      null
+    );
+
+    // 8. fetchLifecycleOverrides enforces HTTPS/loopback ([::1]) and fails open cleanly
+    assert.deepEqual(
+      await fetchLifecycleOverrides({
+        mcpUrl: 'http://evil.example',
+        fetchImpl: async () => {
+          throw new Error('must not fetch insecure host');
+        },
+      }),
+      {}
+    );
+    const v6Res = await fetchLifecycleOverrides({
+      mcpUrl: 'http://[::1]:8787',
+      fetchImpl: async () =>
+        new Response(JSON.stringify({ overrides: { 'calm-writing-coach': { state: 'drift-hold' } } }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+    });
+    assert.equal(v6Res['calm-writing-coach'].state, 'drift-hold');
+
+    // 9. sync --kit skips tombstoned/quarantined items while installing healthy items & prints drift-hold warnings
+    const prevFetch = globalThis.fetch;
+    try {
+      globalThis.fetch = async (url) => {
+        if (String(url).endsWith('/api/v1/kits/mixed21')) {
+          return new Response(
+            JSON.stringify({
+              kit: {
+                slug: 'mixed21',
+                abilityIds: ['calm-writing-coach', 'supabase-db-mcp'],
+                itemStatuses: [
+                  { id: 'calm-writing-coach', status: 'drift-hold', advice: 'Held' },
+                  { id: 'supabase-db-mcp', status: 'tombstoned', supersededBy: 'better-mcp' },
+                ],
+              },
+            }),
+            { status: 200, headers: { 'content-type': 'application/json' } }
+          );
+        }
+        throw new Error(`Unexpected fetch: ${url}`);
+      };
+      const mixedDir = path.join(tmpRoot, 'mixed-kit-ws');
+      fs.mkdirSync(mixedDir, { recursive: true });
+      const mixedRes = await runCli(['sync', '--kit', 'mixed21', '--agent', 'claude'], {
+        cwd: mixedDir,
+        homeDir,
+        catalog,
+        lifecycleOverrides: {
+          'calm-writing-coach': { state: 'drift-hold', reason: 'Hold check' },
+          'supabase-db-mcp': { state: 'tombstoned', supersededBy: 'better-mcp' },
+        },
+        fetchFiles,
+      });
+      assert.equal(mixedRes.exitCode, 0, mixedRes.stderr);
+      assert.match(mixedRes.stdout, /INFO tombstoned: skipped "supabase-db-mcp"/);
+      assert.match(mixedRes.stdout, /better-mcp/);
+      assert.match(mixedRes.stdout, /WARN drift-hold/);
+      assert.match(mixedRes.stdout, /Synced 1 ability/);
+    } finally {
+      globalThis.fetch = prevFetch;
     }
   });
 });

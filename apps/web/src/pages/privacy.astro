@@ -125,6 +125,11 @@ import {
               <td><code>ability_id</code>, <code>event_type</code> (<code>view</code>, <code>download</code>, <code>kit_add</code>, <code>cli_add</code>, <code>mcp_inspect</code>), platform alias, UTC day, aggregate count</td>
               <td>Measure aggregate popularity and trending lists in <code>telemetry_daily</code> with <strong>zero PII</strong> — no IP addresses, no cookies, no user IDs (Art. 6(1)(f) legitimate interest). New events are written only to <code>telemetry_daily</code>; legacy <code>telemetry_events</code> rows older than 30 days are purged daily.</td>
             </tr>
+            <tr>
+              <td><strong>Catalog operations</strong><br /><code>ability_lifecycle</code>, <code>runtime_config</code>, <code>canonical_aliases</code>, <code>seen_repos</code></td>
+              <td>Public ability IDs, lifecycle states/reasons, runtime feature flags, canonical alias keys, public GitHub repository metadata</td>
+              <td>Enforce safety holds, quarantine takedowns, deduplication, and discovery state with <strong>zero personal data</strong> (Art. 6(1)(f) legitimate interest in platform safety).</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -219,7 +224,7 @@ import {
     <section class="fm-legal-section">
       <h2>Your choices, required data &amp; rights</h2>
       <ul>
-        <li><strong>No account required:</strong> You can browse all abilities, read SkillSpector scans, download <code>.skill</code>/<code>.zip</code> bundles, and call all 4 public MCP tools without giving us any personal data.</li>
+        <li><strong>No account required:</strong> You can browse all abilities, read SkillSpector scans, download <code>.skill</code>/<code>.zip</code> bundles, and call all 5 public MCP tools without giving us any personal data.</li>
         <li><strong>Required only for accounts:</strong> Creating an account requires an email address (plus password for email signup, or basic OAuth profile from GitHub/Google) and acceptance of our <a href="/terms" class="fm-link-subtle">Terms of Service</a> and this policy. Without it, cloud Kit sync and personal MCP tokens are unavailable.</li>
         <li><strong>Your privacy rights:</strong> Depending on where you live (including California, the EEA, and the UK), you may request access, correction, erasure, restriction, objection, portability, or withdrawal of consent by emailing{' '}
           <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} class="fm-link-subtle">{LEGAL_CONTACT_EMAIL}</a>. You also have the right to contact your local data-protection supervisory authority.</li>

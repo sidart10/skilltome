@@ -167,7 +167,7 @@ export async function runCli(argv, options = {}) {
       options.catalog === undefined &&
       !flags.catalogPath &&
       (options.env?.SKILLTOME_OFFLINE ?? process.env.SKILLTOME_OFFLINE) !== '1' &&
-      (command === 'add' || command === 'sync' || command === 'doctor');
+      (command === 'add' || command === 'sync' || command === 'update' || command === 'doctor');
     const lifecycleOverrides =
       options.lifecycleOverrides !== undefined
         ? options.lifecycleOverrides
@@ -267,9 +267,12 @@ export async function runCli(argv, options = {}) {
         id: positionals[0] || null,
       });
       const prefix = res.dryRun ? '[dry-run] ' : '';
+      for (const w of res.warnings || []) {
+        log(`  ${w}`);
+      }
       for (const u of res.updated) {
         log(
-          `${prefix}${u.id}: ${u.changed ? `updated ${u.previousCommit.slice(0, 7)} -> ${u.currentCommit.slice(0, 7)}` : 'up to date'}`
+          `${prefix}${u.id}: ${u.held ? 'held (drift-hold)' : u.changed ? `updated ${u.previousCommit.slice(0, 7)} -> ${u.currentCommit.slice(0, 7)}` : 'up to date'}`
         );
       }
       return { exitCode: 0, stdout: out.join('\n') + '\n', stderr: '' };
@@ -343,7 +346,7 @@ export async function runCli(argv, options = {}) {
           throw new Error(`Failed to fetch Skilltome Kit "${flags.kit}" (HTTP ${kitRes.status}).`);
         }
         const kitJson = await kitRes.json();
-        const ids = Array.from(
+        const rawIds = Array.from(
           new Set(
             (Array.isArray(kitJson?.kit?.abilityIds) ? kitJson.kit.abilityIds : [])
               .filter((x) => typeof x === 'string')
@@ -351,8 +354,27 @@ export async function runCli(argv, options = {}) {
               .filter(Boolean)
           )
         ).slice(0, 100);
+        const statusById = new Map(
+          (Array.isArray(kitJson?.kit?.itemStatuses) ? kitJson.kit.itemStatuses : [])
+            .filter((s) => s && typeof s.id === 'string')
+            .map((s) => [s.id, s])
+        );
+        const ids = [];
+        for (const id of rawIds) {
+          const st = statusById.get(id);
+          if (st?.status === 'tombstoned') {
+            const swap = st.supersededBy ? ` Replacement: "${st.supersededBy}".` : '';
+            log(`  INFO tombstoned: skipped "${id}".${swap}`);
+            continue;
+          }
+          if (st?.status === 'quarantined' || st?.status === 'removed') {
+            log(`  WARN ${st.status}: skipped "${id}". Run "npx skilltome remove ${id}" if installed.`);
+            continue;
+          }
+          ids.push(id);
+        }
         if (ids.length === 0) {
-          log(`Kit "${flags.kit}" is empty — nothing to install.`);
+          log(`Kit "${flags.kit}" has no installable active abilities — nothing to install.`);
           return { exitCode: 0, stdout: out.join('\n') + '\n', stderr: '' };
         }
         const addRes = await addAbilities({
@@ -361,6 +383,11 @@ export async function runCli(argv, options = {}) {
           agent: flags.agent,
         });
         const prefix = addRes.dryRun ? '[dry-run] ' : '';
+        for (const itemRes of addRes.results) {
+          for (const warning of itemRes.warnings || []) {
+            log(`  ${warning}`);
+          }
+        }
         const noun = addRes.results.length === 1 ? 'ability' : 'abilities';
         log(`${prefix}Synced ${addRes.results.length} ${noun} from cloud Kit "${flags.kit}" into ${addRes.targets.join(', ')}.`);
         return { exitCode: 0, stdout: out.join('\n') + '\n', stderr: '' };

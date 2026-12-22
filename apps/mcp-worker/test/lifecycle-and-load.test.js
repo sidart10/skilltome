@@ -72,6 +72,9 @@ describe('@skilltome/mcp-worker — load_ability, D1 migration 0007 & 5-state li
         const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
         execFileSync('sqlite3', [dbPath], { input: sql, stdio: ['pipe', 'pipe', 'pipe'] });
       }
+      // Verify 0007 is idempotent when re-applied
+      const mig0007 = fs.readFileSync(path.join(migrationsDir, '0007_lifecycle_and_discovery.sql'), 'utf8');
+      execFileSync('sqlite3', [dbPath], { input: mig0007, stdio: ['pipe', 'pipe', 'pipe'] });
 
       const tables = execFileSync('sqlite3', [dbPath, '.tables'], { encoding: 'utf8' });
       for (const tbl of [
@@ -415,5 +418,118 @@ describe('@skilltome/mcp-worker — load_ability, D1 migration 0007 & 5-state li
     );
     assert.equal(delQ.status, 200);
     assert.equal((await delQ.json()).kit.abilityIds.includes(itemQ.id), false);
+
+    // HEAD support on lifecycle routes
+    const headQ = await worker.fetch(
+      new Request(`https://mcp.skilltome.xyz/bundles/${itemQ.id}.skill`, { method: 'HEAD' }),
+      env
+    );
+    assert.equal(headQ.status, 410);
+    assert.equal(await headQ.text(), '');
+
+    // Reject st_oauth_ and session cookies on admin routes, verify private CORS + NO_STORE_HEADERS
+    const oauthAdm = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/admin/lifecycle', {
+        headers: {
+          authorization: 'Bearer st_oauth_test_token_1234567890abcdef',
+          origin: 'https://evil.example',
+        },
+      }),
+      env
+    );
+    assert.equal(oauthAdm.status, 401);
+    assert.equal(oauthAdm.headers.get('access-control-allow-origin'), null);
+    assert.match(oauthAdm.headers.get('cache-control') || '', /no-store/);
+
+    const cookieAdm = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/admin/lifecycle', {
+        headers: { cookie: 'session=alice' },
+      }),
+      env
+    );
+    assert.equal(cookieAdm.status, 401);
+
+    // Reject indirect redirect cycles (a -> b -> a), self-ref, non-tombstoned supersededBy, and non-hold heldCommit
+    assert.equal(
+      (await adminPut(itemReplacement.id, { state: 'tombstoned', supersededBy: itemT.id })).status,
+      400
+    );
+    assert.equal(
+      (await adminPut(itemReplacement.id, { state: 'tombstoned', supersededBy: itemReplacement.id })).status,
+      400
+    );
+    assert.equal(
+      (await adminPut(itemReplacement.id, { state: 'active', supersededBy: itemQ.id })).status,
+      400
+    );
+    assert.equal(
+      (await adminPut(itemReplacement.id, { state: 'active', heldCommit: 'b'.repeat(40) })).status,
+      400
+    );
+
+    // Same-origin guard prevents 302 self-redirect loops & self-fetch recursion
+    const sameOriginWorker = makeWorker(db);
+    const sameOriginEnv = { ...env, PUBLIC_BASE_URL: 'https://mcp.skilltome.xyz' };
+    const activeItem = catalog.items[10];
+    const selfBundle = await sameOriginWorker.fetch(
+      new Request(`https://mcp.skilltome.xyz/bundles/${activeItem.id}.skill`),
+      sameOriginEnv
+    );
+    assert.notEqual(selfBundle.status, 302);
+    const selfPage = await sameOriginWorker.fetch(
+      new Request(`https://mcp.skilltome.xyz/ability/${activeItem.id}`),
+      sameOriginEnv
+    );
+    assert.notEqual(selfPage.status, 302);
+    const selfShort = await sameOriginWorker.fetch(
+      new Request(`https://mcp.skilltome.xyz/s/${activeItem.id}`),
+      sameOriginEnv
+    );
+    assert.equal(selfShort.status, 200);
+    assert.match(await selfShort.text(), /^---\n/);
+
+    // Trending backfills suppressed top-ranked item to honor requested limit
+    const trendItem2 = catalog.items[11];
+    for (let i = 0; i < 3; i++) {
+      await worker.fetch(
+        new Request('https://mcp.skilltome.xyz/api/v1/telemetry/event', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ abilityId: trendItem2.id, eventType: 'view', platform: 'web' }),
+        }),
+        env
+      );
+    }
+    const backfilled = await (
+      await worker.fetch(new Request('https://mcp.skilltome.xyz/api/v1/telemetry/trending?limit=1'), env)
+    ).json();
+    assert.equal(backfilled.items.length, 1);
+    assert.equal(backfilled.items[0].abilityId, trendItem2.id);
+
+    // Real fetchImpl path for loadShortDocForAbility: reject JSON/HTML content-type, cache text/plain, fallback on null
+    let fetchCalls = 0;
+    let nextCtype = 'application/json';
+    let nextBody = '{"nope":true}';
+    const fetchWorker = makeWorker(db, {
+      fetchImpl: async () => {
+        fetchCalls += 1;
+        return new Response(nextBody, { status: 200, headers: { 'content-type': nextCtype } });
+      },
+    });
+    const jsonFallback = await (
+      await fetchWorker.fetch(new Request(`https://mcp.skilltome.xyz/s/${activeItem.id}`), env)
+    ).text();
+    assert.match(jsonFallback, /^---\n/, 'application/json must be rejected and fall back');
+    nextCtype = 'text/plain; charset=utf-8';
+    nextBody = '# Cached Raw Doc\n\nServed cleanly.\n';
+    const doc1 = await (
+      await fetchWorker.fetch(new Request(`https://mcp.skilltome.xyz/s/${activeItem.id}`), env)
+    ).text();
+    const doc2 = await (
+      await fetchWorker.fetch(new Request(`https://mcp.skilltome.xyz/s/${activeItem.id}`), env)
+    ).text();
+    assert.equal(doc1, nextBody);
+    assert.equal(doc2, nextBody);
+    assert.equal(fetchCalls, 2, 'Second valid text/plain fetch must hit shortDocCache');
   });
 });
