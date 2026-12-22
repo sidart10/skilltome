@@ -27,7 +27,7 @@ A client is marked **Verified** only after a live happy path has been executed a
 | Listing | State | Date | Update Trigger |
 |---|---|---|---|
 | Public website (`/setup`) | Live | 2026-12-21 | Updated with `/mcp`, `/mcp/personal`, Codex TOML, and all 7 tools |
-| npm package (`skilltome`) | `0.1.1` published (`latest`) | 2026-12-21 | Standalone unscoped CLI live with Wave A/B hardening & Starter Kits (`bin: src/cli.js`) |
+| npm package (`skilltome`) | `0.2.0` published (`latest`) | 2026-12-22 | Standalone unscoped CLI updated for Platform v2 schema (`llm-reviewed`, `routine`, `remote-mcp`, `Zlib`, `grok-build`, `daily-grokbot-kit`) |
 | Official MCP Registry | Live (`io.github.sidart10/skilltome` `v0.1.1`) | 2026-12-22 | `status: active`, `isLatest: true`, `publishedAt: 2026-12-22T08:14:48Z` — [query](https://registry.modelcontextprotocol.io/v0.1/servers?search=skilltome) |
 | Glama / Smithery / Claude / ChatGPT directories | Not submitted | — | Submit after owner live OAuth verification & explicit go |
 
