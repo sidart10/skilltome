@@ -103,3 +103,14 @@
   - Reversible D1 quarantine test (`grok-weekly-competitor-diff`): verified `/api/v1/lifecycle` `quarantined`, bundle HTTP `410`, MCP `load_ability` `isError: true`, deleted test row, and verified `/api/v1/lifecycle` `{"overrides":{}}` + `load_ability` restored `status: "active"`.
   - `discover-catalog.yml` dry-run (`mode=official-sync`, `dry_run=true`): in progress at `https://github.com/sidart10/skilltome/actions/runs/51094925621`.
 - **Remaining human gates to close Ticket 26:** Anthropic Console `$25/mo` hard cap confirmation, optional `GITHUB_DISPATCH_TOKEN` / `GITHUB_ISSUES_TOKEN` Worker PATs, optional `skilltome@0.1.1` npm publish, live visual QA (Light & Dark, desktop & mobile), and explicit sign-off to flip `AUTO_MERGE_ENABLED=true`.
+
+
+### Ticket 26 Phase 2 — Aside Setup & Live Visual QA (2026-12-22)
+- **`skilltome@0.1.1` on npm:** Already published live as `latest` (no new npm token needed).
+- **GitHub `GITHUB_DISPATCH_TOKEN` (`skilltome-cron-dispatch`):** Aside verified `@sidart10` and paused cleanly at **GitHub passkey sudo mode** (`https://github.com/settings/personal-access-tokens/new`); tab left open in personal Aside profile `Sid Dani (Sid)`.
+- **Anthropic Console `$25/mo` cap:** Aside opened `https://platform.claude.com/spending` — signed in as `sid@orionagent.ai` (`Sid's Individual Org`, `$0.00` balance, no payment method, no spend-limit control shown). Left tab open; this appears to be a separate org from the one holding the active `ANTHROPIC_API_KEY`.
+- **Live Visual QA in Aside (`1440×900`, Light & Dark, zero console errors, zero 400+ responses; both tabs left open):**
+  - `https://skilltome.xyz`: **PASS** — hero `"One click, any AI app."`, every action pill `28px` tall frosted glass, zero `"Copy"` labels on all 18 visible cards, Light/Dark toggle working (minor note: small card icons look faint in Light mode).
+  - `https://skilltome.xyz/grokbot`: **PASS** — `Daily Grokbot Kit` (`Six essentials...`), all 6 MIT Grok routines (`cobusgreyling/grok-bot-templates`) cleanly rendered in 2-col grid, `0px` horizontal overflow.
+- **`discover-catalog.yml` dry-run:** Still `in_progress` at `https://github.com/sidart10/skilltome/actions/runs/51094925621`.
+- **`AUTO_MERGE_ENABLED`:** Still **OFF** pending passkey/PAT upload, `$25/mo` cap verification on the active billing org, and Sid's `"flip auto-merge"` sign-off.
