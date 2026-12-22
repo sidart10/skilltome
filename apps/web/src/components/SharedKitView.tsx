@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { fetchPublicKit, type CloudKit } from '../lib/api';
+import { fetchPublicKit, type CloudKit, type KitItemStatus } from '../lib/api';
 import { InstallPopover, type AiApp } from './InstallPopover';
+import { KitLifecycleBadge } from './KitLifecycleBadge';
 
 export default function SharedKitView() {
   const [slug, setSlug] = useState('');
@@ -95,27 +96,50 @@ export default function SharedKitView() {
         </div>
 
         <div className="fm-install-bundle-list">
-          {kit.items.map((item) => (
-            <div key={item.id} className="fm-install-bundle-row">
-              <div>
-                <a href={`/ability/${item.id}`} className="fm-install-bundle-name fm-link-subtle">
-                  {item.storefront.displayName}
-                </a>
-                <div className="fm-sheet-by">{item.storefront.tagline}</div>
+          {kit.items.map((item) => {
+            const statusMap = new Map<string, KitItemStatus>(
+              (kit.itemStatuses ?? []).map((s) => [s.id, s])
+            );
+            const itemStatus =
+              statusMap.get(item.id) ??
+              (item.lifecycleStatus && item.lifecycleStatus !== 'active'
+                ? {
+                    id: item.id,
+                    status: item.lifecycleStatus,
+                    supersededBy: item.lifecycle?.supersededBy ?? null,
+                    advice: item.lifecycle?.advice ?? null,
+                  }
+                : null);
+            const isUnavailable = Boolean(item.unavailable || itemStatus?.status === 'removed');
+            return (
+              <div key={item.id} className="fm-install-bundle-row">
+                <div>
+                  {isUnavailable ? (
+                    <span className="fm-install-bundle-name">{item.storefront.displayName}</span>
+                  ) : (
+                    <a href={`/ability/${item.id}`} className="fm-install-bundle-name fm-link-subtle">
+                      {item.storefront.displayName}
+                    </a>
+                  )}
+                  <div className="fm-sheet-by">{item.storefront.tagline}</div>
+                  <KitLifecycleBadge itemStatus={itemStatus} />
+                </div>
+                {!isUnavailable && (
+                  <a href={`/ability/${item.id}`} className="fm-btn-glass">
+                    View
+                  </a>
+                )}
               </div>
-              <a href={`/ability/${item.id}`} className="fm-btn-glass">
-                View
-              </a>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
-        {kit.items.length > 0 && (
+        {kit.items.filter((i) => !i.unavailable).length > 0 && (
           <InstallPopover
-            items={kit.items}
+            items={kit.items.filter((i) => !i.unavailable)}
             selectedApp={selectedApp}
             onSelectApp={setSelectedApp}
-            title={`Install ${kit.name} (${kit.items.length})`}
+            title={`Install ${kit.name} (${kit.items.filter((i) => !i.unavailable).length})`}
           />
         )}
       </section>

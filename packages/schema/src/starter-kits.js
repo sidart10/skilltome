@@ -173,6 +173,22 @@ export const STARTER_KITS = Object.freeze([
       'vercel-optimize',
     ]),
   }),
+  Object.freeze({
+    slug: 'daily-grokbot-kit',
+    name: 'Daily Grokbot Kit',
+    badge: 'Grokbot',
+    tagline:
+      'Five essentials for daily briefings, session recaps, deep research, and live docs in Grok Bot or Grok Build CLI.',
+    artifactSeed: 'sculpted-wave-ribbon',
+    ownerName: 'Skilltome Curated',
+    abilityIds: Object.freeze([
+      'personal-chief-of-staff',
+      'memory-recap-digest',
+      'session-digest',
+      'deep-research-council',
+      'live-docs-lookup',
+    ]),
+  }),
 ]);
 
 const STARTER_KITS_BY_SLUG = new Map(STARTER_KITS.map((k) => [k.slug, k]));

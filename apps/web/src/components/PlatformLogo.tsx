@@ -85,7 +85,7 @@ export function PlatformLogo({ platform, size = 16, className = '' }: PlatformLo
   }
 
   // xAI Grok / Grokbot — LobeHub Icons official diagonal orbital slash mark
-  if (key === 'grokbot' || key === 'grok') {
+  if (key === 'grokbot' || key === 'grok' || key === 'grok-bot' || key === 'grok-build') {
     return (
       <svg
         className={baseClass}
@@ -152,6 +152,22 @@ export function PlatformLogo({ platform, size = 16, className = '' }: PlatformLo
         <path d="M12 21.4V12l8-4.8" />
         <path d="M12 12L4 7.2" />
         <path d="M12 12l5.2-3.1" fill="currentColor" opacity="0.25" />
+      </svg>
+    );
+  }
+
+  // VS Code ribbon mark (monochrome currentColor)
+  if (key === 'vs code' || key === 'vscode') {
+    return (
+      <svg
+        className={baseClass}
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path d="M17.5 2.2 8.7 10.2 4.6 7.1 3 8.1v7.8l1.6 1 4.1-3.1 8.8 8 3.5-1.7V3.9l-3.5-1.7zm-.2 5.3v9l-5.7-4.5 5.7-4.5zM5.2 14.3V9.7L7.5 12l-2.3 2.3z" />
       </svg>
     );
   }

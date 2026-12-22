@@ -28,12 +28,12 @@ const CLIENTS = [
   {
     id: 'antigravity',
     label: 'Antigravity',
-    path: '~/.gemini/antigravity/mcp_config.json',
+    path: '~/.gemini/config/mcp_config.json',
     snippet: JSON.stringify(
       {
         mcpServers: {
           skilltome: {
-            url: MCP_URL,
+            serverUrl: MCP_URL,
           },
         },
       },
@@ -48,20 +48,10 @@ const CLIENTS = [
     snippet: `[mcp_servers.skilltome]\nurl = "${MCP_URL}"\n\n[mcp_servers.skilltome_personal]\nurl = "${PERSONAL_MCP_URL}"`,
   },
   {
-    id: 'grokbot',
-    label: 'Grokbot',
-    path: '.grokbot/mcp.json',
-    snippet: JSON.stringify(
-      {
-        mcpServers: {
-          skilltome: {
-            url: MCP_URL,
-          },
-        },
-      },
-      null,
-      2
-    ),
+    id: 'grok-build',
+    label: 'Grok Build CLI',
+    path: '.grok/config.toml',
+    snippet: `[mcp_servers.skilltome]\nurl = "${MCP_URL}"\n\n[mcp_servers.skilltome_personal]\nurl = "${PERSONAL_MCP_URL}"`,
   },
 ] as const;
 
@@ -80,7 +70,11 @@ const MCP_TOOLS = [
   },
   {
     name: 'get_install_guide',
-    desc: 'Public · Get tailored download, copyable instructions, MCP snippet, and CLI commands per platform.',
+    desc: 'Public · Get tailored download, MCP snippet, and CLI commands per platform.',
+  },
+  {
+    name: 'load_ability',
+    desc: 'Public · Load clean raw Markdown instructions (/s/<id>) directly into chat context.',
   },
   {
     name: 'get_my_kit',
@@ -305,7 +299,7 @@ export default function SetupGuide() {
       <section className="fm-sheet fm-setup-card">
         <h2 className="fm-sheet-title">2. Everyday 1-Click Bundles (No Terminal Needed)</h2>
         <p className="fm-sheet-desc">
-          Every ability on Skilltome ships as a clean downloadable <code>.skill</code> and <code>.zip</code> archive preserving upstream licenses plus a plain-English 2-step install note.
+          Skills ship as downloadable <code>.skill</code> archives, other file-backed abilities ship as <code>.zip</code>, and supported MCP servers ship as <code>.mcpb</code> bundles with upstream licenses preserved.
         </p>
         <div className="fm-tool-grid">
           <div className="fm-sub-card">

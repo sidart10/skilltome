@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { InstallPopover } from './InstallPopover';
 import { PlatformLogo } from './PlatformLogo';
 import { SecurityScanPanel, type SecurityReport } from './SecurityScanPanel';
-import type { CatalogItem } from './SkilltomeGallery';
+import { isRemoteMcp, remoteHostBadgeLabel, type CatalogItem } from '../lib/install-actions';
 
 const HARNESS_LABELS: Record<string, string> = {
   'claude-code': 'Claude Code',
@@ -13,6 +13,8 @@ const HARNESS_LABELS: Record<string, string> = {
   'gemini-cli': 'Gemini CLI',
   'copilot-cli': 'Copilot CLI',
   grokbot: 'Grokbot',
+  'grok-bot': 'Grok Bot',
+  'grok-build': 'Grok Build CLI',
 };
 
 type TabId = 'overview' | 'security' | 'compat';
@@ -39,9 +41,11 @@ export function AbilityDetailTabs({
     ([, state]) => state === 'native' || state === 'adapted'
   );
   const obsCount = lazyReport?.observationCount ?? observationCount;
+  const remote = isRemoteMcp(item);
+  const remoteBadge = remoteHostBadgeLabel(item);
 
   useEffect(() => {
-    if (tab !== 'security' || lazyReport) return;
+    if (tab !== 'security' || lazyReport || remote) return;
     let cancelled = false;
     setReportLoading(true);
     fetch(`/api/v1/abilities/${encodeURIComponent(item.id)}.json`)
@@ -158,7 +162,19 @@ export function AbilityDetailTabs({
 
       {tab === 'security' && (
         <div id="fm-panel-security" className="fm-tab-panel" role="tabpanel" aria-labelledby="fm-tab-security">
-          {reportLoading && !lazyReport ? (
+          {remote && remoteBadge ? (
+            <div className="fm-scan-card">
+              <div className="fm-scan-head">
+                <div>
+                  <div className="fm-item-title">{remoteBadge}</div>
+                  <div className="fm-sheet-by">
+                    Remote hosted MCP endpoint — runtime code is hosted externally by the vendor and is not source-scanned.
+                  </div>
+                </div>
+                <span className="fm-remote-badge">{remoteBadge}</span>
+              </div>
+            </div>
+          ) : reportLoading && !lazyReport ? (
             <div className="fm-scan-card">
               <div className="fm-sheet-by">Loading NVIDIA SkillSpector report…</div>
             </div>

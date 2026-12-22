@@ -14,15 +14,18 @@ import {
   revokeToken,
   safeIssueUrl,
   signOut,
+  swapCloudKitItem,
   updateCloudKit,
   type AuthUser,
   type CloudKit,
+  type KitItemStatus,
   type McpTokenInfo,
   type OAuthGrantInfo,
   type SubmissionRecord,
 } from '../lib/api';
 import { LEGAL_LAST_UPDATED_ISO } from '../lib/legal';
 import { AuthModal } from './AccountControl';
+import { KitLifecycleBadge } from './KitLifecycleBadge';
 
 const MCP_URL = 'https://mcp.skilltome.xyz/mcp';
 
@@ -41,6 +44,7 @@ export default function AccountDashboard() {
   const [deleteConfirm, setDeleteConfirm] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [consentChecked, setConsentChecked] = useState(false);
+  const [swappingId, setSwappingId] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
   const [authTransientError, setAuthTransientError] = useState(false);
@@ -130,6 +134,19 @@ export default function AccountDashboard() {
       setKit(updated);
     } catch (err) {
       setStatusMsg(err instanceof Error ? err.message : 'Could not remove ability from Kit');
+    }
+  }
+
+  async function handleSwapItem(oldId: string, newId: string) {
+    setSwappingId(oldId);
+    setStatusMsg('');
+    try {
+      const updated = await swapCloudKitItem(oldId, newId);
+      setKit(updated);
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : 'Could not swap ability in Kit');
+    } finally {
+      setSwappingId(null);
     }
   }
 
@@ -380,23 +397,50 @@ export default function AccountDashboard() {
 
         {kit && kit.items.length > 0 ? (
           <div className="fm-install-bundle-list">
-            {kit.items.map((item) => (
-              <div key={item.id} className="fm-install-bundle-row">
-                <div>
-                  <a href={`/ability/${item.id}`} className="fm-install-bundle-name fm-link-subtle">
-                    {item.storefront.displayName}
-                  </a>
-                  <div className="fm-sheet-by">{item.storefront.tagline}</div>
+            {kit.items.map((item) => {
+              const statusMap = new Map<string, KitItemStatus>(
+                (kit.itemStatuses ?? []).map((s) => [s.id, s])
+              );
+              const itemStatus =
+                statusMap.get(item.id) ??
+                (item.lifecycleStatus && item.lifecycleStatus !== 'active'
+                  ? {
+                      id: item.id,
+                      status: item.lifecycleStatus,
+                      supersededBy: item.lifecycle?.supersededBy ?? null,
+                      advice: item.lifecycle?.advice ?? null,
+                    }
+                  : null);
+              const isUnavailable = Boolean(item.unavailable || itemStatus?.status === 'removed');
+              return (
+                <div key={item.id} className="fm-install-bundle-row">
+                  <div>
+                    {isUnavailable ? (
+                      <span className="fm-install-bundle-name">{item.storefront.displayName}</span>
+                    ) : (
+                      <a href={`/ability/${item.id}`} className="fm-install-bundle-name fm-link-subtle">
+                        {item.storefront.displayName}
+                      </a>
+                    )}
+                    <div className="fm-sheet-by">{item.storefront.tagline}</div>
+                    <KitLifecycleBadge
+                      itemStatus={itemStatus}
+                      swapping={swappingId === item.id}
+                      onSwap={handleSwapItem}
+                    />
+                  </div>
+                  <div className="fm-kit-row-actions">
+                    <button
+                      type="button"
+                      className="fm-btn-glass"
+                      onClick={() => handleRemoveItem(item.id)}
+                    >
+                      Remove
+                    </button>
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  className="fm-btn-glass"
-                  onClick={() => handleRemoveItem(item.id)}
-                >
-                  Remove
-                </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
         ) : (
           <p className="fm-sheet-by">

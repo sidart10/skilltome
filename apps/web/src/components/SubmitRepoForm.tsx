@@ -112,6 +112,9 @@ export default function SubmitRepoForm() {
           <a href="/" className="fm-nav-link">
             Explore
           </a>
+          <a href="/grokbot" className="fm-nav-link">
+            Grokbot
+          </a>
           <a href="/kits" className="fm-nav-link">
             Starter Kits
           </a>

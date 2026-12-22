@@ -1,81 +1,25 @@
 import React, { useMemo, useState } from 'react';
-import type { CatalogItem } from './SkilltomeGallery';
+import {
+  EXTRA_AI_APPS,
+  PRIMARY_AI_APPS,
+  SKILLTOME_MCP_URL,
+  appToCliTarget,
+  buildCliCommand,
+  getPrimaryAction,
+  getRemoteMcpUrl,
+  isSafeActionHref,
+  itemHasSkillMd,
+  nativeConfigMeta,
+  type AiApp,
+  type CatalogItem,
+} from '../lib/install-actions';
+import { buildShortAbilityUrl } from '../lib/short-doc';
+import { CheckGlyph, ClipboardGlyph } from './AbilitySheet';
 import { PlatformLogo } from './PlatformLogo';
 
 export const AI_APPS = ['Claude', 'ChatGPT', 'Antigravity', 'Codex', 'Grokbot'] as const;
-export type AiApp = (typeof AI_APPS)[number];
-
-const SKILLTOME_MCP_URL = 'https://mcp.skilltome.xyz/mcp';
-
-export function appToCliTarget(app: AiApp): string {
-  switch (app) {
-    case 'Claude':
-      return 'claude';
-    case 'Antigravity':
-      return 'antigravity';
-    case 'Codex':
-      return 'codex';
-    case 'Grokbot':
-      return 'grokbot';
-    default:
-      return 'auto';
-  }
-}
-
-function buildDirectInstallPrompt(items: CatalogItem[], app: AiApp): string {
-  if (items.length === 1) {
-    const item = items[0];
-    return [
-      `Install the verified Skilltome ${item.type} "${item.storefront.displayName}" for ${app}.`,
-      `Catalog metadata: https://skilltome.xyz/api/v1/abilities/${item.id}.json`,
-      `Downloadable bundle: https://skilltome.xyz/bundles/${item.id}.skill`,
-      `Pinned source: https://github.com/${item.source.repo}/tree/${item.source.commit}${item.source.path ? `/${item.source.path}` : ''} (${item.source.license})`,
-      `If you have the Skilltome MCP server connected (https://mcp.skilltome.xyz/mcp), call inspect_ability("${item.id}") and get_install_guide("${item.id}", "${app.toLowerCase()}"). Otherwise fetch the bundle or pinned source and install it cleanly for ${app}.`,
-    ].join('\n');
-  }
-  const list = items
-    .map((i) => `- ${i.storefront.displayName} (${i.id}): https://skilltome.xyz/bundles/${i.id}.skill`)
-    .join('\n');
-  return [
-    `Install these ${items.length} verified Skilltome abilities for ${app}:`,
-    list,
-    `Or use the Skilltome MCP server at https://mcp.skilltome.xyz/mcp.`,
-  ].join('\n');
-}
-
-function buildCopyableInstructions(items: CatalogItem[], _app: AiApp): string {
-  const targetSurface = 'Custom GPT';
-  if (items.length === 1) {
-    const item = items[0];
-    const highlights = item.storefront.highlights.map((h) => `- ${h}`).join('\n');
-    return [
-      `# ${item.storefront.displayName} (${targetSurface} Instructions)`,
-      '',
-      item.storefront.plainSummary ?? item.storefront.tagline,
-      '',
-      'Key capabilities:',
-      highlights,
-      '',
-      `Verified open-source reference: https://github.com/${item.source.repo}/tree/${item.source.commit}${item.source.path ? `/${item.source.path}` : ''}`,
-    ].join('\n');
-  }
-
-  const sections = items.map((item, idx) =>
-    [
-      `${idx + 1}. ${item.storefront.displayName}`,
-      `   ${item.storefront.plainSummary ?? item.storefront.tagline}`,
-      `   Highlights: ${item.storefront.highlights.join(', ')}`,
-    ].join('\n')
-  );
-
-  return [
-    `# My Skilltome Kit (${items.length} abilities for ${targetSurface})`,
-    '',
-    'Apply the following verified abilities when helping me:',
-    '',
-    ...sections,
-  ].join('\n');
-}
+export type { AiApp };
+export { EXTRA_AI_APPS, appToCliTarget };
 
 const TELEMETRY_EVENT_URL = 'https://mcp.skilltome.xyz/api/v1/telemetry/event';
 
@@ -97,31 +41,28 @@ function emitDownloadTelemetry(abilityId: string, app: AiApp) {
   }
 }
 
-function buildMcpSnippet(): string {
+function buildCompactInstallPrompt(items: CatalogItem[], app: AiApp): string {
+  if (items.length === 1) {
+    const item = items[0];
+    return `Install ${item.storefront.displayName} for ${app}: ${buildShortAbilityUrl(item.id)}`;
+  }
+  const lines = items.map((i) => `- ${i.storefront.displayName}: ${buildShortAbilityUrl(i.id)}`);
+  return `Install these ${items.length} Skilltome abilities for ${app}:\n${lines.join('\n')}`;
+}
+
+function buildMcpSnippet(items: CatalogItem[]): string {
+  const single = items.length === 1 ? items[0] : null;
+  const url = (single && getRemoteMcpUrl(single)) || SKILLTOME_MCP_URL;
+  const name = single?.type === 'mcp' ? single.id : 'skilltome';
   return JSON.stringify(
     {
       mcpServers: {
-        skilltome: {
-          url: SKILLTOME_MCP_URL,
-        },
+        [name]: { url },
       },
     },
     null,
     2
   );
-}
-
-function nativeConfigMeta(app: AiApp): { configFile: string; skillsDir: string } {
-  switch (app) {
-    case 'Antigravity':
-      return { configFile: '~/.gemini/antigravity/mcp_config.json', skillsDir: '.agent/skills/' };
-    case 'Codex':
-      return { configFile: '.codex/mcp.json', skillsDir: '.codex/skills/' };
-    case 'Grokbot':
-      return { configFile: '.grokbot/mcp.json', skillsDir: '.grokbot/skills/' };
-    default:
-      return { configFile: '.mcp.json', skillsDir: '.agents/skills/' };
-  }
 }
 
 export interface InstallPopoverProps {
@@ -142,45 +83,46 @@ export function InstallPopover({
   title,
 }: InstallPopoverProps) {
   const [localApp, setLocalApp] = useState<AiApp>(selectedApp);
+  const [moreAppsOpen, setMoreAppsOpen] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string>('');
-  const [showClaudeMcp, setShowClaudeMcp] = useState(false);
+  const [showMoreOptions, setShowMoreOptions] = useState(false);
 
   const activeApp: AiApp = onSelectApp ? selectedApp : localApp;
-  const handleSelectApp = onSelectApp ?? setLocalApp;
+  const handleSelectApp = (app: AiApp) => {
+    setMoreAppsOpen(false);
+    if (onSelectApp) onSelectApp(app);
+    else setLocalApp(app);
+  };
   const handleDownload = (id: string) => {
-    if (onDownload) {
-      onDownload(id);
-    } else {
-      emitDownloadTelemetry(id, activeApp);
-    }
+    if (onDownload) onDownload(id);
+    else emitDownloadTelemetry(id, activeApp);
   };
 
   const isSingle = items.length === 1;
   const primaryItem = items[0] ?? null;
+  const isExtraActive = (EXTRA_AI_APPS as readonly string[]).includes(activeApp);
 
   const cliCommand = useMemo(() => {
+    if (isSingle && primaryItem) return buildCliCommand(primaryItem, activeApp);
     const ids = items.map((i) => i.id).join(' ');
     const target = appToCliTarget(activeApp);
     return `npx skilltome add ${ids}${target === 'auto' ? '' : ` --agent ${target}`}`;
-  }, [items, activeApp]);
+  }, [items, isSingle, primaryItem, activeApp]);
 
-  const instructionsBlock = useMemo(
-    () => buildCopyableInstructions(items, activeApp),
-    [items, activeApp]
+  const mcpSnippet = useMemo(() => buildMcpSnippet(items), [items]);
+  const singleAction = useMemo(
+    () => (isSingle && primaryItem ? getPrimaryAction(primaryItem, activeApp) : null),
+    [isSingle, primaryItem, activeApp]
   );
 
-  const mcpSnippet = useMemo(() => buildMcpSnippet(), []);
-
-  async function copyText(text: string, key: string) {
+  async function writeClipboard(text: string, key: string) {
     try {
-      if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
-        return;
-      }
+      if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) return;
       await navigator.clipboard.writeText(text);
       setCopiedKey(key);
       window.setTimeout(() => {
         setCopiedKey((current) => (current === key ? '' : current));
-      }, 2000);
+      }, 1400);
     } catch {
       // Clipboard blocked or unavailable
     }
@@ -189,6 +131,11 @@ export function InstallPopover({
   if (items.length === 0) return null;
 
   const nativeMeta = nativeConfigMeta(activeApp);
+  const singleHasSkillMd = primaryItem ? itemHasSkillMd(primaryItem) : false;
+  const singleMcpbHref = primaryItem?.install?.mcpbUrl
+    ? `/bundles/${encodeURIComponent(primaryItem.id)}.mcpb`
+    : null;
+  const singleRemoteUrl = primaryItem ? getRemoteMcpUrl(primaryItem) : null;
 
   return (
     <div className="fm-install-panel" role="region" aria-label={`Install for ${activeApp}`}>
@@ -201,13 +148,13 @@ export function InstallPopover({
                 : `Add ${items.length} abilities to ${activeApp}`)}
           </div>
           <div className="fm-sheet-by">
-            Tailored for {activeApp} · Verified &amp; removable anytime
+            Tailored for {activeApp} · Removable anytime
           </div>
         </div>
 
         <div className="fm-install-head-actions">
           <a href="/setup" className="fm-link-subtle">
-            Full MCP &amp; setup guide →
+            Setup guide →
           </a>
           {onClose && (
             <button
@@ -232,302 +179,242 @@ export function InstallPopover({
         </div>
       </div>
 
-      <div className="fm-install-apps" role="group" aria-label="Switch AI app">
-        {AI_APPS.map((app) => (
-          <button
-            key={app}
-            type="button"
-            className="fm-pill-tab"
-            aria-pressed={activeApp === app}
-            onClick={() => handleSelectApp(app)}
-          >
-            <PlatformLogo platform={app} size={13} />
-            <span>{app}</span>
-          </button>
-        ))}
+      <div className="fm-more-apps-wrap">
+        <div className="fm-install-apps" role="group" aria-label="Switch AI app">
+          {PRIMARY_AI_APPS.map((app) => (
+            <button
+              key={app}
+              type="button"
+              className="fm-pill-tab"
+              aria-pressed={activeApp === app}
+              onClick={() => handleSelectApp(app)}
+            >
+              <PlatformLogo platform={app} size={13} />
+              <span>{app}</span>
+            </button>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          className="fm-more-apps-btn"
+          aria-expanded={moreAppsOpen}
+          onClick={() => setMoreAppsOpen((v) => !v)}
+        >
+          <span>{isExtraActive ? activeApp : 'More apps'}</span>
+          <span aria-hidden="true">▾</span>
+        </button>
+
+        {moreAppsOpen && (
+          <div className="fm-more-apps-menu" role="menu">
+            {EXTRA_AI_APPS.map((app) => (
+              <button
+                key={app}
+                type="button"
+                className="fm-more-apps-item"
+                aria-pressed={activeApp === app}
+                onClick={() => handleSelectApp(app)}
+              >
+                <span className="fm-dd-label">{app}</span>
+                {activeApp === app && <span aria-hidden="true">✓</span>}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Claude: single unified row — primary Download .skill (or Copy prompt for kits) */}
-      {activeApp === 'Claude' && (
-        <div className="fm-install-body">
-          {isSingle && primaryItem ? (
-            <div className="fm-sheet-actions">
+      <div className="fm-install-body">
+        {isSingle && primaryItem && singleAction ? (
+          <div className="fm-sheet-actions">
+            {singleAction.kind === 'download' && singleAction.href && isSafeActionHref(singleAction.href) ? (
               <a
-                href={`/bundles/${primaryItem.id}.skill`}
+                href={singleAction.href}
                 download
                 className="fm-btn-primary"
                 onClick={() => handleDownload(primaryItem.id)}
               >
-                Download .skill
+                {singleAction.label}
               </a>
-              <button
-                type="button"
-                className="fm-btn-glass"
-                onClick={() =>
-                  copyText(buildDirectInstallPrompt(items, activeApp), 'direct-prompt')
-                }
-              >
-                {copiedKey === 'direct-prompt' ? 'Copied install prompt ✓' : 'Copy AI install prompt'}
-              </button>
+            ) : (singleAction.kind === 'deeplink' || singleAction.kind === 'external-link') &&
+              singleAction.href &&
+              isSafeActionHref(singleAction.href) ? (
               <a
-                href={`/bundles/${primaryItem.id}.zip`}
-                download
-                className="fm-btn-glass"
-                onClick={() => handleDownload(primaryItem.id)}
+                href={singleAction.href}
+                target={singleAction.kind === 'external-link' ? '_blank' : undefined}
+                rel={singleAction.kind === 'external-link' ? 'noreferrer' : undefined}
+                className="fm-btn-primary"
               >
-                Download .zip
+                {singleAction.label}
               </a>
-              <button
-                type="button"
-                className="fm-btn-glass"
-                aria-expanded={showClaudeMcp}
-                onClick={() => setShowClaudeMcp((v) => !v)}
-              >
-                {showClaudeMcp ? 'Hide Skilltome MCP' : 'Connect via Skilltome MCP'}
-              </button>
-            </div>
-          ) : (
-            <>
-              <div className="fm-sheet-actions">
+            ) : singleAction.kind === 'open-sheet' ? (
+              <div className="fm-option-row" style={{ flex: '1 1 260px' }}>
+                <code>{singleRemoteUrl ?? SKILLTOME_MCP_URL}</code>
                 <button
                   type="button"
-                  className="fm-btn-primary"
+                  className="fm-copy-icon-btn"
+                  aria-label="MCP endpoint URL"
                   onClick={() =>
-                    copyText(buildDirectInstallPrompt(items, activeApp), 'direct-prompt')
+                    writeClipboard(singleRemoteUrl ?? SKILLTOME_MCP_URL, 'mcp-url')
                   }
                 >
-                  {copiedKey === 'direct-prompt' ? 'Copied install prompt ✓' : 'Copy AI install prompt'}
-                </button>
-                <button
-                  type="button"
-                  className="fm-btn-glass"
-                  aria-expanded={showClaudeMcp}
-                  onClick={() => setShowClaudeMcp((v) => !v)}
-                >
-                  {showClaudeMcp ? 'Hide Skilltome MCP' : 'Connect via Skilltome MCP'}
+                  {copiedKey === 'mcp-url' ? <CheckGlyph /> : <ClipboardGlyph />}
                 </button>
               </div>
-              <div className="fm-install-bundle-list">
-                {items.map((item) => (
-                  <div key={item.id} className="fm-install-bundle-row">
-                    <span className="fm-install-bundle-name">{item.storefront.displayName}</span>
-                    <div className="fm-sheet-actions">
-                      <a
-                        href={`/bundles/${item.id}.skill`}
-                        download
-                        className="fm-btn-glass"
-                        onClick={() => handleDownload(item.id)}
-                      >
-                        .skill
-                      </a>
-                      <a
-                        href={`/bundles/${item.id}.zip`}
-                        download
-                        className="fm-btn-glass"
-                        onClick={() => handleDownload(item.id)}
-                      >
-                        .zip
-                      </a>
-                    </div>
+            ) : (
+              <button
+                type="button"
+                className="fm-btn-primary"
+                onClick={() => writeClipboard(buildCompactInstallPrompt(items, activeApp), 'prompt')}
+              >
+                {copiedKey === 'prompt' ? 'Ready to paste ✓' : 'Open prompt'}
+              </button>
+            )}
+
+            {singleMcpbHref && isSafeActionHref(singleMcpbHref) && singleAction.kind !== 'download' && (
+              <a
+                href={singleMcpbHref}
+                download
+                className="fm-btn-glass"
+                onClick={() => handleDownload(primaryItem.id)}
+              >
+                Install .mcpb
+              </a>
+            )}
+
+            {singleHasSkillMd ? (
+              <a
+                href={`/bundles/${encodeURIComponent(primaryItem.id)}.skill`}
+                download
+                className="fm-btn-glass"
+                onClick={() => handleDownload(primaryItem.id)}
+              >
+                .skill
+              </a>
+            ) : (
+              <a
+                href={`/bundles/${encodeURIComponent(primaryItem.id)}.zip`}
+                download
+                className="fm-btn-glass"
+                onClick={() => handleDownload(primaryItem.id)}
+              >
+                .zip
+              </a>
+            )}
+          </div>
+        ) : (
+          <div className="fm-install-bundle-list">
+            {items.map((item) => {
+              const canSkill = itemHasSkillMd(item);
+              const href = canSkill
+                ? `/bundles/${encodeURIComponent(item.id)}.skill`
+                : `/bundles/${encodeURIComponent(item.id)}.zip`;
+              return (
+                <div key={item.id} className="fm-install-bundle-row">
+                  <span className="fm-install-bundle-name">{item.storefront.displayName}</span>
+                  <div className="fm-sheet-actions">
+                    <a
+                      href={href}
+                      download
+                      className="fm-btn-mini"
+                      onClick={() => handleDownload(item.id)}
+                    >
+                      {canSkill ? '.skill' : '.zip'}
+                    </a>
                   </div>
-                ))}
-              </div>
-            </>
-          )}
+                </div>
+              );
+            })}
+          </div>
+        )}
 
-          <ol className="fm-install-steps">
-            <li>
-              <span className="fm-step-num">1</span>
-              <span>
-                Open <strong>Claude → Settings → Capabilities → Skills</strong>.
-              </span>
-            </li>
-            <li>
-              <span className="fm-step-num">2</span>
-              <span>
-                Drop in the downloaded <strong>.skill</strong> file — ready immediately.
-              </span>
-            </li>
-          </ol>
+        <ol className="fm-install-steps">
+          <li>
+            <span className="fm-step-num">1</span>
+            <span>
+              {activeApp === 'Claude'
+                ? 'Open Claude or drop the downloaded bundle into Skills.'
+                : activeApp === 'ChatGPT'
+                  ? 'Connect the MCP endpoint or save this Kit for quick access.'
+                  : `Local skills live in ${nativeMeta.skillsDir}.`}
+            </span>
+          </li>
+          <li>
+            <span className="fm-step-num">2</span>
+            <span>
+              {activeApp === 'Claude'
+                ? 'For Claude Code CLI, open with claude-cli://open or run the command below.'
+                : `MCP config file: ${nativeMeta.configFile}.`}
+            </span>
+          </li>
+        </ol>
+      </div>
 
-          {showClaudeMcp && (
-            <div className="fm-install-subcard">
-              <div className="fm-install-subcard-row">
-                <span className="fm-sheet-by">
-                  Connect once in <strong>Claude → Connectors</strong> to use verified Skilltome abilities live:
-                </span>
+      <div className="fm-disclosure-block">
+        <button
+          type="button"
+          className="fm-disclosure-toggle"
+          aria-expanded={showMoreOptions}
+          onClick={() => setShowMoreOptions((v) => !v)}
+        >
+          <span>More options</span>
+          <span aria-hidden="true">{showMoreOptions ? '▴' : '▾'}</span>
+        </button>
+
+        {showMoreOptions && (
+          <div className="fm-disclosure-body">
+            {isSingle && primaryItem && (
+              <div className="fm-option-row">
+                <code>{buildShortAbilityUrl(primaryItem.id)}</code>
                 <button
                   type="button"
-                  className="fm-btn-glass"
-                  onClick={() => copyText(SKILLTOME_MCP_URL, 'claude-mcp')}
+                  className="fm-copy-icon-btn"
+                  aria-label="Short link"
+                  onClick={() =>
+                    writeClipboard(buildShortAbilityUrl(primaryItem.id), 'short-url')
+                  }
                 >
-                  {copiedKey === 'claude-mcp' ? 'Copied' : 'Copy URL'}
+                  {copiedKey === 'short-url' ? <CheckGlyph /> : <ClipboardGlyph />}
                 </button>
               </div>
-              <div className="fm-code-block">{SKILLTOME_MCP_URL}</div>
-            </div>
-          )}
-        </div>
-      )}
+            )}
 
-      {/* ChatGPT: 1-click copyable setup instructions block + secondary actions */}
-      {activeApp === 'ChatGPT' && (
-        <div className="fm-install-body">
-          <div className="fm-sheet-actions">
-            <button
-              type="button"
-              className="fm-btn-primary"
-              onClick={() => copyText(instructionsBlock, 'prompt-block')}
-            >
-              {copiedKey === 'prompt-block'
-                ? 'Copied setup instructions ✓'
-                : 'Copy for Custom GPT'}
-            </button>
-
-            <button
-              type="button"
-              className="fm-btn-glass"
-              onClick={() =>
-                copyText(buildDirectInstallPrompt(items, activeApp), 'direct-prompt')
-              }
-            >
-              {copiedKey === 'direct-prompt' ? 'Copied install prompt ✓' : 'Copy AI install prompt'}
-            </button>
-
-            {isSingle && primaryItem && (
-              <a
-                href={`/bundles/${primaryItem.id}.zip`}
-                download
-                className="fm-btn-glass"
-                onClick={() => handleDownload(primaryItem.id)}
+            <div className="fm-option-row">
+              <code>{cliCommand}</code>
+              <button
+                type="button"
+                className="fm-copy-icon-btn"
+                aria-label="Terminal command"
+                onClick={() => writeClipboard(cliCommand, 'cli-cmd')}
               >
-                Download .zip
-              </a>
+                {copiedKey === 'cli-cmd' ? <CheckGlyph /> : <ClipboardGlyph />}
+              </button>
+            </div>
+
+            <div className="fm-option-row">
+              <code>{nativeMeta.configFile}</code>
+              <button
+                type="button"
+                className="fm-copy-icon-btn"
+                aria-label="MCP JSON configuration"
+                onClick={() => writeClipboard(mcpSnippet, 'mcp-snippet')}
+              >
+                {copiedKey === 'mcp-snippet' ? <CheckGlyph /> : <ClipboardGlyph />}
+              </button>
+            </div>
+
+            <pre className="fm-code-block fm-install-pre">{mcpSnippet}</pre>
+
+            {activeApp === 'Claude' && (
+              <div className="fm-option-row">
+                <code>claude-cli://open</code>
+                <a href="claude-cli://open" className="fm-btn-mini">
+                  Open CLI
+                </a>
+              </div>
             )}
           </div>
-
-          <pre className="fm-code-block fm-install-pre">{instructionsBlock}</pre>
-
-          <ol className="fm-install-steps">
-            <li>
-              <span className="fm-step-num">1</span>
-              <span>
-                Open <strong>ChatGPT → Explore GPTs → Create → Configure</strong>.
-              </span>
-            </li>
-            <li>
-              <span className="fm-step-num">2</span>
-              <span>
-                Paste the copied block into <strong>Instructions</strong> and save.
-              </span>
-            </li>
-          </ol>
-
-          {!isSingle && (
-            <div className="fm-install-bundle-list">
-              {items.map((item) => (
-                <div key={item.id} className="fm-install-bundle-row">
-                  <span className="fm-install-bundle-name">{item.storefront.displayName}</span>
-                  <a
-                    href={`/bundles/${item.id}.zip`}
-                    download
-                    className="fm-btn-glass"
-                    onClick={() => handleDownload(item.id)}
-                  >
-                    Download .zip
-                  </a>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Antigravity / Codex / Grokbot: unified single row with one primary CTA */}
-      {(activeApp === 'Antigravity' || activeApp === 'Codex' || activeApp === 'Grokbot') && (
-        <div className="fm-install-body">
-          <div className="fm-sheet-actions">
-            <button
-              type="button"
-              className="fm-btn-primary"
-              onClick={() =>
-                copyText(buildDirectInstallPrompt(items, activeApp), 'direct-prompt')
-              }
-            >
-              {copiedKey === 'direct-prompt' ? 'Copied install prompt ✓' : 'Copy AI install prompt'}
-            </button>
-
-            <button
-              type="button"
-              className="fm-btn-glass"
-              onClick={() => copyText(mcpSnippet, 'mcp-snippet')}
-            >
-              {copiedKey === 'mcp-snippet' ? 'Copied MCP snippet ✓' : 'Copy MCP snippet'}
-            </button>
-
-            {isSingle && primaryItem && (
-              <a
-                href={`/bundles/${primaryItem.id}.zip`}
-                download
-                className="fm-btn-glass"
-                onClick={() => handleDownload(primaryItem.id)}
-              >
-                Download .zip
-              </a>
-            )}
-          </div>
-
-          <ol className="fm-install-steps">
-            <li>
-              <span className="fm-step-num">1</span>
-              <span>
-                Extract the <strong>.zip</strong> into <code>{nativeMeta.skillsDir}</code> for local skill use.
-              </span>
-            </li>
-            <li>
-              <span className="fm-step-num">2</span>
-              <span>
-                Or merge the MCP snippet below into <code>{nativeMeta.configFile}</code>.
-              </span>
-            </li>
-          </ol>
-
-          <pre className="fm-code-block fm-install-pre">{mcpSnippet}</pre>
-
-          {!isSingle && (
-            <div className="fm-install-bundle-list">
-              {items.map((item) => (
-                <div key={item.id} className="fm-install-bundle-row">
-                  <span className="fm-install-bundle-name">{item.storefront.displayName}</span>
-                  <a
-                    href={`/bundles/${item.id}.zip`}
-                    download
-                    className="fm-btn-glass"
-                    onClick={() => handleDownload(item.id)}
-                  >
-                    Download .zip
-                  </a>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Quiet collapsed CLI disclosure with 1-click Copy */}
-      <details className="fm-dev-disclosure">
-        <summary>Install via CLI</summary>
-        <div className="fm-cli-row">
-          <div className="fm-code-block fm-cli-cmd">{cliCommand}</div>
-          <button
-            type="button"
-            className="fm-btn-glass"
-            onClick={() => copyText(cliCommand, 'cli-cmd')}
-          >
-            {copiedKey === 'cli-cmd' ? 'Copied' : 'Copy'}
-          </button>
-        </div>
-      </details>
+        )}
+      </div>
     </div>
   );
 }

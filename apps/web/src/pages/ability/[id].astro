@@ -5,6 +5,7 @@ import { SkilltomeMark } from '../../components/SkilltomeMark';
 import { ArtifactIcon, stageGlowVar, type ArtifactSeed } from '../../components/ArtifactIcon';
 import { AbilityDetailTabs } from '../../components/AbilityDetailTabs';
 import type { SecurityReport } from '../../components/SecurityScanPanel';
+import { buildSourceUrl, isRemoteMcp, remoteHostBadgeLabel } from '../../lib/install-actions';
 import catalogData from '../../data/catalog.json';
 import securityData from '../../data/security-reports.json';
 
@@ -26,6 +27,7 @@ const typeLabels: Record<string, string> = {
   mcp: 'MCP Server',
   agent: 'Agent',
   team: 'Agent Team (Experimental)',
+  routine: 'Routine',
 };
 const categoryLabels: Record<string, string> = {
   product: 'Product & Strategy',
@@ -44,7 +46,9 @@ const categoryLabels: Record<string, string> = {
   'agent-teams': 'Agent Teams',
 };
 
-const sourceUrl = `https://github.com/${item.source.repo}/tree/${item.source.commit}${item.source.path ? `/${item.source.path}` : ''}`;
+const sourceUrl = buildSourceUrl(item as any) ?? `https://skilltome.xyz/ability/${item.id}`;
+const remote = isRemoteMcp(item as any);
+const remoteBadge = remoteHostBadgeLabel(item as any);
 const related = catalogData.items
   .filter((other) => other.id !== item.id && other.storefront.category === item.storefront.category)
   .slice(0, 3);
@@ -63,6 +67,7 @@ const tags: string[] = Array.isArray((item.storefront as any).tags) ? (item.stor
 
     <nav class="fm-nav-links" aria-label="Primary">
       <a href="/" class="fm-nav-link">Explore</a>
+      <a href="/grokbot" class="fm-nav-link">Grokbot</a>
       <a href="/kits" class="fm-nav-link">Starter Kits</a>
       <a href="/setup" class="fm-nav-link">Setup &amp; MCP</a>
       <a href="/trust" class="fm-nav-link">Trust</a>
@@ -87,27 +92,31 @@ const tags: string[] = Array.isArray((item.storefront as any).tags) ? (item.stor
         <div class="fm-sheet-title-stack">
           <h1 class="fm-sheet-title">{item.storefront.displayName}</h1>
           <div class="fm-sheet-by">
-            {item.source.repo} · {typeLabels[item.type] ?? item.type} · {categoryLabels[item.storefront.category] ?? item.storefront.category} · {item.source.license}
+            {remote && remoteBadge ? remoteBadge : item.source.repo} · {typeLabels[item.type] ?? item.type} · {categoryLabels[item.storefront.category] ?? item.storefront.category}{item.source.license ? ` · ${item.source.license}` : ''}
           </div>
           <div class="fm-trust-row">
-            <span class="fm-trust">
-              <svg
-                class="fm-trust-icon"
-                width="13"
-                height="13"
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M8 2L13 4v4c0 3.2-2.2 5.5-5 6.5C5.2 13.5 3 11.2 3 8V4l5-2Z" />
-                <path d="M5.8 8.2l1.5 1.5 3.1-3.2" />
-              </svg>
-              Safety &amp; quality verified
-            </span>
+            {remote && remoteBadge ? (
+              <span class="fm-remote-badge">{remoteBadge}</span>
+            ) : (
+              <span class="fm-trust">
+                <svg
+                  class="fm-trust-icon"
+                  width="13"
+                  height="13"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M8 2L13 4v4c0 3.2-2.2 5.5-5 6.5C5.2 13.5 3 11.2 3 8V4l5-2Z" />
+                  <path d="M5.8 8.2l1.5 1.5 3.1-3.2" />
+                </svg>
+                Safety &amp; quality verified
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -136,15 +145,33 @@ const tags: string[] = Array.isArray((item.storefront as any).tags) ? (item.stor
           <p class="fm-item-tagline">Cleared Skilltome's 70+ anti-slop quality rubric.</p>
         </div>
         <div class="fm-sub-card">
-          <div class="fm-sheet-by">Security Verdict</div>
-          <div class="fm-item-title">{item.audit.securityVerdict === 'pass' ? 'Passed Clean' : item.audit.securityVerdict === 'llm-reviewed' ? 'LLM Reviewed' : 'Reviewed'}</div>
-          <p class="fm-item-tagline">NVIDIA SkillSpector risk score {item.audit.skillspectorRisk}/100.</p>
+          <div class="fm-sheet-by">{remote ? 'Hosting' : 'Security Verdict'}</div>
+          <div class="fm-item-title">
+            {remote && remoteBadge
+              ? remoteBadge
+              : item.audit.securityVerdict === 'pass'
+                ? 'Passed Clean'
+                : item.audit.securityVerdict === 'llm-reviewed'
+                  ? 'LLM Reviewed'
+                  : 'Reviewed'}
+          </div>
+          <p class="fm-item-tagline">
+            {remote
+              ? 'Hosted externally by the vendor — endpoint metadata verified only.'
+              : `NVIDIA SkillSpector risk score ${item.audit.skillspectorRisk}/100.`}
+          </p>
         </div>
         <div class="fm-sub-card">
-          <div class="fm-sheet-by">License &amp; Pinned Commit</div>
-          <div class="fm-item-title">{item.source.license}</div>
+          <div class="fm-sheet-by">{remote ? 'Endpoint' : 'License & Pinned Commit'}</div>
+          <div class="fm-item-title">{remote ? 'Remote HTTPS MCP' : item.source.license}</div>
           <p class="fm-item-tagline">
-            <code>{item.source.commit.slice(0, 12)}</code> · SHA-1 blob verified
+            {remote ? (
+              <code>{sourceUrl}</code>
+            ) : (
+              <>
+                <code>{item.source.commit?.slice(0, 12)}</code> · SHA-1 blob verified
+              </>
+            )}
           </p>
         </div>
         <div class="fm-sub-card">

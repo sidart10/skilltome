@@ -15,6 +15,23 @@ export interface AuthProviders {
   google: boolean;
 }
 
+export type LifecycleStatus =
+  | 'active'
+  | 'drift-hold'
+  | 'quarantined'
+  | 'tombstoned'
+  | 'removed';
+
+export interface KitItemStatus {
+  id: string;
+  status: LifecycleStatus;
+  reason?: string | null;
+  effectiveAt?: number | null;
+  supersededBy?: string | null;
+  heldCommit?: string | null;
+  advice?: string | null;
+}
+
 export interface CloudKit {
   id: string;
   slug: string;
@@ -28,6 +45,7 @@ export interface CloudKit {
   shareUrl: string;
   abilityIds: string[];
   items: any[];
+  itemStatuses?: KitItemStatus[];
   updatedAt: number;
 }
 
@@ -311,6 +329,11 @@ export async function removeCloudKitItem(abilityId: string): Promise<CloudKit> {
     method: 'DELETE',
   });
   return data.kit;
+}
+
+export async function swapCloudKitItem(oldId: string, newId: string): Promise<CloudKit> {
+  await addCloudKitItem(newId);
+  return removeCloudKitItem(oldId);
 }
 
 export async function mergeCloudKit(abilityIds: string[]): Promise<{ added: number; kit: CloudKit }> {

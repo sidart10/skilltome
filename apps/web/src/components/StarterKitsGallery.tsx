@@ -184,8 +184,8 @@ export default function StarterKitsGallery({ kits }: { kits: StarterKitEntry[] }
         <span className="fm-chip">Curated Starter Kits · Zero Login Required</span>
         <h1 className="fm-h1">Start with a ready-made Kit.</h1>
         <p className="fm-sub">
-          Six handpicked stacks of NVIDIA SkillSpector-verified abilities, ready to install across
-          your favorite AI app in one step.
+          Handpicked stacks of verified abilities, ready to install across your favorite AI app in
+          one step.
         </p>
 
         <div className="fm-apps" role="group" aria-label="Choose your AI app">

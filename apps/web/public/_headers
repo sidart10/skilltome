@@ -7,6 +7,10 @@
   Referrer-Policy: strict-origin-when-cross-origin
 /
   Cache-Control: public, max-age=0, must-revalidate
+/grokbot
+  Cache-Control: public, max-age=0, must-revalidate
+/grokbot/*
+  Cache-Control: public, max-age=0, must-revalidate
 /setup
   Cache-Control: public, max-age=0, must-revalidate
 /setup/*

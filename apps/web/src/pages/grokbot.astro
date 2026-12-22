@@ -1,0 +1,60 @@
+---
+import { getStarterKitBySlug, resolveStarterKit } from '@skilltome/schema';
+import Layout from '../layouts/Layout.astro';
+import GrokbotHub, { type StarterKitStrip } from '../components/GrokbotHub';
+import type { CatalogItem } from '../lib/install-actions';
+import catalogData from '../data/catalog.json';
+
+const items = catalogData.items.map((raw) => {
+  const i = raw as any;
+  const source: CatalogItem['source'] = {
+    ...(i.source?.kind ? { kind: i.source.kind } : {}),
+    ...(i.source?.repo ? { repo: i.source.repo } : {}),
+    ...(i.source?.path !== undefined ? { path: i.source.path } : {}),
+    ...(i.source?.commit ? { commit: i.source.commit } : {}),
+    ...(i.source?.remoteUrl ? { remoteUrl: i.source.remoteUrl } : {}),
+    ...(i.source?.vendor ? { vendor: i.source.vendor } : {}),
+    ...(i.source?.license ? { license: i.source.license } : {}),
+  };
+  return {
+    id: i.id,
+    type: i.type,
+    ...(i.addedAt ? { addedAt: i.addedAt } : {}),
+    source,
+    ...(i.install ? { install: i.install } : {}),
+    storefront: {
+      displayName: i.storefront.displayName,
+      category: i.storefront.category,
+      ...(i.storefront.tags ? { tags: i.storefront.tags } : {}),
+      tagline: i.storefront.tagline,
+      ...(i.storefront.plainSummary ? { plainSummary: i.storefront.plainSummary } : {}),
+      highlights: i.storefront.highlights,
+      artifactSeed: i.storefront.artifactSeed,
+    },
+    audit: {
+      tier: i.audit.tier,
+      craftScore: i.audit.craftScore,
+      securityVerdict: i.audit.securityVerdict,
+      ...(i.audit.harnessCompat ? { harnessCompat: i.audit.harnessCompat } : {}),
+    },
+  };
+}) as CatalogItem[];
+
+const kitDef = getStarterKitBySlug('daily-grokbot-kit');
+const resolvedKit = kitDef ? resolveStarterKit(kitDef, catalogData, 'https://skilltome.xyz') : null;
+const starterKit: StarterKitStrip | null = resolvedKit
+  ? {
+      slug: resolvedKit.slug,
+      name: resolvedKit.name,
+      tagline: resolvedKit.tagline,
+      abilityIds: resolvedKit.abilityIds,
+    }
+  : null;
+---
+
+<Layout
+  title="Grokbot — skilltome"
+  description="Skills, routines, MCP servers, and plugins for Grok Bot and Grok Build CLI — ready in one click."
+>
+  <GrokbotHub client:load items={items} starterKit={starterKit} />
+</Layout>
