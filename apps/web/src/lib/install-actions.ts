@@ -85,6 +85,9 @@ const ALLOWED_ACTION_SCHEMES = new Set([
   'vscode:',
 ]);
 
+const GROK_BOT_PROMPT_MAX_URI_LEN = 1000;
+const BUNDLE_HREF_RE = /^\/bundles\/[A-Za-z0-9._-]+$/;
+
 export function typeShortLabel(type: CatalogItemType): string {
   switch (type) {
     case 'skill':
@@ -139,8 +142,12 @@ export function creatorLabelFromRepo(repo?: string): string {
   return labels[rawOwner.toLowerCase()] ?? rawOwner;
 }
 
+/**
+ * Fail-closed check: only advertise `.skill` archives when `install.hasSkillMd === true`
+ * and the item is not an MCP server.
+ */
 export function itemHasSkillMd(item: Pick<CatalogItem, 'type' | 'install'>): boolean {
-  return item.type !== 'mcp' && item.install?.hasSkillMd !== false;
+  return item.type !== 'mcp' && item.install?.hasSkillMd === true;
 }
 
 export function getRemoteMcpUrl(item: Pick<CatalogItem, 'source' | 'install'>): string | null {
@@ -187,12 +194,22 @@ export function remoteHostBadgeLabel(
 }
 
 export function buildSourceUrl(item: Pick<CatalogItem, 'id' | 'type' | 'source' | 'install'>): string | null {
-  if (item.source?.repo && item.source?.commit) {
-    const cleanPath = item.source.path ? `/${item.source.path.replace(/^\/+/, '')}` : '';
-    return `https://github.com/${item.source.repo}/tree/${item.source.commit}${cleanPath}`;
-  }
-  if (item.source?.repo) {
-    return `https://github.com/${item.source.repo}`;
+  const repo = item.source?.repo?.trim();
+  if (repo && /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(repo)) {
+    const commit = item.source?.commit?.trim();
+    if (commit && /^[0-9a-f]{7,40}$/i.test(commit)) {
+      const encodedPath = item.source?.path
+        ? '/' +
+          item.source.path
+            .replace(/^\/+/, '')
+            .split('/')
+            .filter((seg) => seg && seg !== '.' && seg !== '..')
+            .map((seg) => encodeURIComponent(seg))
+            .join('/')
+        : '';
+      return `https://github.com/${repo}/tree/${commit}${encodedPath === '/' ? '' : encodedPath}`;
+    }
+    return `https://github.com/${repo}`;
   }
   return getRemoteMcpUrl(item);
 }
@@ -252,17 +269,71 @@ export function nativeConfigMeta(app: AiApp): { configFile: string; skillsDir: s
 }
 
 export function buildCliCommand(
-  item: Pick<CatalogItem, 'id'>,
+  item: Pick<CatalogItem, 'id' | 'type' | 'source' | 'install'>,
   app: AiApp,
   grokMode: GrokMode = 'cloud'
 ): string {
+  const remoteUrl = getRemoteMcpUrl(item);
+  if (app === 'Grokbot' && grokMode === 'cli' && item.type === 'mcp' && remoteUrl) {
+    return `grok mcp add --transport http ${item.id} ${remoteUrl}`;
+  }
   const target = app === 'Grokbot' && grokMode === 'cli' ? 'grok-build' : appToCliTarget(app);
   return `npx skilltome add ${item.id}${target === 'auto' ? '' : ` --agent ${target}`}`;
 }
 
+export function buildMcpSnippet(
+  items: Pick<CatalogItem, 'id' | 'type' | 'source' | 'install'>[],
+  app: AiApp
+): { format: 'json' | 'toml'; code: string; label: string } {
+  const single = items.length === 1 ? items[0] : null;
+  const url = (single && getRemoteMcpUrl(single)) || SKILLTOME_MCP_URL;
+  const rawName = single?.type === 'mcp' ? single.id : 'skilltome';
+  const safeTomlKey = /^[A-Za-z0-9_-]+$/.test(rawName) ? rawName : JSON.stringify(rawName);
+
+  if (app === 'Codex' || app === 'Grokbot') {
+    return {
+      format: 'toml',
+      label: 'MCP TOML configuration',
+      code: `[mcp_servers.${safeTomlKey}]\nurl = ${JSON.stringify(url)}`,
+    };
+  }
+
+  if (app === 'Antigravity') {
+    return {
+      format: 'json',
+      label: 'MCP JSON configuration',
+      code: JSON.stringify(
+        {
+          mcpServers: {
+            [rawName]: {
+              serverUrl: url,
+            },
+          },
+        },
+        null,
+        2
+      ),
+    };
+  }
+
+  return {
+    format: 'json',
+    label: 'MCP JSON configuration',
+    code: JSON.stringify(
+      {
+        mcpServers: {
+          [rawName]: { url },
+        },
+      },
+      null,
+      2
+    ),
+  };
+}
+
 export function isSafeActionHref(href: string): boolean {
   if (!href || typeof href !== 'string') return false;
-  if (href.startsWith('/bundles/')) return true;
+  if (BUNDLE_HREF_RE.test(href)) return !href.includes('..');
   try {
     const parsed = new URL(href);
     return ALLOWED_ACTION_SCHEMES.has(parsed.protocol);
@@ -290,6 +361,21 @@ function buildCompactPrompt(
 ): string {
   const shortUrl = buildShortAbilityUrl(item.id, origin);
   return `${verb} ${item.storefront.displayName}: ${shortUrl}`;
+}
+
+function buildGrokBotPromptUrl(
+  item: Pick<CatalogItem, 'id' | 'type' | 'storefront'>,
+  origin = SHORT_URL_ORIGIN
+): { href: string; promptLength: number } {
+  const shortUrl = buildShortAbilityUrl(item.id, origin);
+  const verb = item.type === 'routine' ? 'Set up routine from' : 'Teach me';
+  let prompt = `${verb} ${item.storefront.displayName}: ${shortUrl}`;
+  let href = `grokbot://app/v1/prompt?text=${encodeURIComponent(prompt)}`;
+  if (href.length > GROK_BOT_PROMPT_MAX_URI_LEN) {
+    prompt = `Read: ${shortUrl}`;
+    href = `grokbot://app/v1/prompt?text=${encodeURIComponent(prompt)}`;
+  }
+  return { href, promptLength: prompt.length };
 }
 
 export type PrimaryActionKind =
@@ -325,8 +411,31 @@ function kitFallbackAction(
     label: inKit ? 'Saved ✓' : 'Save',
     kind: 'kit',
     meta: `${appLabel} + MCP · load_ability("${item.id}")`,
-    uriPreview: `https://mcp.skilltome.xyz/mcp/personal → load_ability("${item.id}")`,
+    uriPreview: `${SKILLTOME_MCP_URL}/personal → load_ability("${item.id}")`,
     saved: inKit,
+  };
+}
+
+function mcpConnectAction(
+  item: CatalogItem,
+  app: AiApp,
+  grokMode: GrokMode
+): PrimaryAction {
+  const remoteUrl = getRemoteMcpUrl(item);
+  if (remoteUrl) {
+    return {
+      label: 'Connect',
+      kind: 'open-sheet',
+      meta: `${app} · ${remoteHostBadgeLabel(item) ?? 'Remote MCP'}`,
+      uriPreview: remoteUrl,
+    };
+  }
+  const command = buildCliCommand(item, app, grokMode);
+  return {
+    label: 'Install',
+    kind: 'open-sheet',
+    meta: `${app} · Local MCP (run via CLI or .mcpb)`,
+    uriPreview: command,
   };
 }
 
@@ -347,7 +456,10 @@ export function getPrimaryAction(
       label: 'Install',
       kind: 'copy-cli',
       command,
-      meta: 'Grok Build · Ready to paste in terminal',
+      meta:
+        item.type === 'mcp' && remoteUrl
+          ? 'Grok Build · Ready to paste grok mcp add'
+          : 'Grok Build · Ready to paste in terminal',
       uriPreview: command,
     };
   }
@@ -366,7 +478,7 @@ export function getPrimaryAction(
     }
 
     const templateId = marketplaceIds['grok-bot-template'];
-    if (templateId) {
+    if (templateId && (item.type === 'agent' || item.type === 'team')) {
       const href = `https://x.ai/bot/${encodeURIComponent(templateId)}`;
       return {
         label: 'Use Bot',
@@ -378,25 +490,15 @@ export function getPrimaryAction(
     }
 
     if (item.type === 'mcp') {
-      const targetUrl = remoteUrl ?? SKILLTOME_MCP_URL;
-      return {
-        label: 'Connect',
-        kind: 'open-sheet',
-        meta: remoteUrl
-          ? `Grok Bot · ${remoteHostBadgeLabel(item) ?? 'Remote MCP'}`
-          : 'Grok Bot · Streamable HTTP MCP',
-        uriPreview: targetUrl,
-      };
+      return mcpConnectAction(item, 'Grokbot', grokMode);
     }
 
-    const verb = item.type === 'routine' ? 'Set up routine from' : 'Teach me';
-    const prompt = buildCompactPrompt(item, verb, origin);
-    const href = `grokbot://app/v1/prompt?text=${encodeURIComponent(prompt)}`;
+    const { href, promptLength } = buildGrokBotPromptUrl(item, origin);
     return {
       label: 'Open',
       kind: 'deeplink',
       href,
-      meta: `Grok Bot · ${prompt.length}/1000 chars`,
+      meta: `Grok Bot · ${promptLength}/1000 chars`,
       uriPreview: href,
     };
   }
@@ -413,7 +515,7 @@ export function getPrimaryAction(
       };
     }
 
-    if (itemHasSkillMd(item)) {
+    if (item.type === 'skill' && itemHasSkillMd(item)) {
       const prompt = buildCompactPrompt(item, 'Use skill from', origin);
       const href = `claude://claude.ai/new?q=${encodeURIComponent(prompt)}`;
       return {
@@ -430,15 +532,7 @@ export function getPrimaryAction(
 
   if (app === 'ChatGPT') {
     if (item.type === 'mcp') {
-      const targetUrl = remoteUrl ?? SKILLTOME_MCP_URL;
-      return {
-        label: 'Connect',
-        kind: 'open-sheet',
-        meta: remoteUrl
-          ? `ChatGPT · ${remoteHostBadgeLabel(item) ?? 'Remote MCP'}`
-          : 'ChatGPT · Streamable HTTP MCP',
-        uriPreview: targetUrl,
-      };
+      return mcpConnectAction(item, 'ChatGPT', grokMode);
     }
 
     const chatgptPluginId = marketplaceIds['chatgpt'];
@@ -470,15 +564,7 @@ export function getPrimaryAction(
     }
 
     if (item.type === 'mcp') {
-      const targetUrl = remoteUrl ?? SKILLTOME_MCP_URL;
-      return {
-        label: 'Connect',
-        kind: 'open-sheet',
-        meta: remoteUrl
-          ? `Antigravity · ${remoteHostBadgeLabel(item) ?? 'Remote MCP'}`
-          : 'Antigravity · Streamable HTTP MCP',
-        uriPreview: targetUrl,
-      };
+      return mcpConnectAction(item, 'Antigravity', grokMode);
     }
 
     return kitFallbackAction(item, 'Antigravity', inKit);
@@ -500,15 +586,7 @@ export function getPrimaryAction(
     }
 
     if (item.type === 'mcp') {
-      const targetUrl = remoteUrl ?? SKILLTOME_MCP_URL;
-      return {
-        label: 'Connect',
-        kind: 'open-sheet',
-        meta: remoteUrl
-          ? `Codex · ${remoteHostBadgeLabel(item) ?? 'Remote MCP'}`
-          : 'Codex · Streamable HTTP MCP',
-        uriPreview: targetUrl,
-      };
+      return mcpConnectAction(item, 'Codex', grokMode);
     }
 
     if (item.type === 'routine') {
@@ -547,12 +625,7 @@ export function getPrimaryAction(
     }
 
     if (item.type === 'mcp') {
-      return {
-        label: 'Connect',
-        kind: 'open-sheet',
-        meta: 'Cursor · Streamable HTTP MCP',
-        uriPreview: SKILLTOME_MCP_URL,
-      };
+      return mcpConnectAction(item, 'Cursor', grokMode);
     }
 
     const prompt = buildCompactPrompt(item, 'Use skill from', origin);
@@ -581,12 +654,7 @@ export function getPrimaryAction(
     }
 
     if (item.type === 'mcp') {
-      return {
-        label: 'Connect',
-        kind: 'open-sheet',
-        meta: 'VS Code · Streamable HTTP MCP',
-        uriPreview: SKILLTOME_MCP_URL,
-      };
+      return mcpConnectAction(item, 'VS Code', grokMode);
     }
 
     const prompt = buildCompactPrompt(item, 'Use skill from', origin);

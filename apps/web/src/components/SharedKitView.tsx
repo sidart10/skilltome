@@ -9,6 +9,13 @@ export default function SharedKitView() {
   const [loading, setLoading] = useState(true);
   const [selectedApp, setSelectedApp] = useState<AiApp>('Claude');
   const [copied, setCopied] = useState(false);
+  const copyTimerRef = React.useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -34,7 +41,8 @@ export default function SharedKitView() {
     try {
       await navigator.clipboard.writeText(`npx skilltome sync --kit ${kit.slug}`);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopied(false), 1800);
     } catch {}
   }
 
@@ -65,6 +73,11 @@ export default function SharedKitView() {
     );
   }
 
+  const statusMap = new Map<string, KitItemStatus>(
+    (kit.itemStatuses ?? []).map((s) => [s.id, s])
+  );
+  const installableItems = kit.items.filter((i) => !i.unavailable);
+
   return (
     <div className="fm-stack-lg">
       <div>
@@ -91,15 +104,12 @@ export default function SharedKitView() {
             )}
           </div>
           <button type="button" className="fm-btn-glass" onClick={copyCli}>
-            {copied ? 'Copied CLI ✓' : 'Copy sync command'}
+            {copied ? 'Ready to paste ✓' : 'Sync CLI'}
           </button>
         </div>
 
         <div className="fm-install-bundle-list">
           {kit.items.map((item) => {
-            const statusMap = new Map<string, KitItemStatus>(
-              (kit.itemStatuses ?? []).map((s) => [s.id, s])
-            );
             const itemStatus =
               statusMap.get(item.id) ??
               (item.lifecycleStatus && item.lifecycleStatus !== 'active'
@@ -117,7 +127,7 @@ export default function SharedKitView() {
                   {isUnavailable ? (
                     <span className="fm-install-bundle-name">{item.storefront.displayName}</span>
                   ) : (
-                    <a href={`/ability/${item.id}`} className="fm-install-bundle-name fm-link-subtle">
+                    <a href={`/ability/${encodeURIComponent(item.id)}`} className="fm-install-bundle-name fm-link-subtle">
                       {item.storefront.displayName}
                     </a>
                   )}
@@ -125,7 +135,7 @@ export default function SharedKitView() {
                   <KitLifecycleBadge itemStatus={itemStatus} />
                 </div>
                 {!isUnavailable && (
-                  <a href={`/ability/${item.id}`} className="fm-btn-glass">
+                  <a href={`/ability/${encodeURIComponent(item.id)}`} className="fm-btn-glass">
                     View
                   </a>
                 )}
@@ -134,12 +144,12 @@ export default function SharedKitView() {
           })}
         </div>
 
-        {kit.items.filter((i) => !i.unavailable).length > 0 && (
+        {installableItems.length > 0 && (
           <InstallPopover
-            items={kit.items.filter((i) => !i.unavailable)}
+            items={installableItems}
             selectedApp={selectedApp}
             onSelectApp={setSelectedApp}
-            title={`Install ${kit.name} (${kit.items.filter((i) => !i.unavailable).length})`}
+            title={`Install ${kit.name} (${installableItems.length})`}
           />
         )}
       </section>

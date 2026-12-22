@@ -24,6 +24,19 @@ import { SkilltomeMark } from './SkilltomeMark';
 
 const STORAGE_KEY = 'skilltome-my-kit';
 const PAGE_SIZE = 12;
+const TELEMETRY_EVENT_URL = 'https://mcp.skilltome.xyz/api/v1/telemetry/event';
+
+function recordAnonymousEvent(abilityId: string, eventType: string, platform: string) {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.doNotTrack === '1') return;
+    fetch(TELEMETRY_EVENT_URL, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ abilityId, eventType, platform: platform.toLowerCase() }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {}
+}
 
 const GROK_CATEGORIES = [
   { key: 'all', label: 'All' },
@@ -86,6 +99,8 @@ export default function GrokbotHub({
   const [toastNotice, setToastNotice] = useState<ToastNotice | null>(null);
   const kitIdsRef = useRef<string[]>([]);
   const authUserRef = useRef<AuthUser | null>(null);
+  const syncGenRef = useRef(0);
+  const toggleSeqRef = useRef(0);
 
   kitIdsRef.current = kitIds;
   authUserRef.current = authUser;
@@ -93,6 +108,12 @@ export default function GrokbotHub({
   const notify = useCallback((message: string, sub?: string, uri?: string) => {
     setToastNotice({ message, sub, uri });
   }, []);
+  const handleCloseSheet = useCallback(() => setSelectedId(null), []);
+  const handleDismissToast = useCallback(() => setToastNotice(null), []);
+  const handleDownloadEvent = useCallback(
+    (id: string) => recordAnonymousEvent(id, 'download', grokMode === 'cli' ? 'grok-build' : 'grok-bot'),
+    [grokMode]
+  );
 
   useEffect(() => {
     const attrTheme = document.documentElement.getAttribute('data-theme');
@@ -102,59 +123,79 @@ export default function GrokbotHub({
       setTheme('dark');
     }
 
+    const validIds = new Set(items.map((i) => i.id));
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
-          setKitIds(parsed.filter((id) => typeof id === 'string'));
+          const valid = parsed.filter((id) => typeof id === 'string' && validIds.has(id));
+          setKitIds(valid);
+          kitIdsRef.current = valid;
         }
       }
     } catch {}
-  }, []);
+  }, [items]);
 
   useEffect(() => {
+    const validIds = new Set(items.map((i) => i.id));
     let cancelled = false;
+
+    async function syncUserKit(nextUser: AuthUser | null, isExplicitEvent = false) {
+      const gen = ++syncGenRef.current;
+      const previousUser = authUserRef.current;
+      setAuthUser(nextUser);
+      authUserRef.current = nextUser;
+
+      if (!nextUser) {
+        if (isExplicitEvent && previousUser) {
+          setKitIds([]);
+          kitIdsRef.current = [];
+          try {
+            localStorage.removeItem(STORAGE_KEY);
+          } catch {}
+        }
+        return;
+      }
+
+      try {
+        const guestIds = previousUser
+          ? []
+          : kitIdsRef.current.filter((id) => validIds.has(id));
+        const remote = await fetchCloudKit();
+        if (cancelled || gen !== syncGenRef.current) return;
+        const missingLocal = guestIds.filter((id) => !remote.abilityIds.includes(id));
+        const synced =
+          missingLocal.length > 0 ? (await mergeCloudKit(missingLocal)).kit : remote;
+        if (cancelled || gen !== syncGenRef.current) return;
+        setKitIds(synced.abilityIds);
+        kitIdsRef.current = synced.abilityIds;
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch {}
+      } catch {
+        // Keep local state if session lookup fails
+      }
+    }
+
     fetchMe().then((me) => {
-      if (cancelled) return;
-      setAuthResolved(true);
-      setAuthUser(me.user);
-      authUserRef.current = me.user;
-      if (me.user) {
-        fetchCloudKit()
-          .then((remote) => {
-            if (!cancelled) {
-              setKitIds(remote.abilityIds);
-              kitIdsRef.current = remote.abilityIds;
-            }
-          })
-          .catch(() => {});
+      if (!cancelled) {
+        setAuthResolved(true);
+        if (syncGenRef.current === 0) syncUserKit(me.user, false);
       }
     });
 
     const onAuthChanged = (e: Event) => {
-      const nextUser = ((e as CustomEvent).detail?.user as AuthUser | null) ?? null;
       setAuthResolved(true);
-      setAuthUser(nextUser);
-      authUserRef.current = nextUser;
-      if (nextUser) {
-        fetchCloudKit()
-          .then((remote) => {
-            setKitIds(remote.abilityIds);
-            kitIdsRef.current = remote.abilityIds;
-          })
-          .catch(() => {});
-      } else {
-        setKitIds([]);
-        kitIdsRef.current = [];
-      }
+      const nextUser = ((e as CustomEvent).detail?.user as AuthUser | null) ?? null;
+      syncUserKit(nextUser, true);
     };
     window.addEventListener('skilltome-auth-changed', onAuthChanged);
     return () => {
       cancelled = true;
       window.removeEventListener('skilltome-auth-changed', onAuthChanged);
     };
-  }, []);
+  }, [items]);
 
   useEffect(() => {
     if (!authResolved || authUser) return;
@@ -207,16 +248,23 @@ export default function GrokbotHub({
   }
 
   function toggleInKit(id: string) {
+    const activeUser = authUserRef.current;
+    const activeSyncGen = syncGenRef.current;
+    const seq = ++toggleSeqRef.current;
     const adding = !kitIdsRef.current.includes(id);
+    if (adding) recordAnonymousEvent(id, 'kit_add', grokMode === 'cli' ? 'grok-build' : 'grok-bot');
     setKitIds((prev) =>
       adding ? Array.from(new Set([...prev, id])) : prev.filter((x) => x !== id)
     );
-    if (authUserRef.current) {
+    if (activeUser) {
       const op = adding ? addCloudKitItem(id) : removeCloudKitItem(id);
       op.then((updated) => {
+        if (syncGenRef.current !== activeSyncGen || authUserRef.current?.id !== activeUser.id) return;
+        if (seq !== toggleSeqRef.current) return;
         setKitIds(updated.abilityIds);
         kitIdsRef.current = updated.abilityIds;
       }).catch(() => {
+        if (syncGenRef.current !== activeSyncGen || authUserRef.current?.id !== activeUser.id) return;
         setKitIds((prev) =>
           adding ? prev.filter((x) => x !== id) : Array.from(new Set([...prev, id]))
         );
@@ -227,18 +275,24 @@ export default function GrokbotHub({
 
   function saveStarterKit() {
     if (!starterKit || starterKit.abilityIds.length === 0) return;
+    const activeUser = authUserRef.current;
+    const activeSyncGen = syncGenRef.current;
+    const seq = ++toggleSeqRef.current;
     const prev = [...kitIdsRef.current];
     const next = Array.from(new Set([...prev, ...starterKit.abilityIds]));
     setKitIds(next);
     kitIdsRef.current = next;
-    if (authUserRef.current) {
+    if (activeUser) {
       mergeCloudKit(starterKit.abilityIds)
         .then(({ kit }) => {
+          if (syncGenRef.current !== activeSyncGen || authUserRef.current?.id !== activeUser.id) return;
+          if (seq !== toggleSeqRef.current) return;
           setKitIds(kit.abilityIds);
           kitIdsRef.current = kit.abilityIds;
           notify(`Saved ${starterKit.name}`, `${starterKit.abilityIds.length} items ready in My Kit`);
         })
         .catch(() => {
+          if (syncGenRef.current !== activeSyncGen || authUserRef.current?.id !== activeUser.id) return;
           setKitIds(prev);
           kitIdsRef.current = prev;
           notify('Could not save Starter Kit');
@@ -416,7 +470,10 @@ export default function GrokbotHub({
                         <button
                           type="button"
                           className="fm-card-title-btn"
-                          onClick={() => setSelectedId(item.id)}
+                          onClick={() => {
+                            setSelectedId(item.id);
+                            recordAnonymousEvent(item.id, 'view', grokMode === 'cli' ? 'grok-build' : 'grok-bot');
+                          }}
                         >
                           {item.storefront.displayName}
                         </button>
@@ -502,13 +559,14 @@ export default function GrokbotHub({
         selectedApp="Grokbot"
         grokMode={grokMode}
         inKit={activeItem ? kitIds.includes(activeItem.id) : false}
-        onClose={() => setSelectedId(null)}
+        onClose={handleCloseSheet}
         onRunPrimary={runPrimaryAction}
         onToggleKit={toggleInKit}
         onNotify={notify}
+        onDownload={handleDownloadEvent}
       />
 
-      <ActionToast notice={toastNotice} onDismiss={() => setToastNotice(null)} />
+      <ActionToast notice={toastNotice} onDismiss={handleDismissToast} />
     </>
   );
 }

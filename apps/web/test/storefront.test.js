@@ -20,6 +20,7 @@ describe('@skilltome/web storefront contracts', () => {
     const filesToCheck = [
       'src/styles/app.css',
       'src/lib/install-actions.ts',
+      'src/lib/bundle-meta.ts',
       'src/components/AbilitySheet.tsx',
       'src/components/ActionToast.tsx',
       'src/components/GrokbotHub.tsx',
@@ -297,6 +298,8 @@ describe('@skilltome/web storefront contracts', () => {
       PRIMARY_AI_APPS,
       EXTRA_AI_APPS,
       appToCliTarget,
+      buildCliCommand,
+      buildMcpSnippet,
       getPrimaryAction,
       isRemoteMcp,
       isSafeActionHref,
@@ -400,7 +403,52 @@ describe('@skilltome/web storefront contracts', () => {
     assert.equal(itemHasSkillMd(mcpbItem), false);
     assert.equal(itemHasSkillMd(remoteMcpItem), false);
     assert.equal(itemHasSkillMd(pluginItem), false);
+    assert.equal(itemHasSkillMd({ type: 'skill' }), false, 'itemHasSkillMd must fail closed when install.hasSkillMd is omitted');
     assert.match(getPrimaryAction(skillItem, 'Claude').href, /^claude:\/\/claude\.ai\/new\?q=/);
+    // Claude only opens SKILL.md skills, never plugins/agents/teams
+    const pluginWithSkillMd = { ...pluginItem, install: { hasSkillMd: true } };
+    assert.equal(getPrimaryAction(pluginWithSkillMd, 'Claude').kind, 'kit');
+
+    // Local stdio MCP never points at Skilltome's own catalog MCP endpoint
+    const localStdioMcp = {
+      ...skillItem,
+      id: 'local-stdio-mcp',
+      type: 'mcp',
+      install: { hasSkillMd: false },
+    };
+    const localMcpAction = getPrimaryAction(localStdioMcp, 'ChatGPT');
+    assert.equal(localMcpAction.label, 'Install');
+    assert.equal(localMcpAction.uriPreview.includes('mcp.skilltome.xyz'), false);
+    assert.match(localMcpAction.command ?? localMcpAction.uriPreview, /npx skilltome add local-stdio-mcp/);
+
+    // Grok Build CLI uses `grok mcp add --transport http` for remote MCPs
+    assert.equal(
+      buildCliCommand(remoteMcpItem, 'Grokbot', 'cli'),
+      'grok mcp add --transport http acme-remote-mcp https://mcp.acme.example/mcp'
+    );
+
+    // buildMcpSnippet produces TOML for Codex/Grokbot and serverUrl JSON for Antigravity
+    const codexSnippet = buildMcpSnippet([remoteMcpItem], 'Codex');
+    assert.equal(codexSnippet.format, 'toml');
+    assert.match(codexSnippet.code, /^\[mcp_servers\.acme-remote-mcp\]/m);
+    const grokSnippet = buildMcpSnippet([remoteMcpItem], 'Grokbot');
+    assert.equal(grokSnippet.format, 'toml');
+    const agSnippet = buildMcpSnippet([remoteMcpItem], 'Antigravity');
+    assert.equal(agSnippet.format, 'json');
+    assert.match(agSnippet.code, /"serverUrl": "https:\/\/mcp\.acme\.example\/mcp"/);
+
+    // isSafeActionHref blocks traversal/query in /bundles/
+    assert.equal(isSafeActionHref('/bundles/valid-item.skill'), true);
+    assert.equal(isSafeActionHref('/bundles/../etc/passwd'), false);
+    assert.equal(isSafeActionHref('/bundles/foo.skill?x=1'), false);
+
+    // Grok Bot deep link clamps oversized titles under 1,000 encoded chars
+    const hugeTitleItem = {
+      ...skillItem,
+      storefront: { ...skillItem.storefront, displayName: 'A'.repeat(1200) },
+    };
+    const hugeGrok = getPrimaryAction(hugeTitleItem, 'Grokbot', { grokMode: 'cloud' });
+    assert.ok(hugeGrok.href.length <= 1000, `Grok Bot URL exceeded 1000 chars: ${hugeGrok.href.length}`);
 
     assert.equal(
       getPrimaryAction(pluginItem, 'ChatGPT').href,

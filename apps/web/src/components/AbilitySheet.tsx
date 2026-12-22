@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  SKILLTOME_MCP_URL,
   buildCliCommand,
   buildSourceUrl,
   getPrimaryAction,
@@ -116,14 +115,18 @@ export default function AbilitySheet({
   const sheetRef = useRef<HTMLElement>(null);
   const lastFocusedRef = useRef<HTMLElement | null>(null);
   const timerRef = useRef<number | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const activeItemId = item?.id ?? null;
 
   useEffect(() => {
     setTab('install');
     setMoreOpen(false);
     setScanOpen(false);
     setReport(undefined);
+    setReportLoading(false);
     setCopiedKey('');
-  }, [item?.id]);
+  }, [activeItemId]);
 
   useEffect(() => {
     return () => {
@@ -132,7 +135,7 @@ export default function AbilitySheet({
   }, []);
 
   useEffect(() => {
-    if (!item) return;
+    if (!activeItemId) return;
     lastFocusedRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const prevOverflow = document.body.style.overflow;
@@ -141,7 +144,7 @@ export default function AbilitySheet({
 
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key === 'Tab' && sheetRef.current) {
@@ -170,7 +173,7 @@ export default function AbilitySheet({
       window.removeEventListener('keydown', onKeyDown);
       lastFocusedRef.current?.focus();
     };
-  }, [item, onClose]);
+  }, [activeItemId]);
 
   useEffect(() => {
     if (!item || !scanOpen || report !== undefined || isRemoteMcp(item)) return;
@@ -327,28 +330,45 @@ export default function AbilitySheet({
             className="fm-sheet-panel"
           >
             {primary.kind === 'open-sheet' ? (
-              <div className="fm-sheet-connect-box">
-                <div className="fm-option-row">
-                  <code>{remoteUrl ?? SKILLTOME_MCP_URL}</code>
-                  <button
-                    type="button"
-                    className="fm-copy-icon-btn"
-                    aria-label="MCP endpoint URL"
-                    onClick={() =>
-                      writeClipboard(
-                        remoteUrl ?? SKILLTOME_MCP_URL,
-                        'mcp-endpoint',
-                        'Ready to paste endpoint'
-                      )
-                    }
-                  >
-                    {copiedKey === 'mcp-endpoint' ? <CheckGlyph /> : <ClipboardGlyph />}
-                  </button>
+              remoteUrl ? (
+                <div className="fm-sheet-connect-box">
+                  <div className="fm-option-row">
+                    <code>{remoteUrl}</code>
+                    <button
+                      type="button"
+                      className="fm-copy-icon-btn"
+                      aria-label="MCP endpoint URL"
+                      onClick={() =>
+                        writeClipboard(remoteUrl, 'mcp-endpoint', 'Ready to paste endpoint')
+                      }
+                    >
+                      {copiedKey === 'mcp-endpoint' ? <CheckGlyph /> : <ClipboardGlyph />}
+                    </button>
+                  </div>
+                  <p className="fm-sheet-by">
+                    Add as Streamable HTTP MCP endpoint in {selectedApp}.
+                  </p>
                 </div>
-                <p className="fm-sheet-by">
-                  Add as Streamable HTTP MCP endpoint in {selectedApp}.
-                </p>
-              </div>
+              ) : (
+                <div className="fm-sheet-connect-box">
+                  <div className="fm-option-row">
+                    <code>{cliCmd}</code>
+                    <button
+                      type="button"
+                      className="fm-copy-icon-btn"
+                      aria-label="Terminal command"
+                      onClick={() =>
+                        writeClipboard(cliCmd, 'mcp-cli-primary', 'Ready to paste in terminal')
+                      }
+                    >
+                      {copiedKey === 'mcp-cli-primary' ? <CheckGlyph /> : <ClipboardGlyph />}
+                    </button>
+                  </div>
+                  <p className="fm-sheet-by">
+                    Local MCP server — run the command above or download the bundle in More options.
+                  </p>
+                </div>
+              )
             ) : (
               <button
                 type="button"
@@ -491,7 +511,7 @@ export default function AbilitySheet({
               <div className="fm-kv-row">
                 <span className="fm-kv-label">Short URL</span>
                 <span className="fm-kv-value">
-                  <a href={`/s/${item.id}`} className="fm-text-link">
+                  <a href={`/s/${encodeURIComponent(item.id)}`} className="fm-text-link">
                     /s/{item.id}
                   </a>
                 </span>
@@ -543,7 +563,7 @@ export default function AbilitySheet({
             )}
 
             <div className="fm-sheet-details-foot">
-              <a href={`/ability/${item.id}`} className="fm-text-link">
+              <a href={`/ability/${encodeURIComponent(item.id)}`} className="fm-text-link">
                 Open full page →
               </a>
               <a href="/trust" className="fm-link-subtle">

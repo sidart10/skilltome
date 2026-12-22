@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 export interface ToastNotice {
   message: string;
@@ -14,15 +14,21 @@ export default function ActionToast({
   onDismiss: () => void;
 }) {
   const [uriVisible, setUriVisible] = useState(false);
+  const onDismissRef = useRef(onDismiss);
+  onDismissRef.current = onDismiss;
 
   useEffect(() => {
     setUriVisible(false);
     if (!notice) return;
-    const id = window.setTimeout(() => onDismiss(), 6000);
+    const id = window.setTimeout(() => onDismissRef.current(), 6000);
     return () => window.clearTimeout(id);
-  }, [notice, onDismiss]);
+  }, [notice]);
 
   if (!notice) return null;
+
+  const isCommand = Boolean(
+    notice.uri && !notice.uri.includes('://') && !notice.uri.startsWith('/')
+  );
 
   return (
     <div className="fm-toast" role="status" aria-live="polite">
@@ -49,7 +55,13 @@ export default function ActionToast({
               className="fm-text-link"
               onClick={() => setUriVisible((v) => !v)}
             >
-              {uriVisible ? 'Hide URI' : 'View URI'}
+              {uriVisible
+                ? isCommand
+                  ? 'Hide command'
+                  : 'Hide URI'
+                : isCommand
+                  ? 'View command'
+                  : 'View URI'}
             </button>
           )}
         </div>

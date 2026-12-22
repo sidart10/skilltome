@@ -138,13 +138,22 @@ export default function AccountDashboard() {
   }
 
   async function handleSwapItem(oldId: string, newId: string) {
+    const gen = hydrateGenRef.current;
     setSwappingId(oldId);
     setStatusMsg('');
     try {
       const updated = await swapCloudKitItem(oldId, newId);
+      if (gen !== hydrateGenRef.current) return;
       setKit(updated);
     } catch (err) {
-      setStatusMsg(err instanceof Error ? err.message : 'Could not swap ability in Kit');
+      if (gen === hydrateGenRef.current) {
+        fetchCloudKit()
+          .then((remote) => {
+            if (gen === hydrateGenRef.current) setKit(remote);
+          })
+          .catch(() => {});
+        setStatusMsg(err instanceof Error ? err.message : 'Could not swap ability in Kit');
+      }
     } finally {
       setSwappingId(null);
     }
@@ -396,52 +405,56 @@ export default function AccountDashboard() {
         )}
 
         {kit && kit.items.length > 0 ? (
-          <div className="fm-install-bundle-list">
-            {kit.items.map((item) => {
-              const statusMap = new Map<string, KitItemStatus>(
-                (kit.itemStatuses ?? []).map((s) => [s.id, s])
-              );
-              const itemStatus =
-                statusMap.get(item.id) ??
-                (item.lifecycleStatus && item.lifecycleStatus !== 'active'
-                  ? {
-                      id: item.id,
-                      status: item.lifecycleStatus,
-                      supersededBy: item.lifecycle?.supersededBy ?? null,
-                      advice: item.lifecycle?.advice ?? null,
-                    }
-                  : null);
-              const isUnavailable = Boolean(item.unavailable || itemStatus?.status === 'removed');
-              return (
-                <div key={item.id} className="fm-install-bundle-row">
-                  <div>
-                    {isUnavailable ? (
-                      <span className="fm-install-bundle-name">{item.storefront.displayName}</span>
-                    ) : (
-                      <a href={`/ability/${item.id}`} className="fm-install-bundle-name fm-link-subtle">
-                        {item.storefront.displayName}
-                      </a>
-                    )}
-                    <div className="fm-sheet-by">{item.storefront.tagline}</div>
-                    <KitLifecycleBadge
-                      itemStatus={itemStatus}
-                      swapping={swappingId === item.id}
-                      onSwap={handleSwapItem}
-                    />
-                  </div>
-                  <div className="fm-kit-row-actions">
-                    <button
-                      type="button"
-                      className="fm-btn-glass"
-                      onClick={() => handleRemoveItem(item.id)}
-                    >
-                      Remove
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          (() => {
+            const statusMap = new Map<string, KitItemStatus>(
+              (kit.itemStatuses ?? []).map((s) => [s.id, s])
+            );
+            return (
+              <div className="fm-install-bundle-list">
+                {kit.items.map((item) => {
+                  const itemStatus =
+                    statusMap.get(item.id) ??
+                    (item.lifecycleStatus && item.lifecycleStatus !== 'active'
+                      ? {
+                          id: item.id,
+                          status: item.lifecycleStatus,
+                          supersededBy: item.lifecycle?.supersededBy ?? null,
+                          advice: item.lifecycle?.advice ?? null,
+                        }
+                      : null);
+                  const isUnavailable = Boolean(item.unavailable || itemStatus?.status === 'removed');
+                  return (
+                    <div key={item.id} className="fm-install-bundle-row">
+                      <div>
+                        {isUnavailable ? (
+                          <span className="fm-install-bundle-name">{item.storefront.displayName}</span>
+                        ) : (
+                          <a href={`/ability/${encodeURIComponent(item.id)}`} className="fm-install-bundle-name fm-link-subtle">
+                            {item.storefront.displayName}
+                          </a>
+                        )}
+                        <div className="fm-sheet-by">{item.storefront.tagline}</div>
+                        <KitLifecycleBadge
+                          itemStatus={itemStatus}
+                          swapping={swappingId === item.id}
+                          onSwap={handleSwapItem}
+                        />
+                      </div>
+                      <div className="fm-kit-row-actions">
+                        <button
+                          type="button"
+                          className="fm-btn-glass"
+                          onClick={() => handleRemoveItem(item.id)}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()
         ) : (
           <p className="fm-sheet-by">
             Your cloud Kit is empty. Save any ability from the <a href="/" className="fm-link-subtle">gallery</a> or ask your connected AI to call <code>save_to_kit</code>.

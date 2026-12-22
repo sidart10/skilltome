@@ -198,6 +198,7 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
   const kitModalSheetRef = useRef<HTMLElement>(null);
   const lastFocusedRef = useRef<HTMLElement | null>(null);
   const bulkUndoTimerRef = useRef<number | null>(null);
+  const flashCopyTimerRef = useRef<number | null>(null);
   const kitIdsRef = useRef<string[]>([]);
   const authUserRef = useRef<AuthUser | null>(null);
   const syncGenRef = useRef(0);
@@ -209,6 +210,12 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
   const notify = useCallback((message: string, sub?: string, uri?: string) => {
     setToastNotice({ message, sub, uri });
   }, []);
+  const handleCloseSheet = useCallback(() => setSelectedId(null), []);
+  const handleDismissToast = useCallback(() => setToastNotice(null), []);
+  const handleDownloadEvent = useCallback(
+    (id: string) => recordAnonymousEvent(id, 'download', selectedApp),
+    [selectedApp]
+  );
 
   // Debounce gallery search for smooth filtering at large catalog sizes
   useEffect(() => {
@@ -374,11 +381,14 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
     setVisibleCount(PAGE_SIZE);
   }, [selectedCategories, selectedTypes, selectedCreators, sortBy, debouncedQuery]);
 
-  // Clear pending bulk undo timer on unmount
+  // Clear pending timers on unmount
   useEffect(() => {
     return () => {
       if (bulkUndoTimerRef.current !== null) {
         window.clearTimeout(bulkUndoTimerRef.current);
+      }
+      if (flashCopyTimerRef.current !== null) {
+        window.clearTimeout(flashCopyTimerRef.current);
       }
     };
   }, []);
@@ -612,6 +622,15 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
     return kitIds.map((id) => byId.get(id)).filter(Boolean) as CatalogItem[];
   }, [kitIds, items]);
 
+  const installableKitItems = useMemo(
+    () =>
+      kitItems.filter((item) => {
+        const st = kitStatusMap.get(item.id)?.status;
+        return st !== 'quarantined' && st !== 'tombstoned' && st !== 'removed';
+      }),
+    [kitItems, kitStatusMap]
+  );
+
   const nonActiveKitEntries = useMemo(() => {
     return kitIds
       .map((id) => kitStatusMap.get(id))
@@ -669,14 +688,29 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
   }
 
   async function handleSwapKitItem(oldId: string, newId: string) {
+    const activeUser = authUserRef.current;
+    const activeSyncGen = syncGenRef.current;
+    const seq = ++toggleSeqRef.current;
     setSwappingId(oldId);
     try {
       const updated = await swapCloudKitItem(oldId, newId);
+      if (syncGenRef.current !== activeSyncGen || authUserRef.current?.id !== activeUser?.id) return;
+      if (seq !== toggleSeqRef.current) return;
       setCloudKit(updated);
       setKitIds(updated.abilityIds);
       kitIdsRef.current = updated.abilityIds;
       notify(`Swapped to ${newId}`);
     } catch {
+      if (activeUser && syncGenRef.current === activeSyncGen) {
+        fetchCloudKit()
+          .then((remote) => {
+            if (syncGenRef.current !== activeSyncGen || authUserRef.current?.id !== activeUser.id) return;
+            setCloudKit(remote);
+            setKitIds(remote.abilityIds);
+            kitIdsRef.current = remote.abilityIds;
+          })
+          .catch(() => {});
+      }
       notify('Could not swap Kit item');
     } finally {
       setSwappingId(null);
@@ -808,7 +842,8 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
       if (!navigator.clipboard?.writeText) return;
       await navigator.clipboard.writeText(text);
       setCopiedNotice(label);
-      window.setTimeout(() => setCopiedNotice(''), 2000);
+      if (flashCopyTimerRef.current !== null) window.clearTimeout(flashCopyTimerRef.current);
+      flashCopyTimerRef.current = window.setTimeout(() => setCopiedNotice(''), 2000);
     } catch {}
   }
 
@@ -940,6 +975,7 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
           <button
             type="button"
             className="fm-more-apps-btn"
+            aria-haspopup="menu"
             aria-expanded={moreAppsOpen}
             onClick={() => setMoreAppsOpen((v) => !v)}
           >
@@ -953,8 +989,9 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
                 <button
                   key={app}
                   type="button"
+                  role="menuitemradio"
+                  aria-checked={selectedApp === app}
                   className="fm-more-apps-item"
-                  aria-pressed={selectedApp === app}
                   onClick={() => {
                     setSelectedApp(app);
                     setMoreAppsOpen(false);
@@ -992,18 +1029,24 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
               className="fm-btn-primary"
               onClick={() => {
                 const prev = kitIdsRef.current;
+                const activeUser = authUserRef.current;
+                const activeSyncGen = syncGenRef.current;
+                const seq = ++toggleSeqRef.current;
                 const toMerge = sharedPreviewIds.filter((id) => !prev.includes(id));
                 const next = Array.from(new Set([...prev, ...sharedPreviewIds]));
                 setKitIds(next);
                 kitIdsRef.current = next;
-                if (authUserRef.current && toMerge.length > 0) {
+                if (activeUser && toMerge.length > 0) {
                   mergeCloudKit(toMerge)
                     .then(({ kit }) => {
+                      if (syncGenRef.current !== activeSyncGen || authUserRef.current?.id !== activeUser.id) return;
+                      if (seq !== toggleSeqRef.current) return;
                       setCloudKit(kit);
                       setKitIds(kit.abilityIds);
                       kitIdsRef.current = kit.abilityIds;
                     })
                     .catch(() => {
+                      if (syncGenRef.current !== activeSyncGen || authUserRef.current?.id !== activeUser.id) return;
                       setKitIds(prev);
                       kitIdsRef.current = prev;
                       notify('Could not merge shared Kit');
@@ -1097,7 +1140,7 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
           </div>
           <div className="fm-sheet-actions">
             {copiedNotice && <span className="fm-trust">{copiedNotice}</span>}
-            {kitItems.length > 0 && (
+            {installableKitItems.length > 0 && (
               <>
                 <button type="button" className="fm-btn-glass" onClick={shareKitLink}>
                   Share link
@@ -1107,7 +1150,7 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
                   className="fm-btn-primary"
                   onClick={() => setKitInstallOpen(true)}
                 >
-                  Add {kitItems.length} to {selectedApp}
+                  Add {installableKitItems.length} to {selectedApp}
                 </button>
               </>
             )}
@@ -1414,11 +1457,6 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
                           </svg>
                         </span>
                       )}
-                      {(trendingMap[item.id] ?? 0) >= MIN_POPULARITY_DISPLAY && (
-                        <span className="fm-card-pop" title="Anonymous 30-day usage">
-                          {trendingMap[item.id]}
-                        </span>
-                      )}
                     </div>
 
                     <button
@@ -1456,14 +1494,14 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
         item={activeItem}
         selectedApp={selectedApp}
         inKit={activeItem ? kitIds.includes(activeItem.id) : false}
-        onClose={() => setSelectedId(null)}
+        onClose={handleCloseSheet}
         onRunPrimary={runPrimaryAction}
         onToggleKit={toggleInKit}
         onNotify={notify}
-        onDownload={(id) => recordAnonymousEvent(id, 'download', selectedApp)}
+        onDownload={handleDownloadEvent}
       />
 
-      {kitInstallOpen && kitItems.length > 0 && (
+      {kitInstallOpen && installableKitItems.length > 0 && (
         <div
           className="fm-modal-backdrop"
           role="dialog"
@@ -1478,18 +1516,18 @@ export default function SkilltomeGallery({ items }: { items: CatalogItem[] }) {
             onClick={(e) => e.stopPropagation()}
           >
             <InstallPopover
-              items={kitItems}
+              items={installableKitItems}
               selectedApp={selectedApp}
               onSelectApp={setSelectedApp}
-              onDownload={(id) => recordAnonymousEvent(id, 'download', selectedApp)}
+              onDownload={handleDownloadEvent}
               onClose={() => setKitInstallOpen(false)}
-              title={`Install My Kit (${kitItems.length}) for ${selectedApp}`}
+              title={`Install My Kit (${installableKitItems.length}) for ${selectedApp}`}
             />
           </section>
         </div>
       )}
 
-      <ActionToast notice={toastNotice} onDismiss={() => setToastNotice(null)} />
+      <ActionToast notice={toastNotice} onDismiss={handleDismissToast} />
     </>
   );
 }

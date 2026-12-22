@@ -1,10 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   EXTRA_AI_APPS,
   PRIMARY_AI_APPS,
-  SKILLTOME_MCP_URL,
   appToCliTarget,
   buildCliCommand,
+  buildMcpSnippet,
   getPrimaryAction,
   getRemoteMcpUrl,
   isSafeActionHref,
@@ -50,21 +50,6 @@ function buildCompactInstallPrompt(items: CatalogItem[], app: AiApp): string {
   return `Install these ${items.length} Skilltome abilities for ${app}:\n${lines.join('\n')}`;
 }
 
-function buildMcpSnippet(items: CatalogItem[]): string {
-  const single = items.length === 1 ? items[0] : null;
-  const url = (single && getRemoteMcpUrl(single)) || SKILLTOME_MCP_URL;
-  const name = single?.type === 'mcp' ? single.id : 'skilltome';
-  return JSON.stringify(
-    {
-      mcpServers: {
-        [name]: { url },
-      },
-    },
-    null,
-    2
-  );
-}
-
 export interface InstallPopoverProps {
   items: CatalogItem[];
   selectedApp: AiApp;
@@ -86,6 +71,8 @@ export function InstallPopover({
   const [moreAppsOpen, setMoreAppsOpen] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string>('');
   const [showMoreOptions, setShowMoreOptions] = useState(false);
+  const moreAppsWrapRef = useRef<HTMLDivElement>(null);
+  const copyTimerRef = useRef<number | null>(null);
 
   const activeApp: AiApp = onSelectApp ? selectedApp : localApp;
   const handleSelectApp = (app: AiApp) => {
@@ -98,6 +85,33 @@ export function InstallPopover({
     else emitDownloadTelemetry(id, activeApp);
   };
 
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!moreAppsOpen) return;
+    function onPointerDown(e: MouseEvent) {
+      if (moreAppsWrapRef.current && !moreAppsWrapRef.current.contains(e.target as Node)) {
+        setMoreAppsOpen(false);
+      }
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setMoreAppsOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [moreAppsOpen]);
+
   const isSingle = items.length === 1;
   const primaryItem = items[0] ?? null;
   const isExtraActive = (EXTRA_AI_APPS as readonly string[]).includes(activeApp);
@@ -109,7 +123,7 @@ export function InstallPopover({
     return `npx skilltome add ${ids}${target === 'auto' ? '' : ` --agent ${target}`}`;
   }, [items, isSingle, primaryItem, activeApp]);
 
-  const mcpSnippet = useMemo(() => buildMcpSnippet(items), [items]);
+  const mcpSnippet = useMemo(() => buildMcpSnippet(items, activeApp), [items, activeApp]);
   const singleAction = useMemo(
     () => (isSingle && primaryItem ? getPrimaryAction(primaryItem, activeApp) : null),
     [isSingle, primaryItem, activeApp]
@@ -120,7 +134,8 @@ export function InstallPopover({
       if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) return;
       await navigator.clipboard.writeText(text);
       setCopiedKey(key);
-      window.setTimeout(() => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => {
         setCopiedKey((current) => (current === key ? '' : current));
       }, 1400);
     } catch {
@@ -179,7 +194,7 @@ export function InstallPopover({
         </div>
       </div>
 
-      <div className="fm-more-apps-wrap">
+      <div className="fm-more-apps-wrap" ref={moreAppsWrapRef}>
         <div className="fm-install-apps" role="group" aria-label="Switch AI app">
           {PRIMARY_AI_APPS.map((app) => (
             <button
@@ -198,6 +213,7 @@ export function InstallPopover({
         <button
           type="button"
           className="fm-more-apps-btn"
+          aria-haspopup="menu"
           aria-expanded={moreAppsOpen}
           onClick={() => setMoreAppsOpen((v) => !v)}
         >
@@ -211,8 +227,9 @@ export function InstallPopover({
               <button
                 key={app}
                 type="button"
+                role="menuitemradio"
+                aria-checked={activeApp === app}
                 className="fm-more-apps-item"
-                aria-pressed={activeApp === app}
                 onClick={() => handleSelectApp(app)}
               >
                 <span className="fm-dd-label">{app}</span>
@@ -241,25 +258,37 @@ export function InstallPopover({
               <a
                 href={singleAction.href}
                 target={singleAction.kind === 'external-link' ? '_blank' : undefined}
-                rel={singleAction.kind === 'external-link' ? 'noreferrer' : undefined}
+                rel={singleAction.kind === 'external-link' ? 'noopener noreferrer' : undefined}
                 className="fm-btn-primary"
               >
                 {singleAction.label}
               </a>
             ) : singleAction.kind === 'open-sheet' ? (
-              <div className="fm-option-row" style={{ flex: '1 1 260px' }}>
-                <code>{singleRemoteUrl ?? SKILLTOME_MCP_URL}</code>
-                <button
-                  type="button"
-                  className="fm-copy-icon-btn"
-                  aria-label="MCP endpoint URL"
-                  onClick={() =>
-                    writeClipboard(singleRemoteUrl ?? SKILLTOME_MCP_URL, 'mcp-url')
-                  }
-                >
-                  {copiedKey === 'mcp-url' ? <CheckGlyph /> : <ClipboardGlyph />}
-                </button>
-              </div>
+              singleRemoteUrl ? (
+                <div className="fm-option-row" style={{ flex: '1 1 260px' }}>
+                  <code>{singleRemoteUrl}</code>
+                  <button
+                    type="button"
+                    className="fm-copy-icon-btn"
+                    aria-label="MCP endpoint URL"
+                    onClick={() => writeClipboard(singleRemoteUrl, 'mcp-url')}
+                  >
+                    {copiedKey === 'mcp-url' ? <CheckGlyph /> : <ClipboardGlyph />}
+                  </button>
+                </div>
+              ) : (
+                <div className="fm-option-row" style={{ flex: '1 1 260px' }}>
+                  <code>{cliCommand}</code>
+                  <button
+                    type="button"
+                    className="fm-copy-icon-btn"
+                    aria-label="Terminal command"
+                    onClick={() => writeClipboard(cliCommand, 'cli-primary')}
+                  >
+                    {copiedKey === 'cli-primary' ? <CheckGlyph /> : <ClipboardGlyph />}
+                  </button>
+                </div>
+              )
             ) : (
               <button
                 type="button"
@@ -390,19 +419,22 @@ export function InstallPopover({
               </button>
             </div>
 
-            <div className="fm-option-row">
-              <code>{nativeMeta.configFile}</code>
-              <button
-                type="button"
-                className="fm-copy-icon-btn"
-                aria-label="MCP JSON configuration"
-                onClick={() => writeClipboard(mcpSnippet, 'mcp-snippet')}
-              >
-                {copiedKey === 'mcp-snippet' ? <CheckGlyph /> : <ClipboardGlyph />}
-              </button>
-            </div>
-
-            <pre className="fm-code-block fm-install-pre">{mcpSnippet}</pre>
+            {(singleRemoteUrl || !isSingle) && (
+              <>
+                <div className="fm-option-row">
+                  <code>{nativeMeta.configFile}</code>
+                  <button
+                    type="button"
+                    className="fm-copy-icon-btn"
+                    aria-label={mcpSnippet.label}
+                    onClick={() => writeClipboard(mcpSnippet.code, 'mcp-snippet')}
+                  >
+                    {copiedKey === 'mcp-snippet' ? <CheckGlyph /> : <ClipboardGlyph />}
+                  </button>
+                </div>
+                <pre className="fm-code-block fm-install-pre">{mcpSnippet.code}</pre>
+              </>
+            )}
 
             {activeApp === 'Claude' && (
               <div className="fm-option-row">

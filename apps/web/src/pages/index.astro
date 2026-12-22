@@ -1,6 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import SkilltomeGallery from '../components/SkilltomeGallery';
+import { resolveBuildTimeHasSkillMd } from '../lib/bundle-meta';
 import type { CatalogItem } from '../lib/install-actions';
 import catalogData from '../data/catalog.json';
 
@@ -21,7 +22,10 @@ const items = catalogData.items.map((raw) => {
     type: i.type,
     ...(i.addedAt ? { addedAt: i.addedAt } : {}),
     source,
-    ...(i.install ? { install: i.install } : {}),
+    install: {
+      ...(i.install ?? {}),
+      hasSkillMd: resolveBuildTimeHasSkillMd(i),
+    },
     storefront: {
       displayName: i.storefront.displayName,
       category: i.storefront.category,

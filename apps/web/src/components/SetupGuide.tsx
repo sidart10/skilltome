@@ -101,6 +101,7 @@ const CLI_COMMANDS = [
 export default function SetupGuide() {
   const [activeClient, setActiveClient] = useState<(typeof CLIENTS)[number]['id']>('claude');
   const [copiedKey, setCopiedKey] = useState<string>('');
+  const copyTimerRef = React.useRef<number | null>(null);
   const [mcpStatus, setMcpStatus] = useState<'checking' | 'online' | 'offline'>('checking');
   const [testState, setTestState] = useState<{
     running: boolean;
@@ -168,6 +169,9 @@ export default function SetupGuide() {
     fetch(HEALTH_URL)
       .then((r) => (r.ok ? setMcpStatus('online') : setMcpStatus('offline')))
       .catch(() => setMcpStatus('offline'));
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
   }, []);
 
   const current = CLIENTS.find((c) => c.id === activeClient) ?? CLIENTS[0];
@@ -177,7 +181,8 @@ export default function SetupGuide() {
       if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) return;
       await navigator.clipboard.writeText(text);
       setCopiedKey(key);
-      window.setTimeout(() => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => {
         setCopiedKey((current) => (current === key ? '' : current));
       }, 1800);
     } catch {
@@ -304,11 +309,11 @@ export default function SetupGuide() {
         <div className="fm-tool-grid">
           <div className="fm-sub-card">
             <div className="fm-item-title">Claude Desktop, Cowork &amp; Claude.ai</div>
-            <p className="fm-item-tagline">Click any ability → Download <code>.skill</code> → drop into Settings → Capabilities or your skills folder.</p>
+            <p className="fm-item-tagline">Click <strong>Open</strong> to launch with a compact <code>/s/&lt;id&gt;</code> link, or open <code>··· → More options</code> for <code>.skill</code> / <code>.mcpb</code> downloads.</p>
           </div>
           <div className="fm-sub-card">
             <div className="fm-item-title">ChatGPT</div>
-            <p className="fm-item-tagline">Switch the platform bar to ChatGPT → click Add → 1-click copy ready-to-paste Custom GPT instructions.</p>
+            <p className="fm-item-tagline">Switch the app bar to ChatGPT → click <strong>Connect</strong> for remote MCPs, <strong>Open</strong> for plugins, or <strong>Save</strong> to load from your personal Kit MCP.</p>
           </div>
         </div>
       </section>

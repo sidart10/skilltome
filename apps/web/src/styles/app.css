@@ -72,7 +72,7 @@ body {
 /* Hero */
 .fm-hero {
   text-align: center;
-  max-width: 560px;
+  max-width: 720px;
   margin: 0 auto 20px;
 }
 
@@ -2763,6 +2763,15 @@ body {
 
 .fm-hero-apps-wrap {
   justify-content: center;
+}
+
+@media (min-width: 680px) {
+  .fm-hero-apps-wrap {
+    flex-wrap: nowrap;
+  }
+  .fm-hero-apps-wrap .fm-apps {
+    flex-wrap: nowrap;
+  }
 }
 
 .fm-more-apps-btn {

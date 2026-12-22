@@ -5,6 +5,7 @@ import { SkilltomeMark } from '../../components/SkilltomeMark';
 import { ArtifactIcon, stageGlowVar, type ArtifactSeed } from '../../components/ArtifactIcon';
 import { AbilityDetailTabs } from '../../components/AbilityDetailTabs';
 import type { SecurityReport } from '../../components/SecurityScanPanel';
+import { resolveBuildTimeHasSkillMd } from '../../lib/bundle-meta';
 import { buildSourceUrl, isRemoteMcp, remoteHostBadgeLabel } from '../../lib/install-actions';
 import catalogData from '../../data/catalog.json';
 import securityData from '../../data/security-reports.json';
@@ -17,6 +18,13 @@ export function getStaticPaths() {
 }
 
 const { item } = Astro.props;
+const itemWithInstall = {
+  ...(item as any),
+  install: {
+    ...((item as any).install ?? {}),
+    hasSkillMd: resolveBuildTimeHasSkillMd(item as any),
+  },
+};
 const seed = item.storefront.artifactSeed as ArtifactSeed;
 const reports = (securityData?.reports ?? {}) as Record<string, SecurityReport>;
 const securityReport = reports[item.id] ?? null;
@@ -123,7 +131,7 @@ const tags: string[] = Array.isArray((item.storefront as any).tags) ? (item.stor
 
       <AbilityDetailTabs
         client:idle
-        item={item as any}
+        item={itemWithInstall}
         observationCount={securityReport?.observationCount ?? 0}
         sourceUrl={sourceUrl}
         tags={tags}
@@ -132,9 +140,9 @@ const tags: string[] = Array.isArray((item.storefront as any).tags) ? (item.stor
 
     <section class="fm-sheet fm-setup-card">
       <div class="fm-sheet-top">
-        <h2 class="fm-sheet-title">Verification &amp; Provenance</h2>
+        <h2 class="fm-sheet-title">{remote ? 'Hosting & Provenance' : 'Verification & Provenance'}</h2>
         <a href={sourceUrl} target="_blank" rel="noreferrer" class="fm-btn-glass">
-          Inspect pinned source on GitHub ↗
+          {remote ? 'Open remote endpoint ↗' : 'Inspect pinned source on GitHub ↗'}
         </a>
       </div>
 

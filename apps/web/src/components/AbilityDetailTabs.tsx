@@ -62,7 +62,7 @@ export function AbilityDetailTabs({
     return () => {
       cancelled = true;
     };
-  }, [tab, lazyReport, item.id]);
+  }, [tab, lazyReport, item.id, remote]);
 
   const tabOrder: TabId[] = ['overview', 'security', 'compat'];
   const onTabKeyDown = (e: React.KeyboardEvent) => {
@@ -105,8 +105,8 @@ export function AbilityDetailTabs({
           className={`fm-detail-tab${tab === 'security' ? ' is-active' : ''}`}
           onClick={() => setTab('security')}
         >
-          <span>Security scan</span>
-          <span className="fm-tab-badge">{obsCount}</span>
+          <span>{remote ? 'Hosting' : 'Security scan'}</span>
+          {!remote && <span className="fm-tab-badge">{obsCount}</span>}
         </button>
         <button
           id="fm-tab-compat"
