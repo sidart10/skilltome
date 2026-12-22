@@ -76,6 +76,9 @@ const MAX_BLOBS_PER_ABILITY = 40;
 
 export function selectManifestBlobs(blobs, manifest) {
   const basePath = manifest.source.path || '';
+  if (isBlockedProprietarySource(manifest.source.repo, basePath)) {
+    throw new Error(`Blocked proprietary source path encountered: ${manifest.source.repo}/${basePath}`);
+  }
   const include = manifest.source.include;
   const selected = [];
   let skippedOversizeCount = 0;
@@ -83,9 +86,6 @@ export function selectManifestBlobs(blobs, manifest) {
   for (const blob of blobs) {
     if (!isSafeRelativePath(blob.path)) continue;
     if (BINARY_SKIP_RE.test(blob.path)) continue;
-    if (isBlockedProprietarySource(manifest.source.repo, blob.path)) {
-      throw new Error(`Blocked proprietary source path encountered: ${manifest.source.repo}/${blob.path}`);
-    }
 
     let relInside = null;
     if (basePath === '') {
@@ -110,6 +110,9 @@ export function selectManifestBlobs(blobs, manifest) {
     }
 
     if (relInside && isSafeRelativePath(relInside)) {
+      if (isBlockedProprietarySource(manifest.source.repo, blob.path)) {
+        throw new Error(`Blocked proprietary source path encountered: ${manifest.source.repo}/${blob.path}`);
+      }
       if (typeof blob.size === 'number' && blob.size > MAX_BLOB_BYTES) {
         skippedOversizeCount += 1;
         continue;

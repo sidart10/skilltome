@@ -13,6 +13,7 @@ import {
   validateManifest,
 } from '@skilltome/schema';
 import { buildEverydayBundles, compileCatalog, loadRegistryManifests } from '../src/compile.js';
+import { selectManifestBlobs } from '../src/fetch-upstream.js';
 import { detectChangedRegistryFiles, inspectManifestFiles } from '../src/pr-inspect.js';
 import {
   INGEST_COMMENT_MARKER,
@@ -1099,5 +1100,70 @@ export function ok() { return true; }
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
+  });
+
+  it('selectManifestBlobs ignores sibling blocked proprietary dirs while rejecting directly selected or included blocked paths', () => {
+    const anthropicTree = [
+      { path: 'skills/brand-keeper/SKILL.md', sha: '1'.repeat(40), size: 120 },
+      { path: 'skills/doc-coauthoring/SKILL.md', sha: '2'.repeat(40), size: 120 },
+      { path: 'skills/pdf/SKILL.md', sha: '3'.repeat(40), size: 120 },
+      { path: 'LICENSE', sha: '4'.repeat(40), size: 80 },
+    ];
+    const pickedAnthropic = selectManifestBlobs(anthropicTree, {
+      id: 'brand-keeper',
+      type: 'skill',
+      source: { repo: 'anthropics/skills', path: 'skills/brand-keeper', commit: 'a'.repeat(40), license: 'Apache-2.0' },
+    });
+    assert.deepEqual(
+      pickedAnthropic.map((f) => f.repoPath),
+      ['skills/brand-keeper/SKILL.md', 'LICENSE']
+    );
+
+    const openaiTree = [
+      { path: 'skills/.curated/transcribe/SKILL.md', sha: '5'.repeat(40), size: 120 },
+      { path: 'skills/.curated/pdf/LICENSE.txt', sha: '6'.repeat(40), size: 120 },
+      { path: 'LICENSE', sha: '7'.repeat(40), size: 80 },
+    ];
+    const pickedOpenai = selectManifestBlobs(openaiTree, {
+      id: 'audio-transcriber',
+      type: 'skill',
+      source: { repo: 'openai/skills', path: 'skills/.curated/transcribe', commit: 'b'.repeat(40), license: 'Apache-2.0' },
+    });
+    assert.deepEqual(
+      pickedOpenai.map((f) => f.repoPath),
+      ['skills/.curated/transcribe/SKILL.md', 'LICENSE']
+    );
+
+    assert.throws(
+      () =>
+        selectManifestBlobs(anthropicTree, {
+          id: 'doc-coauthoring',
+          type: 'skill',
+          source: { repo: 'anthropics/skills', path: 'skills/doc-coauthoring', commit: 'a'.repeat(40), license: 'Apache-2.0' },
+        }),
+      /Blocked proprietary source path encountered/
+    );
+
+    assert.throws(
+      () =>
+        selectManifestBlobs(
+          [
+            { path: 'skills/brand-keeper/SKILL.md', sha: '1'.repeat(40), size: 120 },
+            { path: 'skills/pdf/SKILL.md', sha: '3'.repeat(40), size: 999_999 },
+          ],
+          {
+            id: 'bad-include',
+            type: 'skill',
+            source: {
+              repo: 'anthropics/skills',
+              path: 'skills',
+              include: ['brand-keeper', 'pdf'],
+              commit: 'a'.repeat(40),
+              license: 'Apache-2.0',
+            },
+          }
+        ),
+      /Blocked proprietary source path encountered/
+    );
   });
 });
