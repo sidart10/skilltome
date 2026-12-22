@@ -1,0 +1,123 @@
+name: Upstream Abilities Outdated Check
+
+on:
+  schedule:
+    - cron: '0 13 * * 1'
+  workflow_dispatch: {}
+
+permissions: {}
+
+concurrency:
+  group: skilltome-upstream-outdated
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check pinned manifest SHAs
+    if: github.event_name == 'schedule' || github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      outdated_count: ${{ steps.drift.outputs.outdated_count }}
+    steps:
+      - name: Checkout repository (no persisted credentials)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check upstream commit drift
+        id: drift
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          REPORT="$RUNNER_TEMP/outdated.md"
+          COUNT_FILE="$RUNNER_TEMP/outdated-count.txt"
+          node packages/catalog/src/check-outdated.js \
+            --markdown-out "$REPORT" \
+            --count-out "$COUNT_FILE"
+          cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+          COUNT=$(tr -d '[:space:]' < "$COUNT_FILE")
+          if ! [[ "$COUNT" =~ ^[0-9]+$ ]]; then
+            COUNT="0"
+          fi
+          echo "outdated_count=${COUNT}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload outdated report artifact
+        if: steps.drift.outputs.outdated_count != '0'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: upstream-outdated-${{ github.run_id }}
+          path: ${{ runner.temp }}/outdated.md
+          retention-days: 1
+          if-no-files-found: error
+
+  report:
+    name: Update upstream drift tracking issue
+    needs: check
+    if: needs.check.outputs.outdated_count != '0' && needs.check.outputs.outdated_count != ''
+    permissions:
+      issues: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Download outdated report artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: upstream-outdated-${{ github.run_id }}
+          path: ${{ runner.temp }}/upstream-outdated
+
+      - name: Upsert tracking issue
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            const { owner, repo } = context.repo;
+            const marker = '<!-- skilltome-upstream-outdated:v1 -->';
+            const title = 'Upstream abilities have newer commits';
+            const reportPath = path.join(process.env.RUNNER_TEMP, 'upstream-outdated', 'outdated.md');
+            if (!fs.existsSync(reportPath)) {
+              core.warning('Outdated report artifact missing.');
+              return;
+            }
+            const body = fs.readFileSync(reportPath, 'utf8');
+            if (!body.startsWith(marker)) {
+              core.warning('Outdated report missing expected marker; refusing to post.');
+              return;
+            }
+            const issues = await github.paginate(github.rest.issues.listForRepo, {
+              owner,
+              repo,
+              state: 'open',
+              per_page: 100,
+            });
+            const existing = issues.find(
+              (i) => !i.pull_request && typeof i.body === 'string' && i.body.startsWith(marker)
+            );
+            if (existing) {
+              await github.rest.issues.update({
+                owner,
+                repo,
+                issue_number: existing.number,
+                title,
+                body,
+              });
+            } else {
+              await github.rest.issues.create({
+                owner,
+                repo,
+                title,
+                body,
+              });
+            }

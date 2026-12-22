@@ -13,6 +13,7 @@
     "test:schema": "npm test -w @skilltome/schema",
     "test:design-kit": "npm test -w @skilltome/design-kit",
     "build:catalog": "npm run build:catalog -w @skilltome/catalog",
+    "check:outdated": "node packages/catalog/src/check-outdated.js",
     "inspect:pr": "node packages/catalog/src/pr-inspect.js",
     "ingest-issue": "node packages/catalog/src/ingest-issue.js",
     "discover": "npm run discover -w @skilltome/crawler",

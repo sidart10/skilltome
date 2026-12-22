@@ -21,6 +21,11 @@ import {
   formatSubmissionPrBody,
   ingestManifestObject,
 } from '../src/ingest-issue.js';
+import {
+  OUTDATED_MARKER,
+  checkUpstreamDrift,
+  formatOutdatedMarkdown,
+} from '../src/check-outdated.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const appRoot = path.resolve(__dirname, '../../..');
@@ -962,7 +967,7 @@ export function ok() { return true; }
   it('all GitHub workflows enforce empty top-level permissions, 40-char SHA pinning, zero run interpolation, and persist-credentials: false', () => {
     const wfDir = path.join(appRoot, '.github/workflows');
     const files = fs.readdirSync(wfDir).filter((f) => f.endsWith('.yml') || f.endsWith('.yaml')).sort();
-    assert.ok(files.length >= 4, `Expected >=4 workflow files, got ${files.join(', ')}`);
+    assert.ok(files.length >= 8, `Expected >=8 workflow files, got ${files.join(', ')}`);
     for (const file of files) {
       const wfPath = path.join(wfDir, file);
       const parsedJson = execFileSync(
@@ -1001,6 +1006,98 @@ export function ok() { return true; }
           }
         }
       }
+    }
+  });
+
+  it('checkUpstreamDrift deduplicates repo calls, detects drift, handles HTTP failures, and escapes markdown output', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-drift-test-'));
+    try {
+      fs.mkdirSync(path.join(tmp, 'skills'), { recursive: true });
+      const oldSha = 'a'.repeat(40);
+      const newSha = 'b'.repeat(40);
+      const sameSha = 'c'.repeat(40);
+
+      fs.writeFileSync(
+        path.join(tmp, 'skills/one.json'),
+        JSON.stringify({
+          id: 'ability-one',
+          type: 'skill',
+          source: { repo: 'Acme/Repo', path: 'skills/one', commit: oldSha, license: 'MIT' },
+        })
+      );
+      fs.writeFileSync(
+        path.join(tmp, 'skills/two.json'),
+        JSON.stringify({
+          id: 'ability-two',
+          type: 'skill',
+          source: { repo: 'acme/repo', path: 'skills/two', commit: newSha, license: 'MIT' },
+        })
+      );
+      fs.writeFileSync(
+        path.join(tmp, 'skills/three.json'),
+        JSON.stringify({
+          id: 'ability-three',
+          type: 'mcp',
+          source: { repo: 'Steady/Tool', path: '', commit: sameSha, license: 'Apache-2.0' },
+        })
+      );
+      fs.writeFileSync(
+        path.join(tmp, 'skills/four.json'),
+        JSON.stringify({
+          id: 'ability-four',
+          type: 'skill',
+          source: { repo: 'Missing/Repo', path: 'skills/four', commit: oldSha, license: 'MIT' },
+        })
+      );
+
+      const calls = [];
+      const mockFetch = async (url) => {
+        calls.push(url);
+        if (url === 'https://api.github.com/repos/Acme/Repo') {
+          return { ok: true, json: async () => ({ default_branch: 'main' }) };
+        }
+        if (url === 'https://api.github.com/repos/Acme/Repo/commits/main') {
+          return { ok: true, json: async () => ({ sha: newSha }) };
+        }
+        if (url === 'https://api.github.com/repos/Steady/Tool') {
+          return { ok: true, json: async () => ({ default_branch: 'trunk' }) };
+        }
+        if (url === 'https://api.github.com/repos/Steady/Tool/commits/trunk') {
+          return { ok: true, json: async () => ({ sha: sameSha }) };
+        }
+        return { ok: false, status: 404, json: async () => ({}) };
+      };
+
+      const result = await checkUpstreamDrift({ registryDir: tmp, fetchImpl: mockFetch, token: '' });
+      assert.equal(result.totalManifests, 4);
+      assert.equal(result.uniqueRepos, 3);
+      assert.equal(result.upToDateCount, 2);
+      assert.equal(result.outdatedCount, 1);
+      assert.equal(result.skippedCount, 1);
+      assert.equal(result.errors.length, 1);
+      assert.equal(result.outdated[0].id, 'ability-one');
+      assert.equal(result.outdated[0].compareUrl, `https://github.com/Acme/Repo/compare/${oldSha}...${newSha}`);
+      // Deduplicated: Acme/Repo fetched only once even though two manifests share it (case-insensitively)
+      assert.equal(calls.filter((u) => u.includes('/Acme/Repo')).length, 2);
+
+      const md = formatOutdatedMarkdown({
+        ...result,
+        outdated: [
+          {
+            ...result.outdated[0],
+            id: 'bad|id\n@ping<script>',
+          },
+        ],
+        errors: [{ repo: 'Missing/Repo', error: 'HTTP 404\n@everyone' }],
+      });
+      assert.ok(md.startsWith(`${OUTDATED_MARKER}\n`));
+      assert.equal(md.includes('<script>'), false);
+      assert.ok(md.includes('&lt;script&gt;'));
+      assert.ok(md.includes('bad\\|id'));
+      assert.ok(md.includes('@\u200bping'));
+      assert.ok(md.includes('@\u200beveryone'));
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
 });

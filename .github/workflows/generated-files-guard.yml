@@ -1,0 +1,123 @@
+name: Generated Files Guard
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+    paths:
+      - 'apps/web/src/data/catalog.json'
+      - 'apps/web/src/data/security-reports.json'
+      - 'apps/web/public/bundles/**'
+
+permissions: {}
+
+jobs:
+  guard:
+    name: No generated catalog files from forks
+    permissions:
+      pull-requests: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check PR file list for generated catalog artifacts
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pr = context.payload.pull_request;
+            const prNumber = pr.number;
+            const marker = '<!-- skilltome-generated-files-guard:v1 -->';
+
+            const headRepo = pr.head?.repo?.full_name;
+            if (headRepo === `${owner}/${repo}`) {
+              core.info(`Head branch lives in ${headRepo} — skipping generated-files guard.`);
+              return;
+            }
+
+            const trusted = ['OWNER', 'MEMBER', 'COLLABORATOR'];
+            if (trusted.includes(pr.author_association)) {
+              core.info(`Author association is ${pr.author_association} — skipping generated-files guard.`);
+              return;
+            }
+
+            const generatedPatterns = [
+              /^apps\/web\/src\/data\/catalog\.json$/,
+              /^apps\/web\/src\/data\/security-reports\.json$/,
+              /^apps\/web\/public\/bundles\//,
+            ];
+
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner,
+              repo,
+              pull_number: prNumber,
+              per_page: 100,
+            });
+            const offending = files
+              .map((f) => f.filename)
+              .filter((name) => generatedPatterns.some((re) => re.test(name)));
+
+            const existing = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number: prNumber,
+              per_page: 100,
+            });
+            const previous = existing.find(
+              (c) =>
+                c.user?.type === 'Bot' &&
+                c.user?.login === 'github-actions[bot]' &&
+                typeof c.body === 'string' &&
+                c.body.startsWith(marker)
+            );
+
+            if (offending.length === 0) {
+              if (previous) {
+                await github.rest.issues.updateComment({
+                  owner,
+                  repo,
+                  comment_id: previous.id,
+                  body: `${marker}\nGenerated catalog artifacts have been removed from this PR. Thanks!`,
+                });
+              }
+              core.info('No generated catalog artifacts in this PR.');
+              return;
+            }
+
+            const list = offending.map((f) => `- \`${f}\``).join('\n');
+            const body = [
+              marker,
+              '## Please remove generated catalog files from this PR',
+              '',
+              'This PR commits files that are generated automatically during release/discovery:',
+              '',
+              list,
+              '',
+              '### How to fix',
+              '',
+              '```bash',
+              'git fetch origin main',
+              'git checkout origin/main -- apps/web/src/data/catalog.json apps/web/src/data/security-reports.json',
+              'git rm -rf --ignore-unmatch apps/web/public/bundles',
+              'git commit -m "chore: remove generated catalog files"',
+              'git push',
+              '```',
+              '',
+              'Submit only manifest edits under `registry/` (or source code changes). Generated data files are rebuilt automatically.',
+            ].join('\n');
+
+            if (previous) {
+              await github.rest.issues.updateComment({
+                owner,
+                repo,
+                comment_id: previous.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: prNumber,
+                body,
+              });
+            }
+
+            core.setFailed(`PR includes ${offending.length} generated catalog artifact(s).`);

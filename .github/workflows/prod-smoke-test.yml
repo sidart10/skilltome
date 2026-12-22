@@ -1,0 +1,160 @@
+name: Production Smoke Test
+
+on:
+  schedule:
+    - cron: '0 12 * * *'
+  workflow_dispatch: {}
+
+permissions: {}
+
+concurrency:
+  group: skilltome-prod-smoke
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    name: Smoke test skilltome.xyz and mcp.skilltome.xyz
+    if: github.event_name == 'schedule' || github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      smoke_passed: ${{ steps.run_smoke.outputs.smoke_passed }}
+    steps:
+      - name: Checkout repository (no persisted credentials)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run live production smoke test
+        id: run_smoke
+        run: |
+          OUT="$RUNNER_TEMP/smoke-output.txt"
+          status=0
+          node scripts/smoke-test.mjs \
+            --web-url https://skilltome.xyz \
+            --mcp-url https://mcp.skilltome.xyz > "$OUT" 2>&1 || status=$?
+          cat "$OUT"
+          {
+            echo "## Production Smoke Test"
+            echo ""
+            echo '```'
+            cat "$OUT"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -eq 0 ]; then
+            echo "smoke_passed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "smoke_passed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload smoke test output on failure
+        if: steps.run_smoke.outputs.smoke_passed != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: prod-smoke-output-${{ github.run_id }}
+          path: ${{ runner.temp }}/smoke-output.txt
+          retention-days: 1
+          if-no-files-found: ignore
+
+      - name: Fail job when smoke test failed
+        if: steps.run_smoke.outputs.smoke_passed != 'true'
+        run: exit 1
+
+  alert:
+    name: Open, update, or close smoke alert issue
+    needs: smoke
+    if: always() && (github.event_name == 'schedule' || github.ref == 'refs/heads/main') && needs.smoke.outputs.smoke_passed != ''
+    permissions:
+      issues: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Download smoke test output on failure
+        if: needs.smoke.outputs.smoke_passed != 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: prod-smoke-output-${{ github.run_id }}
+          path: ${{ runner.temp }}/prod-smoke
+
+      - name: Sync production smoke alert issue
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          SMOKE_PASSED: ${{ needs.smoke.outputs.smoke_passed }}
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            const { owner, repo } = context.repo;
+            const marker = '<!-- skilltome-prod-smoke-alert:v1 -->';
+            const title = '[Alert] Production smoke test failed';
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+
+            const issues = await github.paginate(github.rest.issues.listForRepo, {
+              owner,
+              repo,
+              state: 'open',
+              per_page: 100,
+            });
+            const existing = issues.find(
+              (i) => !i.pull_request && typeof i.body === 'string' && i.body.startsWith(marker)
+            );
+
+            if (process.env.SMOKE_PASSED === 'true') {
+              if (existing) {
+                await github.rest.issues.createComment({
+                  owner,
+                  repo,
+                  issue_number: existing.number,
+                  body: `Production smoke test recovered in [run ${context.runId}](${runUrl}). Closing this alert.`,
+                });
+                await github.rest.issues.update({
+                  owner,
+                  repo,
+                  issue_number: existing.number,
+                  state: 'closed',
+                });
+              }
+              return;
+            }
+
+            const outPath = path.join(process.env.RUNNER_TEMP, 'prod-smoke', 'smoke-output.txt');
+            const output = fs.existsSync(outPath)
+              ? fs.readFileSync(outPath, 'utf8').slice(0, 12000)
+              : 'Smoke test output artifact was not available.';
+            const body = [
+              marker,
+              '## Production smoke test failed',
+              '',
+              `Run: ${runUrl}`,
+              '',
+              '```',
+              output.trim(),
+              '```',
+            ].join('\n');
+
+            if (existing) {
+              await github.rest.issues.update({
+                owner,
+                repo,
+                issue_number: existing.number,
+                body,
+              });
+            } else {
+              await github.rest.issues.create({
+                owner,
+                repo,
+                title,
+                body,
+              });
+            }

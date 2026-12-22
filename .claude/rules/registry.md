@@ -1,0 +1,17 @@
+---
+paths:
+  - "registry/**"
+  - "packages/schema/**"
+  - "packages/inspector/**"
+  - "packages/catalog/**"
+  - "packages/crawler/**"
+---
+
+# Registry, Schema & Inspection Rules
+
+- **Pointer-only manifests:** Store lightweight JSON manifests under `registry/{skills,plugins,mcps,agents,teams}/<id>.json` referencing upstream GitHub repos at pinned 40-char lowercase hex commit SHAs. Never vendor third-party code into this repository.
+- **License & proprietary guardrails:** Allow only SPDX licenses listed in `packages/schema/src/licenses.js` (`MIT`, `Apache-2.0`, `BSD-2-Clause`, `BSD-3-Clause`, `ISC`, `CC0-1.0`, `CC-BY-4.0`). Never index or redistribute Anthropic's 13 proprietary document-skills (`docx`, `pdf`, `pptx`, `xlsx` variants) or blocked copyleft/restricted licenses.
+- **Inspection gates:** All catalog additions pass Stage 1 (NVIDIA SkillSpector `v2.12.0`, SkillEvaluator `1.5.0`, SPDX, SHA & Git blob verification) and cached Stage 2 (craft score `>= 70` Listed, `>= 85` Featured). Do not mix `registry/**` manifest changes with `packages/{schema,inspector,catalog}/**` code changes in the same PR (`inspect-pr.yml` blocks that by design).
+- **Generated files:** Never commit `apps/web/public/bundles/`. Fork PRs must not commit generated `apps/web/src/data/catalog.json` or `apps/web/src/data/security-reports.json` (`generated-files-guard.yml`).
+- **Workflow contract:** Keep all `.github/workflows/*.yml` files compliant with `packages/catalog/test/catalog.test.js` (top-level `permissions: {}`, 40-char SHA pins, `persist-credentials: false`, zero `${{` inside `run:`, no `env:` on `npm test`).
+- **Verification:** Run `npm test -w @skilltome/schema -w @skilltome/inspector -w @skilltome/catalog -w @skilltome/crawler` (or `npm test`).
