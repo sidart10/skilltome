@@ -114,3 +114,10 @@
   - `https://skilltome.xyz/grokbot`: **PASS** — `Daily Grokbot Kit` (`Six essentials...`), all 6 MIT Grok routines (`cobusgreyling/grok-bot-templates`) cleanly rendered in 2-col grid, `0px` horizontal overflow.
 - **`discover-catalog.yml` dry-run:** Still `in_progress` at `https://github.com/sidart10/skilltome/actions/runs/51094925621`.
 - **`AUTO_MERGE_ENABLED`:** Still **OFF** pending passkey/PAT upload, `$25/mo` cap verification on the active billing org, and Sid's `"flip auto-merge"` sign-off.
+
+
+### Ticket 26 Phase 3 — Dispatch PAT, `$25/mo` Hard Cap & Bounded Crawler Fix (2026-12-22)
+- **Worker `GITHUB_DISPATCH_TOKEN` live:** Created fine-grained PAT `skilltome-cron-dispatch` on `@sidart10` scoped strictly to `sidart10/skilltome` (`Actions: Read and write`, `Issues: Read and write`, expires **Mar 22, 2027**), uploaded straight to `skilltome-mcp-worker` (8/8 Worker secrets live), clipboard wiped.
+- **Claude Platform `$25/mo` cap verified:** Lowered organization monthly spend limit from `$200,000` (Scale tier max) → **`$25/mo`** and verified after reload (`$10.21` spent / 40%, resets `2027-01-01` UTC, credit balance `$254.10`). Active CI key `github cicd skilltome` expires **Jan 21, 2027** — follow-up planned to migrate GitHub Actions to **Workload Identity (OIDC)** before Jan 21, 2027.
+- **Crawler timeout fix (`58f900b`):** Skips `remote-mcp` updates, caches `compareCommits` to skip untouched monorepo subdirs, bounds `--max-evals` (`25`) and `--max-runtime-min` (`15`), fixes `off-grid-ai/skills` `scanDir` paths. New bounded dry-run running at `https://github.com/sidart10/skilltome/actions/runs/51116074683` (`mode=official-sync`, `dry_run=true`, `max_new=5`).
+- **`AUTO_MERGE_ENABLED`:** Still **OFF** pending Sid's final `"flip auto-merge"` sign-off.
