@@ -6,6 +6,7 @@ import {
   COMPONENT_TYPE_SUBDIRS,
   HARNESS_IDS,
   LIFECYCLE_STATES,
+  PROPRIETARY_CONTENT_FINGERPRINTS,
   REGISTRY_MANIFEST_PATH_RE,
   REGISTRY_SUBDIRS,
   SOURCE_KINDS,
@@ -15,6 +16,7 @@ import {
   getStarterKitBySlug,
   isAllowedLicense,
   isBlockedProprietaryFingerprint,
+  isParentOfBlockedProprietarySource,
   isRestrictedLicenseText,
   resolveStarterKit,
   validateCatalogIndex,
@@ -276,9 +278,11 @@ describe('@skilltome/schema v2 contracts (Ticket 18)', () => {
   it('validates dual MCP source kinds (git default vs remote-mcp)', () => {
     assert.deepEqual(SOURCE_KINDS, ['git', 'remote-mcp']);
 
-    // Default omitted source.kind behaves as git
+    // Default omitted source.kind and explicit source.kind: "git" both pass
     const gitDefault = makeValidManifest();
     assert.equal(validateManifest(gitDefault).valid, true);
+    const gitExplicit = makeValidManifest({ source: { ...gitDefault.source, kind: 'git' } });
+    assert.equal(validateManifest(gitExplicit).valid, true);
 
     // Explicit valid remote-mcp
     const remote = makeValidManifest({
@@ -308,28 +312,42 @@ describe('@skilltome/schema v2 contracts (Ticket 18)', () => {
     assert.equal(validateManifest(nonMcp).valid, false);
     assert.ok(validateManifest(nonMcp).errors.some((e) => e.includes('only allowed for type "mcp"')));
 
-    // Reject non-HTTPS, localhost, credentials, and namespace mismatch
-    const httpRemote = makeValidManifest({
-      id: 'http-remote-mcp',
-      type: 'mcp',
-      source: { kind: 'remote-mcp', vendor: 'Acme', namespace: 'com.acme/mcp', remoteUrl: 'http://mcp.acme.com/mcp' },
-    });
-    assert.equal(validateManifest(httpRemote).valid, false);
+    // Reject non-HTTPS, localhost, private/metadata IPs, empty userinfo, single-label namespace, double-dot, and namespace mismatch
+    for (const badUrl of [
+      'http://mcp.acme.com/mcp',
+      'https://localhost/mcp',
+      'https://localhost./mcp',
+      'https://foo.localhost./mcp',
+      'https://127.0.0.2/mcp',
+      'https://2130706434/mcp',
+      'https://10.0.0.1/mcp',
+      'https://169.254.169.254/latest/meta-data',
+      'https://[::ffff:127.0.0.1]/mcp',
+      'https://@mcp.acme.com/mcp',
+    ]) {
+      const m = makeValidManifest({
+        id: 'bad-url-remote-mcp',
+        type: 'mcp',
+        source: { kind: 'remote-mcp', vendor: 'Acme', namespace: 'com.acme/mcp', remoteUrl: badUrl },
+      });
+      assert.equal(validateManifest(m).valid, false, `Expected rejection for ${badUrl}`);
+    }
 
-    const localRemote = makeValidManifest({
-      id: 'local-remote-mcp',
-      type: 'mcp',
-      source: { kind: 'remote-mcp', vendor: 'Acme', namespace: 'com.acme/mcp', remoteUrl: 'https://localhost/mcp' },
-    });
-    assert.equal(validateManifest(localRemote).valid, false);
+    for (const badNs of ['com/mcp', 'com..acme/mcp', 'com.evil/mcp']) {
+      const m = makeValidManifest({
+        id: 'bad-ns-remote-mcp',
+        type: 'mcp',
+        source: { kind: 'remote-mcp', vendor: 'Acme', namespace: badNs, remoteUrl: 'https://mcp.acme.com/mcp' },
+      });
+      assert.equal(validateManifest(m).valid, false, `Expected namespace rejection for ${badNs}`);
+    }
 
-    const mismatchRemote = makeValidManifest({
-      id: 'mismatch-remote-mcp',
+    const badAuthMode = makeValidManifest({
+      id: 'bad-auth-remote-mcp',
       type: 'mcp',
-      source: { kind: 'remote-mcp', vendor: 'Acme', namespace: 'com.acme/mcp', remoteUrl: 'https://evil.example/mcp' },
+      source: { kind: 'remote-mcp', vendor: 'Acme', namespace: 'com.acme/mcp', remoteUrl: 'https://mcp.acme.com/mcp', authMode: 'apikey' },
     });
-    assert.equal(validateManifest(mismatchRemote).valid, false);
-    assert.ok(validateManifest(mismatchRemote).errors.some((e) => e.includes('reverse-DNS prefix')));
+    assert.equal(validateManifest(badAuthMode).valid, false);
 
     // Reject claiming sourceScanned: true on remote-mcp
     const claimedScan = makeValidManifest({
@@ -353,14 +371,19 @@ describe('@skilltome/schema v2 contracts (Ticket 18)', () => {
       path: 'skills/frontend-design',
       include: ['SKILL.md', 'references'],
     });
-    assert.equal(k1, 'git:anthropics/skills:skills/frontend-design?include=references,SKILL.md');
+    // Code-unit sort order is locale-independent ('S' < 'r')
+    assert.equal(k1, 'git:anthropics/skills:skills/frontend-design?include=SKILL.md,references');
     assert.equal(k1, k2);
 
     const r1 = canonicalKey({
       kind: 'remote-mcp',
-      remoteUrl: 'HTTPS://MCP.Acme.COM:443/v1//mcp/',
+      remoteUrl: 'HTTPS://MCP.Acme.COM.:443/v1//mcp/',
     });
     assert.equal(r1, 'remote:https://mcp.acme.com/v1/mcp');
+    assert.equal(
+      canonicalKey({ kind: 'remote-mcp', remoteUrl: 'https://mcp.acme.com:8443/mcp/' }),
+      'remote:https://mcp.acme.com:8443/mcp'
+    );
   });
 
   it('validates optional install metadata and 5-state lifecycle enum/object', () => {
@@ -388,6 +411,9 @@ describe('@skilltome/schema v2 contracts (Ticket 18)', () => {
 
     const badLifecycle = makeValidManifest({ lifecycle: 'deprecated' });
     assert.equal(validateManifest(badLifecycle).valid, false);
+
+    const nonIsoDate = makeValidManifest({ lifecycle: { state: 'drift-hold', updatedAt: 'December 22, 2026' } });
+    assert.equal(validateManifest(nonIsoDate).valid, false);
 
     const badInstall = makeValidManifest({ install: { mcpbUrl: 'http://insecure.example/a.mcpb' } });
     assert.equal(validateManifest(badInstall).valid, false);
@@ -419,17 +445,46 @@ describe('@skilltome/schema v2 contracts (Ticket 18)', () => {
     });
     assert.equal(validateManifest(rootNoInclude).valid, false);
 
-    for (const token of ['GPL-3.0-only', 'LGPL-2.1', 'AGPL-3.0', 'SSPL-1.0', 'BSL-1.1', 'BUSL-1.1', 'FSL-1.1', 'CC-BY-SA-4.0', 'CC-BY-ND-4.0']) {
+    assert.equal(
+      isParentOfBlockedProprietarySource('davila7/claude-code-templates', 'cli-tool/components/skills/document-skills'),
+      true
+    );
+    assert.equal(isParentOfBlockedProprietarySource('anthropics/skills', '.'), true);
+
+    for (const token of [
+      'GPL-3.0-only',
+      'GPLv3',
+      'LGPL-2.1',
+      'LGPLv2.1',
+      'AGPL-3.0',
+      'AGPLv3',
+      'MPL-1.1',
+      'SSPL-1.0',
+      'SSPLv1',
+      'BSL-1.1',
+      'BUSL-1.1',
+      'FSL-1.1',
+      'CC-BY-SA-4.0',
+      'CC-BY-ND-4.0',
+      'Creative Commons Attribution-NoDerivs 4.0',
+    ]) {
       assert.equal(isRestrictedLicenseText(`Licensed under ${token}`), true, `Expected block for ${token}`);
     }
+    assert.equal(isRestrictedLicenseText('Boost Software License - Version 1.0 (BSL-1.0)'), false);
     assert.equal(isRestrictedLicenseText('MIT License\nPermission is hereby granted, free of charge.'), false);
     assert.equal(isRestrictedLicenseText('Apache License Version 2.0'), false);
 
-    // Proprietary Anthropic document-skill LICENSE.txt fingerprint & content helper
+    // Proprietary Anthropic document-skill fingerprint wrapper is immutable
     const propLicHash = 'aeebbce5340433ffe11573d0dab76f753526b908183d7bb31a5fe551607a2f17';
+    assert.equal(PROPRIETARY_CONTENT_FINGERPRINTS.add, undefined);
+    assert.equal(PROPRIETARY_CONTENT_FINGERPRINTS.delete, undefined);
+    assert.equal(PROPRIETARY_CONTENT_FINGERPRINTS.size, 27);
     assert.equal(isBlockedProprietaryFingerprint(propLicHash), true);
     assert.equal(isBlockedProprietaryFingerprint('0'.repeat(64)), false);
-    assert.equal(computeContentFingerprint('hello', { normalize: false }).length, 64);
+    assert.equal(
+      computeContentFingerprint('hello\r\nworld\n', { normalize: true }),
+      computeContentFingerprint('hello\nworld', { normalize: true })
+    );
     assert.equal(isBlockedProprietaryContent('MIT License\nPermission is hereby granted.'), false);
   });
 });

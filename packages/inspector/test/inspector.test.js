@@ -22,6 +22,7 @@ import {
   sanitizeStage2Output,
   verifyTreeBlobShas,
 } from '../src/index.js';
+import { checkLicenseCompliance } from '../src/stage1.js';
 
 function createTempFixture(files) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-inspect-'));
@@ -640,5 +641,43 @@ description: Design and build distinctive, accessible web interfaces with discip
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it('handles remote-mcp optional license, GPLv3 rejection, and routine harness compat (Ticket 18)', () => {
+    const remoteRes = checkLicenseCompliance(
+      {
+        id: 'acme-hosted-mcp',
+        type: 'mcp',
+        source: {
+          kind: 'remote-mcp',
+          vendor: 'Acme',
+          namespace: 'com.acme/mcp',
+          remoteUrl: 'https://mcp.acme.com/mcp',
+        },
+      },
+      []
+    );
+    assert.equal(remoteRes.passed, true, remoteRes.issues.join('; '));
+
+    const gplRes = checkLicenseCompliance(
+      {
+        id: 'gpl-skill',
+        type: 'skill',
+        source: { repo: 'example/gpl', path: 'skills/x', commit: 'a'.repeat(40), license: 'MIT' },
+      },
+      [{ path: 'LICENSE', text: 'Licensed under GPLv3' }]
+    );
+    assert.equal(gplRes.passed, false);
+
+    const routineCompat = runHarnessCheck(
+      '.',
+      { id: 'standup-routine', type: 'routine' },
+      [{ path: 'SKILL.md', text: '# Standup' }],
+      { preferExternalCli: false }
+    ).harnessCompat;
+    assert.equal(routineCompat['grok-bot'], 'native');
+    assert.equal(routineCompat.grokbot, 'native');
+    assert.equal(routineCompat['grok-build'], 'adapted');
+    assert.equal(routineCompat['claude-code'], 'adapted');
   });
 });

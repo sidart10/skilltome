@@ -98,7 +98,9 @@ export const MIN_FEATURED_CRAFT_SCORE = 85;
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$/;
 const CATEGORY_SLUG_RE = /^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/;
 const GITHUB_REPO_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}$/;
-const REVERSE_DNS_NAMESPACE_RE = /^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\/[a-z0-9._-]+$/i;
+const REVERSE_DNS_NAMESPACE_RE =
+  /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+\/[a-z0-9._-]+$/i;
+const ISO_8601_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 const SHA40_RE = /^[0-9a-f]{40}$/;
 const PLACEHOLDER_SHA40 = '0'.repeat(40);
 const SHA256_RE = /^[0-9a-f]{64}$/;
@@ -129,25 +131,58 @@ function isPlainObject(value) {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
+function isPrivateOrReservedIpv4(host) {
+  // Reject non-dotted integer / hex / octal IPv4 forms (e.g. 2130706434, 0x7f000001)
+  if (/^(?:\d+|0x[0-9a-f]+)$/i.test(host)) return true;
+  const parts = host.split('.');
+  if (parts.length !== 4 || !parts.every((p) => /^(?:0|[1-9]\d{0,2}|0[0-7]+|0x[0-9a-f]+)$/i.test(p))) {
+    return false;
+  }
+  const octets = parts.map((p) => {
+    if (/^0x/i.test(p)) return Number.parseInt(p, 16);
+    if (p.length > 1 && p.startsWith('0')) return Number.parseInt(p, 8);
+    return Number.parseInt(p, 10);
+  });
+  if (octets.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return true;
+  const [a, b] = octets;
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  return false;
+}
+
+function isPrivateOrReservedIpv6(rawHost) {
+  const host = rawHost.toLowerCase().replace(/^\[|\]$/g, '');
+  if (!host.includes(':')) return false;
+  if (host === '::' || host === '::1' || host === '0:0:0:0:0:0:0:1' || host === '0:0:0:0:0:0:0:0') return true;
+  if (host.startsWith('::ffff:')) return true;
+  if (/^f[cd][0-9a-f]{2}:/.test(host)) return true; // fc00::/7 ULA
+  if (/^fe[89ab][0-9a-f]:/.test(host)) return true; // fe80::/10 link-local
+  return false;
+}
+
 function parseSafeHttpsUrl(raw, { allowLoopback = false } = {}) {
   if (typeof raw !== 'string' || !raw.trim()) return null;
+  const trimmed = raw.trim();
+  // Reject empty or non-empty userinfo (e.g. https://@host/path)
+  if (/^https:\/\/[^/?#]*@/i.test(trimmed)) return null;
   let parsed;
   try {
-    parsed = new URL(raw.trim());
+    parsed = new URL(trimmed);
   } catch {
     return null;
   }
   if (parsed.protocol !== 'https:') return null;
   if (parsed.username || parsed.password) return null;
   if (!allowLoopback) {
-    const host = parsed.hostname.toLowerCase();
+    const host = parsed.hostname.toLowerCase().replace(/\.+$/, '');
     if (
       host === 'localhost' ||
-      host === '127.0.0.1' ||
-      host === '::1' ||
-      host === '[::1]' ||
-      host === '0.0.0.0' ||
-      host.endsWith('.localhost')
+      host.endsWith('.localhost') ||
+      isPrivateOrReservedIpv4(host) ||
+      isPrivateOrReservedIpv6(host)
     ) {
       return null;
     }
@@ -206,8 +241,10 @@ export function canonicalKey(source) {
     if (!url) {
       throw new Error('canonicalKey requires a valid HTTPS source.remoteUrl for remote-mcp');
     }
+    const normHost = url.hostname.toLowerCase().replace(/\.+$/, '');
+    const portSuffix = url.port && url.port !== '443' ? `:${url.port}` : '';
     const normPath = url.pathname.replace(/\/+/g, '/').replace(/\/+$/, '');
-    return `remote:${url.origin.toLowerCase()}${normPath}`;
+    return `remote:https://${normHost}${portSuffix}${normPath}`;
   }
   if (kind !== 'git') {
     throw new Error(`Unsupported source.kind "${String(kind)}"`);
@@ -225,7 +262,7 @@ export function canonicalKey(source) {
           .map((inc) => normalizeRelativeSegment(inc))
           .filter(Boolean)
       )
-    ).sort((a, b) => a.localeCompare(b));
+    ).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
     if (normalizedIncludes.length > 0) {
       includeSuffix = `?include=${normalizedIncludes.join(',')}`;
     }
@@ -239,7 +276,7 @@ function namespaceMatchesHostname(namespace, hostname) {
   }
   const [prefix] = namespace.toLowerCase().split('/');
   const expectedHost = prefix.split('.').reverse().join('.');
-  const cleanHost = hostname.toLowerCase();
+  const cleanHost = hostname.toLowerCase().replace(/\.+$/, '');
   return cleanHost === expectedHost || cleanHost.endsWith(`.${expectedHost}`);
 }
 
@@ -463,7 +500,9 @@ function validateLifecycle(lifecycle, errors) {
   }
   if (
     lifecycle.updatedAt !== undefined &&
-    (typeof lifecycle.updatedAt !== 'string' || Number.isNaN(Date.parse(lifecycle.updatedAt)))
+    (typeof lifecycle.updatedAt !== 'string' ||
+      !ISO_8601_RE.test(lifecycle.updatedAt) ||
+      Number.isNaN(Date.parse(lifecycle.updatedAt)))
   ) {
     errors.push('lifecycle.updatedAt, when provided, must be a valid ISO-8601 timestamp');
   }

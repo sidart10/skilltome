@@ -14,7 +14,7 @@ export const MCP_SERVER_INFO = Object.freeze({
 });
 
 export const MCP_SERVER_INSTRUCTIONS = [
-  'Skilltome catalogs safety-verified open-source AI abilities (skills, plugins, MCP servers, agents, and experimental teams) plus each signed-in user\'s cloud Kit.',
+  'Skilltome catalogs safety-verified open-source AI abilities (skills, plugins, MCP servers, agents, experimental teams, and routines) plus each signed-in user\'s cloud Kit.',
   'Use /mcp for login-free catalog discovery (or pass a Bearer token / OAuth audience for /mcp to access Kit tools too); use /mcp/personal for OAuth 2.1-first access to personal Kit tools alongside catalog discovery.',
   'Get every ability id from search_abilities before calling inspect_ability, get_install_guide, save_to_kit, or remove_from_kit.',
   'Tools deliberately cannot delete accounts, read user emails, create or revoke tokens/OAuth grants, submit repositories, or run code on your machine.',
@@ -133,7 +133,7 @@ export const MCP_TOOLS = Object.freeze([
         },
         platform: {
           type: 'string',
-          description: 'Optional target AI platform or harness (e.g. "claude-code", "antigravity", "codex", "grokbot", "claude-desktop").',
+          description: 'Optional target AI platform or harness (e.g. "claude-code", "antigravity", "codex", "grok-bot", "grok-build", "claude-desktop").',
         },
         limit: {
           type: 'integer',
@@ -252,7 +252,7 @@ export const MCP_TOOLS = Object.freeze([
         type: {
           type: 'string',
           enum: [...COMPONENT_TYPES],
-          description: 'Optional component type filter (skill, plugin, mcp, agent, or team). Omit to count all types.',
+          description: 'Optional component type filter (skill, plugin, mcp, agent, team, or routine). Omit to count all types.',
         },
       },
     },
@@ -291,7 +291,7 @@ export const MCP_TOOLS = Object.freeze([
         platform: {
           type: 'string',
           default: 'claude-code',
-          description: 'Target AI app or coding harness (e.g. "claude-code", "antigravity", "codex", "grokbot", "claude-desktop", "chatgpt"). Defaults to "claude-code".',
+          description: 'Target AI app or coding harness (e.g. "claude-code", "antigravity", "codex", "grok-bot", "grok-build", "claude-desktop", "chatgpt"). Defaults to "claude-code".',
         },
       },
     },
@@ -343,7 +343,7 @@ export const MCP_TOOLS = Object.freeze([
       properties: {
         platform: {
           type: 'string',
-          description: 'Optional target AI platform (e.g. "claude", "antigravity", "codex", "grokbot") to tailor syncCommand.',
+          description: 'Optional target AI platform (e.g. "claude", "antigravity", "codex", "grok-bot", "grok-build") to tailor syncCommand.',
         },
       },
     },

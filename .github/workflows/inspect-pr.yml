@@ -56,6 +56,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Setup Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+
       - name: Extract changed registry manifests from PR head
         id: extract
         env:
@@ -123,13 +129,6 @@ jobs:
             echo "has_manifests=false" >> "$GITHUB_OUTPUT"
             echo "files_csv=" >> "$GITHUB_OUTPUT"
           fi
-
-      - name: Setup Node.js 22
-        if: steps.extract.outputs.has_manifests == 'true'
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: '22'
-          cache: 'npm'
 
       - name: Setup Python 3.12
         if: steps.extract.outputs.has_manifests == 'true'

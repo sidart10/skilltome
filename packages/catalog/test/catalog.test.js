@@ -978,8 +978,10 @@ export function ok() { return true; }
       );
       const doc = JSON.parse(parsedJson);
       assert.deepEqual(doc.permissions, {}, `${file} must declare top-level permissions: {}`);
+      const wfText = fs.readFileSync(wfPath, 'utf8');
       assert.equal(
-        /\(skills\|plugins\|mcps\|agents\|teams\)/.test(fs.readFileSync(wfPath, 'utf8')),
+        /\(skills\|plugins\|mcps\|agents\|teams\)/.test(wfText) ||
+          /TYPE_SUBDIRS\s*=\s*\{[^}]*team\s*:\s*['"]teams['"]/.test(wfText),
         false,
         `${file} must not hardcode a 5-type registry subdir list; consume @skilltome/schema instead`
       );

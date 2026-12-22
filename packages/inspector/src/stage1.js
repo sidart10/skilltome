@@ -358,6 +358,7 @@ export function parseSkillEvaluatorOutput(jsonText, fallbackCompat) {
           compat[id] = mapStatus(entry.status);
         }
       }
+      if (compat['grok-bot']) compat.grokbot = compat['grok-bot'];
       return compat;
     }
   }
@@ -369,6 +370,7 @@ export function parseSkillEvaluatorOutput(jsonText, fallbackCompat) {
         compat[id] = mapStatus(parsed.agents[id].status);
       }
     }
+    if (compat['grok-bot']) compat.grokbot = compat['grok-bot'];
     return compat;
   }
 
@@ -390,6 +392,8 @@ function computeBuiltinHarnessCompat(manifest, files) {
       compat[id] = 'adapted';
     } else if (manifest.type === 'agent' || manifest.type === 'team') {
       compat[id] = id === 'claude-code' || id === 'codex' || id === 'opencode' ? 'native' : 'adapted';
+    } else if (manifest.type === 'routine') {
+      compat[id] = id === 'grok-bot' ? 'native' : 'adapted';
     } else {
       compat[id] = 'native';
     }
@@ -401,7 +405,7 @@ function computeBuiltinHarnessCompat(manifest, files) {
 
 /**
  * Runs NVIDIA SkillEvaluator `harness-check` if on PATH, otherwise computes
- * deterministic 6-agent compatibility from files and component type.
+ * deterministic multi-agent compatibility from files and component type.
  */
 export function runHarnessCheck(dirPath, manifest, files, { preferExternalCli = true } = {}) {
   const fallbackCompat = computeBuiltinHarnessCompat(manifest, files);
@@ -434,18 +438,23 @@ export function runHarnessCheck(dirPath, manifest, files, { preferExternalCli = 
  */
 export function checkLicenseCompliance(manifest, files) {
   const issues = [];
+  const sourceKind = manifest?.source?.kind ?? 'git';
   const repo = manifest?.source?.repo;
   const basePath = manifest?.source?.path || '';
 
-  if (!isAllowedLicense(manifest?.source?.license)) {
+  if (sourceKind === 'remote-mcp') {
+    if (manifest?.source?.license !== undefined && !isAllowedLicense(manifest.source.license)) {
+      issues.push(`Disallowed SPDX license: "${manifest.source.license}"`);
+    }
+  } else if (!isAllowedLicense(manifest?.source?.license)) {
     issues.push(`Disallowed or missing SPDX license: "${manifest?.source?.license ?? ''}"`);
   }
 
-  if (isBlockedProprietarySource(repo, basePath)) {
+  if (repo && isBlockedProprietarySource(repo, basePath)) {
     issues.push(`Blocked proprietary source path: ${repo}/${basePath}`);
   }
 
-  if (Array.isArray(manifest?.source?.include)) {
+  if (repo && Array.isArray(manifest?.source?.include)) {
     for (const inc of manifest.source.include) {
       const joined = basePath ? `${basePath}/${inc}` : String(inc || '');
       if (isBlockedProprietarySource(repo, joined)) {
@@ -456,7 +465,7 @@ export function checkLicenseCompliance(manifest, files) {
 
   for (const f of files) {
     const repoPath = basePath ? `${basePath}/${f.path}` : f.path;
-    if (isBlockedProprietarySource(repo, repoPath)) {
+    if (repo && isBlockedProprietarySource(repo, repoPath)) {
       issues.push(`Blocked proprietary file path in bundle: ${repo}/${repoPath}`);
     }
     if (isBlockedProprietaryContent(f.text)) {

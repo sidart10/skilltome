@@ -36,31 +36,31 @@ export const RESTRICTED_LICENSE_PATTERNS = Object.freeze([
   /\bServer\s+Side\s+Public\s+License\b/i,
   /\bBusiness\s+Source\s+License\b/i,
   /\bFunctional\s+Source\s+License\b/i,
-  /\bCreative\s+Commons[\s\S]{0,80}(?:NonCommercial|ShareAlike|NoDerivatives)\b/i,
+  /\bCreative\s+Commons[\s\S]{0,80}(?:NonCommercial|ShareAlike|NoDerivatives|NoDerivs)\b/i,
   /\bElastic\s+License\b/i,
   /\bMozilla\s+Public\s+License\b/i,
   /\bCommons\s+Clause\b/i,
   /\bPolyForm\b/i,
   /\bnon-commercial\s+use\s+only\b/i,
   /\bno\s+redistribution\b/i,
-  /\b(?:A|L)?GPL(?:-[0-9.]+)?(?:-only|-or-later)?\b/i,
-  /\bMPL[- ]?2\.0\b/i,
-  /\bSSPL(?:-[0-9.]+)?\b/i,
-  /\bB(?:U)?SL(?:-[0-9.]+)?\b/i,
-  /\bFSL(?:-[0-9.]+)?\b/i,
+  /\b(?:A|L)?GPL(?:(?:v|-|\s)?[0-9]+(?:\.[0-9]+)*)?(?:-only|-or-later)?\b/i,
+  /\bMPL(?:(?:v|-|\s)?[0-9]+(?:\.[0-9]+)*)\b/i,
+  /\bSSPL(?:(?:v|-|\s)?[0-9]+(?:\.[0-9]+)*)?\b/i,
+  /\bB(?:U)?SL(?:(?:v|-|\s)?[0-9]+(?:\.[0-9]+)*)?\b/i,
+  /\bFSL(?:(?:v|-|\s)?[0-9]+(?:\.[0-9]+)*)?\b/i,
   /\bCC-BY-(?:NC|SA|ND)(?:-[0-9.]+)?\b/i,
-  /\bEUPL(?:-[0-9.]+)?\b/i,
-  /\bCDDL(?:-[0-9.]+)?\b/i,
-  /\bEPL(?:-[0-9.]+)?\b/i,
+  /\bEUPL(?:(?:v|-|\s)?[0-9]+(?:\.[0-9]+)*)?\b/i,
+  /\bCDDL(?:(?:v|-|\s)?[0-9]+(?:\.[0-9]+)*)?\b/i,
+  /\bEPL(?:(?:v|-|\s)?[0-9]+(?:\.[0-9]+)*)?\b/i,
 ]);
 
 /**
  * SHA-256 content fingerprints (raw and normalized LF/trimmed) of Anthropic's
  * 13 proprietary document-skills and proprietary LICENSE.txt across both upstream
  * `anthropics/skills` and known redistributed mirror variants.
+ * (xlsx and xlsx-official produce identical raw & normalized digests: 16 unique mirror hashes.)
  */
-export const PROPRIETARY_CONTENT_FINGERPRINTS = Object.freeze(
-  new Set([
+const _PROPRIETARY_FINGERPRINT_SET = new Set([
     // Proprietary Anthropic document-skill LICENSE.txt (normalized)
     'aeebbce5340433ffe11573d0dab76f753526b908183d7bb31a5fe551607a2f17',
     // Mirror variants (raw + normalized): docx, docx-official, pdf, pdf-anthropic, pdf-official, pptx, pptx-official, xlsx, xlsx-official
@@ -91,8 +91,13 @@ export const PROPRIETARY_CONTENT_FINGERPRINTS = Object.freeze(
     '58abb7a99900bfc433f803ecd9a9f53dd3db6699cf5dc47c8b09bd07a963c357',
     '2e47d78846faeea4a56e9809c52700087a15a2155a3f293a3efbaded81398ef4',
     'b32381e692b3773a2c37bdce7b1adf084aaaaedfcae15e6d2d7a9f5662f2369b',
-  ])
-);
+]);
+
+export const PROPRIETARY_CONTENT_FINGERPRINTS = Object.freeze({
+  has: (sha256) => _PROPRIETARY_FINGERPRINT_SET.has(sha256),
+  size: _PROPRIETARY_FINGERPRINT_SET.size,
+  [Symbol.iterator]: () => _PROPRIETARY_FINGERPRINT_SET.values(),
+});
 
 /**
  * Checks whether an SPDX identifier is allowed for Skilltome catalog listing.
@@ -109,7 +114,13 @@ export function isAllowedLicense(spdx) {
 export function isRestrictedLicenseText(text) {
   const input = String(text ?? '');
   if (!input) return false;
-  return RESTRICTED_LICENSE_PATTERNS.some((pat) => pat.test(input));
+  const isBoostSoftwareLicense = /\bBoost\s+Software\s+License\b/i.test(input);
+  return RESTRICTED_LICENSE_PATTERNS.some((pat) => {
+    if (isBoostSoftwareLicense && pat.source.includes('B(?:U)?SL') && !/\bBusiness\s+Source\s+License\b/i.test(input) && !/\bBUSL/i.test(input)) {
+      return false;
+    }
+    return pat.test(input);
+  });
 }
 
 /**
@@ -163,8 +174,9 @@ export function hasBlockedProprietaryPaths(repo) {
  */
 export function isParentOfBlockedProprietarySource(repo, sourcePath = '') {
   if (!hasBlockedProprietaryPaths(repo)) return false;
-  const clean = String(sourcePath || '').replace(/^\/+|\/+$/g, '').toLowerCase();
-  if (!clean) return true;
+  let clean = String(sourcePath || '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').toLowerCase();
+  while (clean.startsWith('./')) clean = clean.slice(2);
+  if (!clean || clean === '.') return true;
   const repoLower = repo.toLowerCase();
   const probePathsByRepo = {
     'anthropics/skills': [
@@ -185,6 +197,12 @@ export function isParentOfBlockedProprietarySource(repo, sourcePath = '') {
       'cli-tool/components/skills/document-processing/pdf',
       'cli-tool/components/skills/document-processing/pptx',
       'cli-tool/components/skills/document-processing/xlsx',
+      'cli-tool/components/skills/document-processing/doc-coauthoring',
+      'cli-tool/components/skills/document-skills/docx',
+      'cli-tool/components/skills/document-skills/pdf',
+      'cli-tool/components/skills/document-skills/pptx',
+      'cli-tool/components/skills/document-skills/xlsx',
+      'cli-tool/components/skills/document-skills/doc-coauthoring',
       'document-processing/docx',
       'document-skills/docx',
     ],
