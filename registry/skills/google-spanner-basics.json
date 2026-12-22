@@ -1,0 +1,46 @@
+{
+  "id": "google-spanner-basics",
+  "type": "skill",
+  "source": {
+    "repo": "google/skills",
+    "path": "skills/cloud/spanner-basics",
+    "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Cloud Spanner Essentials",
+    "category": "cloud-data",
+    "tags": [
+      "spanner",
+      "database",
+      "sql",
+      "google"
+    ],
+    "tagline": "Model schemas, keys, and efficient queries for Google Cloud Spanner.",
+    "plainSummary": "Official Google skill covering interleaved tables, hot-spot avoidance, and reliable distributed SQL patterns.",
+    "highlights": [
+      "Schema design",
+      "Distributed SQL",
+      "Performance"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "2be6b8449a4464a338f616148e4553f0f9c6bb7aaa16cbd367205c5c973abcbf",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

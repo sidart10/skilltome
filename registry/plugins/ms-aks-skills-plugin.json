@@ -1,0 +1,46 @@
+{
+  "id": "ms-aks-skills-plugin",
+  "type": "plugin",
+  "source": {
+    "repo": "microsoft/skills",
+    "path": ".github/plugins/aks-skills",
+    "commit": "a50fc3f32c922763fef923d8ce4623fd5badbf73",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "AKS Kubernetes Pack",
+    "category": "cloud-data",
+    "tags": [
+      "microsoft",
+      "kubernetes",
+      "aks",
+      "cloud"
+    ],
+    "tagline": "Operate, secure, and debug Azure Kubernetes Service clusters clearly.",
+    "plainSummary": "Official Microsoft plugin covering cluster upgrades, networking checks, scaling, and incident triage on AKS.",
+    "highlights": [
+      "Cluster checks",
+      "Scaling help",
+      "Official pack"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "1dfbe569742d09a2037bf75bba53017274e4eece29c4e4514980548c6f9d38c1",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 47,
+    "securityVerdict": "reviewed",
+    "craftScore": 89,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "adapted",
+      "cursor": "adapted",
+      "opencode": "adapted",
+      "gemini-cli": "adapted",
+      "copilot-cli": "adapted",
+      "grokbot": "adapted",
+      "antigravity": "adapted"
+    }
+  }
+}

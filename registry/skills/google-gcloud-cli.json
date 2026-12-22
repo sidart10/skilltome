@@ -1,0 +1,46 @@
+{
+  "id": "google-gcloud-cli",
+  "type": "skill",
+  "source": {
+    "repo": "google/skills",
+    "path": "skills/cloud/gcloud",
+    "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Google Cloud CLI Guide",
+    "category": "cloud-data",
+    "tags": [
+      "gcloud",
+      "google",
+      "cloud",
+      "cli"
+    ],
+    "tagline": "Run safe, accurate gcloud commands for projects, IAM, and cloud services.",
+    "plainSummary": "Official Google skill guiding project checks, least-privilege flags, and clean output formatting with gcloud.",
+    "highlights": [
+      "Safe flags",
+      "Project checks",
+      "Official guide"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "e526f075fade3da8bfc50c3c75b3ce3c4f13879a81db6815e2189cba29e3eb7b",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 20,
+    "securityVerdict": "reviewed",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

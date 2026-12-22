@@ -1,0 +1,46 @@
+{
+  "id": "google-waf-cost",
+  "type": "skill",
+  "source": {
+    "repo": "google/skills",
+    "path": "skills/cloud/google-cloud-waf-cost-optimization",
+    "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Cloud Cost Optimization",
+    "category": "product",
+    "tags": [
+      "cost",
+      "finops",
+      "cloud",
+      "google"
+    ],
+    "tagline": "Find idle cloud spend, commitment wins, and budget guardrails cleanly.",
+    "plainSummary": "Official Google Cloud cost pillar checklist helping product and platform teams keep infrastructure spend predictable.",
+    "highlights": [
+      "Spend review",
+      "Budget guards",
+      "Cost hygiene"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "aaaeb66bf65bd2be3d86f9c12d57f2ab2530fc7160a3ba29eb1abafa893c45da",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 89,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

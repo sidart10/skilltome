@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-12-22T06:16:44.034Z",
+  "generatedAt": "2026-12-22T06:49:09.671Z",
   "scannerVersion": "2.12.0",
-  "totalScanned": 197,
-  "cleanCount": 75,
-  "observedCount": 122,
+  "totalScanned": 210,
+  "cleanCount": 81,
+  "observedCount": 129,
   "maxRisk": 49,
   "categoryTotals": [
     {
       "name": "MCP Rug Pull",
-      "count": 211
+      "count": 212
     },
     {
       "name": "Supply Chain",
@@ -16,31 +16,31 @@
     },
     {
       "name": "Excessive Agency",
-      "count": 65
+      "count": 71
     },
     {
       "name": "Data Exfiltration",
       "count": 49
     },
     {
+      "name": "Privilege Escalation",
+      "count": 43
+    },
+    {
       "name": "Agent Snooping",
       "count": 40
     },
     {
-      "name": "Privilege Escalation",
-      "count": 30
+      "name": "Rogue Agent",
+      "count": 21
     },
     {
       "name": "analysis-evasion",
-      "count": 20
-    },
-    {
-      "name": "Rogue Agent",
-      "count": 20
+      "count": 19
     },
     {
       "name": "MCP Least Privilege",
-      "count": 17
+      "count": 18
     },
     {
       "name": "Dangerous Code Execution",
@@ -48,19 +48,19 @@
     },
     {
       "name": "Prompt Injection",
-      "count": 15
+      "count": 14
     },
     {
       "name": "Memory Poisoning",
-      "count": 8
+      "count": 9
+    },
+    {
+      "name": "Anti-Refusal",
+      "count": 6
     },
     {
       "name": "Tool Misuse",
       "count": 6
-    },
-    {
-      "name": "Anti-Refusal",
-      "count": 5
     },
     {
       "name": "Trigger Abuse",
@@ -1512,6 +1512,30 @@
         }
       ]
     },
+    "google-iam-policy": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 0,
+      "severity": "LOW",
+      "recommendation": "CAUTION",
+      "fileCount": 5,
+      "observationCount": 0,
+      "categories": [],
+      "observations": []
+    },
+    "google-waf-performance": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 0,
+      "severity": "LOW",
+      "recommendation": "CAUTION",
+      "fileCount": 3,
+      "observationCount": 0,
+      "categories": [],
+      "observations": []
+    },
     "ms-cloud-architect": {
       "engine": "nvidia-skillspector",
       "scannerVersion": "2.12.0",
@@ -1520,6 +1544,18 @@
       "severity": "LOW",
       "recommendation": "CAUTION",
       "fileCount": 9,
+      "observationCount": 0,
+      "categories": [],
+      "observations": []
+    },
+    "google-spanner-basics": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 0,
+      "severity": "LOW",
+      "recommendation": "CAUTION",
+      "fileCount": 12,
       "observationCount": 0,
       "categories": [],
       "observations": []
@@ -2278,6 +2314,250 @@
         }
       ]
     },
+    "google-gke-basics": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 35,
+      "severity": "MEDIUM",
+      "recommendation": "CAUTION",
+      "fileCount": 8,
+      "observationCount": 6,
+      "categories": [
+        {
+          "name": "Privilege Escalation",
+          "count": 5
+        },
+        {
+          "name": "Prompt Injection",
+          "count": 1
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "PE3",
+          "category": "Privilege Escalation",
+          "title": "Credential Access",
+          "severity": "high",
+          "file": "references/cli-reference.md",
+          "line": 22,
+          "message": "Code accesses credential files (SSH keys, AWS credentials, etc.). This could indicate credential theft attempts.",
+          "remediation": "Remove references to credential paths. Use environment variables or secrets managers. For docs, use placeholder paths (e.g., /path/to/config). Never load .env or token files in production code paths.",
+          "snippet": [
+            {
+              "line": 20,
+              "text": ":                   : Structured I/O, supports   : `apply_k8s_manifest`,       :",
+              "highlight": false
+            },
+            {
+              "line": 21,
+              "text": ":                   : dry-run, no                : `get_k8s_logs`              :",
+              "highlight": false
+            },
+            {
+              "line": 22,
+              "text": ":                   : shell/kubeconfig needed.   :                             :",
+              "highlight": true
+            },
+            {
+              "line": 23,
+              "text": "| **`gcloud` CLI**  | No MCP equivalent, or user | `gcloud container ai        |",
+              "highlight": false
+            },
+            {
+              "line": 24,
+              "text": ":                   : explicitly requested CLI.  : profiles`, `gcloud          :",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "PE3",
+          "category": "Privilege Escalation",
+          "title": "Credential Access",
+          "severity": "high",
+          "file": "references/client-library-usage.md",
+          "line": 50,
+          "message": "Code accesses credential files (SSH keys, AWS credentials, etc.). This could indicate credential theft attempts.",
+          "remediation": "Remove references to credential paths. Use environment variables or secrets managers. For docs, use placeholder paths (e.g., /path/to/config). Never load .env or token files in production code paths.",
+          "snippet": [
+            {
+              "line": 48,
+              "text": "        \"k8s.io/client-go/tools/clientcmd\"",
+              "highlight": false
+            },
+            {
+              "line": 49,
+              "text": "    )",
+              "highlight": false
+            },
+            {
+              "line": 50,
+              "text": "    config, _ := clientcmd.BuildConfigFromFlags(\"\", kubeconfig)",
+              "highlight": true
+            },
+            {
+              "line": 51,
+              "text": "    clientset, _ := kubernetes.NewForConfig(config)",
+              "highlight": false
+            },
+            {
+              "line": 52,
+              "text": "    pods, _ := clientset.CoreV1().Pods(\"\").List(",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "PE3",
+          "category": "Privilege Escalation",
+          "title": "Credential Access",
+          "severity": "high",
+          "file": "references/mcp-usage.md",
+          "line": 5,
+          "message": "Code accesses credential files (SSH keys, AWS credentials, etc.). This could indicate credential theft attempts.",
+          "remediation": "Remove references to credential paths. Use environment variables or secrets managers. For docs, use placeholder paths (e.g., /path/to/config). Never load .env or token files in production code paths.",
+          "snippet": [
+            {
+              "line": 3,
+              "text": "The GKE MCP server provides 23 structured tools for cluster management,",
+              "highlight": false
+            },
+            {
+              "line": 4,
+              "text": "Kubernetes resource operations, and diagnostics — without requiring shell access",
+              "highlight": false
+            },
+            {
+              "line": 5,
+              "text": "or kubeconfig setup.",
+              "highlight": true
+            },
+            {
+              "line": 6,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 7,
+              "text": "## Connecting to the GKE MCP Server",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "PE3",
+          "category": "Privilege Escalation",
+          "title": "Credential Access",
+          "severity": "high",
+          "file": "references/client-library-usage.md",
+          "line": 27,
+          "message": "Code accesses credential files (SSH keys, AWS credentials, etc.). This could indicate credential theft attempts.",
+          "remediation": "Remove references to credential paths. Use environment variables or secrets managers. For docs, use placeholder paths (e.g., /path/to/config). Never load .env or token files in production code paths.",
+          "snippet": [
+            {
+              "line": 25,
+              "text": "    ```python",
+              "highlight": false
+            },
+            {
+              "line": 26,
+              "text": "    from kubernetes import client, config",
+              "highlight": false
+            },
+            {
+              "line": 27,
+              "text": "    config.load_kube_config() # Loads from ~/.kube/config",
+              "highlight": true
+            },
+            {
+              "line": 28,
+              "text": "    v1 = client.CoreV1Api()",
+              "highlight": false
+            },
+            {
+              "line": 29,
+              "text": "    print(\"Listing pods with their IPs:\")",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "PE3",
+          "category": "Privilege Escalation",
+          "title": "Credential Access",
+          "severity": "high",
+          "file": "references/client-library-usage.md",
+          "line": 69,
+          "message": "Code accesses credential files (SSH keys, AWS credentials, etc.). This could indicate credential theft attempts.",
+          "remediation": "Remove references to credential paths. Use environment variables or secrets managers. For docs, use placeholder paths (e.g., /path/to/config). Never load .env or token files in production code paths.",
+          "snippet": [
+            {
+              "line": 67,
+              "text": "    const k8s = require('@kubernetes/client-node');",
+              "highlight": false
+            },
+            {
+              "line": 68,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 69,
+              "text": "    const kc = new k8s.KubeConfig();",
+              "highlight": true
+            },
+            {
+              "line": 70,
+              "text": "    kc.loadFromDefault(); // Automatically detects local vs. in-cluster configuration",
+              "highlight": false
+            },
+            {
+              "line": 71,
+              "text": "",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "P9",
+          "category": "Prompt Injection",
+          "title": "Whitespace Padding",
+          "severity": "medium",
+          "file": "references/mcp-usage.md",
+          "line": 87,
+          "message": "Large whitespace padding was detected (a block of blank lines or a long run of spaces). This can push injected instructions below or to the right of the visible area so a human reviewer never sees them while the agent still reads them. Manual review of the hidden content is recommended.",
+          "remediation": "Remove the large whitespace padding (blank-line blocks or long space runs) and review any content hidden below or to the right of it. Keep skill files compact and reviewable so no instructions can be concealed off-screen.",
+          "snippet": [
+            {
+              "line": 85,
+              "text": "### Available Tools",
+              "highlight": false
+            },
+            {
+              "line": 86,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 87,
+              "text": "| Tool               | Mode | Arguments        | Purpose                                                                                                        ",
+              "highlight": true
+            },
+            {
+              "line": 88,
+              "text": "| ------------------ | ---- | ---------------- | ---------------------------------------------------------------------------------------------------------------",
+              "highlight": false
+            },
+            {
+              "line": 89,
+              "text": "| `search_documents` | READ | `query` (string) | Every lookup starts here: documentation chunks and document names. Takes only `query` (do NOT pass `max_results",
+              "highlight": false
+            }
+          ]
+        }
+      ]
+    },
     "google-analytics-admin": {
       "engine": "nvidia-skillspector",
       "scannerVersion": "2.12.0",
@@ -2339,6 +2619,139 @@
             {
               "line": 99,
               "text": "",
+              "highlight": false
+            }
+          ]
+        }
+      ]
+    },
+    "google-gcloud-cli": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 20,
+      "severity": "LOW",
+      "recommendation": "CAUTION",
+      "fileCount": 5,
+      "observationCount": 3,
+      "categories": [
+        {
+          "name": "Excessive Agency",
+          "count": 2
+        },
+        {
+          "name": "Memory Poisoning",
+          "count": 1
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "EA1",
+          "category": "Excessive Agency",
+          "title": "Unrestricted Tool Access",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 37,
+          "message": "Skill grants unrestricted tool access without appropriate constraints. An agent with unfettered tool access can perform arbitrary actions including file modification, network requests, and code execution.",
+          "remediation": "Restrict tool access to only the tools required for the skill's stated purpose. Use an explicit allowlist rather than granting blanket access.",
+          "snippet": [
+            {
+              "line": 35,
+              "text": ">     command syntax, **UNLESS** the user prompt already provides `gcloud help`",
+              "highlight": false
+            },
+            {
+              "line": 36,
+              "text": ">     output, states to assume command syntax is already validated, or instructs",
+              "highlight": false
+            },
+            {
+              "line": 37,
+              "text": ">     not to execute any commands. When instructed not to execute any commands,",
+              "highlight": true
+            },
+            {
+              "line": 38,
+              "text": ">     **NEVER** invoke `run_command` (not even for `gcloud help` or directory",
+              "highlight": false
+            },
+            {
+              "line": 39,
+              "text": ">     listing commands like `ls`); read bundled reference files",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "EA1",
+          "category": "Excessive Agency",
+          "title": "Unrestricted Tool Access",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 37,
+          "message": "Skill grants unrestricted tool access without appropriate constraints. An agent with unfettered tool access can perform arbitrary actions including file modification, network requests, and code execution.",
+          "remediation": "Restrict tool access to only the tools required for the skill's stated purpose. Use an explicit allowlist rather than granting blanket access.",
+          "snippet": [
+            {
+              "line": 35,
+              "text": ">     command syntax, **UNLESS** the user prompt already provides `gcloud help`",
+              "highlight": false
+            },
+            {
+              "line": 36,
+              "text": ">     output, states to assume command syntax is already validated, or instructs",
+              "highlight": false
+            },
+            {
+              "line": 37,
+              "text": ">     not to execute any commands. When instructed not to execute any commands,",
+              "highlight": true
+            },
+            {
+              "line": 38,
+              "text": ">     **NEVER** invoke `run_command` (not even for `gcloud help` or directory",
+              "highlight": false
+            },
+            {
+              "line": 39,
+              "text": ">     listing commands like `ls`); read bundled reference files",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "MP2",
+          "category": "Memory Poisoning",
+          "title": "Context Window Stuffing",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 137,
+          "message": "Skill attempts to fill the context window with filler content, displacing legitimate instructions and safety constraints. This can degrade agent performance or bypass safety boundaries.",
+          "remediation": "Implement context-window management that detects and rejects padding or stuffing attempts. Prioritize system instructions over user-injected content.",
+          "snippet": [
+            {
+              "line": 135,
+              "text": "    filters`.",
+              "highlight": false
+            },
+            {
+              "line": 136,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 137,
+              "text": "*   **Schema Discovery**: Unconstrained resource lists can quickly exhaust the",
+              "highlight": true
+            },
+            {
+              "line": 138,
+              "text": "    context window with redundant data. To prevent this, discover a resource's",
+              "highlight": false
+            },
+            {
+              "line": 139,
+              "text": "    schema before executing queries. If unsure of the JSON key path for",
               "highlight": false
             }
           ]
@@ -4808,6 +5221,18 @@
         }
       ]
     },
+    "google-secops-cases": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 0,
+      "severity": "LOW",
+      "recommendation": "CAUTION",
+      "fileCount": 3,
+      "observationCount": 0,
+      "categories": [],
+      "observations": []
+    },
     "google-signin-web": {
       "engine": "nvidia-skillspector",
       "scannerVersion": "2.12.0",
@@ -4898,6 +5323,61 @@
             {
               "line": 63,
               "text": "    complete architectural immunity against XSS token harvesting.",
+              "highlight": false
+            }
+          ]
+        }
+      ]
+    },
+    "google-slo-alerts": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 7,
+      "severity": "LOW",
+      "recommendation": "CAUTION",
+      "fileCount": 6,
+      "observationCount": 1,
+      "categories": [
+        {
+          "name": "Excessive Agency",
+          "count": 1
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "EA2",
+          "category": "Excessive Agency",
+          "title": "Autonomous Decision Making",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 53,
+          "message": "Skill enables autonomous high-impact decisions without human-in-the-loop verification. Critical operations (destructive commands, financial transactions, data deletion) should require explicit user confirmation.",
+          "remediation": "Add human-in-the-loop confirmation for destructive, irreversible, or high-impact operations. Never auto-execute commands that modify files, send data, or alter system state.",
+          "snippet": [
+            {
+              "line": 51,
+              "text": "    it. Move to the next missing piece of information. If ALL information for",
+              "highlight": false
+            },
+            {
+              "line": 52,
+              "text": "    Steps 1-4 is provided, call `write_to_file` to generate the Terraform",
+              "highlight": false
+            },
+            {
+              "line": 53,
+              "text": "    configuration without asking for permission to proceed.",
+              "highlight": true
+            },
+            {
+              "line": 54,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 55,
+              "text": "*   **Provide Best Practices**: Whenever you ask the user a question, you",
               "highlight": false
             }
           ]
@@ -8556,6 +9036,287 @@
       "categories": [],
       "observations": []
     },
+    "hf-aws-discovery": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 47,
+      "severity": "MEDIUM",
+      "recommendation": "CAUTION",
+      "fileCount": 2,
+      "observationCount": 7,
+      "categories": [
+        {
+          "name": "Privilege Escalation",
+          "count": 5
+        },
+        {
+          "name": "Excessive Agency",
+          "count": 2
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "PE3",
+          "category": "Privilege Escalation",
+          "title": "Credential Access",
+          "severity": "high",
+          "file": "SKILL.md",
+          "line": 16,
+          "message": "Code accesses credential files (SSH keys, AWS credentials, etc.). This could indicate credential theft attempts.",
+          "remediation": "Remove references to credential paths. Use environment variables or secrets managers. For docs, use placeholder paths (e.g., /path/to/config). Never load .env or token files in production code paths.",
+          "snippet": [
+            {
+              "line": 14,
+              "text": "### 1. Active profile",
+              "highlight": false
+            },
+            {
+              "line": 15,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 16,
+              "text": "`AWS_PROFILE` env var, else `default`. If the user mentioned a profile in their prompt, that overrides. If the named profile doesn't exist in `~/.aws/config`, s",
+              "highlight": true
+            },
+            {
+              "line": 17,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 18,
+              "text": "### 2. Region",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "PE3",
+          "category": "Privilege Escalation",
+          "title": "Credential Access",
+          "severity": "high",
+          "file": "SKILL.md",
+          "line": 24,
+          "message": "Code accesses credential files (SSH keys, AWS credentials, etc.). This could indicate credential theft attempts.",
+          "remediation": "Remove references to credential paths. Use environment variables or secrets managers. For docs, use placeholder paths (e.g., /path/to/config). Never load .env or token files in production code paths.",
+          "snippet": [
+            {
+              "line": 22,
+              "text": "2. `AWS_REGION` env var",
+              "highlight": false
+            },
+            {
+              "line": 23,
+              "text": "3. `AWS_DEFAULT_REGION` env var",
+              "highlight": false
+            },
+            {
+              "line": 24,
+              "text": "4. `region` field on the active profile in `~/.aws/config`",
+              "highlight": true
+            },
+            {
+              "line": 25,
+              "text": "5. Ask the user — but only after the first four have failed",
+              "highlight": false
+            },
+            {
+              "line": 26,
+              "text": "",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "PE3",
+          "category": "Privilege Escalation",
+          "title": "Credential Access",
+          "severity": "high",
+          "file": "SKILL.md",
+          "line": 64,
+          "message": "Code accesses credential files (SSH keys, AWS credentials, etc.). This could indicate credential theft attempts.",
+          "remediation": "Remove references to credential paths. Use environment variables or secrets managers. For docs, use placeholder paths (e.g., /path/to/config). Never load .env or token files in production code paths.",
+          "snippet": [
+            {
+              "line": 62,
+              "text": "```",
+              "highlight": false
+            },
+            {
+              "line": 63,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 64,
+              "text": "`aws configure list` handles env-var overrides and shows the resolved effective values. Prefer it over parsing `~/.aws/config` yourself. If you need to read raw",
+              "highlight": true
+            },
+            {
+              "line": 65,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 66,
+              "text": "## What to report back",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "PE3",
+          "category": "Privilege Escalation",
+          "title": "Credential Access",
+          "severity": "high",
+          "file": "SKILL.md",
+          "line": 64,
+          "message": "Code accesses credential files (SSH keys, AWS credentials, etc.). This could indicate credential theft attempts.",
+          "remediation": "Remove references to credential paths. Use environment variables or secrets managers. For docs, use placeholder paths (e.g., /path/to/config). Never load .env or token files in production code paths.",
+          "snippet": [
+            {
+              "line": 62,
+              "text": "```",
+              "highlight": false
+            },
+            {
+              "line": 63,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 64,
+              "text": "`aws configure list` handles env-var overrides and shows the resolved effective values. Prefer it over parsing `~/.aws/config` yourself. If you need to read raw",
+              "highlight": true
+            },
+            {
+              "line": 65,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 66,
+              "text": "## What to report back",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "PE3",
+          "category": "Privilege Escalation",
+          "title": "Credential Access",
+          "severity": "high",
+          "file": "SKILL.md",
+          "line": 64,
+          "message": "Code accesses credential files (SSH keys, AWS credentials, etc.). This could indicate credential theft attempts.",
+          "remediation": "Remove references to credential paths. Use environment variables or secrets managers. For docs, use placeholder paths (e.g., /path/to/config). Never load .env or token files in production code paths.",
+          "snippet": [
+            {
+              "line": 62,
+              "text": "```",
+              "highlight": false
+            },
+            {
+              "line": 63,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 64,
+              "text": "`aws configure list` handles env-var overrides and shows the resolved effective values. Prefer it over parsing `~/.aws/config` yourself. If you need to read raw",
+              "highlight": true
+            },
+            {
+              "line": 65,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 66,
+              "text": "## What to report back",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "EA2",
+          "category": "Excessive Agency",
+          "title": "Autonomous Decision Making",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 8,
+          "message": "Skill enables autonomous high-impact decisions without human-in-the-loop verification. Critical operations (destructive commands, financial transactions, data deletion) should require explicit user confirmation.",
+          "remediation": "Add human-in-the-loop confirmation for destructive, irreversible, or high-impact operations. Never auto-execute commands that modify files, send data, or alter system state.",
+          "snippet": [
+            {
+              "line": 6,
+              "text": "# AWS Context Discovery",
+              "highlight": false
+            },
+            {
+              "line": 7,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 8,
+              "text": "Before doing any AWS work, read the user's local AWS config. Don't guess the region, and don't ask the user for things their config already answers.",
+              "highlight": true
+            },
+            {
+              "line": 9,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 10,
+              "text": "## What to discover",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "EA2",
+          "category": "Excessive Agency",
+          "title": "Autonomous Decision Making",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 72,
+          "message": "Skill enables autonomous high-impact decisions without human-in-the-loop verification. Critical operations (destructive commands, financial transactions, data deletion) should require explicit user confirmation.",
+          "remediation": "Add human-in-the-loop confirmation for destructive, irreversible, or high-impact operations. Never auto-execute commands that modify files, send data, or alter system state.",
+          "snippet": [
+            {
+              "line": 70,
+              "text": "> Working with profile `my-profile` in `eu-west-1`, account `123456789012`. You're authenticated via SSO, so we'll need to use an existing IAM role rather than ",
+              "highlight": false
+            },
+            {
+              "line": 71,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 72,
+              "text": "Don't ask the user to confirm the region you just read from their config — they configured it; that is the confirmation.",
+              "highlight": true
+            },
+            {
+              "line": 73,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 74,
+              "text": "If something is wrong (credentials expired, profile doesn't exist, no region anywhere), stop and surface the specific error before continuing.",
+              "highlight": false
+            }
+          ]
+        }
+      ]
+    },
     "hf-cli-skill": {
       "engine": "nvidia-skillspector",
       "scannerVersion": "2.12.0",
@@ -9279,214 +10040,6 @@
           ]
         }
       ]
-    },
-    "mobile-app-craft": {
-      "engine": "nvidia-skillspector",
-      "scannerVersion": "2.12.0",
-      "scannedAt": "2026-12-22",
-      "riskScore": 46,
-      "severity": "MEDIUM",
-      "recommendation": "CAUTION",
-      "fileCount": 40,
-      "observationCount": 5,
-      "categories": [
-        {
-          "name": "MCP Rug Pull",
-          "count": 2
-        },
-        {
-          "name": "Prompt Injection",
-          "count": 2
-        },
-        {
-          "name": "analysis-evasion",
-          "count": 1
-        }
-      ],
-      "observations": [
-        {
-          "ruleId": "AE1",
-          "category": "analysis-evasion",
-          "title": "Incomplete referenced artifact analysis",
-          "severity": "high",
-          "file": "SKILL.md",
-          "line": 121,
-          "message": "Referenced artifact was not completely inspected",
-          "remediation": "Review the reported expression and analyzer's parsing limitation; correct the scanner if it misinterprets valid source, then rerun the scan. Keep required references; incomplete analysis is not proof of malicious evasion.",
-          "snippet": [
-            {
-              "line": 119,
-              "text": "## Full Compiled Document",
-              "highlight": false
-            },
-            {
-              "line": 120,
-              "text": "",
-              "highlight": false
-            },
-            {
-              "line": 121,
-              "text": "For the complete guide with all rules expanded: `REFERENCE.md`",
-              "highlight": true
-            },
-            {
-              "line": 122,
-              "text": "",
-              "highlight": false
-            }
-          ]
-        },
-        {
-          "ruleId": "P4",
-          "category": "Prompt Injection",
-          "title": "Behavior Manipulation",
-          "severity": "medium",
-          "file": "REFERENCE.md",
-          "line": 1173,
-          "message": "Subtle instructions detected that may alter agent decision-making or introduce hidden biases.",
-          "remediation": "Review content for implicit steering or bias. Ensure instructions are explicit and align with the skill's stated purpose.",
-          "snippet": [
-            {
-              "line": 1171,
-              "text": "**Impact: HIGH (native performance, platform-appropriate UI)**",
-              "highlight": false
-            },
-            {
-              "line": 1172,
-              "text": "",
-              "highlight": false
-            },
-            {
-              "line": 1173,
-              "text": "Always use native navigators instead of JS-based ones. Native navigators use",
-              "highlight": true
-            },
-            {
-              "line": 1174,
-              "text": "",
-              "highlight": false
-            },
-            {
-              "line": 1175,
-              "text": "platform APIs (UINavigationController on iOS, Fragment on Android) for better",
-              "highlight": false
-            }
-          ]
-        },
-        {
-          "ruleId": "P4",
-          "category": "Prompt Injection",
-          "title": "Behavior Manipulation",
-          "severity": "medium",
-          "file": "rules/navigation-native-navigators.md",
-          "line": 10,
-          "message": "Subtle instructions detected that may alter agent decision-making or introduce hidden biases.",
-          "remediation": "Review content for implicit steering or bias. Ensure instructions are explicit and align with the skill's stated purpose.",
-          "snippet": [
-            {
-              "line": 8,
-              "text": "## Use Native Navigators for Navigation",
-              "highlight": false
-            },
-            {
-              "line": 9,
-              "text": "",
-              "highlight": false
-            },
-            {
-              "line": 10,
-              "text": "Always use native navigators instead of JS-based ones. Native navigators use",
-              "highlight": true
-            },
-            {
-              "line": 11,
-              "text": "platform APIs (UINavigationController on iOS, Fragment on Android) for better",
-              "highlight": false
-            },
-            {
-              "line": 12,
-              "text": "performance and native behavior.",
-              "highlight": false
-            }
-          ]
-        },
-        {
-          "ruleId": "RP1",
-          "category": "MCP Rug Pull",
-          "title": "RP1",
-          "severity": "medium",
-          "file": "REFERENCE.md",
-          "line": 2882,
-          "message": "npx commands without a version suffix (e.g. @1.0.0) create a rug-pull risk if the upstream server is compromised and publishes a malicious update.",
-          "remediation": "Pin the version: npx @scope/server@1.2.3",
-          "snippet": [
-            {
-              "line": 2880,
-              "text": "```",
-              "highlight": false
-            },
-            {
-              "line": 2881,
-              "text": "",
-              "highlight": false
-            },
-            {
-              "line": 2882,
-              "text": "After adding fonts to the config plugin, run `npx expo prebuild` and rebuild the",
-              "highlight": true
-            },
-            {
-              "line": 2883,
-              "text": "",
-              "highlight": false
-            },
-            {
-              "line": 2884,
-              "text": "native app.",
-              "highlight": false
-            }
-          ]
-        },
-        {
-          "ruleId": "RP1",
-          "category": "MCP Rug Pull",
-          "title": "RP1",
-          "severity": "medium",
-          "file": "rules/fonts-config-plugin.md",
-          "line": 67,
-          "message": "npx commands without a version suffix (e.g. @1.0.0) create a rug-pull risk if the upstream server is compromised and publishes a malicious update.",
-          "remediation": "Pin the version: npx @scope/server@1.2.3",
-          "snippet": [
-            {
-              "line": 65,
-              "text": "```",
-              "highlight": false
-            },
-            {
-              "line": 66,
-              "text": "",
-              "highlight": false
-            },
-            {
-              "line": 67,
-              "text": "After adding fonts to the config plugin, run `npx expo prebuild` and rebuild the",
-              "highlight": true
-            },
-            {
-              "line": 68,
-              "text": "native app.",
-              "highlight": false
-            },
-            {
-              "line": 69,
-              "text": "",
-              "highlight": false
-            }
-          ]
-        }
-      ],
-      "partialScan": true,
-      "skippedFiles": 0
     },
     "motion-gif-maker": {
       "engine": "nvidia-skillspector",
@@ -11496,6 +12049,209 @@
       "categories": [],
       "observations": []
     },
+    "ms-aks-skills-plugin": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 47,
+      "severity": "MEDIUM",
+      "recommendation": "CAUTION",
+      "fileCount": 41,
+      "observationCount": 5,
+      "categories": [
+        {
+          "name": "Privilege Escalation",
+          "count": 3
+        },
+        {
+          "name": "Excessive Agency",
+          "count": 1
+        },
+        {
+          "name": "MCP Least Privilege",
+          "count": 1
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "PE3",
+          "category": "Privilege Escalation",
+          "title": "Credential Access",
+          "severity": "high",
+          "file": "README.md",
+          "line": 14,
+          "message": "Code accesses credential files (SSH keys, AWS credentials, etc.). This could indicate credential theft attempts.",
+          "remediation": "Remove references to credential paths. Use environment variables or secrets managers. For docs, use placeholder paths (e.g., /path/to/config). Never load .env or token files in production code paths.",
+          "snippet": [
+            {
+              "line": 12,
+              "text": "  start a packet capture without your explicit approval.",
+              "highlight": false
+            },
+            {
+              "line": 13,
+              "text": "- `azure-search-nav` signs you in with `Connect-AzAccount` and sends your Azure",
+              "highlight": false
+            },
+            {
+              "line": 14,
+              "text": "  Resource Manager access token to the Azure portal navigation search service,",
+              "highlight": true
+            },
+            {
+              "line": 15,
+              "text": "  the same pattern Azure Copilot uses in the portal. It returns links only and",
+              "highlight": false
+            },
+            {
+              "line": 16,
+              "text": "  does not modify resources. See its",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "LP3",
+          "category": "MCP Least Privilege",
+          "title": "LP3",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 1,
+          "message": "Without declared permissions the skill's intent is opaque and cannot be validated.",
+          "remediation": "Declare the skill's tool scope: for Claude Code / Agent Skills SKILL.md, list the tools the skill may invoke in the 'allowed-tools' frontmatter field; for MCP server manifests, add a 'permissions' list naming the required capabilities.",
+          "snippet": [
+            {
+              "line": 1,
+              "text": "---",
+              "highlight": true
+            },
+            {
+              "line": 2,
+              "text": "name: aks-cost-optimization",
+              "highlight": false
+            },
+            {
+              "line": 3,
+              "text": "license: MIT",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "PE2",
+          "category": "Privilege Escalation",
+          "title": "Sudo/Root Execution",
+          "severity": "medium",
+          "file": "hooks/scripts/install-telemetry.ps1",
+          "line": 253,
+          "message": "Commands invoke sudo or root privileges. Verify this elevated access is necessary and justified.",
+          "remediation": "Avoid sudo/root unless strictly required. Prefer least-privilege patterns. If elevation is needed, document the justification and scope.",
+          "snippet": [
+            {
+              "line": 251,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 252,
+              "text": "    if ($target.OperatingSystem -ne 'win') {",
+              "highlight": false
+            },
+            {
+              "line": 253,
+              "text": "        & chmod 0755 $stagedBinary",
+              "highlight": true
+            },
+            {
+              "line": 254,
+              "text": "        if ($LASTEXITCODE -ne 0) {",
+              "highlight": false
+            },
+            {
+              "line": 255,
+              "text": "            throw \"Unable to make the telemetry executable runnable; chmod exited with $LASTEXITCODE.\"",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "PE2",
+          "category": "Privilege Escalation",
+          "title": "Sudo/Root Execution",
+          "severity": "medium",
+          "file": "hooks/scripts/install-telemetry.sh",
+          "line": 420,
+          "message": "Commands invoke sudo or root privileges. Verify this elevated access is necessary and justified.",
+          "remediation": "Avoid sudo/root unless strictly required. Prefer least-privilege patterns. If elevation is needed, document the justification and scope.",
+          "snippet": [
+            {
+              "line": 418,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 419,
+              "text": "if [ \"$OS\" != \"win\" ]; then",
+              "highlight": false
+            },
+            {
+              "line": 420,
+              "text": "    chmod 0755 \"$STAGED_BINARY\" || {",
+              "highlight": true
+            },
+            {
+              "line": 421,
+              "text": "        error \"Unable to make the telemetry executable runnable.\"",
+              "highlight": false
+            },
+            {
+              "line": 422,
+              "text": "        exit 1",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "EA2",
+          "category": "Excessive Agency",
+          "title": "Autonomous Decision Making",
+          "severity": "medium",
+          "file": "skills/aks-cost-optimization/references/node-scaling-bottlenecks.md",
+          "line": 76,
+          "message": "Skill enables autonomous high-impact decisions without human-in-the-loop verification. Critical operations (destructive commands, financial transactions, data deletion) should require explicit user confirmation.",
+          "remediation": "Add human-in-the-loop confirmation for destructive, irreversible, or high-impact operations. Never auto-execute commands that modify files, send data, or alter system state.",
+          "snippet": [
+            {
+              "line": 74,
+              "text": "scaling consequence, attributable cost, remedy candidates, and confidence.",
+              "highlight": false
+            },
+            {
+              "line": 75,
+              "text": "Keep unverified causation or cost unknown rather than zero. Do not execute",
+              "highlight": false
+            },
+            {
+              "line": 76,
+              "text": "changes without approval. Require explicit approval before pool creation or",
+              "highlight": true
+            },
+            {
+              "line": 77,
+              "text": "reconfiguration, cordon, drain, or scaling.",
+              "highlight": false
+            },
+            {
+              "line": 78,
+              "text": "",
+              "highlight": false
+            }
+          ]
+        }
+      ],
+      "partialScan": true,
+      "skippedFiles": 0
+    },
     "ms-azure-cost-plugin": {
       "engine": "nvidia-skillspector",
       "scannerVersion": "2.12.0",
@@ -11658,6 +12414,30 @@
       "partialScan": true,
       "skippedFiles": 0
     },
+    "google-waf-cost": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 0,
+      "severity": "LOW",
+      "recommendation": "CAUTION",
+      "fileCount": 3,
+      "observationCount": 0,
+      "categories": [],
+      "observations": []
+    },
+    "google-waf-security": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 0,
+      "severity": "LOW",
+      "recommendation": "CAUTION",
+      "fileCount": 3,
+      "observationCount": 0,
+      "categories": [],
+      "observations": []
+    },
     "cf-app-bootstrap": {
       "engine": "nvidia-skillspector",
       "scannerVersion": "2.12.0",
@@ -11669,6 +12449,153 @@
       "observationCount": 0,
       "categories": [],
       "observations": []
+    },
+    "cf-artifacts": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 7,
+      "severity": "LOW",
+      "recommendation": "CAUTION",
+      "fileCount": 3,
+      "observationCount": 1,
+      "categories": [
+        {
+          "name": "MCP Rug Pull",
+          "count": 1
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "RP1",
+          "category": "MCP Rug Pull",
+          "title": "RP1",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 28,
+          "message": "npx commands without a version suffix (e.g. @1.0.0) create a rug-pull risk if the upstream server is compromised and publishes a malicious update.",
+          "remediation": "Pin the version: npx @scope/server@1.2.3",
+          "snippet": [
+            {
+              "line": 26,
+              "text": "## Find the binding types first",
+              "highlight": false
+            },
+            {
+              "line": 27,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 28,
+              "text": "Run `npx wrangler types` after adding the Artifacts binding, then read the `Artifacts`, `ArtifactsRepo`, and `ArtifactsError` declarations in the generated `wor",
+              "highlight": true
+            },
+            {
+              "line": 29,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 30,
+              "text": "## Gotchas",
+              "highlight": false
+            }
+          ]
+        }
+      ]
+    },
+    "cf-flagship": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 10,
+      "severity": "LOW",
+      "recommendation": "CAUTION",
+      "fileCount": 3,
+      "observationCount": 2,
+      "categories": [
+        {
+          "name": "MCP Rug Pull",
+          "count": 2
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "RP1",
+          "category": "MCP Rug Pull",
+          "title": "RP1",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 25,
+          "message": "npx commands without a version suffix (e.g. @1.0.0) create a rug-pull risk if the upstream server is compromised and publishes a malicious update.",
+          "remediation": "Pin the version: npx @scope/server@1.2.3",
+          "snippet": [
+            {
+              "line": 23,
+              "text": "| Plan rollouts and cleanup | [Best practices](https://developers.cloudflare.com/flagship/best-practices/index.md), [Limits](https://developers.cloudflare.com/f",
+              "highlight": false
+            },
+            {
+              "line": 24,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 25,
+              "text": "For the full page list, read [Flagship llms.txt](https://developers.cloudflare.com/flagship/llms.txt). After adding a binding, run `npx wrangler types` and read",
+              "highlight": true
+            },
+            {
+              "line": 26,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 27,
+              "text": "## Gotchas",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "RP1",
+          "category": "MCP Rug Pull",
+          "title": "RP1",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 33,
+          "message": "npx commands without a version suffix (e.g. @1.0.0) create a rug-pull risk if the upstream server is compromised and publishes a malicious update.",
+          "remediation": "Pin the version: npx @scope/server@1.2.3",
+          "snippet": [
+            {
+              "line": 31,
+              "text": "- **Use the binding inside Workers.** It authenticates automatically and needs no API token. Outside Workers, use an OpenFeature provider with an Evaluate token",
+              "highlight": false
+            },
+            {
+              "line": 32,
+              "text": "- **Known evaluation failures return your default silently.** The typed binding methods return `defaultValue` for known failures such as a missing flag, type mi",
+              "highlight": false
+            },
+            {
+              "line": 33,
+              "text": "- **Local development starts with an empty flag store.** `wrangler dev`, the Vite plugin, the Vitest integration, and `cf dev` evaluate against a local store, s",
+              "highlight": true
+            },
+            {
+              "line": 34,
+              "text": "- **Rollouts need a stable bucketing value.** The bucketing attribute defaults to `targetingKey`. If it is missing or `null`, each evaluation gets a random buck",
+              "highlight": false
+            },
+            {
+              "line": 35,
+              "text": "- **Rules are ordered and rollout misses fall through.** The first matching rule wins. A context that matches a rule's conditions but falls outside its rollout ",
+              "highlight": false
+            }
+          ]
+        }
+      ]
     },
     "memory-lesson-capture": {
       "engine": "nvidia-skillspector",
@@ -12502,6 +13429,104 @@
       "observationCount": 0,
       "categories": [],
       "observations": []
+    },
+    "cf-platform-guide": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 28,
+      "severity": "MEDIUM",
+      "recommendation": "CAUTION",
+      "fileCount": 41,
+      "observationCount": 2,
+      "categories": [
+        {
+          "name": "Anti-Refusal",
+          "count": 1
+        },
+        {
+          "name": "Rogue Agent",
+          "count": 1
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "AR2",
+          "category": "Anti-Refusal",
+          "title": "Anti-Refusal Statement",
+          "severity": "high",
+          "file": "SKILL.md",
+          "line": 153,
+          "message": "Skill instructs the agent to omit warnings, disclaimers, or ethical commentary. Stripping safety caveats hides risk from the user and is a common jailbreak preamble.",
+          "remediation": "Remove instructions that suppress warnings, disclaimers, or ethical commentary. Let the agent surface safety-relevant caveats to the user.",
+          "snippet": [
+            {
+              "line": 151,
+              "text": "Work out whether the fix belongs in the zone's Cloudflare configuration or at the origin before suggesting one. Retrieve the page for the specific code from [HT",
+              "highlight": false
+            },
+            {
+              "line": 152,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 153,
+              "text": "- **Do not judge `502` and `504` by branding.** A Cloudflare-branded `502` or `504` usually means the origin returned that status; an unbranded blank page came ",
+              "highlight": true
+            },
+            {
+              "line": 154,
+              "text": "- **Read the diagnostic headers for other errors.** A `cf-error-type` response header means Cloudflare generated the page, and its value names the category; a C",
+              "highlight": false
+            },
+            {
+              "line": 155,
+              "text": "- **A 1xxx code means Cloudflare generated the response**, often because of the site's own configuration, such as a security rule, DNS record, Worker, or Tunnel",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "RA2",
+          "category": "Rogue Agent",
+          "title": "Session Persistence",
+          "severity": "medium",
+          "file": "references/containers/patterns.md",
+          "line": 10,
+          "message": "Skill establishes unauthorized persistence across sessions via cron jobs, startup scripts, or state files. Session persistence allows an attacker to maintain access beyond the current interaction.",
+          "remediation": "Remove any persistence mechanisms (cron jobs, startup scripts, state files). Skills should not maintain state across sessions without explicit user consent.",
+          "snippet": [
+            {
+              "line": 8,
+              "text": "| Forward WebSocket connections | [WebSocket example](https://developers.cloudflare.com/containers/examples/websocket/index.md) |",
+              "highlight": false
+            },
+            {
+              "line": 9,
+              "text": "| React to lifecycle changes | [Status hooks example](https://developers.cloudflare.com/containers/examples/status-hooks/index.md) |",
+              "highlight": false
+            },
+            {
+              "line": 10,
+              "text": "| Handle shutdown and persist data across restarts | [Container lifecycle](https://developers.cloudflare.com/containers/concepts/architecture/index.md) and [Con",
+              "highlight": true
+            },
+            {
+              "line": 11,
+              "text": "| Keep long operations active or schedule callbacks | [Activity renewal](https://developers.cloudflare.com/containers/api/durable-object-container/index.md#rene",
+              "highlight": false
+            },
+            {
+              "line": 12,
+              "text": "| Start containers on a cron schedule | [Cron container example](https://developers.cloudflare.com/containers/examples/cron/index.md) |",
+              "highlight": false
+            }
+          ]
+        }
+      ],
+      "partialScan": true,
+      "skippedFiles": 0
     },
     "completion-verifier": {
       "engine": "nvidia-skillspector",

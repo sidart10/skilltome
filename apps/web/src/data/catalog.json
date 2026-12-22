@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-12-22T06:16:44.034Z",
+  "generatedAt": "2026-12-22T06:49:09.671Z",
   "items": [
     {
       "id": "aimlapi-models",
@@ -465,6 +465,98 @@
       }
     },
     {
+      "id": "google-iam-policy",
+      "type": "skill",
+      "source": {
+        "repo": "google/skills",
+        "path": "skills/cloud/iam-helper-for-policy-management",
+        "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Cloud IAM Policy Helper",
+        "category": "security",
+        "tags": [
+          "iam",
+          "security",
+          "permissions",
+          "google"
+        ],
+        "tagline": "Draft and review least-privilege IAM policies without over-granting access.",
+        "plainSummary": "Official Google skill helping teams scope roles tightly, explain bindings clearly, and avoid risky wildcards.",
+        "highlights": [
+          "Least privilege",
+          "Role checks",
+          "Safer policies"
+        ],
+        "artifactSeed": "faceted-crystal-cube"
+      },
+      "audit": {
+        "contentHash": "327ae67ef3718eb2c807dbfc817b4173ba42815bff382cf4579c3e361f0c2869",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "google-waf-performance",
+      "type": "skill",
+      "source": {
+        "repo": "google/skills",
+        "path": "skills/cloud/google-cloud-waf-performance-optimization",
+        "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Cloud Performance Review",
+        "category": "engineering",
+        "tags": [
+          "performance",
+          "cloud",
+          "latency",
+          "google"
+        ],
+        "tagline": "Identify latency bottlenecks, caching gaps, and scaling improvements.",
+        "plainSummary": "Official Google Well-Architected review checklist for tuning throughput, caching, and efficient resource sizing.",
+        "highlights": [
+          "Latency tuning",
+          "Caching wins",
+          "Right sizing"
+        ],
+        "artifactSeed": "concentric-halo-disc"
+      },
+      "audit": {
+        "contentHash": "a53270c372ee369849f489190a1c877abee6cf63d963e67aa05f292b2d8506f2",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
       "id": "ms-cloud-architect",
       "type": "skill",
       "source": {
@@ -493,6 +585,52 @@
       },
       "audit": {
         "contentHash": "fe3faaa9962bae5b2ed709c4650328393feb69a8a76930b4437fac010d70af2c",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "google-spanner-basics",
+      "type": "skill",
+      "source": {
+        "repo": "google/skills",
+        "path": "skills/cloud/spanner-basics",
+        "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Cloud Spanner Essentials",
+        "category": "cloud-data",
+        "tags": [
+          "spanner",
+          "database",
+          "sql",
+          "google"
+        ],
+        "tagline": "Model schemas, keys, and efficient queries for Google Cloud Spanner.",
+        "plainSummary": "Official Google skill covering interleaved tables, hot-spot avoidance, and reliable distributed SQL patterns.",
+        "highlights": [
+          "Schema design",
+          "Distributed SQL",
+          "Performance"
+        ],
+        "artifactSeed": "layered-glass-planes"
+      },
+      "audit": {
+        "contentHash": "2be6b8449a4464a338f616148e4553f0f9c6bb7aaa16cbd367205c5c973abcbf",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -1063,6 +1201,52 @@
       }
     },
     {
+      "id": "google-gke-basics",
+      "type": "skill",
+      "source": {
+        "repo": "google/skills",
+        "path": "skills/cloud/gke-basics",
+        "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "GKE Cluster Essentials",
+        "category": "cloud-data",
+        "tags": [
+          "kubernetes",
+          "gke",
+          "google",
+          "cloud"
+        ],
+        "tagline": "Configure and run resilient Kubernetes workloads on Google Cloud GKE.",
+        "plainSummary": "Official Google guide covering Autopilot defaults, namespaces, autoscaling, and basic cluster checks.",
+        "highlights": [
+          "Autopilot ready",
+          "Autoscaling",
+          "Cluster basics"
+        ],
+        "artifactSeed": "frosted-orb-ring"
+      },
+      "audit": {
+        "contentHash": "3c44a3c573b8b06491b63c39918a19f51cd1ce8c2e3db4789ee3fc06b2bb7128",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 35,
+        "securityVerdict": "reviewed",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
       "id": "google-analytics-admin",
       "type": "skill",
       "source": {
@@ -1139,6 +1323,52 @@
         "contentHash": "d59a6570e5a2d3c4e909e9548ae0ee4eb91f8f85e7bf562208bb9b06a41ab3e2",
         "rubricVersion": "1.0",
         "skillspectorRisk": 25,
+        "securityVerdict": "reviewed",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "google-gcloud-cli",
+      "type": "skill",
+      "source": {
+        "repo": "google/skills",
+        "path": "skills/cloud/gcloud",
+        "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Google Cloud CLI Guide",
+        "category": "cloud-data",
+        "tags": [
+          "gcloud",
+          "google",
+          "cloud",
+          "cli"
+        ],
+        "tagline": "Run safe, accurate gcloud commands for projects, IAM, and cloud services.",
+        "plainSummary": "Official Google skill guiding project checks, least-privilege flags, and clean output formatting with gcloud.",
+        "highlights": [
+          "Safe flags",
+          "Project checks",
+          "Official guide"
+        ],
+        "artifactSeed": "faceted-crystal-cube"
+      },
+      "audit": {
+        "contentHash": "e526f075fade3da8bfc50c3c75b3ce3c4f13879a81db6815e2189cba29e3eb7b",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 20,
         "securityVerdict": "reviewed",
         "craftScore": 95,
         "tier": "featured",
@@ -1852,6 +2082,52 @@
       }
     },
     {
+      "id": "google-secops-cases",
+      "type": "skill",
+      "source": {
+        "repo": "google/skills",
+        "path": "skills/cloud/secops-cases",
+        "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Security Case Management",
+        "category": "security",
+        "tags": [
+          "security",
+          "secops",
+          "cases",
+          "incidents"
+        ],
+        "tagline": "Organize investigation evidence, timelines, and handoffs inside SecOps cases.",
+        "plainSummary": "Official Google SecOps skill structuring alert grouping, status updates, and clean incident closeout summaries.",
+        "highlights": [
+          "Case structure",
+          "Clean handoffs",
+          "Audit trail"
+        ],
+        "artifactSeed": "layered-glass-planes"
+      },
+      "audit": {
+        "contentHash": "8b22adaef0e72a24773c64428b2939ccd6fe009e3377c5bdede967f61dd73cb3",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
       "id": "google-signin-web",
       "type": "skill",
       "source": {
@@ -1883,6 +2159,52 @@
         "rubricVersion": "1.0",
         "skillspectorRisk": 35,
         "securityVerdict": "reviewed",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "google-slo-alerts",
+      "type": "skill",
+      "source": {
+        "repo": "google/skills",
+        "path": "skills/cloud/google-cloud-slo-alert-configuration",
+        "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "SLO Alert Configurator",
+        "category": "cloud-data",
+        "tags": [
+          "slo",
+          "alerts",
+          "reliability",
+          "monitoring"
+        ],
+        "tagline": "Set up burn-rate alerts tied to real user impact instead of noisy spikes.",
+        "plainSummary": "Official Google SRE-aligned skill for configuring practical availability and latency SLO alerting thresholds.",
+        "highlights": [
+          "Burn-rate alerts",
+          "Less noise",
+          "SRE aligned"
+        ],
+        "artifactSeed": "frosted-orb-ring"
+      },
+      "audit": {
+        "contentHash": "13446f6c34aeac1079ae22f4678c5aeddb3dcff39e623b43f1b05fc839b9e8d0",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 7,
+        "securityVerdict": "pass",
         "craftScore": 95,
         "tier": "featured",
         "harnessCompat": {
@@ -3796,6 +4118,52 @@
       }
     },
     {
+      "id": "hf-aws-discovery",
+      "type": "skill",
+      "source": {
+        "repo": "huggingface/skills",
+        "path": "skills/hf-cloud-aws-context-discovery",
+        "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "HF Cloud AWS Discovery",
+        "category": "cloud-data",
+        "tags": [
+          "huggingface",
+          "aws",
+          "cloud",
+          "deployment"
+        ],
+        "tagline": "Inspect AWS quotas, regions, and configs before deploying open models.",
+        "plainSummary": "Official Hugging Face skill gathering deployment context early so model rollouts avoid quota and permission surprises.",
+        "highlights": [
+          "Quota checks",
+          "Region fit",
+          "Deploy prep"
+        ],
+        "artifactSeed": "concentric-halo-disc"
+      },
+      "audit": {
+        "contentHash": "0329c91e1cd2a36571814e60eb490f157edc874216ca0dc0cce719753f2eff13",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 47,
+        "securityVerdict": "reviewed",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
       "id": "hf-cli-skill",
       "type": "skill",
       "source": {
@@ -4197,53 +4565,6 @@
         "rubricVersion": "1.0",
         "skillspectorRisk": 10,
         "securityVerdict": "pass",
-        "craftScore": 91,
-        "tier": "featured",
-        "harnessCompat": {
-          "claude-code": "native",
-          "codex": "native",
-          "cursor": "native",
-          "opencode": "native",
-          "gemini-cli": "native",
-          "copilot-cli": "native",
-          "grokbot": "native",
-          "antigravity": "native"
-        }
-      }
-    },
-    {
-      "id": "mobile-app-craft",
-      "type": "skill",
-      "source": {
-        "repo": "vercel-labs/agent-skills",
-        "path": "skills/react-native-skills",
-        "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
-        "license": "MIT"
-      },
-      "storefront": {
-        "displayName": "Mobile App Craft",
-        "category": "design",
-        "tags": [
-          "mobile",
-          "ios",
-          "android",
-          "react-native"
-        ],
-        "tagline": "Guides smooth, native-feeling iOS and Android app experiences.",
-        "plainSummary": "Helps your AI design responsive lists, fluid navigation, and tactile mobile interactions that feel right at home on phones.",
-        "highlights": [
-          "Native feel",
-          "Smooth scrolling",
-          "iOS & Android",
-          "Tactile polish"
-        ],
-        "artifactSeed": "sculpted-wave-ribbon"
-      },
-      "audit": {
-        "contentHash": "a42944be90ca7e8d472bb7226006a2d57d4af86e1af9db6e056aeee6040412ff",
-        "rubricVersion": "1.0",
-        "skillspectorRisk": 46,
-        "securityVerdict": "reviewed",
         "craftScore": 91,
         "tier": "featured",
         "harnessCompat": {
@@ -5510,6 +5831,52 @@
       }
     },
     {
+      "id": "ms-aks-skills-plugin",
+      "type": "plugin",
+      "source": {
+        "repo": "microsoft/skills",
+        "path": ".github/plugins/aks-skills",
+        "commit": "a50fc3f32c922763fef923d8ce4623fd5badbf73",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "AKS Kubernetes Pack",
+        "category": "cloud-data",
+        "tags": [
+          "microsoft",
+          "kubernetes",
+          "aks",
+          "cloud"
+        ],
+        "tagline": "Operate, secure, and debug Azure Kubernetes Service clusters clearly.",
+        "plainSummary": "Official Microsoft plugin covering cluster upgrades, networking checks, scaling, and incident triage on AKS.",
+        "highlights": [
+          "Cluster checks",
+          "Scaling help",
+          "Official pack"
+        ],
+        "artifactSeed": "frosted-orb-ring"
+      },
+      "audit": {
+        "contentHash": "1dfbe569742d09a2037bf75bba53017274e4eece29c4e4514980548c6f9d38c1",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 47,
+        "securityVerdict": "reviewed",
+        "craftScore": 89,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "adapted",
+          "cursor": "adapted",
+          "opencode": "adapted",
+          "gemini-cli": "adapted",
+          "copilot-cli": "adapted",
+          "grokbot": "adapted",
+          "antigravity": "adapted"
+        }
+      }
+    },
+    {
       "id": "ms-azure-cost-plugin",
       "type": "plugin",
       "source": {
@@ -5556,6 +5923,98 @@
       }
     },
     {
+      "id": "google-waf-cost",
+      "type": "skill",
+      "source": {
+        "repo": "google/skills",
+        "path": "skills/cloud/google-cloud-waf-cost-optimization",
+        "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Cloud Cost Optimization",
+        "category": "product",
+        "tags": [
+          "cost",
+          "finops",
+          "cloud",
+          "google"
+        ],
+        "tagline": "Find idle cloud spend, commitment wins, and budget guardrails cleanly.",
+        "plainSummary": "Official Google Cloud cost pillar checklist helping product and platform teams keep infrastructure spend predictable.",
+        "highlights": [
+          "Spend review",
+          "Budget guards",
+          "Cost hygiene"
+        ],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "aaaeb66bf65bd2be3d86f9c12d57f2ab2530fc7160a3ba29eb1abafa893c45da",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 89,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "google-waf-security",
+      "type": "skill",
+      "source": {
+        "repo": "google/skills",
+        "path": "skills/cloud/google-cloud-waf-security",
+        "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Cloud Security Pillar Review",
+        "category": "security",
+        "tags": [
+          "security",
+          "cloud",
+          "architecture",
+          "google"
+        ],
+        "tagline": "Audit cloud systems against Well-Architected security and identity practices.",
+        "plainSummary": "Official Google Cloud framework review covering zero trust, encryption, IAM hygiene, and defense in depth.",
+        "highlights": [
+          "IAM hygiene",
+          "Encryption",
+          "Architecture audit"
+        ],
+        "artifactSeed": "translucent-hex-prism"
+      },
+      "audit": {
+        "contentHash": "92620fb9bac1b23818b3e96c9ef6718a8639d107cf1ae9b37deb27602fc3d1f9",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 89,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
       "id": "cf-app-bootstrap",
       "type": "skill",
       "source": {
@@ -5586,6 +6045,98 @@
         "contentHash": "404ffa67d2a79dee82779df15a01ed28726bbb519a9fc2b00cbd9f22a421d5f7",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 89,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "cf-artifacts",
+      "type": "skill",
+      "source": {
+        "repo": "cloudflare/skills",
+        "path": "skills/artifacts",
+        "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Cloudflare Artifacts",
+        "category": "engineering",
+        "tags": [
+          "cloudflare",
+          "artifacts",
+          "storage",
+          "workers"
+        ],
+        "tagline": "Manage and serve build outputs and structured artifacts on Cloudflare.",
+        "plainSummary": "Official Cloudflare skill covering artifact storage patterns, versioning, and fast edge retrieval workflows.",
+        "highlights": [
+          "Edge artifacts",
+          "Versioning",
+          "Fast serving"
+        ],
+        "artifactSeed": "translucent-hex-prism"
+      },
+      "audit": {
+        "contentHash": "35340b831d7db1660e696ef4da28d7c7d248b84422362a2611ec572bdf6c6556",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 7,
+        "securityVerdict": "pass",
+        "craftScore": 89,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "cf-flagship",
+      "type": "skill",
+      "source": {
+        "repo": "cloudflare/skills",
+        "path": "skills/flagship",
+        "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Cloudflare Flagship",
+        "category": "product",
+        "tags": [
+          "cloudflare",
+          "flags",
+          "rollouts",
+          "product"
+        ],
+        "tagline": "Roll out features gradually and safely with edge feature flags.",
+        "plainSummary": "Official Cloudflare skill for progressive delivery, safe toggles, and instant rollbacks without redeploys.",
+        "highlights": [
+          "Feature flags",
+          "Safe rollouts",
+          "Fast rollback"
+        ],
+        "artifactSeed": "concentric-halo-disc"
+      },
+      "audit": {
+        "contentHash": "132bb7a2b47043604d5363ef024b8c8bcef9662c5759b839b0501bcdc57d264d",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 10,
         "securityVerdict": "pass",
         "craftScore": 89,
         "tier": "featured",
@@ -6061,6 +6612,52 @@
           "copilot-cli": "native",
           "grokbot": "adapted",
           "antigravity": "adapted"
+        }
+      }
+    },
+    {
+      "id": "cf-platform-guide",
+      "type": "skill",
+      "source": {
+        "repo": "cloudflare/skills",
+        "path": "skills/cloudflare",
+        "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Cloudflare Platform Guide",
+        "category": "cloud-data",
+        "tags": [
+          "cloudflare",
+          "workers",
+          "pages",
+          "platform"
+        ],
+        "tagline": "Pick the right Cloudflare product across Workers, Pages, D1, R2, and Queues.",
+        "plainSummary": "Official Cloudflare overview helping teams match workloads to storage, compute, networking, and security primitives.",
+        "highlights": [
+          "Product picks",
+          "Edge architecture",
+          "Official guide"
+        ],
+        "artifactSeed": "faceted-crystal-cube"
+      },
+      "audit": {
+        "contentHash": "f7e0b5744658f4e7097a662bd007cded4739f0de64031b0005c51afa75b28712",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 28,
+        "securityVerdict": "reviewed",
+        "craftScore": 88,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
         }
       }
     },

@@ -1,0 +1,46 @@
+{
+  "id": "google-waf-security",
+  "type": "skill",
+  "source": {
+    "repo": "google/skills",
+    "path": "skills/cloud/google-cloud-waf-security",
+    "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Cloud Security Pillar Review",
+    "category": "security",
+    "tags": [
+      "security",
+      "cloud",
+      "architecture",
+      "google"
+    ],
+    "tagline": "Audit cloud systems against Well-Architected security and identity practices.",
+    "plainSummary": "Official Google Cloud framework review covering zero trust, encryption, IAM hygiene, and defense in depth.",
+    "highlights": [
+      "IAM hygiene",
+      "Encryption",
+      "Architecture audit"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "92620fb9bac1b23818b3e96c9ef6718a8639d107cf1ae9b37deb27602fc3d1f9",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 89,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

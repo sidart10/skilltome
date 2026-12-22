@@ -1,0 +1,46 @@
+{
+  "id": "google-secops-cases",
+  "type": "skill",
+  "source": {
+    "repo": "google/skills",
+    "path": "skills/cloud/secops-cases",
+    "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Security Case Management",
+    "category": "security",
+    "tags": [
+      "security",
+      "secops",
+      "cases",
+      "incidents"
+    ],
+    "tagline": "Organize investigation evidence, timelines, and handoffs inside SecOps cases.",
+    "plainSummary": "Official Google SecOps skill structuring alert grouping, status updates, and clean incident closeout summaries.",
+    "highlights": [
+      "Case structure",
+      "Clean handoffs",
+      "Audit trail"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "8b22adaef0e72a24773c64428b2939ccd6fe009e3377c5bdede967f61dd73cb3",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

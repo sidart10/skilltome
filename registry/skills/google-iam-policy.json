@@ -1,0 +1,46 @@
+{
+  "id": "google-iam-policy",
+  "type": "skill",
+  "source": {
+    "repo": "google/skills",
+    "path": "skills/cloud/iam-helper-for-policy-management",
+    "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Cloud IAM Policy Helper",
+    "category": "security",
+    "tags": [
+      "iam",
+      "security",
+      "permissions",
+      "google"
+    ],
+    "tagline": "Draft and review least-privilege IAM policies without over-granting access.",
+    "plainSummary": "Official Google skill helping teams scope roles tightly, explain bindings clearly, and avoid risky wildcards.",
+    "highlights": [
+      "Least privilege",
+      "Role checks",
+      "Safer policies"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "327ae67ef3718eb2c807dbfc817b4173ba42815bff382cf4579c3e361f0c2869",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

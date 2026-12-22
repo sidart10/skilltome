@@ -1,0 +1,46 @@
+{
+  "id": "cf-platform-guide",
+  "type": "skill",
+  "source": {
+    "repo": "cloudflare/skills",
+    "path": "skills/cloudflare",
+    "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Cloudflare Platform Guide",
+    "category": "cloud-data",
+    "tags": [
+      "cloudflare",
+      "workers",
+      "pages",
+      "platform"
+    ],
+    "tagline": "Pick the right Cloudflare product across Workers, Pages, D1, R2, and Queues.",
+    "plainSummary": "Official Cloudflare overview helping teams match workloads to storage, compute, networking, and security primitives.",
+    "highlights": [
+      "Product picks",
+      "Edge architecture",
+      "Official guide"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "f7e0b5744658f4e7097a662bd007cded4739f0de64031b0005c51afa75b28712",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 28,
+    "securityVerdict": "reviewed",
+    "craftScore": 88,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

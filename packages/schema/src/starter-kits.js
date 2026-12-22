@@ -105,6 +105,74 @@ export const STARTER_KITS = Object.freeze([
       'personal-receipt-organizer',
     ]),
   }),
+  Object.freeze({
+    slug: 'official-ai-stack-kit',
+    name: 'Official AI Builders Kit',
+    badge: 'Official Stack',
+    tagline:
+      'Flagship open-source skills straight from Anthropic, OpenAI, Google, Stripe, Hugging Face, and Upstash.',
+    artifactSeed: 'concentric-halo-disc',
+    ownerName: 'Skilltome Curated',
+    abilityIds: Object.freeze([
+      'anthropic-frontend-design',
+      'openai-figma',
+      'google-gemini-api',
+      'stripe-best-practices',
+      'huggingface-papers',
+      'context7-cli-skill',
+    ]),
+  }),
+  Object.freeze({
+    slug: 'agent-teams-kit',
+    name: 'Multi-Agent & Subagents Kit',
+    badge: 'Agent Teams',
+    tagline:
+      'Dispatch parallel agents, orchestrate subagents, build on Gemini & Foundry, and ship with launch squads.',
+    artifactSeed: 'translucent-hex-prism',
+    ownerName: 'Skilltome Curated',
+    abilityIds: Object.freeze([
+      'obra-dispatching-parallel-agents',
+      'google-gemini-agents-api',
+      'google-build-deploy-agents',
+      'ms-foundry-plugin',
+      't3-sol-loop',
+      'product-launch-squad',
+    ]),
+  }),
+  Object.freeze({
+    slug: 'security-hardening-kit',
+    name: 'App & Agent Security Kit',
+    badge: 'Security',
+    tagline:
+      'Zero Trust policies, abuse protection, DPoP OAuth binding, Sign in with Google, and incident triage.',
+    artifactSeed: 'faceted-crystal-cube',
+    ownerName: 'Skilltome Curated',
+    abilityIds: Object.freeze([
+      'cf-cloudflare-one',
+      'cf-flow-protection',
+      'google-secops-investigate',
+      'google-dpop-adoption',
+      'google-signin-web',
+      'threat-model-review',
+    ]),
+  }),
+  Object.freeze({
+    slug: 'cloud-deploy-kit',
+    name: 'Edge & Cloud Deploy Kit',
+    badge: 'Cloud & Deploy',
+    tagline:
+      'Bootstrap Cloudflare Workers, ship Next.js at the edge, isolate sandboxes, and optimize Vercel deploys.',
+    artifactSeed: 'layered-glass-planes',
+    ownerName: 'Skilltome Curated',
+    abilityIds: Object.freeze([
+      'cf-app-bootstrap',
+      'cf-workers-development',
+      'cf-nextjs-on-cloudflare',
+      'cf-sandbox-stable',
+      'vercel-deploy',
+      'vercel-optimize',
+    ]),
+  }),
 ]);
 
 const STARTER_KITS_BY_SLUG = new Map(STARTER_KITS.map((k) => [k.slug, k]));

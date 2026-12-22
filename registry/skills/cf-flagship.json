@@ -1,0 +1,46 @@
+{
+  "id": "cf-flagship",
+  "type": "skill",
+  "source": {
+    "repo": "cloudflare/skills",
+    "path": "skills/flagship",
+    "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Cloudflare Flagship",
+    "category": "product",
+    "tags": [
+      "cloudflare",
+      "flags",
+      "rollouts",
+      "product"
+    ],
+    "tagline": "Roll out features gradually and safely with edge feature flags.",
+    "plainSummary": "Official Cloudflare skill for progressive delivery, safe toggles, and instant rollbacks without redeploys.",
+    "highlights": [
+      "Feature flags",
+      "Safe rollouts",
+      "Fast rollback"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "132bb7a2b47043604d5363ef024b8c8bcef9662c5759b839b0501bcdc57d264d",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 10,
+    "securityVerdict": "pass",
+    "craftScore": 89,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}
