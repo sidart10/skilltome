@@ -14,6 +14,8 @@ export {
 
 export {
   DANGEROUS_ENV_KEYS,
+  EXEC_FILE_RE,
+  QUERY_SECRET_RE,
   SERVER_JSON_REGISTRY_TYPES,
   extractMcpServerSpec,
   isStrictPinnedVersion,
@@ -44,6 +46,7 @@ export {
   SOURCE_KINDS,
   STOREFRONT_CATEGORIES,
   canonicalKey,
+  extractReachableManifests,
   getRegistrySubdirForType,
   isSafeRelativePath,
   namespaceMatchesHostname,

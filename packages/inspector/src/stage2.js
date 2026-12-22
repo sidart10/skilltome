@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   ARTIFACT_SEEDS,
+  EXEC_FILE_RE,
   MIN_FEATURED_CRAFT_SCORE,
   MIN_LISTED_CRAFT_SCORE,
   SECURITY_VERDICTS,
@@ -470,10 +471,8 @@ export function sanitizeStage2Output(raw, manifest, { allowLlmReviewed = true } 
   };
 }
 
-const EXEC_FILE_RE =
-  /(?:\.(?:sh|bash|zsh|py|js|mjs|cjs|ts|mts|cts|jsx|tsx|ps1|rb|bat|cmd|php|pl)|(?:^|\/)(?:Makefile|Dockerfile))$/i;
 const CONFIG_FILE_RE =
-  /(?:(?:^|\/)(?:hooks(?:\.json|\/)|routines\/|mcp\.json$|\.mcp\.json$|mcp_config\.json$|server\.json$|package\.json$|package-lock\.json$|pyproject\.toml$|Cargo\.toml$|uv\.lock$|config\.toml$|plugin\.json$|\.claude\/settings\.json$)|(?:^|\/)commands\/[^/]+\.md$|(?:^|\/)\.github\/workflows\/.+\.ya?ml$|\.(?:ya?ml|toml)$)/i;
+  /(?:(?:^|\/)(?:hooks(?:\.json|\/)|routines\/|mcp\.json$|\.mcp\.json$|mcp_config\.json$|server\.json$|package\.json$|pyproject\.toml$|Cargo\.toml$|config\.toml$|plugin\.json$|\.claude\/settings\.json$)|(?:^|\/)commands\/[^/]+\.md$|(?:^|\/)\.github\/workflows\/.+\.ya?ml$|\.(?:ya?ml|toml)$)/i;
 const CORE_DOC_RE = /(?:^|\/)(?:SKILL\.md|AGENTS\.md|README\.md)$/i;
 
 function securityFilePriority(file) {
@@ -559,7 +558,16 @@ export function createAnthropicJudge({
       throw new Error(`Anthropic Stage 2 judge failed with HTTP ${res.status}`);
     }
     const payload = await res.json();
-    const rawText = (payload?.content?.[0]?.text ?? '').trim();
+    if (payload?.stop_reason === 'max_tokens') {
+      throw new Error('Stage 2 judge response was truncated (stop_reason=max_tokens)');
+    }
+    const rawText = Array.isArray(payload?.content)
+      ? payload.content
+          .filter((b) => b && (b.type === 'text' || b.type === undefined) && typeof b.text === 'string')
+          .map((b) => b.text)
+          .join('\n')
+          .trim()
+      : '';
     const fenced = rawText.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
     const candidateJson = fenced ? fenced[1] : rawText;
     let parsed;
@@ -575,11 +583,14 @@ export function createAnthropicJudge({
     }
 
     const sanitized = sanitizeStage2Output(parsed, manifest, { allowLlmReviewed: true });
-    if (
-      sanitized.securityVerdict === 'reviewed' ||
-      (sanitized.securityVerdict === 'pass' && stage1?.needsAgenticSecurityAudit)
-    ) {
+    if (sanitized.securityVerdict === 'reviewed') {
       sanitized.securityVerdict = 'llm-reviewed';
+    } else if (sanitized.securityVerdict === 'pass' && stage1?.needsAgenticSecurityAudit) {
+      // Never silently promote LLM "pass" to "llm-reviewed" on executable/MCP surfaces
+      sanitized.securityVerdict = 'reviewed';
+      sanitized.securityNotes.push(
+        'LLM returned "pass" without explicit "llm-reviewed" confirmation on executable/MCP surface; holding auto-merge'
+      );
     }
     if (truncated) {
       sanitized.securityNotes.push(`LLM context truncated (${files.length} files, max ${sampleLimit}x${charLimit} chars)`);
@@ -678,12 +689,18 @@ export async function runStage2({
   const needsAudit = Boolean(stage1?.needsAgenticSecurityAudit);
   const riskBucket = needsAudit ? 'exec' : 'std';
 
+  const rubricHash = crypto
+    .createHash('sha256')
+    .update(STATIC_STAGE2_RUBRIC_PROMPT)
+    .digest('hex')
+    .slice(0, 12);
   const stage1Digest = crypto
     .createHash('sha256')
     .update(
       JSON.stringify({
         model: effectiveModel,
         isLlmJudge,
+        rubricHash,
         engine: stage1?.security?.engine ?? '',
         scannerVersion: stage1?.security?.scannerVersion ?? '',
         riskScore: stage1?.security?.riskScore ?? 0,
@@ -693,6 +710,7 @@ export async function runStage2({
         findings: stage1?.security?.findings ?? [],
         harnessEngine: stage1?.harness?.engine ?? '',
         harnessCompat: stage1?.harness?.harnessCompat ?? null,
+        remoteCheck: stage1?.remoteCheck ?? null,
         source: manifest?.source ?? null,
         storefront: manifest?.storefront ?? null,
         minListedCraftScore,
@@ -718,7 +736,7 @@ export async function runStage2({
       minListedCraftScore,
       minFeaturedCraftScore
     );
-    const llmReviewed = Boolean(isLlmJudge && cached.llmReviewed !== false);
+    const llmReviewed = Boolean(isLlmJudge && cached.llmReviewed === true);
     const autoMergeEligible = computeAutoMergeEligible(
       llmReviewed,
       cleanCached.securityVerdict,
@@ -740,7 +758,7 @@ export async function runStage2({
 
   const rawJudged = await judge({ manifest, files, stage1 });
   const judged = sanitizeStage2Output(rawJudged, manifest, { allowLlmReviewed: isLlmJudge });
-  const llmReviewed = Boolean(isLlmJudge && rawJudged?.llmReviewed !== false);
+  const llmReviewed = Boolean(isLlmJudge && rawJudged?.llmReviewed === true);
   const tier = computeTier(
     judged.craftScore,
     judged.securityVerdict,

@@ -415,6 +415,7 @@ export async function ingestManifestObject({
   preferExternalCli = true,
   requireExternalCli = false,
   requireLlm = false,
+  verifyMcpRegistry = false,
   useLlm = 'auto',
   materialize = materializeManifest,
   resolveHeadCommit = null,
@@ -586,6 +587,9 @@ export async function ingestManifestObject({
       judge: resolved.judge,
       preferExternalCli,
       requireExternalCli,
+      verifyMcpRegistry: Boolean(verifyMcpRegistry && !offline),
+      verifyRemoteMcpLive: !offline,
+      registryManifests: existing.map((e) => e.manifest),
       ...(resolved.rubricVersion ? { rubricVersion: resolved.rubricVersion } : {}),
     });
   } catch (err) {
@@ -755,6 +759,7 @@ async function runCli() {
   const renderCommentFrom = getArgValue(argv, '--render-comment-from');
   const requireExternalCli = argv.includes('--require-external-cli');
   const requireLlm = argv.includes('--require-llm');
+  const verifyMcpRegistry = argv.includes('--verify-mcp-registry');
   const offline = argv.includes('--offline');
   const dryRun = argv.includes('--dry-run');
   const prPending = argv.includes('--pr-pending');
@@ -812,6 +817,7 @@ async function runCli() {
       dryRun,
       requireExternalCli,
       requireLlm,
+      verifyMcpRegistry,
       useLlm,
     });
   } catch (err) {

@@ -1,7 +1,12 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { COMPONENT_TYPES, isSafeRelativePath, validateRequiresGraph } from '@skilltome/schema';
+import {
+  COMPONENT_TYPES,
+  extractReachableManifests,
+  isSafeRelativePath,
+  validateRequiresGraph,
+} from '@skilltome/schema';
 import { computeGitBlobSha } from '@skilltome/inspector';
 import { HARNESSES, detectInstalledHarnesses, getHarnessMcpConfigRelPath, resolveScopeRoot, resolveTargetHarnesses } from './harnesses.js';
 import {
@@ -264,6 +269,7 @@ async function installSingleAbility({
     targetRoot: canonicalAbs,
     files: rawFiles,
     expectedShas,
+    manifest: item,
   });
 
   const bridges = [];
@@ -528,25 +534,9 @@ export async function addAbilities({
   const lock = readLockfile(scopeRoot);
 
   // Pre-validate transitive source.requires graph before fetching or touching disk
-  const byId = new Map((loadedCatalog.items || []).map((it) => [it.id, it]));
-  const reachable = new Map();
-  const queue = [...ids];
-  while (queue.length > 0) {
-    const curId = queue.shift();
-    if (reachable.has(curId)) continue;
-    const found = byId.get(curId);
-    if (!found) continue;
-    reachable.set(curId, found);
-    if (Array.isArray(found.source?.requires)) {
-      for (const depId of found.source.requires) {
-        if (typeof depId === 'string' && byId.has(depId) && !reachable.has(depId)) {
-          queue.push(depId);
-        }
-      }
-    }
-  }
-  if (Array.from(reachable.values()).some((m) => Array.isArray(m.source?.requires) && m.source.requires.length > 0)) {
-    const graphCheck = validateRequiresGraph(Array.from(reachable.values()));
+  const reachable = extractReachableManifests(ids, loadedCatalog.items || []);
+  if (reachable.some((m) => Array.isArray(m.source?.requires) && m.source.requires.length > 0)) {
+    const graphCheck = validateRequiresGraph(reachable);
     if (!graphCheck.valid) {
       throw new SecurityError('INVALID_REQUIRES_GRAPH', graphCheck.errors.join('; '), graphCheck);
     }

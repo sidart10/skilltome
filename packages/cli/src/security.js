@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   extractMcpServerSpec,
+  extractReachableManifests,
   isSafeRelativePath,
   validateRequiresGraph,
 } from '@skilltome/schema';
@@ -264,10 +265,12 @@ export function verifyBundlePreflight({
     Array.isArray(manifest.source?.requires) &&
     manifest.source.requires.length > 0
   ) {
-    const graphCheck = validateRequiresGraph([
+    const mergedPool = [
       ...catalogItems.filter((item) => item && item.id !== manifest.id),
       manifest,
-    ]);
+    ];
+    const reachable = extractReachableManifests([manifest.id], mergedPool);
+    const graphCheck = validateRequiresGraph(reachable);
     if (!graphCheck.valid) {
       throw new SecurityError(
         'INVALID_REQUIRES_GRAPH',

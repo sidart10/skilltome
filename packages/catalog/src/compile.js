@@ -134,6 +134,7 @@ export async function compileCatalog({
   judge = defaultDeterministicJudge,
   preferExternalCli = true,
   requireExternalCli = false,
+  verifyMcpRegistry = false,
   rubricVersion = undefined,
   generatedAt = new Date().toISOString(),
 }) {
@@ -157,6 +158,8 @@ export async function compileCatalog({
         judge,
         preferExternalCli,
         requireExternalCli,
+        verifyMcpRegistry: Boolean(verifyMcpRegistry && !offline),
+        verifyRemoteMcpLive: !offline,
         registryManifests: allManifests,
         ...(rubricVersion ? { rubricVersion } : {}),
       });
@@ -205,29 +208,8 @@ export async function compileCatalog({
         }
         published.push(compiled);
         if (result.securityReport) {
-          let meta = null;
-          const markerFile = path.join(dirPath, '.skilltome-materialized.json');
-          if (fs.existsSync(markerFile)) {
-            try {
-              meta = JSON.parse(fs.readFileSync(markerFile, 'utf8'));
-            } catch {}
-          }
-          const skippedOversizeCount = Number(meta?.skippedOversizeCount || 0);
-          const skippedBinaryCount = Number(meta?.skippedBinaryCount || 0);
-          const skippedOpaqueBinaryCount = Number(meta?.skippedOpaqueBinaryCount || 0);
-          const skippedSymlinkCount = Number(meta?.skippedSymlinkCount || 0);
-          const truncatedByFileCap = Boolean(meta?.truncatedByFileCap);
-          const skippedFiles = skippedOversizeCount + skippedOpaqueBinaryCount + skippedSymlinkCount;
-          const partialScan =
-            skippedFiles > 0 || truncatedByFileCap || Boolean(meta?.partialScan);
           securityReportsMap[compiled.id] = {
             ...result.securityReport,
-            skippedOversizeCount,
-            skippedBinaryCount,
-            skippedOpaqueBinaryCount,
-            skippedSymlinkCount,
-            truncatedByFileCap,
-            ...(partialScan ? { partialScan: true, skippedFiles } : {}),
             ...(compiled.type === 'mcp' ? { mcpRuntimeExternal: true } : {}),
           };
         }

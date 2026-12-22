@@ -3,8 +3,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
+  EXEC_FILE_RE,
   HARNESS_IDS,
   extractMcpServerSpec,
+  extractReachableManifests,
   isAllowedLicense,
   isBlockedProprietarySource,
   isRestrictedLicenseText,
@@ -59,9 +61,6 @@ const HIGH_RISK_PATTERNS = [
     message: 'Contains executable subprocess invocation (triggers Stage 2 security audit)',
   },
 ];
-
-const EXEC_FILE_RE =
-  /(?:\.(?:sh|bash|zsh|py|js|mjs|cjs|ts|mts|cts|jsx|tsx|ps1|rb|bat|cmd|php|pl)|(?:^|\/)(?:Makefile|Dockerfile))$/i;
 
 const EXEC_CONFIG_FILE_RE =
   /(?:(?:^|\/)(?:hooks\.json|\.claude-plugin\/hooks\.json|\.claude\/settings\.json|mcp\.json|\.mcp\.json|mcp_config\.json|server\.json|config\.toml)$|(?:^|\/)(?:hooks|routines)\/.+\.(?:json|ya?ml|toml|sh|bash|js|mjs|ts|py)$|(?:^|\/)\.github\/workflows\/.+\.ya?ml$)/i;
@@ -574,6 +573,17 @@ function validateDeclaredLicenseExpression(rawLicense) {
   const unwrap = (s) => {
     let cur = s.trim();
     while (cur.startsWith('(') && cur.endsWith(')')) {
+      let depth = 0;
+      let wrapsWhole = true;
+      for (let i = 0; i < cur.length; i++) {
+        if (cur[i] === '(') depth += 1;
+        else if (cur[i] === ')') depth -= 1;
+        if (depth === 0 && i < cur.length - 1) {
+          wrapsWhole = false;
+          break;
+        }
+      }
+      if (!wrapsWhole) break;
       cur = cur.slice(1, -1).trim();
     }
     return cur;
@@ -636,7 +646,8 @@ function validatePackageManifestLicense(file) {
     let pkg;
     try {
       pkg = JSON.parse(text);
-    } catch {
+    } catch (err) {
+      issues.push(`${file.path} contains invalid JSON (${err.message})`);
       return issues;
     }
     if (!pkg || typeof pkg !== 'object') return issues;
@@ -832,6 +843,7 @@ export function runStage1(dirPath, manifest, files, options = {}) {
   let mcpSpec = null;
   let serverJsonCheck = null;
   let serverJsonName = null;
+  const serverJsonPackages = [];
   if (manifest?.type === 'mcp' && sourceKind === 'git') {
     mcpSpec = extractMcpServerSpec(manifest, files);
     if (!mcpSpec) {
@@ -849,9 +861,13 @@ export function runStage1(dirPath, manifest, files, options = {}) {
         continue;
       }
       const check = validateServerJson(parsed);
+      const sfName = typeof parsed?.name === 'string' ? parsed.name.trim() : null;
       if (!serverJsonCheck) {
         serverJsonCheck = check;
-        serverJsonName = typeof parsed?.name === 'string' ? parsed.name.trim() : null;
+        serverJsonName = sfName;
+      }
+      for (const pkg of check.packages || []) {
+        serverJsonPackages.push({ pkg, serverJsonName: sfName, file: sf.path });
       }
       if (!check.valid) {
         blockers.push(...check.errors.map((e) => `MCP server.json (${sf.path}): ${e}`));
@@ -859,23 +875,28 @@ export function runStage1(dirPath, manifest, files, options = {}) {
     }
   }
 
-  // 6. Acyclic / non-dangling source.requires verification when registryManifests provided
+  // 6. Acyclic / non-dangling source.requires verification scoped to reachable subgraph
   if (
     Array.isArray(options.registryManifests) &&
     Array.isArray(manifest?.source?.requires) &&
     manifest.source.requires.length > 0
   ) {
-    const graphInput = [
+    const mergedPool = [
       ...options.registryManifests.filter((m) => m && m.id !== manifest.id),
       manifest,
     ];
-    const graphCheck = validateRequiresGraph(graphInput);
+    const reachable = extractReachableManifests([manifest.id], mergedPool);
+    const graphCheck = validateRequiresGraph(reachable);
     if (!graphCheck.valid) {
-      const relevant = graphCheck.errors.filter(
-        (err) => err.includes(`"${manifest.id}"`) || err.includes(manifest.id)
-      );
-      if (relevant.length > 0) {
-        blockers.push(...relevant.map((e) => `Requires: ${e}`));
+      for (const d of graphCheck.dangling) {
+        if (d.id === manifest.id || reachable.some((m) => m.id === d.id)) {
+          blockers.push(`Requires: Dangling source.requires reference: "${d.id}" requires missing ability "${String(d.missing)}"`);
+        }
+      }
+      for (const cycle of graphCheck.cycles) {
+        if (cycle.includes(manifest.id) || cycle.some((id) => reachable.some((m) => m.id === id))) {
+          blockers.push(`Requires: Cyclic source.requires dependency: ${cycle.join(' -> ')}`);
+        }
       }
     }
   }
@@ -897,8 +918,15 @@ export function runStage1(dirPath, manifest, files, options = {}) {
     blockers.push(`SkillSpector exited 1 flagging elevated risk (${security.riskScore}/100)`);
   }
 
-  // 8. SkillEvaluator validate + harness-check
-  const harness = runHarnessCheck(dirPath, manifest, files, options);
+  // 8. SkillEvaluator validate + harness-check (skipped for empty remote-mcp cache dir)
+  const harness =
+    sourceKind === 'remote-mcp'
+      ? {
+          engine: 'remote-mcp-metadata',
+          harnessCompat: computeBuiltinHarnessCompat(manifest, files),
+          validationPassed: true,
+        }
+      : runHarnessCheck(dirPath, manifest, files, options);
   if (harness.error) {
     blockers.push(`SkillEvaluator CLI required but unavailable/failed: ${harness.error}`);
   } else if (harness.validationPassed === false && harness.validationError) {
@@ -924,6 +952,7 @@ export function runStage1(dirPath, manifest, files, options = {}) {
     mcpSpec,
     serverJsonCheck,
     serverJsonName,
+    serverJsonPackages,
     materializationMeta,
     partialScan,
     hasExecutableFiles,

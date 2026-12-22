@@ -191,19 +191,22 @@ export async function inspectComponent({
     stage1.remoteCheck = remoteCheck;
   }
 
-  // Optional npm/PyPI registry existence & repo-binding verification for git-backed MCPs
+  // Optional npm/PyPI registry existence & repo-binding verification across ALL server.json files
+  const pkgsToVerify = Array.isArray(stage1.serverJsonPackages) && stage1.serverJsonPackages.length > 0
+    ? stage1.serverJsonPackages
+    : (stage1.serverJsonCheck?.packages || []).map((pkg) => ({ pkg, serverJsonName: stage1.serverJsonName }));
   if (
     manifest?.type === 'mcp' &&
     (manifest?.source?.kind ?? 'git') === 'git' &&
     verifyMcpRegistry &&
-    Array.isArray(stage1.serverJsonCheck?.packages)
+    pkgsToVerify.length > 0
   ) {
     const registryErrors = [];
-    for (const pkg of stage1.serverJsonCheck.packages) {
+    for (const { pkg, serverJsonName } of pkgsToVerify) {
       if (pkg.registryType !== 'npm' && pkg.registryType !== 'pypi') continue;
       const pkgCheck = await verifyMcpPackageRegistry(pkg, {
         expectedRepo: manifest.source.repo,
-        serverJsonName: stage1.serverJsonName,
+        serverJsonName,
         fetchImpl,
       });
       if (!pkgCheck.valid) {

@@ -1,4 +1,7 @@
+import dns from 'node:dns/promises';
+import net from 'node:net';
 import {
+  QUERY_SECRET_RE,
   REMOTE_MCP_AUTH_MODES,
   isAllowedLicense,
   isRestrictedLicenseText,
@@ -8,9 +11,46 @@ import {
   parseSafeHttpsUrl,
 } from '@skilltome/schema';
 
-const QUERY_SECRET_RE =
-  /[?&](?:token|api[_-]?key|key|secret|password|auth|access_token)=/i;
 const MCP_PROTOCOL_VERSION = '2025-11-25';
+
+/**
+ * Returns true if an IPv4 or IPv6 address belongs to a private, loopback,
+ * link-local, CGNAT, multicast, or unspecified range.
+ * @param {string} rawIp
+ */
+export function isPrivateOrReservedIp(rawIp) {
+  const ip = String(rawIp ?? '').trim().toLowerCase().replace(/^\[|\]$/g, '');
+  const version = net.isIP(ip);
+  if (version === 4) {
+    const octets = ip.split('.').map((n) => Number.parseInt(n, 10));
+    const [a, b] = octets;
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a >= 224) return true;
+    return false;
+  }
+  if (version === 6) {
+    if (ip === '::' || ip === '::1') return true;
+    if (ip.startsWith('::ffff:')) {
+      const mapped = ip.slice(7);
+      if (net.isIP(mapped) === 4) return isPrivateOrReservedIp(mapped);
+      return true;
+    }
+    if (/^f[cd][0-9a-f]{2}:/.test(ip)) return true; // ULA fc00::/7
+    if (/^fe[89ab][0-9a-f]:/.test(ip)) return true; // link-local fe80::/10
+    if (/^ff/.test(ip)) return true; // multicast ff00::/8
+    return false;
+  }
+  return true;
+}
+
+async function defaultResolveHost(hostname) {
+  const records = await dns.lookup(hostname, { all: true, verbatim: true });
+  return records.map((r) => r.address);
+}
 
 function extractPyPiRepos(info) {
   const candidates = [];
@@ -41,13 +81,23 @@ function isSimpleSpdxPermissive(raw) {
  */
 export async function verifyMcpPackageRegistry(
   pkg,
-  { expectedRepo = null, serverJsonName = null, fetchImpl = globalThis.fetch, timeoutMs = 15_000 } = {}
+  {
+    expectedRepo = null,
+    serverJsonName = null,
+    allowUnboundRepo = false,
+    fetchImpl = globalThis.fetch,
+    timeoutMs = 15_000,
+  } = {}
 ) {
   const errors = [];
   const registryType = String(pkg?.registryType ?? '').trim().toLowerCase();
   const identifier = String(pkg?.identifier ?? '').trim();
   const version = String(pkg?.version ?? '').trim();
   const normExpectedRepo = expectedRepo ? normalizeGitHubRepo(expectedRepo) : null;
+
+  if (!normExpectedRepo && !allowUnboundRepo) {
+    errors.push('expectedRepo is required for MCP package registry binding verification');
+  }
 
   if (!['npm', 'pypi'].includes(registryType)) {
     return {
@@ -79,6 +129,7 @@ export async function verifyMcpPackageRegistry(
     let res;
     try {
       res = await fetchImpl(url, {
+        redirect: 'manual',
         headers: { accept: 'application/json', 'user-agent': 'skilltome-verifier/2.0' },
         signal: AbortSignal.timeout(timeoutMs),
       });
@@ -86,6 +137,17 @@ export async function verifyMcpPackageRegistry(
       return {
         valid: false,
         errors: [`npm registry lookup failed for ${identifier}@${version}: ${err.message}`],
+        registryType,
+        identifier,
+        version,
+        resolvedRepo: null,
+        license: null,
+      };
+    }
+    if (res.status >= 300 && res.status < 400) {
+      return {
+        valid: false,
+        errors: [`npm registry returned unexpected redirect (HTTP ${res.status}) for ${identifier}@${version}`],
         registryType,
         identifier,
         version,
@@ -104,15 +166,30 @@ export async function verifyMcpPackageRegistry(
         license: null,
       };
     }
-    const data = await res.json();
+    let data;
+    try {
+      data = await res.json();
+    } catch (err) {
+      return {
+        valid: false,
+        errors: [`npm registry returned malformed JSON for ${identifier}@${version}: ${err.message}`],
+        registryType,
+        identifier,
+        version,
+        resolvedRepo: null,
+        license: null,
+      };
+    }
     const rawLic =
       typeof data?.license === 'string'
-        ? data.license
+        ? data.license.trim()
         : typeof data?.license?.type === 'string'
-          ? data.license.type
-          : null;
-    license = rawLic;
-    if (rawLic && !isSimpleSpdxPermissive(rawLic)) {
+          ? data.license.type.trim()
+          : '';
+    license = rawLic || null;
+    if (!rawLic) {
+      errors.push(`npm package ${identifier}@${version} is missing a declared permissive SPDX license`);
+    } else if (!isSimpleSpdxPermissive(rawLic)) {
       errors.push(`npm package ${identifier}@${version} declares disallowed license "${rawLic}"`);
     }
     const rawRepo =
@@ -137,6 +214,7 @@ export async function verifyMcpPackageRegistry(
     let res;
     try {
       res = await fetchImpl(url, {
+        redirect: 'manual',
         headers: { accept: 'application/json', 'user-agent': 'skilltome-verifier/2.0' },
         signal: AbortSignal.timeout(timeoutMs),
       });
@@ -144,6 +222,17 @@ export async function verifyMcpPackageRegistry(
       return {
         valid: false,
         errors: [`PyPI registry lookup failed for ${identifier}==${version}: ${err.message}`],
+        registryType,
+        identifier,
+        version,
+        resolvedRepo: null,
+        license: null,
+      };
+    }
+    if (res.status >= 300 && res.status < 400) {
+      return {
+        valid: false,
+        errors: [`PyPI registry returned unexpected redirect (HTTP ${res.status}) for ${identifier}==${version}`],
         registryType,
         identifier,
         version,
@@ -162,11 +251,26 @@ export async function verifyMcpPackageRegistry(
         license: null,
       };
     }
-    const data = await res.json();
+    let data;
+    try {
+      data = await res.json();
+    } catch (err) {
+      return {
+        valid: false,
+        errors: [`PyPI registry returned malformed JSON for ${identifier}==${version}: ${err.message}`],
+        registryType,
+        identifier,
+        version,
+        resolvedRepo: null,
+        license: null,
+      };
+    }
     const info = data?.info || {};
     const rawLic = info.license_expression || info.license || null;
-    license = typeof rawLic === 'string' ? rawLic.trim() : null;
-    if (license && (isRestrictedLicenseText(license) || !isAllowedLicense(license))) {
+    license = typeof rawLic === 'string' && rawLic.trim() ? rawLic.trim() : null;
+    if (!license) {
+      errors.push(`PyPI package ${identifier}==${version} is missing a declared permissive SPDX license`);
+    } else if (isRestrictedLicenseText(license) || !isAllowedLicense(license)) {
       errors.push(`PyPI package ${identifier}==${version} declares disallowed license "${license}"`);
     }
     const candidateRepos = extractPyPiRepos(info);
@@ -223,7 +327,7 @@ async function parseJsonRpcResponse(res) {
  */
 export async function verifyRemoteMcp(
   manifest,
-  { fetchImpl = globalThis.fetch, timeoutMs = 15_000 } = {}
+  { fetchImpl = globalThis.fetch, resolveHost = null, timeoutMs = 15_000 } = {}
 ) {
   const errors = [];
   const src = manifest?.source;
@@ -275,6 +379,54 @@ export async function verifyRemoteMcp(
       toolCount: null,
       tools: [],
     };
+  }
+
+  // Defense against DNS-rebinding SSRF when resolving real network hosts
+  const effectiveResolver = resolveHost || (fetchImpl === globalThis.fetch ? defaultResolveHost : null);
+  if (effectiveResolver) {
+    let ips;
+    try {
+      ips = await effectiveResolver(parsedUrl.hostname);
+    } catch (err) {
+      return {
+        valid: false,
+        errors: [`DNS resolution failed for "${parsedUrl.hostname}": ${err.message}`],
+        tls: true,
+        domainVerified,
+        authMode,
+        protocolVersion: null,
+        serverInfo: null,
+        toolCount: null,
+        tools: [],
+      };
+    }
+    if (!Array.isArray(ips) || ips.length === 0) {
+      return {
+        valid: false,
+        errors: [`DNS resolution returned no addresses for "${parsedUrl.hostname}"`],
+        tls: true,
+        domainVerified,
+        authMode,
+        protocolVersion: null,
+        serverInfo: null,
+        toolCount: null,
+        tools: [],
+      };
+    }
+    const blockedIp = ips.find((ip) => isPrivateOrReservedIp(ip));
+    if (blockedIp) {
+      return {
+        valid: false,
+        errors: [`Refusing to probe "${parsedUrl.hostname}": resolved to private/reserved IP "${blockedIp}"`],
+        tls: true,
+        domainVerified,
+        authMode,
+        protocolVersion: null,
+        serverInfo: null,
+        toolCount: null,
+        tools: [],
+      };
+    }
   }
 
   const baseHeaders = {
@@ -365,17 +517,17 @@ export async function verifyRemoteMcp(
     const wwwAuth = String(initRes.headers?.get?.('www-authenticate') ?? '');
     if (authMode === 'oauth2') {
       const metaMatch = wwwAuth.match(/resource_metadata="([^"]+)"/i);
-      const hasBearer = /\bBearer\b/i.test(wwwAuth);
-      if (!hasBearer && !metaMatch) {
+      if (!metaMatch) {
         return {
           valid: false,
           errors: [
-            'Endpoint returned HTTP 401 under oauth2 mode without Bearer or resource_metadata WWW-Authenticate header',
+            'Endpoint returned HTTP 401 under oauth2 mode without resource_metadata WWW-Authenticate header',
           ],
           tls: true,
           domainVerified,
           authMode,
           authRequired: true,
+          authChallengeVerified: false,
           handshakeVerified: false,
           protocolVersion: null,
           serverInfo: null,
@@ -383,24 +535,38 @@ export async function verifyRemoteMcp(
           tools: [],
         };
       }
-      if (metaMatch) {
-        const metaUrl = parseSafeHttpsUrl(metaMatch[1]);
-        if (!metaUrl) {
-          return {
-            valid: false,
-            errors: [`Invalid or insecure OAuth resource_metadata URL: "${metaMatch[1]}"`],
-            tls: true,
-            domainVerified,
-            authMode,
-            authRequired: true,
-            handshakeVerified: false,
-            protocolVersion: null,
-            serverInfo: null,
-            toolCount: null,
-            tools: [],
-          };
-        }
+      const metaUrl = parseSafeHttpsUrl(metaMatch[1]);
+      if (!metaUrl || metaUrl.origin !== parsedUrl.origin) {
+        return {
+          valid: false,
+          errors: [`Invalid, insecure, or cross-origin OAuth resource_metadata URL: "${metaMatch[1]}"`],
+          tls: true,
+          domainVerified,
+          authMode,
+          authRequired: true,
+          authChallengeVerified: false,
+          handshakeVerified: false,
+          protocolVersion: null,
+          serverInfo: null,
+          toolCount: null,
+          tools: [],
+        };
       }
+    } else if (!wwwAuth.trim()) {
+      return {
+        valid: false,
+        errors: [`Endpoint returned HTTP 401 under ${authMode} mode without a WWW-Authenticate header`],
+        tls: true,
+        domainVerified,
+        authMode,
+        authRequired: true,
+        authChallengeVerified: false,
+        handshakeVerified: false,
+        protocolVersion: null,
+        serverInfo: null,
+        toolCount: null,
+        tools: [],
+      };
     }
     return {
       valid: true,
@@ -409,7 +575,8 @@ export async function verifyRemoteMcp(
       domainVerified,
       authMode,
       authRequired: true,
-      handshakeVerified: true,
+      authChallengeVerified: true,
+      handshakeVerified: false,
       protocolVersion: null,
       serverInfo: null,
       toolCount: null,

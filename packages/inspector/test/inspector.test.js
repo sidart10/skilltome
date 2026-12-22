@@ -1143,4 +1143,86 @@ description: Design and build distinctive, accessible web interfaces with discip
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it('enforces DNS SSRF check, strict oauth2 metadata, missing npm license, balanced SPDX parens, and no pass->llm-reviewed promotion (review fixes)', async () => {
+    const remoteManifest = baseManifest({
+      id: 'ssrf-hosted',
+      type: 'mcp',
+      source: {
+        kind: 'remote-mcp',
+        vendor: 'Acme',
+        namespace: 'com.acme/mcp',
+        remoteUrl: 'https://mcp.acme.com/mcp',
+        authMode: 'oauth2',
+      },
+    });
+    const ssrfRes = await verifyRemoteMcp(remoteManifest, {
+      resolveHost: async () => ['169.254.169.254'],
+      fetchImpl: async () => {
+        throw new Error('fetch should not be called on private IP');
+      },
+    });
+    assert.equal(ssrfRes.valid, false);
+    assert.match(ssrfRes.errors[0], /private\/reserved IP/i);
+
+    const bareBearer = await verifyRemoteMcp(remoteManifest, {
+      fetchImpl: async () =>
+        new Response('Unauthorized', { status: 401, headers: { 'www-authenticate': 'Bearer' } }),
+    });
+    assert.equal(bareBearer.valid, false);
+
+    const missingLic = await verifyMcpPackageRegistry(
+      { registryType: 'npm', identifier: '@example/demo', version: '1.2.3' },
+      {
+        expectedRepo: 'example/demo',
+        fetchImpl: async () => ({
+          ok: true,
+          status: 200,
+          json: async () => ({ repository: { url: 'https://github.com/example/demo' } }),
+        }),
+      }
+    );
+    assert.equal(missingLic.valid, false);
+
+    const balancedParens = checkLicenseCompliance(baseManifest({ id: 'paren-ok' }), [
+      { path: 'LICENSE', text: 'MIT License\n' },
+      { path: 'packages/a/package.json', text: JSON.stringify({ name: 'a', license: '(MIT) OR (Apache-2.0)' }) },
+    ]);
+    assert.equal(balancedParens.passed, true, balancedParens.issues.join('; '));
+
+    const llmPassJudge = createAnthropicJudge({
+      apiKey: 'test-key',
+      fetchImpl: async () => ({
+        ok: true,
+        json: async () => ({
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                securityVerdict: 'pass',
+                securityNotes: [],
+                rubric: { specificity: 90, structure: 90, portability: 90, completeness: 90, provenance: 90 },
+                craftScore: 90,
+                feedback: [],
+                storefront: {
+                  displayName: 'Exec Demo',
+                  category: 'engineering',
+                  tagline: 'Tests that LLM pass is not promoted to llm-reviewed.',
+                  plainSummary: 'Ensures executable tools require explicit llm-reviewed verdict.',
+                  highlights: ['Fail closed', 'Honest verdict'],
+                  artifactSeed: 'layered-glass-planes',
+                },
+              }),
+            },
+          ],
+        }),
+      }),
+    });
+    const out = await llmPassJudge({
+      manifest: baseManifest({ id: 'no-promote' }),
+      files: [{ path: 'scripts/run.go', text: 'package main\nfunc main(){}\n' }],
+      stage1: { needsAgenticSecurityAudit: true, security: { riskScore: 0, engine: 'mock', findings: [] } },
+    });
+    assert.equal(out.securityVerdict, 'reviewed');
+  });
 });

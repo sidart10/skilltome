@@ -216,7 +216,7 @@ description: Coordinates product, design, and engineering agents for focused lau
       const pathHash = crypto.createHash('sha256').update('teams/launch-squad').digest('hex').slice(0, 8);
       const repoCacheDir = path.join(
         tmp,
-        `cache/sidart10__skilltome-originals/${'b'.repeat(40)}/teams_launch-squad_${pathHash}`
+        `cache/sidart10__skilltome-originals/${'b'.repeat(40)}/teams_launch-squad_${pathHash}_std`
       );
       fs.mkdirSync(repoCacheDir, { recursive: true });
       fs.cpSync(matDir, repoCacheDir, { recursive: true });
@@ -1183,6 +1183,7 @@ export function ok() { return true; }
       { path: 'Dockerfile', sha: '5'.repeat(40), size: 150, mode: '100644' },
       { path: 'LICENSE', sha: '6'.repeat(40), size: 120, mode: '100644' },
       { path: 'node_modules/pkg/index.js', sha: '7'.repeat(40), size: 100, mode: '100644' },
+      { path: 'packages/sub/node_modules/x/index.js', sha: 'e'.repeat(40), size: 100, mode: '100644' },
       { path: 'tests/server.test.ts', sha: '8'.repeat(40), size: 100, mode: '100644' },
       { path: 'dist/bundle.js', sha: '9'.repeat(40), size: 100, mode: '100644' },
       { path: 'link-to-outside', sha: 'a'.repeat(40), size: 20, mode: '120000' },
@@ -1199,7 +1200,7 @@ export function ok() { return true; }
     for (const req of ['src/server.ts', 'arxiv_mcp_server/server.py', 'pyproject.toml', 'server.json', 'Dockerfile', 'LICENSE']) {
       assert.ok(pickedPaths.includes(req), `expected MCP fetch to include ${req}`);
     }
-    for (const excl of ['node_modules/pkg/index.js', 'tests/server.test.ts', 'dist/bundle.js', 'link-to-outside', 'logo.png', 'bin/helper.wasm', 'cache/mod.pyc']) {
+    for (const excl of ['node_modules/pkg/index.js', 'packages/sub/node_modules/x/index.js', 'tests/server.test.ts', 'dist/bundle.js', 'link-to-outside', 'logo.png', 'bin/helper.wasm', 'cache/mod.pyc']) {
       assert.equal(pickedPaths.includes(excl), false, `expected MCP fetch to exclude ${excl}`);
     }
     assert.equal(pickedMcp.skippedSymlinkCount, 1);

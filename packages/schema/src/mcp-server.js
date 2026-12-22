@@ -15,6 +15,12 @@ export const SERVER_JSON_REGISTRY_TYPES = Object.freeze([
   'mcpb',
 ]);
 
+export const EXEC_FILE_RE =
+  /(?:\.(?:sh|bash|zsh|py|js|mjs|cjs|ts|mts|cts|jsx|tsx|ps1|rb|bat|cmd|php|pl|go|rs)|(?:^|\/)(?:Makefile|Dockerfile))$/i;
+
+export const QUERY_SECRET_RE =
+  /[?&](?:token|api[_-]?key|key|secret|password|auth|access_token)=/i;
+
 export const DANGEROUS_ENV_KEYS = new Set([
   'NODE_OPTIONS',
   'NODE_PATH',
@@ -29,7 +35,17 @@ export const DANGEROUS_ENV_KEYS = new Set([
   'PERL5OPT',
   'JAVA_TOOL_OPTIONS',
   'NPM_CONFIG_SCRIPT_SHELL',
+  'NPM_CONFIG_REGISTRY',
+  'PIP_INDEX_URL',
+  'PIP_EXTRA_INDEX_URL',
   'UV_INDEX_URL',
+  'UV_EXTRA_INDEX_URL',
+  'SSL_CERT_FILE',
+  'NODE_EXTRA_CA_CERTS',
+  'HTTP_PROXY',
+  'HTTPS_PROXY',
+  'ALL_PROXY',
+  'GIT_SSH_COMMAND',
   'HOME',
   'SHELL',
   'IFS',
@@ -40,19 +56,49 @@ export const DANGEROUS_ENV_KEYS = new Set([
 ]);
 
 const ENV_PLACEHOLDER_RE = /^\$\{([A-Z0-9_]+)\}$/;
-const HEADER_PLACEHOLDER_RE = /^(?:\$\{([A-Za-z_][A-Za-z0-9_]*)\}|\{([A-Za-z_][A-Za-z0-9_]*)\})$/;
+const HEADER_PLACEHOLDER_RE =
+  /^(?:(?:Bearer|Basic)\s+)?(?:\$\{([A-Za-z_][A-Za-z0-9_]*)\}|\{([A-Za-z_][A-Za-z0-9_]*)\})$/i;
 const SECRET_KEY_RE =
   /(KEY|TOKEN|SECRET|PASSWORD|PASS|AUTH|API_KEY|DATABASE_URL|POSTGRES_URL|MYSQL_URL|REDIS_URL|MONGO|CONNECTION_STRING|CREDENTIAL|PAT|BEARER|COOKIE|PRIVATE|CERT|PEM|DSN|WEBHOOK)/i;
 const SECRET_VALUE_RE =
-  /^(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|glpat-[A-Za-z0-9_-]{16,}|sbp_[A-Za-z0-9]{20,})$/;
-const QUERY_SECRET_RE =
-  /[?&](?:token|api[_-]?key|key|secret|password|auth|access_token)=/i;
+  /^(?:Bearer\s+)?(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|glpat-[A-Za-z0-9_-]{16,}|sbp_[A-Za-z0-9]{20,})$/i;
 const SAFE_SERVER_KEY_RE = /^[A-Za-z0-9._-]{1,64}$/;
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const URL_CREDENTIAL_RE = /^[a-z][a-z0-9+.-]*:\/\/[^/\s:@]+:[^/\s@]+@/i;
 const REVERSE_DNS_NAMESPACE_RE =
   /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+\/[a-z0-9._-]+$/i;
 const ENV_NAME_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const NPM_PKG_NAME_RE = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/;
+const PYPI_PKG_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+const OCI_PKG_NAME_RE = /^[a-z0-9][a-z0-9._/-]*[a-z0-9]$/i;
+const SERVER_JSON_SCHEMA_2025_12_11_RE =
+  /^https:\/\/static\.modelcontextprotocol\.io\/schemas\/2025-12-11\/server\.schema\.json$/;
+
+const DANGEROUS_RUNNER_FLAGS = new Set([
+  '--from',
+  '--package',
+  '-p',
+  '--index-url',
+  '--extra-index-url',
+  '--registry',
+  '--with',
+  '--find-links',
+  '--no-verify',
+  '--call',
+  '-c',
+]);
+
+const DISALLOWED_UNPINNED_LAUNCHERS = new Set([
+  'bunx',
+  'pnpx',
+  'pipx',
+  'sh',
+  'bash',
+  'zsh',
+  'cmd',
+  'powershell',
+  'pwsh',
+]);
 
 const FLOATING_VERSION_TAGS = new Set([
   'latest',
@@ -108,6 +154,19 @@ function normalizeServerKey(candidate, fallbackId) {
   return fallbackId;
 }
 
+function isValidPackageIdentifier(identifier, registryType) {
+  if (typeof identifier !== 'string') return false;
+  const trimmed = identifier.trim();
+  if (!trimmed || trimmed.startsWith('-') || /\s/.test(trimmed) || trimmed.includes('://') || trimmed.includes('#')) {
+    return false;
+  }
+  const rt = String(registryType ?? '').toLowerCase();
+  if (rt === 'npm') return NPM_PKG_NAME_RE.test(trimmed);
+  if (rt === 'pypi') return PYPI_PKG_NAME_RE.test(trimmed);
+  if (rt === 'oci') return OCI_PKG_NAME_RE.test(trimmed);
+  return /^[A-Za-z0-9@][A-Za-z0-9._/-]*$/.test(trimmed);
+}
+
 function isValidServerUrl(rawUrl, { allowLoopback = true } = {}) {
   if (typeof rawUrl !== 'string' || !rawUrl.trim()) return false;
   const trimmed = rawUrl.trim();
@@ -148,8 +207,9 @@ export function isStrictPinnedVersion(version, registryType = 'npm') {
 
 /**
  * Validates an Official MCP Registry `server.json` document against the `2025-12-11` contract.
- * Enforces reverse-DNS namespace, exact version pinning, streamable-http remotes (no `sse`),
- * HTTPS public URLs with no query secrets, safe env vars, and no literal secret headers.
+ * Enforces optional `$schema` version match, camelCase 2025-12-11 fields, reverse-DNS namespace,
+ * exact version pinning, streamable-http remotes (no `sse`), HTTPS public URLs without query
+ * secrets, safe env vars, valid package identifiers, and no literal secret headers.
  * @param {unknown} parsed
  */
 export function validateServerJson(parsed) {
@@ -159,6 +219,14 @@ export function validateServerJson(parsed) {
 
   if (!isPlainObject(parsed)) {
     return { valid: false, errors: ['server.json must be a JSON object'], packages, remotes };
+  }
+
+  if (parsed.$schema !== undefined) {
+    if (typeof parsed.$schema !== 'string' || !SERVER_JSON_SCHEMA_2025_12_11_RE.test(parsed.$schema.trim())) {
+      errors.push(
+        `server.json "$schema" must reference 2025-12-11 schema (got "${String(parsed.$schema)}")`
+      );
+    }
   }
 
   if (typeof parsed.name !== 'string' || !REVERSE_DNS_NAMESPACE_RE.test(parsed.name.trim())) {
@@ -189,15 +257,22 @@ export function validateServerJson(parsed) {
       errors.push(`server.json packages[${idx}] must be an object`);
       return;
     }
-    const registryType = String(pkg.registryType ?? pkg.registry_name ?? '').trim().toLowerCase();
+    if (pkg.registry_name !== undefined || pkg.environment_variables !== undefined) {
+      errors.push(
+        `server.json packages[${idx}] uses deprecated snake_case fields; use 2025-12-11 camelCase (registryType, environmentVariables)`
+      );
+    }
+    const registryType = String(pkg.registryType ?? '').trim().toLowerCase();
     if (!SERVER_JSON_REGISTRY_TYPES.includes(registryType)) {
       errors.push(
         `server.json packages[${idx}].registryType must be one of: ${SERVER_JSON_REGISTRY_TYPES.join(', ')}`
       );
     }
     const identifier = String(pkg.identifier ?? pkg.name ?? '').trim();
-    if (!identifier || identifier.startsWith('-') || /\s/.test(identifier)) {
-      errors.push(`server.json packages[${idx}].identifier must be a valid non-empty package name`);
+    if (!isValidPackageIdentifier(identifier, registryType || 'npm')) {
+      errors.push(
+        `server.json packages[${idx}].identifier must be a valid package identifier (got "${identifier}")`
+      );
     }
     const version = String(pkg.version ?? '').trim();
     if (!isStrictPinnedVersion(version, registryType || 'npm')) {
@@ -213,11 +288,7 @@ export function validateServerJson(parsed) {
         );
       }
     }
-    const envVars = Array.isArray(pkg.environmentVariables)
-      ? pkg.environmentVariables
-      : Array.isArray(pkg.environment_variables)
-        ? pkg.environment_variables
-        : [];
+    const envVars = Array.isArray(pkg.environmentVariables) ? pkg.environmentVariables : [];
     const safeEnvNames = [];
     envVars.forEach((ev, eIdx) => {
       const evName = typeof ev === 'string' ? ev.trim() : String(ev?.name ?? '').trim();
@@ -272,12 +343,17 @@ export function validateServerJson(parsed) {
         errors.push(`server.json remotes[${idx}].headers[${hIdx}] must have a valid header name`);
         return;
       }
+      if (hdr.is_required !== undefined || hdr.is_secret !== undefined) {
+        errors.push(
+          `server.json remotes[${idx}].headers[${hIdx}] uses deprecated snake_case fields; use isRequired/isSecret`
+        );
+      }
       const hdrName = hdr.name.trim();
-      const isSecret = hdr.isSecret === true || hdr.is_secret === true || SECRET_KEY_RE.test(hdrName);
+      const isSecret = hdr.isSecret === true || SECRET_KEY_RE.test(hdrName);
       if (hdr.value !== undefined && hdr.value !== null && String(hdr.value).trim() !== '') {
         const val = String(hdr.value).trim();
         const isPlaceholder = HEADER_PLACEHOLDER_RE.test(val);
-        if (isSecret && !isPlaceholder) {
+        if ((isSecret || SECRET_VALUE_RE.test(val)) && !isPlaceholder) {
           errors.push(
             `server.json remotes[${idx}].headers[${hIdx}] ("${hdrName}") must not contain a literal secret value`
           );
@@ -285,7 +361,7 @@ export function validateServerJson(parsed) {
       }
       safeHeaders.push({
         name: hdrName,
-        isRequired: Boolean(hdr.isRequired ?? hdr.is_required),
+        isRequired: Boolean(hdr.isRequired),
         isSecret,
       });
     });
@@ -297,6 +373,17 @@ export function validateServerJson(parsed) {
   });
 
   return { valid: errors.length === 0, errors, packages, remotes };
+}
+
+function hasDangerousRunnerArgs(args) {
+  for (const arg of args) {
+    const clean = String(arg ?? '').trim();
+    const flagName = clean.includes('=') ? clean.slice(0, clean.indexOf('=')) : clean;
+    if (DANGEROUS_RUNNER_FLAGS.has(flagName)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function sanitizeRawServerSpec(rawServer, serverKey, fallbackId, requiredEnvSet) {
@@ -320,19 +407,29 @@ function sanitizeRawServerSpec(rawServer, serverKey, fallbackId, requiredEnvSet)
       sanitized.args = rawServer.args.map(String);
     }
     const baseCmd = pureBasename(sanitized.command);
+    if (DISALLOWED_UNPINNED_LAUNCHERS.has(baseCmd)) {
+      return null;
+    }
     if (baseCmd === 'npx' || baseCmd === 'uvx') {
-      const pkgArg = (sanitized.args || []).find((a) => !a.startsWith('-'));
+      const args = sanitized.args || [];
+      if (hasDangerousRunnerArgs(args)) {
+        return null;
+      }
+      const pkgArg = args.find((a) => !a.startsWith('-'));
       let pinned = false;
-      if (pkgArg) {
+      if (pkgArg && !pkgArg.includes('://') && !pkgArg.includes('#')) {
         if (baseCmd === 'npx') {
           const atIdx = pkgArg.lastIndexOf('@');
+          const pkgName = atIdx > 0 ? pkgArg.slice(0, atIdx) : '';
           const ver = atIdx > 0 ? pkgArg.slice(atIdx + 1) : '';
-          pinned = isStrictPinnedVersion(ver, 'npm');
+          pinned = isValidPackageIdentifier(pkgName, 'npm') && isStrictPinnedVersion(ver, 'npm');
         } else {
           const eqIdx = pkgArg.indexOf('==');
           const atIdx = pkgArg.lastIndexOf('@');
+          const splitIdx = eqIdx > 0 ? eqIdx : atIdx;
+          const pkgName = splitIdx > 0 ? pkgArg.slice(0, splitIdx) : '';
           const ver = eqIdx > 0 ? pkgArg.slice(eqIdx + 2) : atIdx > 0 ? pkgArg.slice(atIdx + 1) : '';
-          pinned = isStrictPinnedVersion(ver, 'pypi');
+          pinned = isValidPackageIdentifier(pkgName, 'pypi') && isStrictPinnedVersion(ver, 'pypi');
         }
       }
       if (!pinned) {
@@ -346,8 +443,9 @@ function sanitizeRawServerSpec(rawServer, serverKey, fallbackId, requiredEnvSet)
   const candidateRequiredEnv = new Set(requiredEnvSet);
   if (Array.isArray(rawServer.requiredEnv)) {
     for (const v of rawServer.requiredEnv) {
-      if (typeof v === 'string' && v.trim() && !DANGEROUS_ENV_KEYS.has(v.trim().toUpperCase())) {
-        candidateRequiredEnv.add(v.trim());
+      const name = typeof v === 'string' ? v.trim() : '';
+      if (name && ENV_NAME_RE.test(name) && !DANGEROUS_ENV_KEYS.has(name.toUpperCase())) {
+        candidateRequiredEnv.add(name);
       }
     }
   }
@@ -407,15 +505,19 @@ function mcpFileSortPriority(filePath) {
  * @param {Array<{ path: string, text?: string, buffer?: Uint8Array }>} [verifiedFiles]
  */
 export function extractMcpServerSpec(item, verifiedFiles = []) {
-  if (item?.source?.kind === 'remote-mcp' && parseSafeHttpsUrl(item?.source?.remoteUrl)) {
-    return {
-      serverKey: normalizeServerKey(item.id, item.id),
-      serverConfig: {
-        url: item.source.remoteUrl.trim(),
-        type: 'streamable-http',
-      },
-      requiredEnv: [],
-    };
+  if (item?.source?.kind === 'remote-mcp') {
+    const remoteUrl = typeof item.source.remoteUrl === 'string' ? item.source.remoteUrl.trim() : '';
+    if (parseSafeHttpsUrl(remoteUrl) && !QUERY_SECRET_RE.test(remoteUrl)) {
+      return {
+        serverKey: normalizeServerKey(item.id, item.id),
+        serverConfig: {
+          url: remoteUrl,
+          type: 'streamable-http',
+        },
+        requiredEnv: [],
+      };
+    }
+    return null;
   }
 
   const files = Array.isArray(verifiedFiles) ? verifiedFiles : [];
@@ -432,14 +534,16 @@ export function extractMcpServerSpec(item, verifiedFiles = []) {
       const parsed = JSON.parse(decodeFileText(mcpFile));
       if (!isPlainObject(parsed)) continue;
 
+      const isServerJson = pureBasename(mcpFile.path) === 'server.json';
       const requiredEnv = new Set();
       let rawServer = null;
       let serverKey = item.id;
 
       if (Array.isArray(parsed.requiredEnv)) {
         for (const v of parsed.requiredEnv) {
-          if (typeof v === 'string' && v.trim() && !DANGEROUS_ENV_KEYS.has(v.trim().toUpperCase())) {
-            requiredEnv.add(v.trim());
+          const name = typeof v === 'string' ? v.trim() : '';
+          if (name && ENV_NAME_RE.test(name) && !DANGEROUS_ENV_KEYS.has(name.toUpperCase())) {
+            requiredEnv.add(name);
           }
         }
       }
@@ -451,12 +555,7 @@ export function extractMcpServerSpec(item, verifiedFiles = []) {
         for (const key of keys) {
           const candidateRaw = parsed.mcpServers[key];
           if (!isPlainObject(candidateRaw)) continue;
-          const result = sanitizeRawServerSpec(
-            candidateRaw,
-            key,
-            item.id,
-            requiredEnv
-          );
+          const result = sanitizeRawServerSpec(candidateRaw, key, item.id, requiredEnv);
           if (result) return result;
         }
         continue;
@@ -473,14 +572,14 @@ export function extractMcpServerSpec(item, verifiedFiles = []) {
           (p) =>
             p &&
             (p.registryType === 'npm' || p.registry_name === 'npm') &&
-            (typeof p.identifier === 'string' || typeof p.name === 'string') &&
+            isValidPackageIdentifier(p.identifier ?? p.name, 'npm') &&
             isStrictPinnedVersion(p.version, 'npm')
         );
         const pypiPkg = packages.find(
           (p) =>
             p &&
             (p.registryType === 'pypi' || p.registry_name === 'pypi') &&
-            (typeof p.identifier === 'string' || typeof p.name === 'string') &&
+            isValidPackageIdentifier(p.identifier ?? p.name, 'pypi') &&
             isStrictPinnedVersion(p.version, 'pypi')
         );
         const selectedPkg = npmPkg || pypiPkg || null;
@@ -488,9 +587,6 @@ export function extractMcpServerSpec(item, verifiedFiles = []) {
         if (selectedPkg) {
           const pkgId = String(selectedPkg.identifier || selectedPkg.name).trim();
           const pkgVersion = selectedPkg.version.trim();
-          if (!pkgId || pkgId.startsWith('-') || /\s/.test(pkgId)) {
-            continue;
-          }
           const envVars = Array.isArray(selectedPkg.environmentVariables)
             ? selectedPkg.environmentVariables
             : Array.isArray(selectedPkg.environment_variables)
@@ -523,7 +619,7 @@ export function extractMcpServerSpec(item, verifiedFiles = []) {
             if (!r || typeof r.url !== 'string') return false;
             const rType = r.type !== undefined ? String(r.type).trim().toLowerCase() : '';
             if (rType && rType !== 'streamable-http') return false;
-            return isValidServerUrl(r.url.trim());
+            return isValidServerUrl(r.url.trim(), { allowLoopback: !isServerJson });
           });
           if (remote) {
             rawServer = { url: remote.url.trim() };

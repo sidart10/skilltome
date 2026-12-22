@@ -693,3 +693,37 @@ export function validateRequiresGraph(input) {
     cycles,
   };
 }
+
+/**
+ * Returns the subset of manifests reachable via `source.requires` from `rootIds`
+ * so per-ability checks ignore unrelated broken entries elsewhere in a registry.
+ * @param {string[]} rootIds
+ * @param {Array<any>} allManifests
+ */
+export function extractReachableManifests(rootIds, allManifests) {
+  const byId = new Map();
+  for (const m of Array.isArray(allManifests) ? allManifests : []) {
+    if (m && typeof m === 'object' && typeof m.id === 'string' && m.id.trim()) {
+      byId.set(m.id, m);
+    }
+  }
+  const visited = new Set();
+  const queue = Array.isArray(rootIds) ? [...rootIds] : [];
+  const out = [];
+  while (queue.length > 0) {
+    const id = queue.shift();
+    if (visited.has(id)) continue;
+    visited.add(id);
+    const m = byId.get(id);
+    if (!m) continue;
+    out.push(m);
+    if (Array.isArray(m.source?.requires)) {
+      for (const dep of m.source.requires) {
+        if (typeof dep === 'string' && !visited.has(dep) && byId.has(dep)) {
+          queue.push(dep);
+        }
+      }
+    }
+  }
+  return out;
+}

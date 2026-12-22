@@ -10,7 +10,12 @@ import {
   inspectComponent,
   resolveStage2Judge,
 } from '@skilltome/inspector';
-import { REGISTRY_SUBDIRS, validateManifest, validateRequiresGraph } from '@skilltome/schema';
+import {
+  REGISTRY_SUBDIRS,
+  extractReachableManifests,
+  validateManifest,
+  validateRequiresGraph,
+} from '@skilltome/schema';
 function loadReadableRegistryManifests(registryDir) {
   if (!fs.existsSync(registryDir)) return [];
   const manifests = [];
@@ -73,6 +78,7 @@ export async function inspectManifestFiles({
   preferExternalCli = true,
   requireExternalCli = false,
   requireLlm = false,
+  verifyMcpRegistry = false,
   useLlm = 'auto',
   judge: customJudge = null,
   rubricVersion: customRubricVersion = undefined,
@@ -88,6 +94,20 @@ export async function inspectManifestFiles({
   const cache = new InspectionCache(inspectionCachePath);
   const registryDir = path.join(appRoot, 'registry');
   const existingRegistryManifests = loadReadableRegistryManifests(registryDir);
+  // Overlay readable PR manifests onto existing registry so PRs adding mutually dependent [A, B] validate cleanly
+  const poolById = new Map(existingRegistryManifests.map((m) => [m.id, m]));
+  for (const relOrAbs of filePaths) {
+    const absPath = path.isAbsolute(relOrAbs) ? relOrAbs : path.join(appRoot, relOrAbs);
+    try {
+      const parsed = JSON.parse(fs.readFileSync(absPath, 'utf8'));
+      if (parsed && typeof parsed === 'object' && typeof parsed.id === 'string' && parsed.id.trim()) {
+        poolById.set(parsed.id, parsed);
+      }
+    } catch {
+      // Reported per-file below
+    }
+  }
+  const mergedRegistryManifests = Array.from(poolById.values());
   const results = [];
 
   for (const relOrAbs of filePaths) {
@@ -137,7 +157,9 @@ export async function inspectManifestFiles({
         judge: resolved.judge,
         preferExternalCli,
         requireExternalCli,
-        registryManifests: existingRegistryManifests,
+        verifyMcpRegistry: Boolean(verifyMcpRegistry && !offline),
+        verifyRemoteMcpLive: !offline,
+        registryManifests: mergedRegistryManifests,
         ...(resolved.rubricVersion ? { rubricVersion: resolved.rubricVersion } : {}),
       });
       if (
@@ -145,10 +167,11 @@ export async function inspectManifestFiles({
         Array.isArray(manifest?.source?.requires) &&
         manifest.source.requires.length > 0
       ) {
-        const graphCheck = validateRequiresGraph([
-          ...existingRegistryManifests.filter((m) => m.id !== manifest.id),
-          manifest,
-        ]);
+        const reachable = extractReachableManifests(
+          [manifest.id],
+          [...mergedRegistryManifests.filter((m) => m.id !== manifest.id), manifest]
+        );
+        const graphCheck = validateRequiresGraph(reachable);
         if (!graphCheck.valid) {
           results.push({
             id,
@@ -159,6 +182,8 @@ export async function inspectManifestFiles({
             stage1: res.stage1,
             stage2: null,
             compiledManifest: null,
+            llmReviewed: false,
+            autoMergeEligible: false,
           });
           continue;
         }
@@ -206,6 +231,7 @@ async function runCli() {
   const jsonOut = getArgValue(argv, '--json-out');
   const requireExternalCli = argv.includes('--require-external-cli');
   const requireLlm = argv.includes('--require-llm');
+  const verifyMcpRegistry = argv.includes('--verify-mcp-registry');
   const offline = argv.includes('--offline');
   const useLlm = argv.includes('--no-llm') ? false : argv.includes('--llm') ? true : 'auto';
 
@@ -242,6 +268,7 @@ async function runCli() {
     offline,
     requireExternalCli,
     requireLlm,
+    verifyMcpRegistry,
     useLlm,
   });
 

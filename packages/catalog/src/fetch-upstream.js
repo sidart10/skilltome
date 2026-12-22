@@ -2,23 +2,20 @@ import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { isBlockedProprietarySource, isSafeRelativePath, validateManifest } from '@skilltome/schema';
+import { EXEC_FILE_RE, isBlockedProprietarySource, isSafeRelativePath, validateManifest } from '@skilltome/schema';
 import { computeGitBlobSha } from '@skilltome/inspector';
 
 const ROOT_DOC_ALLOW_RE =
   /^(?:SKILL\.md|AGENTS\.md|README\.md|LICENSE(?:\.[A-Za-z0-9]+)?|LICENCE(?:\.[A-Za-z0-9]+)?|NOTICE(?:\.[A-Za-z0-9]+)?|COPYING(?:\.[A-Za-z0-9]+)?|package\.json|package-lock\.json|pyproject\.toml|uv\.lock|Cargo\.toml|go\.mod|Dockerfile|Makefile|server\.json|mcp\.json|\.mcp\.json|mcp_config\.json|config\.toml|hooks\.json|\.claude\/settings\.json|plugin\.json|\.claude-plugin\/plugin\.json|\.cursor-plugin\/plugin\.json)$/i;
 
 const MCP_ROOT_EXCLUDE_DIR_RE =
-  /^(?:node_modules|\.git|\.venv|venv|__pycache__|\.pytest_cache|dist|build|target|out|coverage|\.next|\.astro|vendor|testdata|fixtures|__tests__|tests?|spec|docs|examples|benchmarks|assets|images|img|media|\.github\/ISSUE_TEMPLATE)\//i;
+  /(?:^|\/)(?:node_modules|\.git|\.venv|venv|__pycache__|\.pytest_cache|dist|build|target|out|coverage|\.next|\.astro|vendor|testdata|fixtures|__tests__|tests?|spec|docs|examples|benchmarks|assets|images|img|media|\.github\/ISSUE_TEMPLATE)\//i;
 
 const MEDIA_BINARY_SKIP_RE =
-  /\.(?:png|jpe?g|gif|webp|ico|woff2?|ttf|otf|eot|mp4|mov|mp3|wav|pdf)$/i;
+  /\.(?:png|jpe?g|gif|webp|ico|woff2?|ttf|otf|eot|mp4|mov|mp3|wav)$/i;
 
 const OPAQUE_BINARY_SKIP_RE =
-  /\.(?:zip|tar|gz|tgz|bz2|xz|7z|wasm|exe|dll|so|dylib|pyc|pyo|whl|jar|class|node|bin|dmg|pkg)$/i;
-
-const TIER0_EXEC_RE =
-  /(?:\.(?:sh|bash|zsh|py|js|mjs|cjs|ts|mts|cts|jsx|tsx|ps1|rb|bat|cmd|php|pl|go|rs)|(?:^|\/)(?:Makefile|Dockerfile))$/i;
+  /\.(?:pdf|zip|tar|gz|tgz|bz2|xz|7z|wasm|exe|dll|so|dylib|pyc|pyo|whl|jar|class|node|bin|dmg|pkg)$/i;
 
 const TIER1_CONFIG_RE =
   /(?:(?:^|\/)(?:licen[cs]e|copying|notice|terms)|(?:^|\/)(?:server\.json|mcp\.json|\.mcp\.json|skilltome-mcp\.json|mcp_config\.json|plugin\.json|hooks\.json|\.claude\/settings\.json|package\.json|pyproject\.toml|Cargo\.toml|go\.mod|config\.toml)$|(?:^|\/)(?:hooks|routines|\.claude-plugin|\.cursor-plugin|\.codex-plugin)\/|\.(?:ya?ml|toml)$)/i;
@@ -29,6 +26,7 @@ const TIER2_CORE_DOC_RE =
 const MAX_BLOB_BYTES = 512_000;
 const MAX_LICENSE_BLOB_BYTES = 128_000;
 const MAX_BLOBS_PER_ABILITY = 40;
+const MAX_MUST_INCLUDE_BLOBS = 120;
 
 function getGitHubToken() {
   if (process.env.GITHUB_TOKEN) return process.env.GITHUB_TOKEN;
@@ -88,7 +86,7 @@ async function fetchRawFile(repo, commit, relPath, token) {
 }
 
 function materializationPriority(relPath) {
-  if (TIER0_EXEC_RE.test(relPath)) return 0;
+  if (EXEC_FILE_RE.test(relPath)) return 0;
   if (TIER1_CONFIG_RE.test(relPath)) return 1;
   if (TIER2_CORE_DOC_RE.test(relPath)) return 2;
   return 3;
@@ -195,11 +193,15 @@ export function selectManifestBlobs(blobs, manifest) {
     return codeUnitCompare(a.relPath, b.relPath);
   });
 
-  // Never drop Tier 0 (executables/scripts) or Tier 1 (configs/hooks/routines/licenses) behind the cap
-  const mustInclude = selected.filter((f) => f.tier <= 1);
+  // Never drop Tier 0/1 behind the 40-file cap; cap total mustInclude at MAX_MUST_INCLUDE_BLOBS fail-closed
+  const allMustInclude = selected.filter((f) => f.tier <= 1);
+  const mustIncludeTruncated = allMustInclude.length > MAX_MUST_INCLUDE_BLOBS;
+  const mustInclude = mustIncludeTruncated
+    ? allMustInclude.slice(0, MAX_MUST_INCLUDE_BLOBS)
+    : allMustInclude;
   const optional = selected.filter((f) => f.tier >= 2);
   const remaining = Math.max(0, MAX_BLOBS_PER_ABILITY - mustInclude.length);
-  const truncatedByFileCap = optional.length > remaining;
+  const truncatedByFileCap = mustIncludeTruncated || optional.length > remaining;
 
   const capped = [...mustInclude, ...optional.slice(0, remaining)].map(
     ({ repoPath, relPath, sha }) => ({ repoPath, relPath, sha })
@@ -208,34 +210,36 @@ export function selectManifestBlobs(blobs, manifest) {
   // Preserve upstream root LICENSE / NOTICE / COPYING if the component subdir lacks one (capped at 128 KB)
   const hasLicense = capped.some((f) => /^(?:licen[cs]e|copying)/i.test(path.posix.basename(f.relPath)));
   if (!hasLicense) {
-    const rootLicense = blobs.find(
-      (b) =>
-        b.mode !== '120000' &&
-        /^(?:LICENSE|LICENSE\.txt|LICENSE\.md|LICENCE|COPYING)$/i.test(b.path) &&
-        (typeof b.size !== 'number' || b.size <= MAX_LICENSE_BLOB_BYTES)
+    const rootLicenseCandidate = blobs.find(
+      (b) => b.mode !== '120000' && /^(?:LICENSE|LICENSE\.txt|LICENSE\.md|LICENCE|COPYING)$/i.test(b.path)
     );
-    if (rootLicense) {
-      capped.push({
-        repoPath: rootLicense.path,
-        relPath: rootLicense.path,
-        sha: rootLicense.sha,
-      });
+    if (rootLicenseCandidate) {
+      if (typeof rootLicenseCandidate.size === 'number' && rootLicenseCandidate.size > MAX_LICENSE_BLOB_BYTES) {
+        skippedOversizeCount += 1;
+      } else {
+        capped.push({
+          repoPath: rootLicenseCandidate.path,
+          relPath: rootLicenseCandidate.path,
+          sha: rootLicenseCandidate.sha,
+        });
+      }
     }
   }
   const hasNotice = capped.some((f) => /^notice/i.test(path.posix.basename(f.relPath)));
   if (!hasNotice) {
-    const rootNotice = blobs.find(
-      (b) =>
-        b.mode !== '120000' &&
-        /^NOTICE(?:\.txt|\.md)?$/i.test(b.path) &&
-        (typeof b.size !== 'number' || b.size <= MAX_LICENSE_BLOB_BYTES)
+    const rootNoticeCandidate = blobs.find(
+      (b) => b.mode !== '120000' && /^NOTICE(?:\.txt|\.md)?$/i.test(b.path)
     );
-    if (rootNotice) {
-      capped.push({
-        repoPath: rootNotice.path,
-        relPath: rootNotice.path,
-        sha: rootNotice.sha,
-      });
+    if (rootNoticeCandidate) {
+      if (typeof rootNoticeCandidate.size === 'number' && rootNoticeCandidate.size > MAX_LICENSE_BLOB_BYTES) {
+        skippedOversizeCount += 1;
+      } else {
+        capped.push({
+          repoPath: rootNoticeCandidate.path,
+          relPath: rootNoticeCandidate.path,
+          sha: rootNoticeCandidate.sha,
+        });
+      }
     }
   }
 
@@ -314,8 +318,14 @@ export async function materializeManifest(manifest, { cacheRoot, offline = false
 
   const safeRepo = manifest.source.repo.replace('/', '__');
   const rawSub = manifest.source.path || '_root';
+  const isGitMcpRoot =
+    manifest.type === 'mcp' &&
+    (manifest.source?.kind ?? 'git') === 'git' &&
+    rawSub === '_root' &&
+    !(Array.isArray(manifest.source.include) && manifest.source.include.length > 0);
+  const fetchMode = isGitMcpRoot ? 'mcp-root' : 'std';
   const pathHash = crypto.createHash('sha256').update(rawSub).digest('hex').slice(0, 8);
-  const safeSubBase = `${rawSub.replace(/[^A-Za-z0-9._-]+/g, '_')}_${pathHash}`;
+  const safeSubBase = `${rawSub.replace(/[^A-Za-z0-9._-]+/g, '_')}_${pathHash}_${fetchMode}`;
   const includeSuffix =
     Array.isArray(manifest.source.include) && manifest.source.include.length > 0
       ? `__inc-${crypto
@@ -332,7 +342,15 @@ export async function materializeManifest(manifest, { cacheRoot, offline = false
   const markerPath = path.join(destDir, '.skilltome-materialized.json');
 
   if (fs.existsSync(markerPath)) {
-    return { dirPath: destDir, fromCache: true };
+    try {
+      const existingMarker = JSON.parse(fs.readFileSync(markerPath, 'utf8'));
+      // Allow legacy markers lacking `fetchMode` for `std`, but never reuse a `std` cache for `mcp-root`
+      if (fetchMode !== 'mcp-root' || existingMarker?.fetchMode === 'mcp-root') {
+        return { dirPath: destDir, fromCache: true };
+      }
+    } catch {
+      // Corrupt marker falls through to clean refetch
+    }
   }
   if (offline) {
     throw new Error(`Offline mode: missing materialized cache for ${manifest.id} at ${destDir}`);
@@ -353,6 +371,15 @@ export async function materializeManifest(manifest, { cacheRoot, offline = false
     );
   }
 
+  const seenLower = new Set();
+  for (const item of filesToFetch) {
+    const lower = item.relPath.toLowerCase();
+    if (seenLower.has(lower)) {
+      throw new Error(`Case-insensitive path collision in ${manifest.id}: "${item.relPath}"`);
+    }
+    seenLower.add(lower);
+  }
+
   fs.rmSync(destDir, { recursive: true, force: true });
   fs.mkdirSync(destDir, { recursive: true });
 
@@ -362,9 +389,6 @@ export async function materializeManifest(manifest, { cacheRoot, offline = false
     const batch = filesToFetch.slice(i, i + CONCURRENCY);
     await Promise.all(
       batch.map(async (item) => {
-        if (item.mode === '120000') {
-          throw new Error(`Refusing to fetch Git symlink entry ${manifest.id}:${item.repoPath}`);
-        }
         const buf = await fetchRawFile(manifest.source.repo, manifest.source.commit, item.repoPath, token);
         const actualSha = computeGitBlobSha(buf);
         if (actualSha !== item.sha) {
@@ -385,6 +409,7 @@ export async function materializeManifest(manifest, { cacheRoot, offline = false
     JSON.stringify(
       {
         id: manifest.id,
+        fetchMode,
         repo: manifest.source.repo,
         path: manifest.source.path,
         commit: manifest.source.commit,
