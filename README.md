@@ -15,6 +15,7 @@ The open-source resource hub &amp; directory for AI agents — curated skills, p
 - **Weekly Briefing:** [skilltome.substack.com](https://skilltome.substack.com)
 - **YouTube:** [@skilltome](https://www.youtube.com/@skilltome) · **Bluesky:** [@skilltome.bsky.social](https://bsky.app/profile/skilltome.bsky.social)
 - **Setup &amp; Hosted MCP:** [skilltome.xyz/setup](https://skilltome.xyz/setup)
+- **Official MCP Registry:** [io.github.sidart10/skilltome](https://registry.modelcontextprotocol.io/v0.1/servers?search=skilltome)
 - **Share a Repo:** [skilltome.xyz/submit](https://skilltome.xyz/submit)
 - **CLI (npm):** `npx skilltome`
 
