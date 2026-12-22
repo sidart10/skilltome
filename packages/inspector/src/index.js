@@ -13,7 +13,9 @@ import { verifyMcpPackageRegistry, verifyRemoteMcp } from './mcp-verify.js';
 import {
   DEFAULT_ANTHROPIC_OIDC_AUDIENCE,
   DEFAULT_ANTHROPIC_TOKEN_ENDPOINT,
+  createOidcTokenProvider,
   exchangeAnthropicOidcToken,
+  hasOidcEnv,
 } from './oidc.js';
 import { extractCodeSnippet, runStage1 } from './stage1.js';
 import {
@@ -46,9 +48,11 @@ export {
   SpendCapExceededError,
   SpendCircuitBreaker,
   createAnthropicJudge,
+  createOidcTokenProvider,
   defaultDeterministicJudge,
   estimateAnthropicHaikuCostUsd,
   exchangeAnthropicOidcToken,
+  hasOidcEnv,
   readMaterializedDirectory,
   resolveStage2Judge,
   runStage2,

@@ -1411,9 +1411,11 @@ export function ok() { return true; }
 
       const prevKey = process.env.ANTHROPIC_API_KEY;
       const prevAuth = process.env.ANTHROPIC_AUTH_TOKEN;
+      const prevRule = process.env.ANTHROPIC_FEDERATION_RULE_ID;
       try {
         delete process.env.ANTHROPIC_API_KEY;
         delete process.env.ANTHROPIC_AUTH_TOKEN;
+        delete process.env.ANTHROPIC_FEDERATION_RULE_ID;
         await assert.rejects(
           () =>
             inspectManifestFiles({
@@ -1428,6 +1430,7 @@ export function ok() { return true; }
       } finally {
         if (prevKey !== undefined) process.env.ANTHROPIC_API_KEY = prevKey;
         if (prevAuth !== undefined) process.env.ANTHROPIC_AUTH_TOKEN = prevAuth;
+        if (prevRule !== undefined) process.env.ANTHROPIC_FEDERATION_RULE_ID = prevRule;
       }
 
       const report = await inspectManifestFiles({

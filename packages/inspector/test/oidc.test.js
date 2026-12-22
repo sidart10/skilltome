@@ -8,7 +8,9 @@ import { fileURLToPath } from 'node:url';
 import {
   DEFAULT_ANTHROPIC_OIDC_AUDIENCE,
   DEFAULT_ANTHROPIC_TOKEN_ENDPOINT,
+  createOidcTokenProvider,
   exchangeAnthropicOidcToken,
+  hasOidcEnv,
 } from '../src/oidc.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -263,6 +265,94 @@ describe('Anthropic Workload Identity OIDC exchange', () => {
       assert.equal(mode, 0o600);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('hasOidcEnv validates required env vars accurately', () => {
+    const base = {
+      ACTIONS_ID_TOKEN_REQUEST_URL: 'https://token.actions.githubusercontent.com/oidc',
+      ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'req-tok',
+      ANTHROPIC_ORGANIZATION_ID: '00000000-0000-0000-0000-000000000001',
+      ANTHROPIC_FEDERATION_RULE_ID: 'fdrl_ok',
+    };
+    assert.equal(hasOidcEnv(base), true);
+    assert.equal(hasOidcEnv({ ...base, ANTHROPIC_FEDERATION_RULE_ID: '   ' }), false);
+    assert.equal(hasOidcEnv({ ...base, ACTIONS_ID_TOKEN_REQUEST_TOKEN: '' }), false);
+    assert.equal(hasOidcEnv({}), false);
+    assert.equal(hasOidcEnv(null), false);
+  });
+
+  it('createOidcTokenProvider caches until leeway, refreshes proactively, and deduplicates concurrent refreshes', async () => {
+    let nowMs = 1_000_000;
+    let exchangeCalls = 0;
+    const refreshed = [];
+    const fetchImpl = async (_url, init) => {
+      if (init?.method === 'GET') {
+        return new Response(JSON.stringify({ value: `eyJ.refresh.${exchangeCalls}` }), { status: 200 });
+      }
+      exchangeCalls += 1;
+      return new Response(
+        JSON.stringify({
+          access_token: `sk-ant-oat01-refresh-${exchangeCalls}`,
+          token_type: 'Bearer',
+          expires_in: 600,
+        }),
+        { status: 200 }
+      );
+    };
+
+    const origWrite = process.stdout.write;
+    const capturedStdout = [];
+    process.stdout.write = (chunk) => {
+      capturedStdout.push(String(chunk));
+      return true;
+    };
+    try {
+      const provider = createOidcTokenProvider({
+        initialToken: 'sk-ant-oat01-initial',
+        leewayMs: 90_000,
+        defaultTtlMs: 480_000,
+        env: {
+          ACTIONS_ID_TOKEN_REQUEST_URL: 'https://token.actions.githubusercontent.com/oidc',
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'req-tok',
+          ANTHROPIC_ORGANIZATION_ID: '00000000-0000-0000-0000-000000000001',
+          ANTHROPIC_FEDERATION_RULE_ID: 'fdrl_ok',
+        },
+        fetchImpl,
+        nowFn: () => nowMs,
+        onRefresh: (res) => refreshed.push(res),
+      });
+
+      // Within TTL minus leeway -> reuse cached initial token (0 exchanges)
+      assert.equal(await provider.getToken(), 'sk-ant-oat01-initial');
+      nowMs += 380_000; // 100s left (> 90s leeway)
+      assert.equal(await provider.getToken(), 'sk-ant-oat01-initial');
+      assert.equal(exchangeCalls, 0);
+
+      // Cross leeway threshold -> proactive refresh
+      nowMs += 20_000; // 80s left (<= 90s leeway)
+      assert.equal(await provider.getToken(), 'sk-ant-oat01-refresh-1');
+      assert.equal(exchangeCalls, 1);
+      assert.equal(refreshed.length, 1);
+      assert.equal(refreshed[0].accessToken, 'sk-ant-oat01-refresh-1');
+
+      // Still valid for new 600s TTL -> cached
+      nowMs += 100_000;
+      assert.equal(await provider.getToken(), 'sk-ant-oat01-refresh-1');
+      assert.equal(exchangeCalls, 1);
+
+      // Concurrent forced refreshes coalesce to ONE exchange
+      const [t1, t2] = await Promise.all([
+        provider.getToken({ forceRefresh: true }),
+        provider.getToken({ forceRefresh: true }),
+      ]);
+      assert.equal(t1, 'sk-ant-oat01-refresh-2');
+      assert.equal(t2, 'sk-ant-oat01-refresh-2');
+      assert.equal(exchangeCalls, 2);
+      assert.equal(refreshed.length, 2);
+      assert.equal(capturedStdout.some((s) => s.includes('::add-mask::')), false);
+    } finally {
+      process.stdout.write = origWrite;
     }
   });
 });

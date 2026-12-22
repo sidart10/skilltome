@@ -10,6 +10,7 @@ import {
   INSPECTOR_RUBRIC_VERSION,
   InspectionCache,
   STATIC_STAGE2_RUBRIC_PROMPT,
+  SpendCircuitBreaker,
   buildSecurityReport,
   computeGitBlobSha,
   createAnthropicJudge,
@@ -507,6 +508,89 @@ description: Design and build distinctive, accessible web interfaces with discip
       // 4) Deterministic mode reports authMode: 'none'
       const detJudge = resolveStage2Judge({ useLlm: false });
       assert.equal(detJudge.authMode, 'none');
+
+      // 5) tokenProvider handles HTTP 401 single retry, proactive refresh, and charges budget strictly once
+      const tmpBudget = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-oidc-budget-'));
+      try {
+        const breaker = new SpendCircuitBreaker({ ledgerPath: path.join(tmpBudget, 'budget.json') });
+        let providerCallCount = 0;
+        const providerTokens = ['sk-ant-oat01-stale', 'sk-ant-oat01-fresh', 'sk-ant-oat01-next'];
+        const forceFlags = [];
+        const tokenProvider = {
+          async getToken({ forceRefresh = false } = {}) {
+            forceFlags.push(forceRefresh);
+            const tok = providerTokens[Math.min(providerCallCount, providerTokens.length - 1)];
+            providerCallCount += 1;
+            return tok;
+          },
+        };
+        const retryHeaders = [];
+        let reqIdx = 0;
+        const retryFetch = async (_url, init) => {
+          retryHeaders.push({ ...init.headers });
+          reqIdx += 1;
+          if (reqIdx === 1) {
+            return { ok: false, status: 401 };
+          }
+          return okJson();
+        };
+        const refreshJudge = resolveStage2Judge({
+          useLlm: 'auto',
+          tokenProvider,
+          fetchImpl: retryFetch,
+          budgetBreaker: breaker,
+        });
+        assert.equal(refreshJudge.authMode, 'oauth-bearer');
+        await refreshJudge.judge({ manifest: sampleManifest, files: sampleFiles, stage1: sampleStage1 });
+        assert.equal(retryHeaders.length, 2);
+        assert.equal(retryHeaders[0].authorization, 'Bearer sk-ant-oat01-stale');
+        assert.equal(retryHeaders[1].authorization, 'Bearer sk-ant-oat01-fresh');
+        assert.deepEqual(forceFlags, [false, true]);
+        assert.equal(breaker.getSnapshot().dailyCalls, 1, '401 retry must charge budget strictly once');
+
+        // Persistent 401 throws without looping
+        let persistCount = 0;
+        const persistJudge = createAnthropicJudge({
+          tokenProvider: { async getToken() { return 'sk-ant-oat01-bad'; } },
+          fetchImpl: async () => { persistCount += 1; return { ok: false, status: 401 }; },
+        });
+        await assert.rejects(
+          () => persistJudge({ manifest: sampleManifest, files: sampleFiles, stage1: sampleStage1 }),
+          /HTTP 401/
+        );
+        assert.equal(persistCount, 2, 'Should retry HTTP 401 exactly once');
+      } finally {
+        fs.rmSync(tmpBudget, { recursive: true, force: true });
+      }
+
+      // 6) Explicit apiKey ignores ambient OIDC env vars
+      const oidcEnvKeys = {
+        ACTIONS_ID_TOKEN_REQUEST_URL: process.env.ACTIONS_ID_TOKEN_REQUEST_URL,
+        ACTIONS_ID_TOKEN_REQUEST_TOKEN: process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN,
+        ANTHROPIC_ORGANIZATION_ID: process.env.ANTHROPIC_ORGANIZATION_ID,
+        ANTHROPIC_FEDERATION_RULE_ID: process.env.ANTHROPIC_FEDERATION_RULE_ID,
+      };
+      try {
+        process.env.ACTIONS_ID_TOKEN_REQUEST_URL = 'https://token.actions.githubusercontent.com/oidc';
+        process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN = 'ambient-oidc-secret';
+        process.env.ANTHROPIC_ORGANIZATION_ID = '00000000-0000-0000-0000-000000000099';
+        process.env.ANTHROPIC_FEDERATION_RULE_ID = 'fdrl_ambient';
+        const explicitHeaders = [];
+        const explicitJudge = resolveStage2Judge({
+          useLlm: 'auto',
+          apiKey: 'sk-ant-api03-wins',
+          fetchImpl: async (_url, init) => { explicitHeaders.push({ ...init.headers }); return okJson(); },
+        });
+        assert.equal(explicitJudge.authMode, 'api-key');
+        await explicitJudge.judge({ manifest: sampleManifest, files: sampleFiles, stage1: sampleStage1 });
+        assert.equal(explicitHeaders[0]['x-api-key'], 'sk-ant-api03-wins');
+        assert.equal(explicitHeaders[0].authorization, undefined);
+      } finally {
+        for (const [k, v] of Object.entries(oidcEnvKeys)) {
+          if (v === undefined) delete process.env[k];
+          else process.env[k] = v;
+        }
+      }
     } finally {
       if (prevAuth === undefined) delete process.env.ANTHROPIC_AUTH_TOKEN;
       else process.env.ANTHROPIC_AUTH_TOKEN = prevAuth;

@@ -158,3 +158,85 @@ export async function exchangeAnthropicOidcToken({
 
   return { accessToken, tokenType, expiresIn };
 }
+
+const REQUIRED_OIDC_ENV_VARS = [
+  'ACTIONS_ID_TOKEN_REQUEST_URL',
+  'ACTIONS_ID_TOKEN_REQUEST_TOKEN',
+  'ANTHROPIC_ORGANIZATION_ID',
+  'ANTHROPIC_FEDERATION_RULE_ID',
+];
+
+/**
+ * Returns true iff all required GitHub Actions OIDC + Anthropic WIF env vars are set.
+ */
+export function hasOidcEnv(env = process.env) {
+  if (!env || typeof env !== 'object') return false;
+  return REQUIRED_OIDC_ENV_VARS.every((k) => typeof env[k] === 'string' && env[k].trim().length > 0);
+}
+
+/**
+ * Creates a single-flight Anthropic Workload Identity OAuth token provider with proactive
+ * refresh (`leewayMs` before expiry) and forced refresh support on HTTP 401.
+ * Emits `::add-mask::` only when `env.GITHUB_ACTIONS === 'true'` and `onRefresh` is omitted.
+ */
+export function createOidcTokenProvider({
+  initialToken = '',
+  initialExpiresAtMs = 0,
+  leewayMs = 90_000,
+  defaultTtlMs = 480_000,
+  env = process.env,
+  fetchImpl = globalThis.fetch,
+  nowFn = () => Date.now(),
+  onRefresh = null,
+} = {}) {
+  let accessToken = typeof initialToken === 'string' ? initialToken.trim() : '';
+  let expiresAtMs =
+    Number.isFinite(initialExpiresAtMs) && initialExpiresAtMs > 0
+      ? initialExpiresAtMs
+      : accessToken
+        ? nowFn() + defaultTtlMs
+        : 0;
+  let refreshPromise = null;
+
+  async function doRefresh() {
+    const result = await exchangeAnthropicOidcToken({
+      idTokenRequestUrl: env.ACTIONS_ID_TOKEN_REQUEST_URL,
+      idTokenRequestToken: env.ACTIONS_ID_TOKEN_REQUEST_TOKEN,
+      organizationId: env.ANTHROPIC_ORGANIZATION_ID,
+      federationRuleId: env.ANTHROPIC_FEDERATION_RULE_ID,
+      serviceAccountId: env.ANTHROPIC_SERVICE_ACCOUNT_ID,
+      workspaceId: env.ANTHROPIC_WORKSPACE_ID,
+      audience: env.ANTHROPIC_OIDC_AUDIENCE || DEFAULT_ANTHROPIC_OIDC_AUDIENCE,
+      fetchImpl,
+    });
+    const ttlMs =
+      typeof result.expiresIn === 'number' && Number.isFinite(result.expiresIn) && result.expiresIn > 0
+        ? result.expiresIn * 1000
+        : defaultTtlMs;
+    accessToken = result.accessToken;
+    expiresAtMs = nowFn() + ttlMs;
+    if (typeof onRefresh === 'function') {
+      onRefresh(result);
+    } else if (env.GITHUB_ACTIONS === 'true') {
+      process.stdout.write(`::add-mask::${result.accessToken}\n`);
+      process.stderr.write(
+        `[skilltome-oidc] Refreshed Anthropic ${result.tokenType} token (prefix=${result.accessToken.slice(0, 12)}..., expires_in=${result.expiresIn ?? 'unknown'}s)\n`
+      );
+    }
+    return accessToken;
+  }
+
+  return {
+    async getToken({ forceRefresh = false } = {}) {
+      if (!forceRefresh && accessToken && expiresAtMs > nowFn() + leewayMs) {
+        return accessToken;
+      }
+      if (!refreshPromise) {
+        refreshPromise = doRefresh().finally(() => {
+          refreshPromise = null;
+        });
+      }
+      return refreshPromise;
+    },
+  };
+}
