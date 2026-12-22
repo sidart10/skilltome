@@ -69,6 +69,7 @@ jobs:
             skilltome-release-shard-${{ matrix.shard }}-${{ hashFiles('packages/inspector/src/stage2.js', 'registry/**/*.json') }}-
             skilltome-release-shard-${{ matrix.shard }}-
             skilltome-release-cache-
+            skilltome-discovery-cache-
 
       - name: Install dependencies
         run: npm ci
@@ -91,6 +92,7 @@ jobs:
             --shard-out ".cache/shards/shard-${SHARD_INDEX}.json" \
             --generated-at "$BUILD_GENERATED_AT" \
             --require-external-cli \
+            --reuse-committed-audits \
             --strict \
             --budget-file .cache/spend-budget.json
 

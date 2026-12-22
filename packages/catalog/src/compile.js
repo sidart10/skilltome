@@ -673,6 +673,7 @@ export async function compileCatalog({
   requireExternalCli = false,
   verifyMcpRegistry = false,
   rubricVersion = undefined,
+  reuseCommittedAudit = false,
   generatedAt = new Date().toISOString(),
 }) {
   const entries = loadRegistryManifests(registryDir);
@@ -699,6 +700,7 @@ export async function compileCatalog({
         verifyMcpRegistry: Boolean(verifyMcpRegistry && !offline),
         verifyRemoteMcpLive: !offline,
         registryManifests: allManifests,
+        reuseCommittedAudit,
         ...(rubricVersion ? { rubricVersion } : {}),
       });
 

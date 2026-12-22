@@ -163,6 +163,7 @@ export async function inspectComponent({
   registryManifests = null,
   fetchImpl = globalThis.fetch,
   model = undefined,
+  reuseCommittedAudit = false,
 }) {
   const { files, contentHash, materializationMeta } = readMaterializedDirectory(dirPath);
   const stage1 = runStage1(dirPath, manifest, files, {
@@ -255,6 +256,7 @@ export async function inspectComponent({
     judge,
     rubricVersion,
     model,
+    reuseCommittedAudit,
   });
 
   if (stage2.securityVerdict === 'reject') {

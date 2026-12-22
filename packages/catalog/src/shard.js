@@ -61,6 +61,7 @@ export async function compileCatalogShard({
   requireExternalCli = false,
   verifyMcpRegistry = false,
   rubricVersion = undefined,
+  reuseCommittedAudit = false,
   generatedAt = new Date().toISOString(),
 }) {
   const allEntries = loadRegistryManifests(registryDir);
@@ -85,6 +86,7 @@ export async function compileCatalogShard({
         verifyMcpRegistry: Boolean(verifyMcpRegistry && !offline),
         verifyRemoteMcpLive: !offline,
         registryManifests: allManifests,
+        reuseCommittedAudit,
         ...(rubricVersion ? { rubricVersion } : {}),
       });
 

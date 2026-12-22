@@ -744,6 +744,7 @@ export async function runStage2({
   model = undefined,
   minListedCraftScore = MIN_LISTED_CRAFT_SCORE,
   minFeaturedCraftScore = MIN_FEATURED_CRAFT_SCORE,
+  reuseCommittedAudit = false,
 }) {
   const effectiveModel =
     model || judge?.model || (judge === defaultDeterministicJudge ? 'deterministic' : 'custom');
@@ -816,6 +817,74 @@ export async function runStage2({
       autoMergeEligible,
       cacheHit: true,
     };
+  }
+
+  // Safe opt-in fast path for trusted main-branch releases: reuse committed audit ONLY when
+  // contentHash, rubricVersion, SkillSpector risk score, verdict, craft bar, and storefront all match.
+  const committed = manifest?.audit;
+  const stage1Risk = stage1?.security?.riskScore ?? 0;
+  if (
+    reuseCommittedAudit === true &&
+    committed &&
+    typeof committed === 'object' &&
+    committed.contentHash === contentHash &&
+    committed.rubricVersion === rubricVersion &&
+    committed.skillspectorRisk === stage1Risk &&
+    SECURITY_VERDICTS.includes(committed.securityVerdict) &&
+    committed.securityVerdict !== 'reject' &&
+    !(needsAudit && committed.securityVerdict === 'pass') &&
+    typeof committed.craftScore === 'number' &&
+    committed.craftScore >= minListedCraftScore &&
+    manifest?.storefront &&
+    typeof manifest.storefront === 'object'
+  ) {
+    const cleanCommitted = sanitizeStage2Output(
+      {
+        securityVerdict: committed.securityVerdict,
+        securityNotes: Array.isArray(committed.securityNotes) ? committed.securityNotes : [],
+        rubric: committed.rubric ?? {
+          specificity: committed.craftScore,
+          structure: committed.craftScore,
+          portability: committed.craftScore,
+          completeness: committed.craftScore,
+          provenance: committed.craftScore,
+        },
+        craftScore: committed.craftScore,
+        feedback: Array.isArray(committed.feedback) ? committed.feedback : [],
+        storefront: manifest.storefront,
+      },
+      manifest,
+      { allowLlmReviewed: isLlmJudge }
+    );
+    const llmReviewed = Boolean(rubricVersion === HAIKU_RUBRIC_VERSION && isLlmJudge);
+    const tier = computeTier(
+      cleanCommitted.craftScore,
+      cleanCommitted.securityVerdict,
+      minListedCraftScore,
+      minFeaturedCraftScore
+    );
+    const autoMergeEligible = computeAutoMergeEligible(
+      llmReviewed,
+      cleanCommitted.securityVerdict,
+      cleanCommitted.craftScore,
+      needsAudit,
+      minListedCraftScore
+    );
+    const reusedResult = {
+      rubricVersion,
+      model: effectiveModel,
+      securityVerdict: cleanCommitted.securityVerdict,
+      securityNotes: cleanCommitted.securityNotes ?? [],
+      rubric: cleanCommitted.rubric,
+      craftScore: cleanCommitted.craftScore,
+      tier,
+      feedback: cleanCommitted.feedback ?? [],
+      storefront: cleanCommitted.storefront,
+      llmReviewed,
+      autoMergeEligible,
+    };
+    cache.set(contentHash, reusedResult, rubricVersion, cacheSuffix);
+    return { ...reusedResult, cacheHit: true, committedAuditReused: true };
   }
 
   const rawJudged = await judge({ manifest, files, stage1 });

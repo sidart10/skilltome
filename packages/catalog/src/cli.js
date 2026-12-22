@@ -42,6 +42,7 @@ const splitReportsOnly = args.has('--split-reports-only');
 const requireExternalCli = args.has('--require-external-cli');
 const requireLlm = args.has('--require-llm');
 const verifyMcpRegistry = args.has('--verify-mcp-registry');
+const reuseCommittedAudits = args.has('--reuse-committed-audits');
 const strict = args.has('--strict');
 const useLlm = args.has('--no-llm') ? false : args.has('--llm') ? true : 'auto';
 
@@ -155,6 +156,7 @@ if (shardSpec) {
       rubricVersion,
       requireExternalCli,
       verifyMcpRegistry,
+      reuseCommittedAudit: reuseCommittedAudits,
       ...(generatedAtArg ? { generatedAt: generatedAtArg } : {}),
     });
   } catch (err) {
@@ -192,6 +194,7 @@ try {
     rubricVersion,
     requireExternalCli,
     verifyMcpRegistry,
+    reuseCommittedAudit: reuseCommittedAudits,
     ...(generatedAtArg ? { generatedAt: generatedAtArg } : {}),
   });
 } catch (err) {

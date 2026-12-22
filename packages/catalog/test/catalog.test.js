@@ -1937,4 +1937,155 @@ export function ok() { return true; }
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it('reuses committed Stage 2 audit ONLY when reuseCommittedAudit=true and hash/rubric/risk all match', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-reuse-audit-'));
+    try {
+      const regDir = path.join(tmp, 'registry/skills');
+      const cacheRoot = path.join(tmp, 'cache');
+      fs.mkdirSync(regDir, { recursive: true });
+      const id = 'reuse-fixture';
+      const commit = '7'.repeat(40);
+      const pathHash = crypto.createHash('sha256').update('skills/reuse').digest('hex').slice(0, 8);
+      const matDir = path.join(cacheRoot, 'acme__reuse', commit, `skills_reuse_${pathHash}_std`);
+      fs.mkdirSync(matDir, { recursive: true });
+      fs.writeFileSync(path.join(matDir, 'LICENSE'), 'MIT License\n', 'utf8');
+      fs.writeFileSync(
+        path.join(matDir, 'SKILL.md'),
+        '---\nname: reuse-fixture\ndescription: Clean reuse fixture.\n---\n\n# Reuse Fixture\n\nHelpful deterministic instructions.\n',
+        'utf8'
+      );
+      fs.writeFileSync(
+        path.join(matDir, '.skilltome-materialized.json'),
+        JSON.stringify({ repo: 'acme/reuse', commit, path: 'skills/reuse', fetchMode: 'std' }),
+        'utf8'
+      );
+
+      // First pass computes exact contentHash and Stage 1 risk score
+      let calls = 0;
+      const countingJudge = async ({ manifest }) => {
+        calls += 1;
+        return {
+          securityVerdict: 'pass',
+          securityNotes: ['Judged live.'],
+          rubric: { specificity: 86, structure: 86, portability: 86, completeness: 86, provenance: 92 },
+          craftScore: 86,
+          feedback: [],
+          storefront: manifest.storefront,
+          llmReviewed: true,
+        };
+      };
+      countingJudge.isLlm = true;
+      countingJudge.model = 'claude-haiku-5-5';
+
+      const baseManifest = {
+        id,
+        type: 'skill',
+        source: { repo: 'acme/reuse', path: 'skills/reuse', commit, license: 'MIT' },
+        storefront: {
+          displayName: 'Reuse Fixture',
+          category: 'engineering',
+          tagline: 'Verifies safe committed Stage 2 audit reuse.',
+          plainSummary: 'Confirms reuseCommittedAudit skips LLM calls only when contentHash, rubricVersion, and risk score match exactly.',
+          highlights: ['Safe cache reuse', 'Fail-closed on drift'],
+          artifactSeed: 'layered-glass-planes',
+        },
+      };
+      fs.writeFileSync(path.join(regDir, `${id}.json`), JSON.stringify(baseManifest, null, 2));
+
+      const seeded = await compileCatalog({
+        registryDir: path.join(tmp, 'registry'),
+        cacheRoot,
+        inspectionCachePath: path.join(tmp, 'seed-cache.json'),
+        offline: true,
+        preferExternalCli: false,
+        judge: countingJudge,
+        rubricVersion: '2.0',
+      });
+      assert.equal(calls, 1);
+      const compiled = seeded.catalog.items[0];
+      assert.ok(compiled.audit.contentHash);
+
+      // Write committed audit into manifest and test against a FRESH empty cache
+      fs.writeFileSync(path.join(regDir, `${id}.json`), JSON.stringify(compiled, null, 2));
+
+      // Matching audit + reuseCommittedAudit: true -> 0 judge calls
+      calls = 0;
+      const reused = await compileCatalog({
+        registryDir: path.join(tmp, 'registry'),
+        cacheRoot,
+        inspectionCachePath: path.join(tmp, 'fresh-cache-1.json'),
+        offline: true,
+        preferExternalCli: false,
+        judge: countingJudge,
+        rubricVersion: '2.0',
+        reuseCommittedAudit: true,
+      });
+      assert.equal(reused.counts.published, 1);
+      assert.equal(calls, 0, 'Expected matching committed audit to skip judge()');
+
+      // Default reuseCommittedAudit: false -> MUST call judge()
+      calls = 0;
+      await compileCatalog({
+        registryDir: path.join(tmp, 'registry'),
+        cacheRoot,
+        inspectionCachePath: path.join(tmp, 'fresh-cache-2.json'),
+        offline: true,
+        preferExternalCli: false,
+        judge: countingJudge,
+        rubricVersion: '2.0',
+      });
+      assert.equal(calls, 1, 'Expected judge() to run when reuseCommittedAudit is false');
+
+      // Drifted skillspectorRisk -> MUST call judge()
+      const badRisk = { ...compiled, audit: { ...compiled.audit, skillspectorRisk: compiled.audit.skillspectorRisk + 5 } };
+      fs.writeFileSync(path.join(regDir, `${id}.json`), JSON.stringify(badRisk, null, 2));
+      calls = 0;
+      await compileCatalog({
+        registryDir: path.join(tmp, 'registry'),
+        cacheRoot,
+        inspectionCachePath: path.join(tmp, 'fresh-cache-3.json'),
+        offline: true,
+        preferExternalCli: false,
+        judge: countingJudge,
+        rubricVersion: '2.0',
+        reuseCommittedAudit: true,
+      });
+      assert.equal(calls, 1, 'Expected drifted skillspectorRisk to invalidate reuse');
+
+      // Drifted contentHash -> MUST call judge()
+      const badHash = { ...compiled, audit: { ...compiled.audit, contentHash: '0'.repeat(64) } };
+      fs.writeFileSync(path.join(regDir, `${id}.json`), JSON.stringify(badHash, null, 2));
+      calls = 0;
+      await compileCatalog({
+        registryDir: path.join(tmp, 'registry'),
+        cacheRoot,
+        inspectionCachePath: path.join(tmp, 'fresh-cache-4.json'),
+        offline: true,
+        preferExternalCli: false,
+        judge: countingJudge,
+        rubricVersion: '2.0',
+        reuseCommittedAudit: true,
+      });
+      assert.equal(calls, 1, 'Expected drifted contentHash to invalidate reuse');
+
+      // Drifted rubricVersion -> MUST call judge()
+      const badRubric = { ...compiled, audit: { ...compiled.audit, rubricVersion: '1.0' } };
+      fs.writeFileSync(path.join(regDir, `${id}.json`), JSON.stringify(badRubric, null, 2));
+      calls = 0;
+      await compileCatalog({
+        registryDir: path.join(tmp, 'registry'),
+        cacheRoot,
+        inspectionCachePath: path.join(tmp, 'fresh-cache-5.json'),
+        offline: true,
+        preferExternalCli: false,
+        judge: countingJudge,
+        rubricVersion: '2.0',
+        reuseCommittedAudit: true,
+      });
+      assert.equal(calls, 1, 'Expected drifted rubricVersion to invalidate reuse');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });
