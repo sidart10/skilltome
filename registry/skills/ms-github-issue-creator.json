@@ -1,0 +1,46 @@
+{
+  "id": "ms-github-issue-creator",
+  "type": "skill",
+  "source": {
+    "repo": "microsoft/skills",
+    "path": ".github/skills/github-issue-creator",
+    "commit": "a50fc3f32c922763fef923d8ce4623fd5badbf73",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Structured Issue Writer",
+    "category": "product",
+    "tags": [
+      "github",
+      "issues",
+      "product",
+      "triage"
+    ],
+    "tagline": "Draft crisp, reproducible GitHub bug reports and feature specifications.",
+    "plainSummary": "Turns rough notes or logs into well-structured issues with acceptance criteria, repro steps, and clear labels.",
+    "highlights": [
+      "Clear repro steps",
+      "Acceptance criteria",
+      "Triage ready"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "b3a1b82eae81162b6462d16ca8c5a2cded4555978c36e9edac0a62787d9d0e09",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

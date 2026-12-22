@@ -1,0 +1,46 @@
+{
+  "id": "postgrest-mcp-server",
+  "type": "mcp",
+  "source": {
+    "repo": "supabase/mcp",
+    "path": "packages/mcp-server-postgrest",
+    "commit": "1beabb59014afd61cd0449cbb7061856577311c5",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "PostgREST API MCP",
+    "category": "cloud-data",
+    "tags": [
+      "postgrest",
+      "supabase",
+      "postgres",
+      "rest"
+    ],
+    "tagline": "Query and update any PostgREST-backed Postgres API from your AI.",
+    "plainSummary": "Official Supabase PostgREST MCP package exposing structured table queries and safe REST mutations over Postgres.",
+    "highlights": [
+      "REST over SQL",
+      "Schema aware",
+      "Supabase backed"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "638f05bfc92cf6e5cc4768266a2429225f686bc340d11144f6abc2f939cc6101",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 14,
+    "securityVerdict": "pass",
+    "craftScore": 81,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

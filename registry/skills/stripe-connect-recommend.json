@@ -1,0 +1,46 @@
+{
+  "id": "stripe-connect-recommend",
+  "type": "skill",
+  "source": {
+    "repo": "stripe/ai",
+    "path": "skills/connect-recommend",
+    "commit": "a5ce32a26dfa46cc41835fb33dbbf0b1d7443618",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Stripe Connect Advisor",
+    "category": "product",
+    "tags": [
+      "stripe",
+      "marketplaces",
+      "connect",
+      "payments"
+    ],
+    "tagline": "Choose the right Stripe Connect account setup for multi-party platforms.",
+    "plainSummary": "Compares Stripe Connect configurations for marketplaces and platforms so you pick the cleanest onboarding and payout flow.",
+    "highlights": [
+      "Marketplace fit",
+      "Account models",
+      "Payout flow"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "e1f36eea3d82709262875ef943b127d0eedebcb93b7c179ea8e595396fe02acb",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 37,
+    "securityVerdict": "reviewed",
+    "craftScore": 93,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

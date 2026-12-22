@@ -1,0 +1,46 @@
+{
+  "id": "context7-find-docs",
+  "type": "skill",
+  "source": {
+    "repo": "upstash/context7",
+    "path": "skills/find-docs",
+    "commit": "40454194c400cbd1b67711362ba0e756ce74aae4",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Find Current Docs",
+    "category": "research",
+    "tags": [
+      "docs",
+      "search",
+      "research",
+      "upstash"
+    ],
+    "tagline": "Look up current package documentation and examples before coding.",
+    "plainSummary": "Helps assistants verify methods, config options, and breaking changes across open-source packages quickly.",
+    "highlights": [
+      "Package lookup",
+      "Example search",
+      "Fewer hallucinations"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "b74213387433355d09a14b3ffa13a1ec7ddc626032be9614f97f266963493633",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 12,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

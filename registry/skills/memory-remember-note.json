@@ -30,7 +30,7 @@
     "rubricVersion": "1.0",
     "skillspectorRisk": 23,
     "securityVerdict": "reviewed",
-    "craftScore": 88,
+    "craftScore": 89,
     "tier": "featured",
     "harnessCompat": {
       "claude-code": "native",

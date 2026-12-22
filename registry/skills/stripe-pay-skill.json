@@ -1,0 +1,46 @@
+{
+  "id": "stripe-pay-skill",
+  "type": "skill",
+  "source": {
+    "repo": "stripe/ai",
+    "path": "skills/stripe-pay",
+    "commit": "a5ce32a26dfa46cc41835fb33dbbf0b1d7443618",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Stripe Pay Flows",
+    "category": "product",
+    "tags": [
+      "stripe",
+      "checkout",
+      "payments",
+      "invoices"
+    ],
+    "tagline": "Set up clean payment links, checkout sessions, and invoice workflows.",
+    "plainSummary": "Streamlines creating one-time payments, recurring links, and simple customer checkout flows with official Stripe patterns.",
+    "highlights": [
+      "Payment links",
+      "Checkout setup",
+      "Fast launch"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "090589f8b0ebae735613f83e85ba9cf3a769ce6fe37d2990e2d789d853a8ee95",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

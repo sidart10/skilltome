@@ -1,0 +1,46 @@
+{
+  "id": "context7-mcp-skill",
+  "type": "skill",
+  "source": {
+    "repo": "upstash/context7",
+    "path": "skills/context7-mcp",
+    "commit": "40454194c400cbd1b67711362ba0e756ce74aae4",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Context7 MCP Helper",
+    "category": "engineering",
+    "tags": [
+      "docs",
+      "mcp",
+      "context7",
+      "upstash"
+    ],
+    "tagline": "Teaches agents when and how to fetch fresh library documentation via MCP.",
+    "plainSummary": "Guides coding assistants to resolve library IDs and pull targeted, up-to-date docs before implementing framework features.",
+    "highlights": [
+      "Fresh API refs",
+      "MCP workflow",
+      "Accurate code"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "7241d7db477332cb437df7e21412b0ac7b8c3e8af0ddec25fc4cab00e85c9314",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 86,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

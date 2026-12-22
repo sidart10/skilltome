@@ -1,0 +1,46 @@
+{
+  "id": "ms-docs-lookup",
+  "type": "skill",
+  "source": {
+    "repo": "microsoft/skills",
+    "path": ".github/skills/microsoft-docs",
+    "commit": "a50fc3f32c922763fef923d8ce4623fd5badbf73",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Microsoft Docs Grounding",
+    "category": "research",
+    "tags": [
+      "microsoft",
+      "docs",
+      "azure",
+      "research"
+    ],
+    "tagline": "Ground code and architecture answers in current Microsoft documentation.",
+    "plainSummary": "Ensures assistants cite verified Azure, .NET, TypeScript, and Microsoft Graph guidance instead of guessing APIs.",
+    "highlights": [
+      "Verified docs",
+      "Current SDKs",
+      "Clear citations"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "eae63fc802eeb385c29d8f510173e144605f296ef3a6d09ee8274adcd284ec2d",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 10,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

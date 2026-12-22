@@ -220,6 +220,20 @@
       "type": "plugin",
       "scanDir": ".github/plugins",
       "excludePaths": []
+    },
+    {
+      "repo": "google/skills",
+      "defaultLicense": "Apache-2.0",
+      "type": "skill",
+      "scanDir": "skills/developers",
+      "excludePaths": []
+    },
+    {
+      "repo": "google/skills",
+      "defaultLicense": "Apache-2.0",
+      "type": "skill",
+      "scanDir": "skills/identity",
+      "excludePaths": []
     }
   ]
 }

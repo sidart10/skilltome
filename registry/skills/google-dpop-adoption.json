@@ -1,0 +1,46 @@
+{
+  "id": "google-dpop-adoption",
+  "type": "skill",
+  "source": {
+    "repo": "google/skills",
+    "path": "skills/identity/dpop-adoption",
+    "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "OAuth DPoP Security",
+    "category": "security",
+    "tags": [
+      "oauth",
+      "dpop",
+      "security",
+      "auth"
+    ],
+    "tagline": "Sender-constrain OAuth tokens with DPoP to stop replay and theft.",
+    "plainSummary": "Official Google identity guide walking through RFC 9449 proof-of-possession keys, validation rules, and safe rollouts.",
+    "highlights": [
+      "RFC 9449 guide",
+      "Token binding",
+      "Safe rollout"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "6451e44cb229166291eefd3f24b61c830051990bdcc7b975a36b39a8274252d3",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 24,
+    "securityVerdict": "reviewed",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

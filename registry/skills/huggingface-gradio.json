@@ -1,0 +1,46 @@
+{
+  "id": "huggingface-gradio",
+  "type": "skill",
+  "source": {
+    "repo": "huggingface/skills",
+    "path": "skills/huggingface-gradio",
+    "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Gradio App Builder",
+    "category": "design",
+    "tags": [
+      "gradio",
+      "demos",
+      "interface",
+      "huggingface"
+    ],
+    "tagline": "Build interactive AI demos and web apps quickly with Gradio.",
+    "plainSummary": "Official Hugging Face guide for creating clean interfaces for audio, image, text, and chat models using Gradio.",
+    "highlights": [
+      "Fast AI demos",
+      "Multimodal UI",
+      "Easy sharing"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "5e6956f40b6ede3e839d9b7d7a8db9e5ee48fd48d99acb94c1c043288a58ce72",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 43,
+    "securityVerdict": "reviewed",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

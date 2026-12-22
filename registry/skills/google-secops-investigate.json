@@ -1,0 +1,46 @@
+{
+  "id": "google-secops-investigate",
+  "type": "skill",
+  "source": {
+    "repo": "google/skills",
+    "path": "skills/cloud/secops-investigate",
+    "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Security Incident Investigator",
+    "category": "security",
+    "tags": [
+      "security",
+      "secops",
+      "triage",
+      "incidents"
+    ],
+    "tagline": "Walk through structured alert investigation and timeline reconstruction.",
+    "plainSummary": "Official Google SecOps skill guiding disciplined evidence gathering, indicator checks, and clear incident summaries.",
+    "highlights": [
+      "Timeline checks",
+      "Evidence flow",
+      "Clear writeups"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "7521f3ea5d49a16b76551b27ebc184b3e4503a0d62995fbc2f2cce84f1c76c4c",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 93,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "adapted",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "adapted",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

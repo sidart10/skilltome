@@ -1,0 +1,46 @@
+{
+  "id": "context7-cli-skill",
+  "type": "skill",
+  "source": {
+    "repo": "upstash/context7",
+    "path": "skills/context7-cli",
+    "commit": "40454194c400cbd1b67711362ba0e756ce74aae4",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Context7 Docs CLI",
+    "category": "research",
+    "tags": [
+      "docs",
+      "context7",
+      "libraries",
+      "upstash"
+    ],
+    "tagline": "Pull live, version-accurate library docs into your coding workflow via CLI.",
+    "plainSummary": "Official Upstash Context7 skill for querying current API references and code examples instead of relying on stale training data.",
+    "highlights": [
+      "Live library docs",
+      "Version accurate",
+      "Fast lookups"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "66dc5fa97ecddb79a1fe836e2e51fa6a7f0c0250943b52188d42c480de3b60b8",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 21,
+    "securityVerdict": "reviewed",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

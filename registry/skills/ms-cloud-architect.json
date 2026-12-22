@@ -1,0 +1,46 @@
+{
+  "id": "ms-cloud-architect",
+  "type": "skill",
+  "source": {
+    "repo": "microsoft/skills",
+    "path": ".github/skills/cloud-solution-architect",
+    "commit": "a50fc3f32c922763fef923d8ce4623fd5badbf73",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Cloud Solution Architect",
+    "category": "cloud-data",
+    "tags": [
+      "cloud",
+      "architecture",
+      "scaling",
+      "reliability"
+    ],
+    "tagline": "Design resilient, cost-aware cloud architectures with clear tradeoffs.",
+    "plainSummary": "Guides architecture choices for availability, security boundaries, observability, and cost control across cloud services.",
+    "highlights": [
+      "Tradeoff analysis",
+      "Cost awareness",
+      "Reliability"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "fe3faaa9962bae5b2ed709c4650328393feb69a8a76930b4437fac010d70af2c",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

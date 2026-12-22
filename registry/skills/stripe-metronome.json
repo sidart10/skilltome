@@ -1,0 +1,46 @@
+{
+  "id": "stripe-metronome",
+  "type": "skill",
+  "source": {
+    "repo": "stripe/ai",
+    "path": "skills/metronome",
+    "commit": "a5ce32a26dfa46cc41835fb33dbbf0b1d7443618",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Usage Billing with Metronome",
+    "category": "product",
+    "tags": [
+      "billing",
+      "usage",
+      "saas",
+      "pricing"
+    ],
+    "tagline": "Model metered, token-based, and hybrid SaaS pricing with Metronome.",
+    "plainSummary": "Official guide for designing usage events, billable metrics, and invoice synchronization for AI and developer products.",
+    "highlights": [
+      "Metered billing",
+      "Usage events",
+      "Hybrid plans"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "9ec48981fc7c3776e2bf00073dd3cd068693ff18dfae697eae5dbed131e67b17",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 21,
+    "securityVerdict": "reviewed",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

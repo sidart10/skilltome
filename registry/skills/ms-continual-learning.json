@@ -1,0 +1,46 @@
+{
+  "id": "ms-continual-learning",
+  "type": "skill",
+  "source": {
+    "repo": "microsoft/skills",
+    "path": ".github/skills/continual-learning",
+    "commit": "a50fc3f32c922763fef923d8ce4623fd5badbf73",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Continual Learning Notes",
+    "category": "everyday",
+    "tags": [
+      "memory",
+      "notes",
+      "learning",
+      "habits"
+    ],
+    "tagline": "Capture durable lessons from sessions so your AI avoids repeating mistakes.",
+    "plainSummary": "Structured reflection workflow that turns solved issues and preferences into concise, reusable agent instructions.",
+    "highlights": [
+      "Session lessons",
+      "Reusable rules",
+      "Less repetition"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "ffad722fbea9fc3438492e2bbe6958f69e7bbac093aa87017a21fb6afbd3b441",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

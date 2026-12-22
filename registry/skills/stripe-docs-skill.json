@@ -1,0 +1,46 @@
+{
+  "id": "stripe-docs-skill",
+  "type": "skill",
+  "source": {
+    "repo": "stripe/ai",
+    "path": "skills/stripe-docs",
+    "commit": "a5ce32a26dfa46cc41835fb33dbbf0b1d7443618",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Stripe Docs Lookup",
+    "category": "research",
+    "tags": [
+      "stripe",
+      "docs",
+      "api",
+      "payments"
+    ],
+    "tagline": "Find and apply authoritative Stripe API documentation accurately.",
+    "plainSummary": "Helps agents locate current Stripe SDK examples, parameter specs, and migration guides before writing payment code.",
+    "highlights": [
+      "Current docs",
+      "SDK specs",
+      "Fewer errors"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "5f1a457c71b38e91fba8e6b8488a161647bc3b96ed830f180eeb615aa365f218",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

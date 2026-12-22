@@ -1,0 +1,46 @@
+{
+  "id": "google-signin-web",
+  "type": "skill",
+  "source": {
+    "repo": "google/skills",
+    "path": "skills/identity/sign-in-with-google-web",
+    "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Sign in with Google (Web)",
+    "category": "security",
+    "tags": [
+      "oauth",
+      "google",
+      "login",
+      "web"
+    ],
+    "tagline": "Implement secure Sign in with Google flows for modern web apps.",
+    "plainSummary": "Official Google Identity skill covering button integration, CSRF nonces, server token checks, and clean UX.",
+    "highlights": [
+      "Secure OAuth",
+      "Token verification",
+      "Modern UX"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "c5597d515317a54ce72841c5a77256d7f369cf715af2fd758391388e5df2a1a7",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 35,
+    "securityVerdict": "reviewed",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

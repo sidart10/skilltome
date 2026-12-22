@@ -1,7 +1,53 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-12-21T04:22:51.976Z",
+  "generatedAt": "2026-12-22T05:14:11.926Z",
   "items": [
+    {
+      "id": "ms-podcast-generation",
+      "type": "skill",
+      "source": {
+        "repo": "microsoft/skills",
+        "path": ".github/skills/podcast-generation",
+        "commit": "a50fc3f32c922763fef923d8ce4623fd5badbf73",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "AI Podcast Generator",
+        "category": "audio-voice",
+        "tags": [
+          "podcast",
+          "audio",
+          "voice",
+          "scripts"
+        ],
+        "tagline": "Turn notes, docs, and articles into multi-voice podcast scripts and audio.",
+        "plainSummary": "Official Microsoft skill structuring research into engaging conversational episodes ready for text-to-speech production.",
+        "highlights": [
+          "Multi-voice scripts",
+          "Source grounded",
+          "Audio workflow"
+        ],
+        "artifactSeed": "translucent-hex-prism"
+      },
+      "audit": {
+        "contentHash": "9b0133be9974458216050985e35fa44300ef94bd9f2b3e2cd744d277de329486",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 25,
+        "securityVerdict": "reviewed",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
     {
       "id": "audio-transcriber",
       "type": "skill",
@@ -281,6 +327,98 @@
       }
     },
     {
+      "id": "ms-cloud-architect",
+      "type": "skill",
+      "source": {
+        "repo": "microsoft/skills",
+        "path": ".github/skills/cloud-solution-architect",
+        "commit": "a50fc3f32c922763fef923d8ce4623fd5badbf73",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Cloud Solution Architect",
+        "category": "cloud-data",
+        "tags": [
+          "cloud",
+          "architecture",
+          "scaling",
+          "reliability"
+        ],
+        "tagline": "Design resilient, cost-aware cloud architectures with clear tradeoffs.",
+        "plainSummary": "Guides architecture choices for availability, security boundaries, observability, and cost control across cloud services.",
+        "highlights": [
+          "Tradeoff analysis",
+          "Cost awareness",
+          "Reliability"
+        ],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "fe3faaa9962bae5b2ed709c4650328393feb69a8a76930b4437fac010d70af2c",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "context7-cli-skill",
+      "type": "skill",
+      "source": {
+        "repo": "upstash/context7",
+        "path": "skills/context7-cli",
+        "commit": "40454194c400cbd1b67711362ba0e756ce74aae4",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Context7 Docs CLI",
+        "category": "research",
+        "tags": [
+          "docs",
+          "context7",
+          "libraries",
+          "upstash"
+        ],
+        "tagline": "Pull live, version-accurate library docs into your coding workflow via CLI.",
+        "plainSummary": "Official Upstash Context7 skill for querying current API references and code examples instead of relying on stale training data.",
+        "highlights": [
+          "Live library docs",
+          "Version accurate",
+          "Fast lookups"
+        ],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "66dc5fa97ecddb79a1fe836e2e51fa6a7f0c0250943b52188d42c480de3b60b8",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 21,
+        "securityVerdict": "reviewed",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
       "id": "declarative-design-skill",
       "type": "skill",
       "source": {
@@ -312,6 +450,236 @@
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "google-build-deploy-agents",
+      "type": "skill",
+      "source": {
+        "repo": "google/skills",
+        "path": "skills/cloud/google-cloud-solution-build-deploy-agents",
+        "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Deploy AI Agents Blueprint",
+        "category": "agent-teams",
+        "tags": [
+          "agents",
+          "deployment",
+          "cloud",
+          "google"
+        ],
+        "tagline": "Take multi-step AI agents from prototype to observable production.",
+        "plainSummary": "Official Google blueprint covering agent runtime isolation, evaluation gates, tracing, and scalable deployment.",
+        "highlights": [
+          "Prod blueprint",
+          "Eval gates",
+          "Tracing ready"
+        ],
+        "artifactSeed": "translucent-hex-prism"
+      },
+      "audit": {
+        "contentHash": "d1db2ce286f1bc91f4409641343171c83fd30afa72cbc1d9ae5cf977601c1e40",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 36,
+        "securityVerdict": "reviewed",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "ms-frontend-design-review",
+      "type": "skill",
+      "source": {
+        "repo": "microsoft/skills",
+        "path": ".github/skills/frontend-design-review",
+        "commit": "a50fc3f32c922763fef923d8ce4623fd5badbf73",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Frontend Design Reviewer",
+        "category": "design",
+        "tags": [
+          "design",
+          "interface",
+          "accessibility",
+          "review"
+        ],
+        "tagline": "Review web interfaces for layout clarity, accessibility, and visual polish.",
+        "plainSummary": "Official Microsoft design review skill checking hierarchy, spacing, keyboard access, and responsiveness systematically.",
+        "highlights": [
+          "Visual critique",
+          "A11y checks",
+          "Layout polish"
+        ],
+        "artifactSeed": "concentric-halo-disc"
+      },
+      "audit": {
+        "contentHash": "23244d302cfd2864bcff18d8088203bfcf9c401cc57514093b3dd0d68c4c36cc",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "google-gemini-agents-api",
+      "type": "skill",
+      "source": {
+        "repo": "google/skills",
+        "path": "skills/cloud/gemini-agents-api",
+        "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Gemini Agents API",
+        "category": "agent-teams",
+        "tags": [
+          "gemini",
+          "agents",
+          "orchestration",
+          "google"
+        ],
+        "tagline": "Design tool-using multi-step agents with the official Gemini Agents API.",
+        "plainSummary": "Covers agent lifecycles, tool orchestration, memory patterns, and safe execution boundaries on Google Cloud.",
+        "highlights": [
+          "Agent workflows",
+          "Tool loops",
+          "Safe boundaries"
+        ],
+        "artifactSeed": "layered-glass-planes"
+      },
+      "audit": {
+        "contentHash": "d7a5879af72a5432819f4442ce2af734e44a0050387684472b962235d4810a16",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 43,
+        "securityVerdict": "reviewed",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "google-gemini-api",
+      "type": "skill",
+      "source": {
+        "repo": "google/skills",
+        "path": "skills/cloud/gemini-api",
+        "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Gemini API Guide",
+        "category": "engineering",
+        "tags": [
+          "gemini",
+          "google",
+          "api",
+          "sdk"
+        ],
+        "tagline": "Build accurately with current Google Gemini SDKs, multimodal inputs, and tools.",
+        "plainSummary": "Official Google skill covering current Gemini API patterns, structured outputs, function calling, and model selection.",
+        "highlights": [
+          "Current SDKs",
+          "Multimodal calls",
+          "Tool use"
+        ],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "32de63742b27f5f3d0ec4f812500e2be6c314be166acaddbeebfb999fb0160bc",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 8,
+        "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "huggingface-gradio",
+      "type": "skill",
+      "source": {
+        "repo": "huggingface/skills",
+        "path": "skills/huggingface-gradio",
+        "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Gradio App Builder",
+        "category": "design",
+        "tags": [
+          "gradio",
+          "demos",
+          "interface",
+          "huggingface"
+        ],
+        "tagline": "Build interactive AI demos and web apps quickly with Gradio.",
+        "plainSummary": "Official Hugging Face guide for creating clean interfaces for audio, image, text, and chat models using Gradio.",
+        "highlights": [
+          "Fast AI demos",
+          "Multimodal UI",
+          "Easy sharing"
+        ],
+        "artifactSeed": "frosted-orb-ring"
+      },
+      "audit": {
+        "contentHash": "5e6956f40b6ede3e839d9b7d7a8db9e5ee48fd48d99acb94c1c043288a58ce72",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 43,
+        "securityVerdict": "reviewed",
         "craftScore": 95,
         "tier": "featured",
         "harnessCompat": {
@@ -748,6 +1116,52 @@
       }
     },
     {
+      "id": "google-signin-web",
+      "type": "skill",
+      "source": {
+        "repo": "google/skills",
+        "path": "skills/identity/sign-in-with-google-web",
+        "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Sign in with Google (Web)",
+        "category": "security",
+        "tags": [
+          "oauth",
+          "google",
+          "login",
+          "web"
+        ],
+        "tagline": "Implement secure Sign in with Google flows for modern web apps.",
+        "plainSummary": "Official Google Identity skill covering button integration, CSRF nonces, server token checks, and clean UX.",
+        "highlights": [
+          "Secure OAuth",
+          "Token verification",
+          "Modern UX"
+        ],
+        "artifactSeed": "layered-glass-planes"
+      },
+      "audit": {
+        "contentHash": "c5597d515317a54ce72841c5a77256d7f369cf715af2fd758391388e5df2a1a7",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 35,
+        "securityVerdict": "reviewed",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
       "id": "smart-glasses-ux",
       "type": "skill",
       "source": {
@@ -827,6 +1241,52 @@
         "rubricVersion": "1.0",
         "skillspectorRisk": 3,
         "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "stripe-apps-builder",
+      "type": "skill",
+      "source": {
+        "repo": "stripe/ai",
+        "path": "skills/stripe-apps",
+        "commit": "a5ce32a26dfa46cc41835fb33dbbf0b1d7443618",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Stripe Apps Builder",
+        "category": "engineering",
+        "tags": [
+          "stripe",
+          "extensions",
+          "dashboard",
+          "interface"
+        ],
+        "tagline": "Design and build custom extensions inside the Stripe Dashboard.",
+        "plainSummary": "Official Stripe skill for scaffolding UI extensions, manifest permissions, and backend hooks for Stripe Apps.",
+        "highlights": [
+          "UI extensions",
+          "App manifests",
+          "Dashboard hooks"
+        ],
+        "artifactSeed": "frosted-orb-ring"
+      },
+      "audit": {
+        "contentHash": "4ba10a21654f5faa19c8e52c084f10d68c2305e9659bf9d48acf7f416ddcea6f",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 32,
+        "securityVerdict": "reviewed",
         "craftScore": 95,
         "tier": "featured",
         "harnessCompat": {
@@ -1308,6 +1768,52 @@
       }
     },
     {
+      "id": "ms-kql-helper",
+      "type": "skill",
+      "source": {
+        "repo": "microsoft/skills",
+        "path": ".github/skills/kql",
+        "commit": "a50fc3f32c922763fef923d8ce4623fd5badbf73",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "KQL Query Assistant",
+        "category": "cloud-data",
+        "tags": [
+          "kql",
+          "logs",
+          "analytics",
+          "queries"
+        ],
+        "tagline": "Write accurate Kusto queries to analyze logs, telemetry, and alerts.",
+        "plainSummary": "Helps engineers explore Azure Monitor and Data Explorer tables quickly with performant KQL aggregations.",
+        "highlights": [
+          "Fast log queries",
+          "Clean joins",
+          "Telemetry ready"
+        ],
+        "artifactSeed": "layered-glass-planes"
+      },
+      "audit": {
+        "contentHash": "331d7b75c51f25e7d6dd8881a1abeb22003ca246e263b950982cbfa91cb56170",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 93,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
       "id": "smart-glasses-captions",
       "type": "skill",
       "source": {
@@ -1339,6 +1845,144 @@
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
+        "craftScore": 93,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "google-secops-investigate",
+      "type": "skill",
+      "source": {
+        "repo": "google/skills",
+        "path": "skills/cloud/secops-investigate",
+        "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Security Incident Investigator",
+        "category": "security",
+        "tags": [
+          "security",
+          "secops",
+          "triage",
+          "incidents"
+        ],
+        "tagline": "Walk through structured alert investigation and timeline reconstruction.",
+        "plainSummary": "Official Google SecOps skill guiding disciplined evidence gathering, indicator checks, and clear incident summaries.",
+        "highlights": [
+          "Timeline checks",
+          "Evidence flow",
+          "Clear writeups"
+        ],
+        "artifactSeed": "translucent-hex-prism"
+      },
+      "audit": {
+        "contentHash": "7521f3ea5d49a16b76551b27ebc184b3e4503a0d62995fbc2f2cce84f1c76c4c",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 93,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "adapted",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "adapted",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "stripe-best-practices",
+      "type": "skill",
+      "source": {
+        "repo": "stripe/ai",
+        "path": "skills/stripe-best-practices",
+        "commit": "a5ce32a26dfa46cc41835fb33dbbf0b1d7443618",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Stripe Best Practices",
+        "category": "engineering",
+        "tags": [
+          "stripe",
+          "payments",
+          "checkout",
+          "billing"
+        ],
+        "tagline": "Up-to-date Stripe integration patterns for checkout, subscriptions, and APIs.",
+        "plainSummary": "Official Stripe guidance helping agents pick current API versions, secure webhooks, and clean payment flows instead of outdated snippets.",
+        "highlights": [
+          "Modern APIs",
+          "Webhook safety",
+          "Billing flows"
+        ],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "4ca8d9dac6a6e5457932762081fa0b37e8b4c443ee198dcd2a1eb721d5814479",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 33,
+        "securityVerdict": "reviewed",
+        "craftScore": 93,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "stripe-connect-recommend",
+      "type": "skill",
+      "source": {
+        "repo": "stripe/ai",
+        "path": "skills/connect-recommend",
+        "commit": "a5ce32a26dfa46cc41835fb33dbbf0b1d7443618",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Stripe Connect Advisor",
+        "category": "product",
+        "tags": [
+          "stripe",
+          "marketplaces",
+          "connect",
+          "payments"
+        ],
+        "tagline": "Choose the right Stripe Connect account setup for multi-party platforms.",
+        "plainSummary": "Compares Stripe Connect configurations for marketplaces and platforms so you pick the cleanest onboarding and payout flow.",
+        "highlights": [
+          "Marketplace fit",
+          "Account models",
+          "Payout flow"
+        ],
+        "artifactSeed": "layered-glass-planes"
+      },
+      "audit": {
+        "contentHash": "e1f36eea3d82709262875ef943b127d0eedebcb93b7c179ea8e595396fe02acb",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 37,
+        "securityVerdict": "reviewed",
         "craftScore": 93,
         "tier": "featured",
         "harnessCompat": {
@@ -1386,6 +2030,52 @@
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
+        "craftScore": 93,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "huggingface-zerogpu",
+      "type": "skill",
+      "source": {
+        "repo": "huggingface/skills",
+        "path": "skills/huggingface-zerogpu",
+        "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "ZeroGPU Space Optimizer",
+        "category": "cloud-data",
+        "tags": [
+          "gpu",
+          "huggingface",
+          "spaces",
+          "inference"
+        ],
+        "tagline": "Optimize Hugging Face demos to run smoothly on shared ZeroGPU hardware.",
+        "plainSummary": "Covers startup patterns, decorator usage, and memory hygiene so demos wake fast and stay reliable on ZeroGPU.",
+        "highlights": [
+          "GPU efficiency",
+          "Fast cold start",
+          "Space ready"
+        ],
+        "artifactSeed": "layered-glass-planes"
+      },
+      "audit": {
+        "contentHash": "2f15f65c5fbc3ac7214ea56a8056cb401735b86d0a36225c0952ac391e2236f7",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 20,
+        "securityVerdict": "reviewed",
         "craftScore": 93,
         "tier": "featured",
         "harnessCompat": {
@@ -1477,6 +2167,52 @@
         "contentHash": "a673c799fd1dd966e27178ec3541be1a52e7087a37a5780194b205a8819e3114",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "huggingface-papers",
+      "type": "skill",
+      "source": {
+        "repo": "huggingface/skills",
+        "path": "skills/huggingface-papers",
+        "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "AI Paper Explorer",
+        "category": "research",
+        "tags": [
+          "papers",
+          "arxiv",
+          "huggingface",
+          "research"
+        ],
+        "tagline": "Discover, summarize, and link trending AI papers to models and code.",
+        "plainSummary": "Uses Hugging Face Papers workflows to track fresh ML research alongside linked demos, checkpoints, and datasets.",
+        "highlights": [
+          "Paper discovery",
+          "Linked models",
+          "Research briefs"
+        ],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "aa581c57def1fd827c3891fb6283dde875787f46b796236fcae5e0e17ab932c1",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 6,
         "securityVerdict": "pass",
         "craftScore": 91,
         "tier": "featured",
@@ -1633,6 +2369,52 @@
       }
     },
     {
+      "id": "ms-continual-learning",
+      "type": "skill",
+      "source": {
+        "repo": "microsoft/skills",
+        "path": ".github/skills/continual-learning",
+        "commit": "a50fc3f32c922763fef923d8ce4623fd5badbf73",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Continual Learning Notes",
+        "category": "everyday",
+        "tags": [
+          "memory",
+          "notes",
+          "learning",
+          "habits"
+        ],
+        "tagline": "Capture durable lessons from sessions so your AI avoids repeating mistakes.",
+        "plainSummary": "Structured reflection workflow that turns solved issues and preferences into concise, reusable agent instructions.",
+        "highlights": [
+          "Session lessons",
+          "Reusable rules",
+          "Less repetition"
+        ],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "ffad722fbea9fc3438492e2bbe6958f69e7bbac093aa87017a21fb6afbd3b441",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
       "id": "council-second-opinion",
       "type": "skill",
       "source": {
@@ -1772,6 +2554,52 @@
       }
     },
     {
+      "id": "context7-find-docs",
+      "type": "skill",
+      "source": {
+        "repo": "upstash/context7",
+        "path": "skills/find-docs",
+        "commit": "40454194c400cbd1b67711362ba0e756ce74aae4",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Find Current Docs",
+        "category": "research",
+        "tags": [
+          "docs",
+          "search",
+          "research",
+          "upstash"
+        ],
+        "tagline": "Look up current package documentation and examples before coding.",
+        "plainSummary": "Helps assistants verify methods, config options, and breaking changes across open-source packages quickly.",
+        "highlights": [
+          "Package lookup",
+          "Example search",
+          "Fewer hallucinations"
+        ],
+        "artifactSeed": "translucent-hex-prism"
+      },
+      "audit": {
+        "contentHash": "b74213387433355d09a14b3ffa13a1ec7ddc626032be9614f97f266963493633",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 12,
+        "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
       "id": "define-goal-framer",
       "type": "skill",
       "source": {
@@ -1803,6 +2631,98 @@
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "hf-cli-skill",
+      "type": "skill",
+      "source": {
+        "repo": "huggingface/skills",
+        "path": "skills/hf-cli",
+        "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Hugging Face CLI",
+        "category": "cloud-data",
+        "tags": [
+          "huggingface",
+          "models",
+          "command-line",
+          "machine-learning"
+        ],
+        "tagline": "Download, upload, and manage models and datasets with the HF CLI.",
+        "plainSummary": "Official Hugging Face workflow for working cleanly with Hub repositories, cache folders, and dataset transfers.",
+        "highlights": [
+          "Model downloads",
+          "Dataset sync",
+          "Hub management"
+        ],
+        "artifactSeed": "concentric-halo-disc"
+      },
+      "audit": {
+        "contentHash": "46073320c4e2c5ca30ee017316997dc75bd0c776960ca498a99d188743e3152f",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 22,
+        "securityVerdict": "reviewed",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "huggingface-datasets",
+      "type": "skill",
+      "source": {
+        "repo": "huggingface/skills",
+        "path": "skills/huggingface-datasets",
+        "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Hugging Face Datasets",
+        "category": "cloud-data",
+        "tags": [
+          "huggingface",
+          "datasets",
+          "data",
+          "machine-learning"
+        ],
+        "tagline": "Load, inspect, stream, and publish ML datasets on Hugging Face.",
+        "plainSummary": "Helps teams query dataset splits, convert formats, stream large corpora, and write clear dataset cards.",
+        "highlights": [
+          "Dataset streaming",
+          "Format conversion",
+          "Dataset cards"
+        ],
+        "artifactSeed": "faceted-crystal-cube"
+      },
+      "audit": {
+        "contentHash": "eb07443b099b7f9b1feb1e6b974f858d868c8306452f8a77ce04bd7fbabb0cfd",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 18,
+        "securityVerdict": "reviewed",
         "craftScore": 91,
         "tier": "featured",
         "harnessCompat": {
@@ -2004,6 +2924,52 @@
       }
     },
     {
+      "id": "trl-training-skill",
+      "type": "skill",
+      "source": {
+        "repo": "huggingface/skills",
+        "path": "skills/trl-training",
+        "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "LLM Fine-Tuning (TRL)",
+        "category": "engineering",
+        "tags": [
+          "fine-tuning",
+          "llm",
+          "training",
+          "huggingface"
+        ],
+        "tagline": "Fine-tune and align language models with Hugging Face TRL.",
+        "plainSummary": "Structured workflows for supervised fine-tuning, DPO, and evaluation using the open-source TRL library.",
+        "highlights": [
+          "SFT & DPO",
+          "Clean configs",
+          "Open-weight models"
+        ],
+        "artifactSeed": "translucent-hex-prism"
+      },
+      "audit": {
+        "contentHash": "3f37fe271edead738be9fdc96edf27f5c53a5f0c8cedc48d0ba1c79330856145",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
       "id": "memory-discipline-rules",
       "type": "skill",
       "source": {
@@ -2035,6 +3001,52 @@
         "rubricVersion": "1.0",
         "skillspectorRisk": 23,
         "securityVerdict": "reviewed",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "ms-docs-lookup",
+      "type": "skill",
+      "source": {
+        "repo": "microsoft/skills",
+        "path": ".github/skills/microsoft-docs",
+        "commit": "a50fc3f32c922763fef923d8ce4623fd5badbf73",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Microsoft Docs Grounding",
+        "category": "research",
+        "tags": [
+          "microsoft",
+          "docs",
+          "azure",
+          "research"
+        ],
+        "tagline": "Ground code and architecture answers in current Microsoft documentation.",
+        "plainSummary": "Ensures assistants cite verified Azure, .NET, TypeScript, and Microsoft Graph guidance instead of guessing APIs.",
+        "highlights": [
+          "Verified docs",
+          "Current SDKs",
+          "Clear citations"
+        ],
+        "artifactSeed": "layered-glass-planes"
+      },
+      "audit": {
+        "contentHash": "eae63fc802eeb385c29d8f510173e144605f296ef3a6d09ee8274adcd284ec2d",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 10,
+        "securityVerdict": "pass",
         "craftScore": 91,
         "tier": "featured",
         "harnessCompat": {
@@ -2130,6 +3142,52 @@
         "rubricVersion": "1.0",
         "skillspectorRisk": 7,
         "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "google-dpop-adoption",
+      "type": "skill",
+      "source": {
+        "repo": "google/skills",
+        "path": "skills/identity/dpop-adoption",
+        "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "OAuth DPoP Security",
+        "category": "security",
+        "tags": [
+          "oauth",
+          "dpop",
+          "security",
+          "auth"
+        ],
+        "tagline": "Sender-constrain OAuth tokens with DPoP to stop replay and theft.",
+        "plainSummary": "Official Google identity guide walking through RFC 9449 proof-of-possession keys, validation rules, and safe rollouts.",
+        "highlights": [
+          "RFC 9449 guide",
+          "Token binding",
+          "Safe rollout"
+        ],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "6451e44cb229166291eefd3f24b61c830051990bdcc7b975a36b39a8274252d3",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 24,
+        "securityVerdict": "reviewed",
         "craftScore": 91,
         "tier": "featured",
         "harnessCompat": {
@@ -2608,6 +3666,190 @@
       }
     },
     {
+      "id": "stripe-docs-skill",
+      "type": "skill",
+      "source": {
+        "repo": "stripe/ai",
+        "path": "skills/stripe-docs",
+        "commit": "a5ce32a26dfa46cc41835fb33dbbf0b1d7443618",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Stripe Docs Lookup",
+        "category": "research",
+        "tags": [
+          "stripe",
+          "docs",
+          "api",
+          "payments"
+        ],
+        "tagline": "Find and apply authoritative Stripe API documentation accurately.",
+        "plainSummary": "Helps agents locate current Stripe SDK examples, parameter specs, and migration guides before writing payment code.",
+        "highlights": [
+          "Current docs",
+          "SDK specs",
+          "Fewer errors"
+        ],
+        "artifactSeed": "layered-glass-planes"
+      },
+      "audit": {
+        "contentHash": "5f1a457c71b38e91fba8e6b8488a161647bc3b96ed830f180eeb615aa365f218",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "stripe-implementation-planner",
+      "type": "skill",
+      "source": {
+        "repo": "stripe/ai",
+        "path": "skills/stripe-implementation-planner",
+        "commit": "a5ce32a26dfa46cc41835fb33dbbf0b1d7443618",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Stripe Implementation Planner",
+        "category": "product",
+        "tags": [
+          "stripe",
+          "planning",
+          "billing",
+          "architecture"
+        ],
+        "tagline": "Plan payment, subscription, and marketplace launches before writing code.",
+        "plainSummary": "Guides product and engineering teams through scoping Stripe products, pricing models, tax, and compliance checkpoints.",
+        "highlights": [
+          "Launch checklist",
+          "Pricing design",
+          "Clear milestones"
+        ],
+        "artifactSeed": "translucent-hex-prism"
+      },
+      "audit": {
+        "contentHash": "957b547ff79b44fafd2c68af63b3797d43e3a36c85a05f0c085427404a8bb3a2",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "stripe-pay-skill",
+      "type": "skill",
+      "source": {
+        "repo": "stripe/ai",
+        "path": "skills/stripe-pay",
+        "commit": "a5ce32a26dfa46cc41835fb33dbbf0b1d7443618",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Stripe Pay Flows",
+        "category": "product",
+        "tags": [
+          "stripe",
+          "checkout",
+          "payments",
+          "invoices"
+        ],
+        "tagline": "Set up clean payment links, checkout sessions, and invoice workflows.",
+        "plainSummary": "Streamlines creating one-time payments, recurring links, and simple customer checkout flows with official Stripe patterns.",
+        "highlights": [
+          "Payment links",
+          "Checkout setup",
+          "Fast launch"
+        ],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "090589f8b0ebae735613f83e85ba9cf3a769ce6fe37d2990e2d789d853a8ee95",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "ms-github-issue-creator",
+      "type": "skill",
+      "source": {
+        "repo": "microsoft/skills",
+        "path": ".github/skills/github-issue-creator",
+        "commit": "a50fc3f32c922763fef923d8ce4623fd5badbf73",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Structured Issue Writer",
+        "category": "product",
+        "tags": [
+          "github",
+          "issues",
+          "product",
+          "triage"
+        ],
+        "tagline": "Draft crisp, reproducible GitHub bug reports and feature specifications.",
+        "plainSummary": "Turns rough notes or logs into well-structured issues with acceptance criteria, repro steps, and clear labels.",
+        "highlights": [
+          "Clear repro steps",
+          "Acceptance criteria",
+          "Triage ready"
+        ],
+        "artifactSeed": "translucent-hex-prism"
+      },
+      "audit": {
+        "contentHash": "b3a1b82eae81162b6462d16ca8c5a2cded4555978c36e9edac0a62787d9d0e09",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
       "id": "structured-planner",
       "type": "skill",
       "source": {
@@ -2795,6 +4037,52 @@
       }
     },
     {
+      "id": "stripe-metronome",
+      "type": "skill",
+      "source": {
+        "repo": "stripe/ai",
+        "path": "skills/metronome",
+        "commit": "a5ce32a26dfa46cc41835fb33dbbf0b1d7443618",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Usage Billing with Metronome",
+        "category": "product",
+        "tags": [
+          "billing",
+          "usage",
+          "saas",
+          "pricing"
+        ],
+        "tagline": "Model metered, token-based, and hybrid SaaS pricing with Metronome.",
+        "plainSummary": "Official guide for designing usage events, billable metrics, and invoice synchronization for AI and developer products.",
+        "highlights": [
+          "Metered billing",
+          "Usage events",
+          "Hybrid plans"
+        ],
+        "artifactSeed": "translucent-hex-prism"
+      },
+      "audit": {
+        "contentHash": "9ec48981fc7c3776e2bf00073dd3cd068693ff18dfae697eae5dbed131e67b17",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 21,
+        "securityVerdict": "reviewed",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
       "id": "playwright-interactive-qa",
       "type": "skill",
       "source": {
@@ -2888,6 +4176,144 @@
       }
     },
     {
+      "id": "ms-azure-cost-plugin",
+      "type": "plugin",
+      "source": {
+        "repo": "microsoft/skills",
+        "path": ".github/plugins/azure-cost",
+        "commit": "a50fc3f32c922763fef923d8ce4623fd5badbf73",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Cloud Cost Advisor Pack",
+        "category": "cloud-data",
+        "tags": [
+          "cost",
+          "finops",
+          "azure",
+          "cloud"
+        ],
+        "tagline": "Spot idle resources, rightsizing wins, and budget risks across cloud stacks.",
+        "plainSummary": "Official Microsoft cost optimization plugin guiding structured cloud spend reviews and actionable savings plans.",
+        "highlights": [
+          "Spend review",
+          "Rightsizing",
+          "Budget hygiene"
+        ],
+        "artifactSeed": "translucent-hex-prism"
+      },
+      "audit": {
+        "contentHash": "5a8955fc29a58222527eeb3434a706cbbe70e41c1d3e1bd60561531ed029475f",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 40,
+        "securityVerdict": "reviewed",
+        "craftScore": 89,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "adapted",
+          "cursor": "adapted",
+          "opencode": "adapted",
+          "gemini-cli": "adapted",
+          "copilot-cli": "adapted",
+          "grokbot": "adapted",
+          "antigravity": "adapted"
+        }
+      }
+    },
+    {
+      "id": "memory-lesson-capture",
+      "type": "skill",
+      "source": {
+        "repo": "rohitg00/agentmemory",
+        "path": "plugin/skills/lesson",
+        "commit": "1432d20f65b7fda0bb07beec444be77e2fa44fdc",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Lesson Saver",
+        "category": "everyday",
+        "tags": [
+          "learning",
+          "retrospectives",
+          "notes",
+          "growth"
+        ],
+        "tagline": "Captures hard-won lessons so mistakes are never repeated twice.",
+        "plainSummary": "Turns fixes, surprises, and workflow wins into short reusable takeaways linked to their original context.",
+        "highlights": [
+          "Reusable lessons",
+          "Quick capture",
+          "Apache-2.0 open"
+        ],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "151cee6570541c9d229e5807c7f504d4256e58d5865eded1ead1d8d7d8d48699",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 23,
+        "securityVerdict": "reviewed",
+        "craftScore": 89,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "adapted",
+          "cursor": "native",
+          "opencode": "adapted",
+          "gemini-cli": "native",
+          "copilot-cli": "adapted",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "agent-memory-recall",
+      "type": "skill",
+      "source": {
+        "repo": "rohitg00/agentmemory",
+        "path": "plugin/skills/recall",
+        "commit": "1432d20f65b7fda0bb07beec444be77e2fa44fdc",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Memory Recall Helper",
+        "category": "writing",
+        "tags": [
+          "memory",
+          "note-recall",
+          "knowledge-base",
+          "search"
+        ],
+        "tagline": "Retrieves past lessons and decisions before starting fresh work.",
+        "plainSummary": "Guides agents to search saved notes and prior decisions first so you stop repeating solved questions.",
+        "highlights": [
+          "Recall first",
+          "Decision history",
+          "Apache-2.0 open"
+        ],
+        "artifactSeed": "layered-glass-planes"
+      },
+      "audit": {
+        "contentHash": "413cd34d5cc189bf2a1ea8e53078aaa366dcea1be31d3a0fed2770352610c977",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 23,
+        "securityVerdict": "reviewed",
+        "craftScore": 89,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "adapted",
+          "cursor": "native",
+          "opencode": "adapted",
+          "gemini-cli": "native",
+          "copilot-cli": "adapted",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
       "id": "babysit-pr-workflow",
       "type": "skill",
       "source": {
@@ -2928,6 +4354,98 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "agent-memory-handoff",
+      "type": "skill",
+      "source": {
+        "repo": "rohitg00/agentmemory",
+        "path": "plugin/skills/handoff",
+        "commit": "1432d20f65b7fda0bb07beec444be77e2fa44fdc",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Session Handoff Writer",
+        "category": "writing",
+        "tags": [
+          "handoff",
+          "context-notes",
+          "continuity",
+          "sessions"
+        ],
+        "tagline": "Compacts long work sessions into crisp handoff notes for the next chat.",
+        "plainSummary": "Captures decisions, verified progress, open blockers, and exact next moves so switching tools or sessions loses zero momentum.",
+        "highlights": [
+          "Crisp summaries",
+          "Zero lost context",
+          "Apache-2.0 open"
+        ],
+        "artifactSeed": "faceted-crystal-cube"
+      },
+      "audit": {
+        "contentHash": "58d5d46ceb08eb10823a600028195a638e1084933cf07af8599d7d486b7a38f7",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 23,
+        "securityVerdict": "reviewed",
+        "craftScore": 89,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "adapted",
+          "cursor": "native",
+          "opencode": "adapted",
+          "gemini-cli": "native",
+          "copilot-cli": "adapted",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "memory-remember-note",
+      "type": "skill",
+      "source": {
+        "repo": "rohitg00/agentmemory",
+        "path": "plugin/skills/remember",
+        "commit": "1432d20f65b7fda0bb07beec444be77e2fa44fdc",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Smart Note Capture",
+        "category": "everyday",
+        "tags": [
+          "notes",
+          "preferences",
+          "recall",
+          "everyday"
+        ],
+        "tagline": "Saves preferences and key project facts cleanly for future chats.",
+        "plainSummary": "Stores concise structured notes with tags and context so assistants pick up right where you left off.",
+        "highlights": [
+          "Tagged notes",
+          "Fast recall",
+          "Apache-2.0 open"
+        ],
+        "artifactSeed": "layered-glass-planes"
+      },
+      "audit": {
+        "contentHash": "4fb452ddaaec88dc0924a9a298da62f8abf6ba58c5e365137be5a884b08fe6da",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 23,
+        "securityVerdict": "reviewed",
+        "craftScore": 89,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "adapted",
+          "cursor": "native",
+          "opencode": "adapted",
+          "gemini-cli": "native",
+          "copilot-cli": "adapted",
           "grokbot": "native",
           "antigravity": "native"
         }
@@ -3022,6 +4540,52 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "memory-recap-digest",
+      "type": "skill",
+      "source": {
+        "repo": "rohitg00/agentmemory",
+        "path": "plugin/skills/recap",
+        "commit": "1432d20f65b7fda0bb07beec444be77e2fa44fdc",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Work Recap Digest",
+        "category": "writing",
+        "tags": [
+          "summaries",
+          "daily-log",
+          "status-update",
+          "notes"
+        ],
+        "tagline": "Summarizes recent work sessions into calm, scannable recaps.",
+        "plainSummary": "Reviews completed tasks, decisions, and open follow-ups to draft honest progress digests in minutes.",
+        "highlights": [
+          "Honest status",
+          "Quick digests",
+          "Apache-2.0 open"
+        ],
+        "artifactSeed": "faceted-crystal-cube"
+      },
+      "audit": {
+        "contentHash": "d7c0a3722fe9527d08e09bf0c7a2a41e56ef71a42366cb75f83c13df80039dd2",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 23,
+        "securityVerdict": "reviewed",
+        "craftScore": 89,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "adapted",
+          "cursor": "native",
+          "opencode": "adapted",
+          "gemini-cli": "native",
+          "copilot-cli": "adapted",
           "grokbot": "native",
           "antigravity": "native"
         }
@@ -3309,92 +4873,46 @@
       }
     },
     {
-      "id": "memory-lesson-capture",
+      "id": "hf-mem-skill",
       "type": "skill",
       "source": {
-        "repo": "rohitg00/agentmemory",
-        "path": "plugin/skills/lesson",
-        "commit": "1432d20f65b7fda0bb07beec444be77e2fa44fdc",
+        "repo": "huggingface/skills",
+        "path": "skills/hf-mem",
+        "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
         "license": "Apache-2.0"
       },
       "storefront": {
-        "displayName": "Lesson Saver",
-        "category": "everyday",
+        "displayName": "Model VRAM Estimator",
+        "category": "cloud-data",
         "tags": [
-          "learning",
-          "retrospectives",
-          "notes",
-          "growth"
+          "vram",
+          "quantization",
+          "models",
+          "huggingface"
         ],
-        "tagline": "Captures hard-won lessons so mistakes are never repeated twice.",
-        "plainSummary": "Turns fixes, surprises, and workflow wins into short reusable takeaways linked to their original context.",
+        "tagline": "Estimate GPU memory needs before downloading or serving open models.",
+        "plainSummary": "Helps developers check VRAM footprints across FP16, BF16, and quantized weights so deployments fit target hardware.",
         "highlights": [
-          "Reusable lessons",
-          "Quick capture",
-          "Apache-2.0 open"
+          "VRAM sizing",
+          "Quantization math",
+          "Hardware fit"
         ],
         "artifactSeed": "sculpted-wave-ribbon"
       },
       "audit": {
-        "contentHash": "151cee6570541c9d229e5807c7f504d4256e58d5865eded1ead1d8d7d8d48699",
+        "contentHash": "b0d0f1dd172847bb3711e34fd9a2690060c99c6172a44cabd41f503a60ed5080",
         "rubricVersion": "1.0",
-        "skillspectorRisk": 23,
-        "securityVerdict": "reviewed",
+        "skillspectorRisk": 6,
+        "securityVerdict": "pass",
         "craftScore": 88,
         "tier": "featured",
         "harnessCompat": {
           "claude-code": "native",
-          "codex": "adapted",
+          "codex": "native",
           "cursor": "native",
-          "opencode": "adapted",
+          "opencode": "native",
           "gemini-cli": "native",
-          "copilot-cli": "adapted",
-          "grokbot": "native",
-          "antigravity": "native"
-        }
-      }
-    },
-    {
-      "id": "agent-memory-recall",
-      "type": "skill",
-      "source": {
-        "repo": "rohitg00/agentmemory",
-        "path": "plugin/skills/recall",
-        "commit": "1432d20f65b7fda0bb07beec444be77e2fa44fdc",
-        "license": "Apache-2.0"
-      },
-      "storefront": {
-        "displayName": "Memory Recall Helper",
-        "category": "writing",
-        "tags": [
-          "memory",
-          "note-recall",
-          "knowledge-base",
-          "search"
-        ],
-        "tagline": "Retrieves past lessons and decisions before starting fresh work.",
-        "plainSummary": "Guides agents to search saved notes and prior decisions first so you stop repeating solved questions.",
-        "highlights": [
-          "Recall first",
-          "Decision history",
-          "Apache-2.0 open"
-        ],
-        "artifactSeed": "layered-glass-planes"
-      },
-      "audit": {
-        "contentHash": "413cd34d5cc189bf2a1ea8e53078aaa366dcea1be31d3a0fed2770352610c977",
-        "rubricVersion": "1.0",
-        "skillspectorRisk": 23,
-        "securityVerdict": "reviewed",
-        "craftScore": 88,
-        "tier": "featured",
-        "harnessCompat": {
-          "claude-code": "native",
-          "codex": "adapted",
-          "cursor": "native",
-          "opencode": "adapted",
-          "gemini-cli": "native",
-          "copilot-cli": "adapted",
+          "copilot-cli": "native",
           "grokbot": "native",
           "antigravity": "native"
         }
@@ -3542,98 +5060,6 @@
       }
     },
     {
-      "id": "agent-memory-handoff",
-      "type": "skill",
-      "source": {
-        "repo": "rohitg00/agentmemory",
-        "path": "plugin/skills/handoff",
-        "commit": "1432d20f65b7fda0bb07beec444be77e2fa44fdc",
-        "license": "Apache-2.0"
-      },
-      "storefront": {
-        "displayName": "Session Handoff Writer",
-        "category": "writing",
-        "tags": [
-          "handoff",
-          "context-notes",
-          "continuity",
-          "sessions"
-        ],
-        "tagline": "Compacts long work sessions into crisp handoff notes for the next chat.",
-        "plainSummary": "Captures decisions, verified progress, open blockers, and exact next moves so switching tools or sessions loses zero momentum.",
-        "highlights": [
-          "Crisp summaries",
-          "Zero lost context",
-          "Apache-2.0 open"
-        ],
-        "artifactSeed": "faceted-crystal-cube"
-      },
-      "audit": {
-        "contentHash": "58d5d46ceb08eb10823a600028195a638e1084933cf07af8599d7d486b7a38f7",
-        "rubricVersion": "1.0",
-        "skillspectorRisk": 23,
-        "securityVerdict": "reviewed",
-        "craftScore": 88,
-        "tier": "featured",
-        "harnessCompat": {
-          "claude-code": "native",
-          "codex": "adapted",
-          "cursor": "native",
-          "opencode": "adapted",
-          "gemini-cli": "native",
-          "copilot-cli": "adapted",
-          "grokbot": "native",
-          "antigravity": "native"
-        }
-      }
-    },
-    {
-      "id": "memory-remember-note",
-      "type": "skill",
-      "source": {
-        "repo": "rohitg00/agentmemory",
-        "path": "plugin/skills/remember",
-        "commit": "1432d20f65b7fda0bb07beec444be77e2fa44fdc",
-        "license": "Apache-2.0"
-      },
-      "storefront": {
-        "displayName": "Smart Note Capture",
-        "category": "everyday",
-        "tags": [
-          "notes",
-          "preferences",
-          "recall",
-          "everyday"
-        ],
-        "tagline": "Saves preferences and key project facts cleanly for future chats.",
-        "plainSummary": "Stores concise structured notes with tags and context so assistants pick up right where you left off.",
-        "highlights": [
-          "Tagged notes",
-          "Fast recall",
-          "Apache-2.0 open"
-        ],
-        "artifactSeed": "layered-glass-planes"
-      },
-      "audit": {
-        "contentHash": "4fb452ddaaec88dc0924a9a298da62f8abf6ba58c5e365137be5a884b08fe6da",
-        "rubricVersion": "1.0",
-        "skillspectorRisk": 23,
-        "securityVerdict": "reviewed",
-        "craftScore": 88,
-        "tier": "featured",
-        "harnessCompat": {
-          "claude-code": "native",
-          "codex": "adapted",
-          "cursor": "native",
-          "opencode": "adapted",
-          "gemini-cli": "native",
-          "copilot-cli": "adapted",
-          "grokbot": "native",
-          "antigravity": "native"
-        }
-      }
-    },
-    {
       "id": "strategy-challenger",
       "type": "agent",
       "source": {
@@ -3724,52 +5150,6 @@
           "copilot-cli": "native",
           "grokbot": "adapted",
           "antigravity": "adapted"
-        }
-      }
-    },
-    {
-      "id": "memory-recap-digest",
-      "type": "skill",
-      "source": {
-        "repo": "rohitg00/agentmemory",
-        "path": "plugin/skills/recap",
-        "commit": "1432d20f65b7fda0bb07beec444be77e2fa44fdc",
-        "license": "Apache-2.0"
-      },
-      "storefront": {
-        "displayName": "Work Recap Digest",
-        "category": "writing",
-        "tags": [
-          "summaries",
-          "daily-log",
-          "status-update",
-          "notes"
-        ],
-        "tagline": "Summarizes recent work sessions into calm, scannable recaps.",
-        "plainSummary": "Reviews completed tasks, decisions, and open follow-ups to draft honest progress digests in minutes.",
-        "highlights": [
-          "Honest status",
-          "Quick digests",
-          "Apache-2.0 open"
-        ],
-        "artifactSeed": "faceted-crystal-cube"
-      },
-      "audit": {
-        "contentHash": "d7c0a3722fe9527d08e09bf0c7a2a41e56ef71a42366cb75f83c13df80039dd2",
-        "rubricVersion": "1.0",
-        "skillspectorRisk": 23,
-        "securityVerdict": "reviewed",
-        "craftScore": 88,
-        "tier": "featured",
-        "harnessCompat": {
-          "claude-code": "native",
-          "codex": "adapted",
-          "cursor": "native",
-          "opencode": "adapted",
-          "gemini-cli": "native",
-          "copilot-cli": "adapted",
-          "grokbot": "native",
-          "antigravity": "native"
         }
       }
     },
@@ -3941,6 +5321,52 @@
       },
       "audit": {
         "contentHash": "fbc594de597ec52ef10d9298e87c4edfadbfdc3acdb28afcb9cf441d3d262421",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 86,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "context7-mcp-skill",
+      "type": "skill",
+      "source": {
+        "repo": "upstash/context7",
+        "path": "skills/context7-mcp",
+        "commit": "40454194c400cbd1b67711362ba0e756ce74aae4",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Context7 MCP Helper",
+        "category": "engineering",
+        "tags": [
+          "docs",
+          "mcp",
+          "context7",
+          "upstash"
+        ],
+        "tagline": "Teaches agents when and how to fetch fresh library documentation via MCP.",
+        "plainSummary": "Guides coding assistants to resolve library IDs and pull targeted, up-to-date docs before implementing framework features.",
+        "highlights": [
+          "Fresh API refs",
+          "MCP workflow",
+          "Accurate code"
+        ],
+        "artifactSeed": "layered-glass-planes"
+      },
+      "audit": {
+        "contentHash": "7241d7db477332cb437df7e21412b0ac7b8c3e8af0ddec25fc4cab00e85c9314",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -5021,6 +6447,52 @@
       }
     },
     {
+      "id": "openscad-render-mcp",
+      "type": "mcp",
+      "source": {
+        "repo": "RobertCoop/openscad-mcp",
+        "path": "",
+        "commit": "bde0b238c29c45408fef6f54aae7a1a14d5b64ee",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "OpenSCAD Render MCP",
+        "category": "3d-printing",
+        "tags": [
+          "openscad",
+          "stl-export",
+          "3d-printing",
+          "rendering"
+        ],
+        "tagline": "Builds and renders parametric OpenSCAD 3D models straight from prompts.",
+        "plainSummary": "Generates, previews, and exports OpenSCAD geometry so you can iterate on enclosures, brackets, and printable fixtures quickly.",
+        "highlights": [
+          "Live preview",
+          "STL ready",
+          "Parametric code"
+        ],
+        "artifactSeed": "faceted-crystal-cube"
+      },
+      "audit": {
+        "contentHash": "cbfd44ccc6e32265e6fd45b8e3af38463c07771af6c999d530ba897a91737b0a",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 25,
+        "securityVerdict": "reviewed",
+        "craftScore": 82,
+        "tier": "listed",
+        "harnessCompat": {
+          "claude-code": "adapted",
+          "codex": "adapted",
+          "cursor": "native",
+          "opencode": "adapted",
+          "gemini-cli": "native",
+          "copilot-cli": "adapted",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
       "id": "file-pr-cleanly",
       "type": "skill",
       "source": {
@@ -5114,46 +6586,46 @@
       }
     },
     {
-      "id": "openscad-render-mcp",
+      "id": "postgrest-mcp-server",
       "type": "mcp",
       "source": {
-        "repo": "RobertCoop/openscad-mcp",
-        "path": "",
-        "commit": "bde0b238c29c45408fef6f54aae7a1a14d5b64ee",
-        "license": "MIT"
+        "repo": "supabase/mcp",
+        "path": "packages/mcp-server-postgrest",
+        "commit": "1beabb59014afd61cd0449cbb7061856577311c5",
+        "license": "Apache-2.0"
       },
       "storefront": {
-        "displayName": "OpenSCAD Render MCP",
-        "category": "3d-printing",
+        "displayName": "PostgREST API MCP",
+        "category": "cloud-data",
         "tags": [
-          "openscad",
-          "stl-export",
-          "3d-printing",
-          "rendering"
+          "postgrest",
+          "supabase",
+          "postgres",
+          "rest"
         ],
-        "tagline": "Builds and renders parametric OpenSCAD 3D models straight from prompts.",
-        "plainSummary": "Generates, previews, and exports OpenSCAD geometry so you can iterate on enclosures, brackets, and printable fixtures quickly.",
+        "tagline": "Query and update any PostgREST-backed Postgres API from your AI.",
+        "plainSummary": "Official Supabase PostgREST MCP package exposing structured table queries and safe REST mutations over Postgres.",
         "highlights": [
-          "Live preview",
-          "STL ready",
-          "Parametric code"
+          "REST over SQL",
+          "Schema aware",
+          "Supabase backed"
         ],
-        "artifactSeed": "faceted-crystal-cube"
+        "artifactSeed": "layered-glass-planes"
       },
       "audit": {
-        "contentHash": "cbfd44ccc6e32265e6fd45b8e3af38463c07771af6c999d530ba897a91737b0a",
+        "contentHash": "638f05bfc92cf6e5cc4768266a2429225f686bc340d11144f6abc2f939cc6101",
         "rubricVersion": "1.0",
-        "skillspectorRisk": 25,
-        "securityVerdict": "reviewed",
+        "skillspectorRisk": 14,
+        "securityVerdict": "pass",
         "craftScore": 81,
         "tier": "listed",
         "harnessCompat": {
-          "claude-code": "adapted",
-          "codex": "adapted",
+          "claude-code": "native",
+          "codex": "native",
           "cursor": "native",
-          "opencode": "adapted",
+          "opencode": "native",
           "gemini-cli": "native",
-          "copilot-cli": "adapted",
+          "copilot-cli": "native",
           "grokbot": "native",
           "antigravity": "native"
         }
@@ -5238,7 +6710,7 @@
         "rubricVersion": "1.0",
         "skillspectorRisk": 17,
         "securityVerdict": "reviewed",
-        "craftScore": 80,
+        "craftScore": 79,
         "tier": "listed",
         "harnessCompat": {
           "claude-code": "native",
@@ -5285,7 +6757,7 @@
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
-        "craftScore": 77,
+        "craftScore": 76,
         "tier": "listed",
         "harnessCompat": {
           "claude-code": "native",
@@ -5331,7 +6803,7 @@
         "rubricVersion": "1.0",
         "skillspectorRisk": 26,
         "securityVerdict": "reviewed",
-        "craftScore": 77,
+        "craftScore": 76,
         "tier": "listed",
         "harnessCompat": {
           "claude-code": "native",
@@ -5377,7 +6849,7 @@
         "rubricVersion": "1.0",
         "skillspectorRisk": 10,
         "securityVerdict": "pass",
-        "craftScore": 77,
+        "craftScore": 76,
         "tier": "listed",
         "harnessCompat": {
           "claude-code": "native",
@@ -5423,7 +6895,7 @@
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
-        "craftScore": 76,
+        "craftScore": 75,
         "tier": "listed",
         "harnessCompat": {
           "claude-code": "native",

@@ -1,0 +1,46 @@
+{
+  "id": "ms-frontend-design-review",
+  "type": "skill",
+  "source": {
+    "repo": "microsoft/skills",
+    "path": ".github/skills/frontend-design-review",
+    "commit": "a50fc3f32c922763fef923d8ce4623fd5badbf73",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Frontend Design Reviewer",
+    "category": "design",
+    "tags": [
+      "design",
+      "interface",
+      "accessibility",
+      "review"
+    ],
+    "tagline": "Review web interfaces for layout clarity, accessibility, and visual polish.",
+    "plainSummary": "Official Microsoft design review skill checking hierarchy, spacing, keyboard access, and responsiveness systematically.",
+    "highlights": [
+      "Visual critique",
+      "A11y checks",
+      "Layout polish"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "23244d302cfd2864bcff18d8088203bfcf9c401cc57514093b3dd0d68c4c36cc",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

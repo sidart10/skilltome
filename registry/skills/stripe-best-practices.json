@@ -1,0 +1,46 @@
+{
+  "id": "stripe-best-practices",
+  "type": "skill",
+  "source": {
+    "repo": "stripe/ai",
+    "path": "skills/stripe-best-practices",
+    "commit": "a5ce32a26dfa46cc41835fb33dbbf0b1d7443618",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Stripe Best Practices",
+    "category": "engineering",
+    "tags": [
+      "stripe",
+      "payments",
+      "checkout",
+      "billing"
+    ],
+    "tagline": "Up-to-date Stripe integration patterns for checkout, subscriptions, and APIs.",
+    "plainSummary": "Official Stripe guidance helping agents pick current API versions, secure webhooks, and clean payment flows instead of outdated snippets.",
+    "highlights": [
+      "Modern APIs",
+      "Webhook safety",
+      "Billing flows"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "4ca8d9dac6a6e5457932762081fa0b37e8b4c443ee198dcd2a1eb721d5814479",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 33,
+    "securityVerdict": "reviewed",
+    "craftScore": 93,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

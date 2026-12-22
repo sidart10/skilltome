@@ -1,0 +1,46 @@
+{
+  "id": "google-gemini-api",
+  "type": "skill",
+  "source": {
+    "repo": "google/skills",
+    "path": "skills/cloud/gemini-api",
+    "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Gemini API Guide",
+    "category": "engineering",
+    "tags": [
+      "gemini",
+      "google",
+      "api",
+      "sdk"
+    ],
+    "tagline": "Build accurately with current Google Gemini SDKs, multimodal inputs, and tools.",
+    "plainSummary": "Official Google skill covering current Gemini API patterns, structured outputs, function calling, and model selection.",
+    "highlights": [
+      "Current SDKs",
+      "Multimodal calls",
+      "Tool use"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "32de63742b27f5f3d0ec4f812500e2be6c314be166acaddbeebfb999fb0160bc",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 8,
+    "securityVerdict": "pass",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

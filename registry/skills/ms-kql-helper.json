@@ -1,0 +1,46 @@
+{
+  "id": "ms-kql-helper",
+  "type": "skill",
+  "source": {
+    "repo": "microsoft/skills",
+    "path": ".github/skills/kql",
+    "commit": "a50fc3f32c922763fef923d8ce4623fd5badbf73",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "KQL Query Assistant",
+    "category": "cloud-data",
+    "tags": [
+      "kql",
+      "logs",
+      "analytics",
+      "queries"
+    ],
+    "tagline": "Write accurate Kusto queries to analyze logs, telemetry, and alerts.",
+    "plainSummary": "Helps engineers explore Azure Monitor and Data Explorer tables quickly with performant KQL aggregations.",
+    "highlights": [
+      "Fast log queries",
+      "Clean joins",
+      "Telemetry ready"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "331d7b75c51f25e7d6dd8881a1abeb22003ca246e263b950982cbfa91cb56170",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 93,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

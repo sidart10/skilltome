@@ -1,0 +1,46 @@
+{
+  "id": "huggingface-papers",
+  "type": "skill",
+  "source": {
+    "repo": "huggingface/skills",
+    "path": "skills/huggingface-papers",
+    "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "AI Paper Explorer",
+    "category": "research",
+    "tags": [
+      "papers",
+      "arxiv",
+      "huggingface",
+      "research"
+    ],
+    "tagline": "Discover, summarize, and link trending AI papers to models and code.",
+    "plainSummary": "Uses Hugging Face Papers workflows to track fresh ML research alongside linked demos, checkpoints, and datasets.",
+    "highlights": [
+      "Paper discovery",
+      "Linked models",
+      "Research briefs"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "aa581c57def1fd827c3891fb6283dde875787f46b796236fcae5e0e17ab932c1",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 6,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "id": "huggingface-zerogpu",
+  "type": "skill",
+  "source": {
+    "repo": "huggingface/skills",
+    "path": "skills/huggingface-zerogpu",
+    "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "ZeroGPU Space Optimizer",
+    "category": "cloud-data",
+    "tags": [
+      "gpu",
+      "huggingface",
+      "spaces",
+      "inference"
+    ],
+    "tagline": "Optimize Hugging Face demos to run smoothly on shared ZeroGPU hardware.",
+    "plainSummary": "Covers startup patterns, decorator usage, and memory hygiene so demos wake fast and stay reliable on ZeroGPU.",
+    "highlights": [
+      "GPU efficiency",
+      "Fast cold start",
+      "Space ready"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "2f15f65c5fbc3ac7214ea56a8056cb401735b86d0a36225c0952ac391e2236f7",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 20,
+    "securityVerdict": "reviewed",
+    "craftScore": 93,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

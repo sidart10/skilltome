@@ -1,0 +1,46 @@
+{
+  "id": "google-gemini-agents-api",
+  "type": "skill",
+  "source": {
+    "repo": "google/skills",
+    "path": "skills/cloud/gemini-agents-api",
+    "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Gemini Agents API",
+    "category": "agent-teams",
+    "tags": [
+      "gemini",
+      "agents",
+      "orchestration",
+      "google"
+    ],
+    "tagline": "Design tool-using multi-step agents with the official Gemini Agents API.",
+    "plainSummary": "Covers agent lifecycles, tool orchestration, memory patterns, and safe execution boundaries on Google Cloud.",
+    "highlights": [
+      "Agent workflows",
+      "Tool loops",
+      "Safe boundaries"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "d7a5879af72a5432819f4442ce2af734e44a0050387684472b962235d4810a16",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 43,
+    "securityVerdict": "reviewed",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}
