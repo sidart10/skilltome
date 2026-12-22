@@ -26,11 +26,11 @@
     "artifactSeed": "layered-glass-planes"
   },
   "audit": {
-    "contentHash": "331d7b75c51f25e7d6dd8881a1abeb22003ca246e263b950982cbfa91cb56170",
-    "rubricVersion": "1.0",
+    "contentHash": "bc1c1f52007ed38eafc38b27801777fed359a67130afd0e5536537446315a66f",
+    "rubricVersion": "2.0",
     "skillspectorRisk": 0,
-    "securityVerdict": "pass",
-    "craftScore": 93,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 85,
     "tier": "featured",
     "harnessCompat": {
       "claude-code": "native",
@@ -39,8 +39,13 @@
       "opencode": "native",
       "gemini-cli": "native",
       "copilot-cli": "native",
-      "grokbot": "native",
-      "antigravity": "native"
+      "antigravity": "native",
+      "grok-bot": "native",
+      "grok-build": "native",
+      "grokbot": "native"
     }
+  },
+  "install": {
+    "hasSkillMd": true
   }
 }

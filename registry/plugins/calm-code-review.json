@@ -27,11 +27,11 @@
     "artifactSeed": "faceted-crystal-cube"
   },
   "audit": {
-    "contentHash": "6b0b8c4f176da8a6c5d8cee6380f15955601ad841c994b63c470f6353e25406b",
-    "rubricVersion": "1.0",
+    "contentHash": "15fa2568d3e1342a4b0bbe8e027836d4119ccd0b0569ea84d062f979b9ffb97e",
+    "rubricVersion": "2.0",
     "skillspectorRisk": 0,
-    "securityVerdict": "pass",
-    "craftScore": 76,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 77,
     "tier": "listed",
     "harnessCompat": {
       "claude-code": "native",
@@ -40,8 +40,13 @@
       "opencode": "adapted",
       "gemini-cli": "unsupported",
       "copilot-cli": "native",
-      "grokbot": "unsupported",
-      "antigravity": "unsupported"
+      "antigravity": "unsupported",
+      "grok-bot": "unsupported",
+      "grok-build": "unsupported",
+      "grokbot": "unsupported"
     }
+  },
+  "install": {
+    "hasSkillMd": false
   }
 }

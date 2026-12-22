@@ -25,22 +25,34 @@
     ],
     "artifactSeed": "frosted-orb-ring"
   },
+  "mcp": {
+    "command": "uvx",
+    "args": [
+      "ffmpeg-mcp-lite==0.2.2"
+    ]
+  },
   "audit": {
-    "contentHash": "846e99b195d4f1bbb87fd7fabec2b4ecc22440c7b8d5fc1c2941b871d96a4be1",
-    "rubricVersion": "1.0",
-    "skillspectorRisk": 15,
-    "securityVerdict": "reviewed",
-    "craftScore": 86,
-    "tier": "featured",
+    "contentHash": "626448d97c6b89341c78d8fddbbd035fc3f07f39e055a6c1c98f7ff1ef78894f",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 32,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 70,
+    "tier": "listed",
     "harnessCompat": {
-      "claude-code": "native",
-      "codex": "native",
+      "claude-code": "adapted",
+      "codex": "adapted",
       "cursor": "native",
-      "opencode": "native",
+      "opencode": "adapted",
       "gemini-cli": "native",
-      "copilot-cli": "native",
-      "grokbot": "native",
-      "antigravity": "native"
+      "copilot-cli": "adapted",
+      "antigravity": "native",
+      "grok-bot": "native",
+      "grok-build": "native",
+      "grokbot": "native"
     }
+  },
+  "install": {
+    "hasSkillMd": false,
+    "mcpbUrl": "https://skilltome.xyz/bundles/ffmpeg-lite-mcp.mcpb"
   }
 }

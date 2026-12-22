@@ -26,12 +26,12 @@
     "artifactSeed": "translucent-hex-prism"
   },
   "audit": {
-    "contentHash": "253bf7a64af7422e15560e656e61e37e12638771d3ac3705659fc1381f2e5b96",
-    "rubricVersion": "1.0",
+    "contentHash": "274979302f581dcfcf62307951a8375d8f8710e2d554fb53d96c875a4d72452f",
+    "rubricVersion": "2.0",
     "skillspectorRisk": 10,
-    "securityVerdict": "pass",
-    "craftScore": 93,
-    "tier": "featured",
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 84,
+    "tier": "listed",
     "harnessCompat": {
       "claude-code": "adapted",
       "codex": "native",
@@ -39,8 +39,13 @@
       "opencode": "adapted",
       "gemini-cli": "native",
       "copilot-cli": "native",
-      "grokbot": "native",
-      "antigravity": "native"
+      "antigravity": "native",
+      "grok-bot": "native",
+      "grok-build": "native",
+      "grokbot": "native"
     }
+  },
+  "install": {
+    "hasSkillMd": true
   }
 }

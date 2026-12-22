@@ -2,6 +2,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  DEFAULT_DAILY_STAGE2_CALL_CAP,
   SpendCapExceededError,
   SpendCircuitBreaker,
   resolveStage2Judge,
@@ -20,6 +21,18 @@ if (budgetIdx !== -1 && (!budgetFile || budgetFile.startsWith('-'))) {
   process.exit(1);
 }
 
+const capIdx = argv.indexOf('--daily-call-cap');
+let dailyCallCap = DEFAULT_DAILY_STAGE2_CALL_CAP;
+if (capIdx !== -1) {
+  const rawCap = argv[capIdx + 1];
+  const parsedCap = Number(rawCap);
+  if (!rawCap || rawCap.startsWith('-') || !Number.isInteger(parsedCap) || parsedCap < 1 || parsedCap > 1000) {
+    console.error('Invalid --daily-call-cap value; expected integer between 1 and 1000.');
+    process.exit(1);
+  }
+  dailyCallCap = parsedCap;
+}
+
 const offline = args.has('--offline');
 const writeAudits = args.has('--write-audits');
 const skipBundles = args.has('--no-bundles');
@@ -30,7 +43,7 @@ const strict = args.has('--strict');
 const useLlm = args.has('--no-llm') ? false : args.has('--llm') ? true : 'auto';
 
 const budgetBreaker = budgetFile
-  ? new SpendCircuitBreaker({ ledgerPath: budgetFile })
+  ? new SpendCircuitBreaker({ ledgerPath: budgetFile, dailyCallCap })
   : null;
 
 const { judge, rubricVersion, mode } = resolveStage2Judge({

@@ -1,0 +1,50 @@
+{
+  "id": "gcp-sre-plugin",
+  "type": "plugin",
+  "source": {
+    "repo": "GoogleCloudPlatform/sre-plugin",
+    "path": "",
+    "commit": "2dc59117a858c5e8f2dbda09eee7b1c38fed66c8",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Google Cloud SRE Plugin",
+    "category": "engineering",
+    "tags": [
+      "google",
+      "sre",
+      "incidents"
+    ],
+    "tagline": "Official Google Cloud plugin for SLO design, incident triage, and runbooks.",
+    "plainSummary": "Official Google Cloud plugin for SLO design, incident triage, and runbooks. Pinned to GoogleCloudPlatform/sre-plugin under Apache-2.0 and verified through Skilltome Stage 1 and Stage 2 checks.",
+    "highlights": [
+      "Pinned source",
+      "Safety checked",
+      "Apache-2.0"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "ee3e2cd7b495df6080e92cc34f9560f757671a0800ea7f18c9d89108aad2115e",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 7,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 72,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "unsupported",
+      "opencode": "adapted",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "native",
+      "antigravity": "unsupported",
+      "grok-bot": "unsupported",
+      "grok-build": "unsupported",
+      "grokbot": "unsupported"
+    }
+  },
+  "install": {
+    "hasSkillMd": false
+  }
+}

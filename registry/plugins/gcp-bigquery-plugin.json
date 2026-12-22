@@ -1,0 +1,50 @@
+{
+  "id": "gcp-bigquery-plugin",
+  "type": "plugin",
+  "source": {
+    "repo": "GoogleCloudPlatform/bigquery-data-analytics-plugin",
+    "path": "",
+    "commit": "a45731ec325cebbc72cd3cbeee73f46b4ffbd9fc",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "BigQuery Analytics Plugin",
+    "category": "cloud-data",
+    "tags": [
+      "google",
+      "bigquery",
+      "analytics"
+    ],
+    "tagline": "Official Google Cloud plugin for BigQuery SQL, datasets, and cost-safe queries.",
+    "plainSummary": "Official Google Cloud plugin for BigQuery SQL, datasets, and cost-safe queries. Pinned to GoogleCloudPlatform/bigquery-data-analytics-plugin under Apache-2.0 and verified through Skilltome Stage 1 and Stage 2 checks.",
+    "highlights": [
+      "Pinned source",
+      "Safety checked",
+      "Apache-2.0"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "2f5401e1404eef8d1b3f73e7f6fdedad40833c1151947557d81755ef4217ab1e",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 7,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 70,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "adapted",
+      "codex": "native",
+      "cursor": "unsupported",
+      "opencode": "adapted",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "native",
+      "antigravity": "unsupported",
+      "grok-bot": "unsupported",
+      "grok-build": "unsupported",
+      "grokbot": "unsupported"
+    }
+  },
+  "install": {
+    "hasSkillMd": false
+  }
+}

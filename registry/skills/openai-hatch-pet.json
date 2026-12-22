@@ -26,12 +26,12 @@
     "artifactSeed": "sculpted-wave-ribbon"
   },
   "audit": {
-    "contentHash": "1bd8f99a3cbc32281cc1f7b8fecfecbf35dc03a213dac58e3ba9288087a63eac",
-    "rubricVersion": "1.0",
+    "contentHash": "2efcc8182fe53e29c0f8fd0f21bddc5733d1351ba49d9592d50621c3116ba6bf",
+    "rubricVersion": "2.0",
     "skillspectorRisk": 7,
-    "securityVerdict": "pass",
-    "craftScore": 93,
-    "tier": "featured",
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 81,
+    "tier": "listed",
     "harnessCompat": {
       "claude-code": "native",
       "codex": "native",
@@ -39,8 +39,13 @@
       "opencode": "native",
       "gemini-cli": "native",
       "copilot-cli": "native",
-      "grokbot": "native",
-      "antigravity": "native"
+      "antigravity": "native",
+      "grok-bot": "native",
+      "grok-build": "native",
+      "grokbot": "native"
     }
+  },
+  "install": {
+    "hasSkillMd": true
   }
 }

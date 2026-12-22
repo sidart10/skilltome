@@ -2,8 +2,12 @@
   "id": "openvfx-mcp",
   "type": "mcp",
   "source": {
+    "kind": "remote-mcp",
+    "vendor": "OpenVFX",
+    "namespace": "ai.openvfx/mcp",
+    "remoteUrl": "https://openvfx.ai/mcp",
+    "authMode": "none",
     "repo": "open-era/OpenVFX",
-    "path": "",
     "commit": "ae97a265741873b7215229868efe1db046dc2871",
     "license": "Zlib"
   },
@@ -26,13 +30,17 @@
     ],
     "artifactSeed": "frosted-orb-ring"
   },
+  "install": {
+    "remoteUrl": "https://openvfx.ai/mcp",
+    "hasSkillMd": false
+  },
   "audit": {
-    "contentHash": "f1aa420a510da38a74150cb5c1e56aa1750913306060122299adeb8a8a931bc6",
-    "rubricVersion": "1.0",
-    "skillspectorRisk": 14,
-    "securityVerdict": "pass",
-    "craftScore": 86,
-    "tier": "featured",
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "reviewed",
+    "craftScore": 70,
+    "tier": "listed",
     "harnessCompat": {
       "claude-code": "native",
       "codex": "native",
@@ -40,8 +48,10 @@
       "opencode": "native",
       "gemini-cli": "native",
       "copilot-cli": "native",
-      "grokbot": "native",
-      "antigravity": "native"
+      "antigravity": "native",
+      "grok-bot": "native",
+      "grok-build": "native",
+      "grokbot": "native"
     }
   }
 }

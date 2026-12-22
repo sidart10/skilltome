@@ -26,12 +26,12 @@
     "artifactSeed": "concentric-halo-disc"
   },
   "audit": {
-    "contentHash": "23244d302cfd2864bcff18d8088203bfcf9c401cc57514093b3dd0d68c4c36cc",
-    "rubricVersion": "1.0",
+    "contentHash": "304e3c2d6b3ba78cce1d717fbd217adbccc02ee5731519d8fde68737f4677a92",
+    "rubricVersion": "2.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",
-    "craftScore": 95,
-    "tier": "featured",
+    "craftScore": 78,
+    "tier": "listed",
     "harnessCompat": {
       "claude-code": "native",
       "codex": "native",
@@ -39,8 +39,13 @@
       "opencode": "native",
       "gemini-cli": "native",
       "copilot-cli": "native",
-      "grokbot": "native",
-      "antigravity": "native"
+      "antigravity": "native",
+      "grok-bot": "native",
+      "grok-build": "native",
+      "grokbot": "native"
     }
+  },
+  "install": {
+    "hasSkillMd": true
   }
 }

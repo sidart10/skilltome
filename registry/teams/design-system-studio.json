@@ -28,11 +28,11 @@
   },
   "audit": {
     "contentHash": "214761d75e820bf994dfb4b6da191d9f28e28e59eca0c7ddc705128684dea40d",
-    "rubricVersion": "1.0",
+    "rubricVersion": "2.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",
-    "craftScore": 88,
-    "tier": "featured",
+    "craftScore": 77,
+    "tier": "listed",
     "harnessCompat": {
       "claude-code": "native",
       "codex": "native",
@@ -40,8 +40,13 @@
       "opencode": "native",
       "gemini-cli": "adapted",
       "copilot-cli": "native",
-      "grokbot": "adapted",
-      "antigravity": "adapted"
+      "antigravity": "adapted",
+      "grok-bot": "adapted",
+      "grok-build": "adapted",
+      "grokbot": "adapted"
     }
+  },
+  "install": {
+    "hasSkillMd": true
   }
 }

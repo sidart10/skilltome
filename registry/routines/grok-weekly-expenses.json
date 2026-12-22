@@ -1,0 +1,50 @@
+{
+  "id": "grok-weekly-expenses",
+  "type": "routine",
+  "source": {
+    "repo": "cobusgreyling/grok-bot-templates",
+    "path": "routines/weekly-expenses",
+    "commit": "4f3f28b4e6578cd227ff7f4b78ec91d15fd091b5",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Weekly Expenses Routine",
+    "category": "everyday",
+    "tags": [
+      "grokbot",
+      "routine",
+      "finance"
+    ],
+    "tagline": "Scheduled weekly check flagging unfiled receipts and upcoming expense deadlines.",
+    "plainSummary": "Scheduled weekly check flagging unfiled receipts and upcoming expense deadlines. Pinned to cobusgreyling/grok-bot-templates under MIT and verified through Skilltome Stage 1 and Stage 2 checks.",
+    "highlights": [
+      "Pinned source",
+      "Safety checked",
+      "MIT"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "7a943cd2f139352bc53c44928587a10220d1ca307b3da51204d6657e6c9e2ed3",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 75,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "adapted",
+      "codex": "adapted",
+      "cursor": "adapted",
+      "opencode": "adapted",
+      "gemini-cli": "adapted",
+      "copilot-cli": "adapted",
+      "antigravity": "adapted",
+      "grok-bot": "native",
+      "grok-build": "adapted",
+      "grokbot": "native"
+    }
+  },
+  "install": {
+    "hasSkillMd": false
+  }
+}

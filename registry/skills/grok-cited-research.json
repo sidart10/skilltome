@@ -1,0 +1,50 @@
+{
+  "id": "grok-cited-research",
+  "type": "skill",
+  "source": {
+    "repo": "cobusgreyling/grok-bot-templates",
+    "path": "skills/cited-research",
+    "commit": "4f3f28b4e6578cd227ff7f4b78ec91d15fd091b5",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Cited Research",
+    "category": "research",
+    "tags": [
+      "grokbot",
+      "citations",
+      "research"
+    ],
+    "tagline": "Runs structured research briefs where every factual claim links its source.",
+    "plainSummary": "Runs structured research briefs where every factual claim links its source. Pinned to cobusgreyling/grok-bot-templates under MIT and verified through Skilltome Stage 1 and Stage 2 checks.",
+    "highlights": [
+      "Pinned source",
+      "Safety checked",
+      "MIT"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "557fa2f954969ab2148e77bf4855571017128b94e2eff821e470040971be114f",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 77,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "adapted",
+      "codex": "adapted",
+      "cursor": "native",
+      "opencode": "adapted",
+      "gemini-cli": "native",
+      "copilot-cli": "adapted",
+      "antigravity": "native",
+      "grok-bot": "native",
+      "grok-build": "native",
+      "grokbot": "native"
+    }
+  },
+  "install": {
+    "hasSkillMd": true
+  }
+}

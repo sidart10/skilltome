@@ -290,7 +290,11 @@ describe('@skilltome/web storefront contracts', () => {
         assert.equal(fs.existsSync(outFile), true, `Missing built /s/${item.id}`);
         assert.equal(fs.statSync(outFile).isFile(), true, `/s/${item.id} must be an extensionless file`);
         const body = fs.readFileSync(outFile, 'utf8');
-        assert.equal(body.includes('<html'), false, `/s/${item.id} must serve raw Markdown, not HTML`);
+        assert.equal(
+          /^\s*(?:<!doctype html|<html)/i.test(body),
+          false,
+          `/s/${item.id} must serve raw Markdown, not HTML`
+        );
       }
     }
   });

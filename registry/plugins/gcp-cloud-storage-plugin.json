@@ -1,0 +1,50 @@
+{
+  "id": "gcp-cloud-storage-plugin",
+  "type": "plugin",
+  "source": {
+    "repo": "GoogleCloudPlatform/google-cloud-storage-plugin",
+    "path": "",
+    "commit": "2ea259d499c46d25d9bbaf86f17448680e50722d",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Cloud Storage Plugin",
+    "category": "cloud-data",
+    "tags": [
+      "google",
+      "storage",
+      "gcp"
+    ],
+    "tagline": "Official Google Cloud plugin for GCS buckets, lifecycle rules, and IAM checks.",
+    "plainSummary": "Official Google Cloud plugin for GCS buckets, lifecycle rules, and IAM checks. Pinned to GoogleCloudPlatform/google-cloud-storage-plugin under Apache-2.0 and verified through Skilltome Stage 1 and Stage 2 checks.",
+    "highlights": [
+      "Pinned source",
+      "Safety checked",
+      "Apache-2.0"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "854c19d92f0dbc9c53de4fa31d631d1d7f7562e4a352a1702f472fe5f9d6ad57",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 33,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 71,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "adapted",
+      "codex": "native",
+      "cursor": "unsupported",
+      "opencode": "adapted",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "native",
+      "antigravity": "unsupported",
+      "grok-bot": "unsupported",
+      "grok-build": "unsupported",
+      "grokbot": "unsupported"
+    }
+  },
+  "install": {
+    "hasSkillMd": false
+  }
+}

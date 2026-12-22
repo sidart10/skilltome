@@ -25,7 +25,7 @@ const TIER2_CORE_DOC_RE =
 
 const MAX_BLOB_BYTES = 512_000;
 const MAX_LICENSE_BLOB_BYTES = 128_000;
-const MAX_BLOBS_PER_ABILITY = 40;
+const MAX_BLOBS_PER_ABILITY = 120;
 const MAX_MUST_INCLUDE_BLOBS = 120;
 
 function getGitHubToken() {

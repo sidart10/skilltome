@@ -2,8 +2,12 @@
   "id": "cloudflare-edge-mcp",
   "type": "mcp",
   "source": {
+    "kind": "remote-mcp",
+    "vendor": "Cloudflare",
+    "namespace": "com.cloudflare.mcp/docs",
+    "remoteUrl": "https://docs.mcp.cloudflare.com/mcp",
+    "authMode": "none",
     "repo": "cloudflare/mcp-server-cloudflare",
-    "path": "",
     "commit": "a21972e219289337731a066befb5c66886b9ce7b",
     "license": "Apache-2.0"
   },
@@ -26,12 +30,16 @@
     ],
     "artifactSeed": "layered-glass-planes"
   },
+  "install": {
+    "remoteUrl": "https://docs.mcp.cloudflare.com/mcp",
+    "hasSkillMd": false
+  },
   "audit": {
-    "contentHash": "35000607befa99643fbe7e4410ad9bf7b255a345e372b94f306c12d899ed487f",
-    "rubricVersion": "1.0",
-    "skillspectorRisk": 17,
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 0,
     "securityVerdict": "reviewed",
-    "craftScore": 81,
+    "craftScore": 70,
     "tier": "listed",
     "harnessCompat": {
       "claude-code": "native",
@@ -40,8 +48,10 @@
       "opencode": "native",
       "gemini-cli": "native",
       "copilot-cli": "native",
-      "grokbot": "native",
-      "antigravity": "native"
+      "antigravity": "native",
+      "grok-bot": "native",
+      "grok-build": "native",
+      "grokbot": "native"
     }
   }
 }

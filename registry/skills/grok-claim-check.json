@@ -1,0 +1,50 @@
+{
+  "id": "grok-claim-check",
+  "type": "skill",
+  "source": {
+    "repo": "ofershap/grok-bot-skills",
+    "path": "skills/claim-check",
+    "commit": "6dcd3523a44d1a8d8eb6bf74a1ace883f2821806",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Grok Claim Check",
+    "category": "research",
+    "tags": [
+      "grokbot",
+      "fact-check",
+      "research"
+    ],
+    "tagline": "Audits factual claims against direct evidence before you share or publish.",
+    "plainSummary": "Audits factual claims against direct evidence before you share or publish. Pinned to ofershap/grok-bot-skills under MIT and verified through Skilltome Stage 1 and Stage 2 checks.",
+    "highlights": [
+      "Pinned source",
+      "Safety checked",
+      "MIT"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "7bfb1ffecd3c465388cc8da4cf1976791b30fe2fd9f3da41ea56e0a756a8bcdc",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 77,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "antigravity": "native",
+      "grok-bot": "native",
+      "grok-build": "native",
+      "grokbot": "native"
+    }
+  },
+  "install": {
+    "hasSkillMd": true
+  }
+}

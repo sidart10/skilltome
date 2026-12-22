@@ -1,0 +1,50 @@
+{
+  "id": "grok-weekday-ci-sweep",
+  "type": "routine",
+  "source": {
+    "repo": "cobusgreyling/grok-bot-templates",
+    "path": "routines/weekday-ci-sweep",
+    "commit": "4f3f28b4e6578cd227ff7f4b78ec91d15fd091b5",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Weekday CI Sweep Routine",
+    "category": "engineering",
+    "tags": [
+      "grokbot",
+      "routine",
+      "ci-cd"
+    ],
+    "tagline": "Scheduled weekday sweep highlighting broken builds, flaky checks, and stalled PRs.",
+    "plainSummary": "Scheduled weekday sweep highlighting broken builds, flaky checks, and stalled PRs. Pinned to cobusgreyling/grok-bot-templates under MIT and verified through Skilltome Stage 1 and Stage 2 checks.",
+    "highlights": [
+      "Pinned source",
+      "Safety checked",
+      "MIT"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "13b9ba81e6516457c6d4ecb4af2a62d0cd201d84148eecc8333b9ebf7d1734c1",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 73,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "adapted",
+      "codex": "adapted",
+      "cursor": "adapted",
+      "opencode": "adapted",
+      "gemini-cli": "adapted",
+      "copilot-cli": "adapted",
+      "antigravity": "adapted",
+      "grok-bot": "native",
+      "grok-build": "adapted",
+      "grokbot": "native"
+    }
+  },
+  "install": {
+    "hasSkillMd": false
+  }
+}

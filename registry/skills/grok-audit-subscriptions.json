@@ -1,0 +1,50 @@
+{
+  "id": "grok-audit-subscriptions",
+  "type": "skill",
+  "source": {
+    "repo": "cobusgreyling/grok-bot-templates",
+    "path": "skills/audit-subscriptions",
+    "commit": "4f3f28b4e6578cd227ff7f4b78ec91d15fd091b5",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Audit Subscriptions",
+    "category": "everyday",
+    "tags": [
+      "grokbot",
+      "finance",
+      "audit"
+    ],
+    "tagline": "Finds recurring SaaS charges, duplicates, and idle subscriptions to cancel.",
+    "plainSummary": "Finds recurring SaaS charges, duplicates, and idle subscriptions to cancel. Pinned to cobusgreyling/grok-bot-templates under MIT and verified through Skilltome Stage 1 and Stage 2 checks.",
+    "highlights": [
+      "Pinned source",
+      "Safety checked",
+      "MIT"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "f19abfd14e524c446be98595a25f1cdd14641680f9f9c5f80ed8e13d3d6d1998",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 74,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "adapted",
+      "codex": "adapted",
+      "cursor": "native",
+      "opencode": "adapted",
+      "gemini-cli": "native",
+      "copilot-cli": "adapted",
+      "antigravity": "native",
+      "grok-bot": "native",
+      "grok-build": "native",
+      "grokbot": "native"
+    }
+  },
+  "install": {
+    "hasSkillMd": true
+  }
+}

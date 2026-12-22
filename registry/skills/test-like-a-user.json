@@ -3,7 +3,7 @@
   "type": "skill",
   "source": {
     "repo": "off-grid-ai/skills",
-    "path": "testing/test-like-a-user",
+    "path": "testing/skills/test-like-a-user",
     "commit": "8bf93c18f393792313e8c7927d517b423d964874",
     "license": "MIT"
   },
@@ -26,11 +26,11 @@
     "artifactSeed": "faceted-crystal-cube"
   },
   "audit": {
-    "contentHash": "9c7874d977ccc63fa5b434b282c93b3a3eb8952bea5a62a70ba5001f7b335bb0",
-    "rubricVersion": "1.0",
-    "skillspectorRisk": 0,
-    "securityVerdict": "pass",
-    "craftScore": 72,
+    "contentHash": "f41f324d083f4101a4fe565b2a07df472039f8d90828d2075268652c5ec5c1a3",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 29,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 80,
     "tier": "listed",
     "harnessCompat": {
       "claude-code": "native",
@@ -39,8 +39,13 @@
       "opencode": "native",
       "gemini-cli": "native",
       "copilot-cli": "native",
-      "grokbot": "native",
-      "antigravity": "native"
+      "antigravity": "native",
+      "grok-bot": "native",
+      "grok-build": "native",
+      "grokbot": "native"
     }
+  },
+  "install": {
+    "hasSkillMd": true
   }
 }

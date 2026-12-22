@@ -1,0 +1,50 @@
+{
+  "id": "xai-videogen-plugin",
+  "type": "plugin",
+  "source": {
+    "repo": "xai-org/plugin-marketplace",
+    "path": "external_plugins/videogen",
+    "commit": "8685721146e26189319a0237a1fc5cb11496393c",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "VideoGen Plugin",
+    "category": "video-film",
+    "tags": [
+      "grokbot",
+      "xai",
+      "video"
+    ],
+    "tagline": "Official xAI marketplace plugin for generating video clips from prompts.",
+    "plainSummary": "Official xAI marketplace plugin for generating video clips from prompts. Pinned to xai-org/plugin-marketplace under MIT and verified through Skilltome Stage 1 and Stage 2 checks.",
+    "highlights": [
+      "Pinned source",
+      "Safety checked",
+      "MIT"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "36041a7fad33d3c82b1dd34a27e13aaeef2b1afe82a9716d8e98956ca50dff0d",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 78,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "adapted",
+      "codex": "adapted",
+      "cursor": "adapted",
+      "opencode": "adapted",
+      "gemini-cli": "adapted",
+      "copilot-cli": "native",
+      "antigravity": "adapted",
+      "grok-bot": "adapted",
+      "grok-build": "adapted",
+      "grokbot": "adapted"
+    }
+  },
+  "install": {
+    "hasSkillMd": false
+  }
+}

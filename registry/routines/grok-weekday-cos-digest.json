@@ -1,0 +1,50 @@
+{
+  "id": "grok-weekday-cos-digest",
+  "type": "routine",
+  "source": {
+    "repo": "cobusgreyling/grok-bot-templates",
+    "path": "routines/weekday-cos-digest",
+    "commit": "4f3f28b4e6578cd227ff7f4b78ec91d15fd091b5",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Weekday Chief of Staff Digest",
+    "category": "automation",
+    "tags": [
+      "grokbot",
+      "routine",
+      "briefing"
+    ],
+    "tagline": "Scheduled weekday digest summarizing calendar, inbox, and priority actions.",
+    "plainSummary": "Scheduled weekday digest summarizing calendar, inbox, and priority actions. Pinned to cobusgreyling/grok-bot-templates under MIT and verified through Skilltome Stage 1 and Stage 2 checks.",
+    "highlights": [
+      "Pinned source",
+      "Safety checked",
+      "MIT"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "85a7654537cdb0afa097d72b0051a57e9dac1fe8d473657414802d2e303e27af",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "reviewed",
+    "craftScore": 78,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "adapted",
+      "codex": "adapted",
+      "cursor": "adapted",
+      "opencode": "adapted",
+      "gemini-cli": "adapted",
+      "copilot-cli": "adapted",
+      "antigravity": "adapted",
+      "grok-bot": "native",
+      "grok-build": "adapted",
+      "grokbot": "native"
+    }
+  },
+  "install": {
+    "hasSkillMd": false
+  }
+}

@@ -493,6 +493,11 @@ export function createAnthropicJudge({
   model = DEFAULT_ANTHROPIC_MODEL,
   fetchImpl = globalThis.fetch,
   budgetBreaker = null,
+  execSampleLimit = 48,
+  docSampleLimit = 16,
+  execCharLimit = 48_000,
+  docCharLimit = 8_000,
+  totalExecCharBudget = 240_000,
 } = {}) {
   async function anthropicJudge({ manifest, files, stage1 }) {
     if (!apiKey) {
@@ -503,21 +508,37 @@ export function createAnthropicJudge({
       budgetBreaker.checkCanSpend();
     }
 
-    const sampleLimit = 12;
-    const charLimit = 4000;
     const prioritized = [...files].sort((a, b) => {
       const pa = securityFilePriority(a);
       const pb = securityFilePriority(b);
       if (pa !== pb) return pa - pb;
       return a.path < b.path ? -1 : a.path > b.path ? 1 : 0;
     });
-    const selected = prioritized.slice(0, sampleLimit);
-    const omitted = prioritized.slice(sampleLimit);
+    const execFiles = prioritized.filter((f) => securityFilePriority(f) <= 1);
+    const docFiles = prioritized.filter((f) => securityFilePriority(f) >= 2);
+
+    const selectedExecs = [];
+    let usedExecChars = 0;
+    for (const f of execFiles) {
+      if (selectedExecs.length >= execSampleLimit) break;
+      const sliceLen = Math.min(f.text.length, execCharLimit);
+      if (selectedExecs.length > 0 && usedExecChars + sliceLen > totalExecCharBudget) {
+        break;
+      }
+      selectedExecs.push(f);
+      usedExecChars += sliceLen;
+    }
+    const omittedExecCount = execFiles.length - selectedExecs.length;
+    const selectedDocs = docFiles.slice(0, docSampleLimit);
+    const selected = [...selectedExecs, ...selectedDocs];
+
     const truncated =
-      omitted.length > 0 || selected.some((f) => f.text.length > charLimit);
+      omittedExecCount > 0 ||
+      docFiles.length > selectedDocs.length ||
+      selectedExecs.some((f) => f.text.length > execCharLimit) ||
+      selectedDocs.some((f) => f.text.length > docCharLimit);
     const omittedOrTruncatedExecutable =
-      omitted.some((f) => securityFilePriority(f) <= 1) ||
-      selected.some((f) => securityFilePriority(f) <= 1 && f.text.length > charLimit);
+      omittedExecCount > 0 || selectedExecs.some((f) => f.text.length > execCharLimit);
 
     const nonce = crypto.randomBytes(6).toString('hex');
     const tag = `untrusted_submission_${nonce}`;
@@ -525,7 +546,10 @@ export function createAnthropicJudge({
       String(text ?? '').replace(new RegExp(`</?${tag}`, 'gi'), (m) => m.replace('<', '&lt;'));
 
     const sampleFiles = selected
-      .map((f) => `--- FILE: ${escapeTag(f.path)} ---\n${escapeTag(f.text.slice(0, charLimit))}`)
+      .map((f) => {
+        const limit = securityFilePriority(f) <= 1 ? execCharLimit : docCharLimit;
+        return `--- FILE: ${escapeTag(f.path)} ---\n${escapeTag(f.text.slice(0, limit))}`;
+      })
       .join('\n\n');
 
     const untrustedBundle = [
@@ -546,7 +570,8 @@ export function createAnthropicJudge({
       },
       body: JSON.stringify({
         model,
-        max_tokens: 1200,
+        max_tokens: 2048,
+        thinking: { type: 'disabled' },
         system: [
           {
             type: 'text',
@@ -575,7 +600,7 @@ export function createAnthropicJudge({
         const usage = payload?.usage && typeof payload.usage === 'object' ? payload.usage : null;
         budgetBreaker.recordUsage({
           inputTokens: finiteNonNeg(usage?.input_tokens, estInputTokens),
-          outputTokens: finiteNonNeg(usage?.output_tokens, 1200),
+          outputTokens: finiteNonNeg(usage?.output_tokens, 2048),
           cacheReadTokens: finiteNonNeg(usage?.cache_read_input_tokens, 0),
           cacheWriteTokens: finiteNonNeg(usage?.cache_creation_input_tokens, 0),
         });
@@ -586,7 +611,7 @@ export function createAnthropicJudge({
         // Bill conservative prompt-sized fallback even if HTTP 200 returned malformed JSON
         budgetBreaker.recordUsage({
           inputTokens: estInputTokens,
-          outputTokens: 1200,
+          outputTokens: 2048,
           cacheReadTokens: 0,
           cacheWriteTokens: 0,
         });
@@ -627,7 +652,9 @@ export function createAnthropicJudge({
       );
     }
     if (truncated) {
-      sanitized.securityNotes.push(`LLM context truncated (${files.length} files, max ${sampleLimit}x${charLimit} chars)`);
+      sanitized.securityNotes.push(
+        `LLM context truncated (${files.length} files, exec ${selectedExecs.length}/${execFiles.length}x${execCharLimit}, doc ${selectedDocs.length}/${docFiles.length}x${docCharLimit})`
+      );
     }
     if (omittedOrTruncatedExecutable && stage1?.needsAgenticSecurityAudit) {
       sanitized.securityVerdict = 'reject';

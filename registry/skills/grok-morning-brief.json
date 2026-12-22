@@ -1,0 +1,50 @@
+{
+  "id": "grok-morning-brief",
+  "type": "skill",
+  "source": {
+    "repo": "ofershap/grok-bot-skills",
+    "path": "skills/morning-brief",
+    "commit": "6dcd3523a44d1a8d8eb6bf74a1ace883f2821806",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Grok Morning Brief",
+    "category": "everyday",
+    "tags": [
+      "grokbot",
+      "briefing",
+      "daily"
+    ],
+    "tagline": "Drafts a sharp morning briefing of priorities, calendar, and open loops in Grok.",
+    "plainSummary": "Drafts a sharp morning briefing of priorities, calendar, and open loops in Grok. Pinned to ofershap/grok-bot-skills under MIT and verified through Skilltome Stage 1 and Stage 2 checks.",
+    "highlights": [
+      "Pinned source",
+      "Safety checked",
+      "MIT"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "afce2726bf8efaa68b24e62fd86695ac2b6e24428ec03096db5837538f5e16db",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 82,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "antigravity": "native",
+      "grok-bot": "native",
+      "grok-build": "native",
+      "grokbot": "native"
+    }
+  },
+  "install": {
+    "hasSkillMd": true
+  }
+}

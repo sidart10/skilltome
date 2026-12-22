@@ -1,0 +1,50 @@
+{
+  "id": "grok-weekday-inbox",
+  "type": "routine",
+  "source": {
+    "repo": "cobusgreyling/grok-bot-templates",
+    "path": "routines/weekday-inbox",
+    "commit": "4f3f28b4e6578cd227ff7f4b78ec91d15fd091b5",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Weekday Inbox Routine",
+    "category": "automation",
+    "tags": [
+      "grokbot",
+      "routine",
+      "email"
+    ],
+    "tagline": "Scheduled weekday triage sorting incoming messages into urgent replies and noise.",
+    "plainSummary": "Scheduled weekday triage sorting incoming messages into urgent replies and noise. Pinned to cobusgreyling/grok-bot-templates under MIT and verified through Skilltome Stage 1 and Stage 2 checks.",
+    "highlights": [
+      "Pinned source",
+      "Safety checked",
+      "MIT"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "232781031db16df45bb80bb12a917ac4cd9853a7abea9790fcc3bc3d2ac2dc84",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 80,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "adapted",
+      "codex": "adapted",
+      "cursor": "adapted",
+      "opencode": "adapted",
+      "gemini-cli": "adapted",
+      "copilot-cli": "adapted",
+      "antigravity": "adapted",
+      "grok-bot": "native",
+      "grok-build": "adapted",
+      "grokbot": "native"
+    }
+  },
+  "install": {
+    "hasSkillMd": false
+  }
+}

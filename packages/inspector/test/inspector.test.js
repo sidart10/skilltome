@@ -14,6 +14,7 @@ import {
   computeGitBlobSha,
   createAnthropicJudge,
   defaultDeterministicJudge,
+  evaluateSkillEvaluatorReport,
   formatPrReviewComment,
   inspectComponent,
   parseSkillEvaluatorOutput,
@@ -395,6 +396,8 @@ description: Design and build distinctive, accessible web interfaces with discip
       assert.equal(validateManifest(resHaiku.compiledManifest).valid, true);
       assert.equal(resHaiku.compiledManifest.audit.rubricVersion, '2.0');
       assert.equal(capturedBody.model, 'claude-haiku-5-5');
+      assert.equal(capturedBody.max_tokens, 2048);
+      assert.deepEqual(capturedBody.thinking, { type: 'disabled' });
       assert.ok(Array.isArray(capturedBody.system));
       assert.deepEqual(capturedBody.system[0].cache_control, { type: 'ephemeral' });
       assert.equal(capturedBody.system[0].text, STATIC_STAGE2_RUBRIC_PROMPT);
@@ -560,36 +563,41 @@ description: Design and build distinctive, accessible web interfaces with discip
     files.push({ path: 'scripts/run.sh', text: '#!/usr/bin/env bash\n' + 'echo check\n'.repeat(600) });
 
     let promptSent = '';
+    const mockOk = async (_url, init) => {
+      const body = JSON.parse(init.body);
+      promptSent = body.messages[0].content;
+      return {
+        ok: true,
+        json: async () => ({
+          content: [
+            {
+              text: JSON.stringify({
+                securityVerdict: 'llm-reviewed',
+                securityNotes: [],
+                rubric: { specificity: 85, structure: 85, portability: 85, completeness: 85, provenance: 85 },
+                craftScore: 85,
+                feedback: [],
+                storefront: {
+                  displayName: 'Exec Priority Demo',
+                  category: 'engineering',
+                  tagline: 'Checks shell script prioritization inside the LLM auditor.',
+                  plainSummary: 'Verifies that executable scripts are inspected first when context is capped.',
+                  highlights: ['Script priority', 'Safe fallback'],
+                  artifactSeed: 'layered-glass-planes',
+                },
+              }),
+            },
+          ],
+        }),
+      };
+    };
+
     const judge = createAnthropicJudge({
       apiKey: 'test-key',
-      fetchImpl: async (_url, init) => {
-        const body = JSON.parse(init.body);
-        promptSent = body.messages[0].content;
-        return {
-          ok: true,
-          json: async () => ({
-            content: [
-              {
-                text: JSON.stringify({
-                  securityVerdict: 'pass',
-                  securityNotes: [],
-                  rubric: { specificity: 85, structure: 85, portability: 85, completeness: 85, provenance: 85 },
-                  craftScore: 85,
-                  feedback: [],
-                  storefront: {
-                    displayName: 'Exec Priority Demo',
-                    category: 'engineering',
-                    tagline: 'Checks shell script prioritization inside the LLM auditor.',
-                    plainSummary: 'Verifies that executable scripts are inspected first when context is capped.',
-                    highlights: ['Script priority', 'Safe fallback'],
-                    artifactSeed: 'layered-glass-planes',
-                  },
-                }),
-              },
-            ],
-          }),
-        };
-      },
+      execCharLimit: 4000,
+      docCharLimit: 4000,
+      docSampleLimit: 12,
+      fetchImpl: mockOk,
     });
 
     const out = await judge({
@@ -602,6 +610,19 @@ description: Design and build distinctive, accessible web interfaces with discip
     assert.ok(promptSent.indexOf('scripts/run.sh') < promptSent.indexOf('docs/note-00.md'));
     assert.equal(out.securityVerdict, 'reject');
     assert.ok(out.securityNotes.some((n) => /failing closed to reject/i.test(n)));
+
+    // Under default Haiku 5.5 limits, a 15 KB script is NOT truncated or falsely rejected.
+    const bigScriptFiles = [
+      { path: 'scripts/transcribe.py', text: '#!/usr/bin/env python3\n' + 'x = 1\n'.repeat(2500) },
+      { path: 'SKILL.md', text: '# Audio Transcriber\n' },
+    ];
+    const defaultJudge = createAnthropicJudge({ apiKey: 'test-key', fetchImpl: mockOk });
+    const outOk = await defaultJudge({
+      manifest: baseManifest({ id: 'exec-15kb' }),
+      files: bigScriptFiles,
+      stage1: { needsAgenticSecurityAudit: true, security: { riskScore: 0, engine: 'mock', findings: [] } },
+    });
+    assert.equal(outOk.securityVerdict, 'llm-reviewed');
   });
 
   it('strips ANSI escapes and bidi control chars from Stage 2 output and invalidates cache on Stage 1 changes', async () => {
@@ -1224,5 +1245,116 @@ description: Design and build distinctive, accessible web interfaces with discip
       stage1: { needsAgenticSecurityAudit: true, security: { riskScore: 0, engine: 'mock', findings: [] } },
     });
     assert.equal(out.securityVerdict, 'reviewed');
+  });
+
+  it('evaluates skillevaluator JSON reports with advisory hygiene warnings and strips ANTHROPIC_API_KEY (Ticket 25)', () => {
+    const warnOnly = evaluateSkillEvaluatorReport({
+      overall_passed: false,
+      results: [
+        { validator: 'Unicode Smuggling Detection', passed: true, skipped: false, summary: { critical_count: 0 } },
+        { validator: 'Code Risk Analysis', passed: true, skipped: false, summary: { critical_count: 0 } },
+        { validator: 'Secrets Detection', passed: true, skipped: false, summary: { critical_count: 0 } },
+        {
+          validator: 'Code Integrity & Hygiene',
+          passed: false,
+          skipped: false,
+          summary: { critical_count: 0 },
+          findings: [{ message: 'Broken relative link in README.md' }],
+        },
+      ],
+    });
+    assert.equal(warnOnly.validationPassed, true);
+    assert.equal(warnOnly.validationError, null);
+    assert.equal(warnOnly.validationWarnings.length, 1);
+    assert.match(warnOnly.validationWarnings[0], /Code Integrity & Hygiene/);
+
+    const unicodeBlocked = evaluateSkillEvaluatorReport({
+      results: [{ validator: 'Unicode Smuggling Detection', passed: false, skipped: false, summary: { critical_count: 0 } }],
+    });
+    assert.equal(unicodeBlocked.validationPassed, false);
+    assert.match(unicodeBlocked.validationError, /Unicode Smuggling Detection/);
+
+    const secretBlocked = evaluateSkillEvaluatorReport({
+      results: [{ validator: 'Secrets Detection', passed: false, skipped: false, summary: { critical_count: 2 } }],
+    });
+    assert.equal(secretBlocked.validationPassed, false);
+    assert.match(secretBlocked.validationError, /Secrets Detection: 2 critical/);
+
+    const riskBlocked = evaluateSkillEvaluatorReport({
+      results: [{ validator: 'Code Risk Analysis', passed: false, skipped: false, summary: { critical_count: 1 } }],
+    });
+    assert.equal(riskBlocked.validationPassed, false);
+    assert.match(riskBlocked.validationError, /Code Risk Analysis: 1 critical/);
+
+    // Stub skillevaluator writing JSON + BENCHMARK.md into -o <outDir> without calling harness-check
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-se-json-'));
+    const binDir = path.join(tmp, 'bin');
+    const skillDir = path.join(tmp, 'raw_dir_1234');
+    const envLog = path.join(tmp, 'env.log');
+    const callsLog = path.join(tmp, 'calls.log');
+    fs.mkdirSync(binDir, { recursive: true });
+    fs.mkdirSync(skillDir, { recursive: true });
+    fs.writeFileSync(path.join(skillDir, 'SKILL.md'), '---\nname: kebab-demo\n---\n# Demo\n', 'utf8');
+    fs.writeFileSync(path.join(skillDir, 'LICENSE'), 'MIT License\n', 'utf8');
+
+    const sePath = path.join(binDir, 'skillevaluator');
+    fs.writeFileSync(
+      sePath,
+      `#!/usr/bin/env node
+const fs = require('node:fs');
+const path = require('node:path');
+const args = process.argv.slice(2);
+fs.appendFileSync(${JSON.stringify(callsLog)}, args[0] + '\\n');
+fs.writeFileSync(${JSON.stringify(envLog)}, JSON.stringify({ hasKey: 'ANTHROPIC_API_KEY' in process.env, target: path.basename(args[1] || '') }));
+if (args[0] === 'validate') {
+  const outIdx = args.indexOf('-o');
+  const outDir = args[outIdx + 1];
+  fs.writeFileSync(path.join(outDir, 'BENCHMARK.md'), '# Benchmark\\n');
+  fs.writeFileSync(path.join(outDir, 'skillevaluator-output.json'), JSON.stringify({
+    overall_passed: false,
+    results: [
+      { validator: 'Unicode Smuggling Detection', passed: true, skipped: false, summary: { critical_count: 0 } },
+      { validator: 'Code Integrity & Hygiene', passed: false, skipped: false, summary: { critical_count: 0 }, findings: [{ message: 'dead link' }] },
+    ],
+    harness_compatibility: {
+      '/tmp/kebab-demo': [
+        { harness: 'claude-code', status: 'loads' },
+        { harness: 'codex', status: 'degraded' },
+      ],
+    },
+  }));
+  process.exit(1);
+}
+process.exit(2);
+`,
+      { mode: 0o755 }
+    );
+
+    const prevPath = process.env.PATH;
+    const prevKey = process.env.ANTHROPIC_API_KEY;
+    try {
+      process.env.PATH = `${binDir}:${prevPath}`;
+      process.env.ANTHROPIC_API_KEY = 'sk-ant-should-be-stripped';
+      const res = runHarnessCheck(skillDir, baseManifest({ id: 'fallback-id' }), [], {
+        preferExternalCli: true,
+        requireExternalCli: true,
+      });
+      assert.equal(res.engine, 'nvidia-skillevaluator');
+      assert.equal(res.validationPassed, true);
+      assert.equal(res.validationWarnings.length, 1);
+      assert.equal(res.harnessCompat['claude-code'], 'native');
+      assert.equal(res.harnessCompat.codex, 'adapted');
+
+      const seenCalls = fs.readFileSync(callsLog, 'utf8').trim().split('\n');
+      assert.deepEqual(seenCalls, ['validate'], 'Should not invoke redundant harness-check');
+      const seenEnv = JSON.parse(fs.readFileSync(envLog, 'utf8'));
+      assert.equal(seenEnv.hasKey, false, 'ANTHROPIC_API_KEY must be stripped from skillevaluator child env');
+      assert.equal(seenEnv.target, 'kebab-demo', 'Should stage into kebab-case frontmatter name');
+    } finally {
+      process.env.PATH = prevPath;
+      if (prevKey === undefined) delete process.env.ANTHROPIC_API_KEY;
+      else process.env.ANTHROPIC_API_KEY = prevKey;
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   });
 });

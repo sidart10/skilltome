@@ -1,0 +1,50 @@
+{
+  "id": "grok-competitor-compare",
+  "type": "skill",
+  "source": {
+    "repo": "ofershap/grok-bot-skills",
+    "path": "skills/competitor-compare",
+    "commit": "6dcd3523a44d1a8d8eb6bf74a1ace883f2821806",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Grok Competitor Compare",
+    "category": "product",
+    "tags": [
+      "grokbot",
+      "competitors",
+      "analysis"
+    ],
+    "tagline": "Compares competing tools side by side using concrete tradeoffs and evidence.",
+    "plainSummary": "Compares competing tools side by side using concrete tradeoffs and evidence. Pinned to ofershap/grok-bot-skills under MIT and verified through Skilltome Stage 1 and Stage 2 checks.",
+    "highlights": [
+      "Pinned source",
+      "Safety checked",
+      "MIT"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "663b6f2a4b79e8359f4ced374e163ab32228f6cc0935b23eb01c217aa88565e1",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 77,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "adapted",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "adapted",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "antigravity": "native",
+      "grok-bot": "native",
+      "grok-build": "native",
+      "grokbot": "native"
+    }
+  },
+  "install": {
+    "hasSkillMd": true
+  }
+}

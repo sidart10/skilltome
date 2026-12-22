@@ -1,0 +1,50 @@
+{
+  "id": "grok-weekly-competitor-diff",
+  "type": "routine",
+  "source": {
+    "repo": "cobusgreyling/grok-bot-templates",
+    "path": "routines/weekly-competitor-diff",
+    "commit": "4f3f28b4e6578cd227ff7f4b78ec91d15fd091b5",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Weekly Competitor Diff",
+    "category": "product",
+    "tags": [
+      "grokbot",
+      "routine",
+      "market"
+    ],
+    "tagline": "Scheduled weekly scan summarizing notable competitor launches and pricing shifts.",
+    "plainSummary": "Scheduled weekly scan summarizing notable competitor launches and pricing shifts. Pinned to cobusgreyling/grok-bot-templates under MIT and verified through Skilltome Stage 1 and Stage 2 checks.",
+    "highlights": [
+      "Pinned source",
+      "Safety checked",
+      "MIT"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "2f63a734c222be90dada044288b74b67a6c2f029d4a3cfbe547963a70d183c0d",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 70,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "adapted",
+      "codex": "adapted",
+      "cursor": "adapted",
+      "opencode": "adapted",
+      "gemini-cli": "adapted",
+      "copilot-cli": "adapted",
+      "antigravity": "adapted",
+      "grok-bot": "native",
+      "grok-build": "adapted",
+      "grokbot": "native"
+    }
+  },
+  "install": {
+    "hasSkillMd": false
+  }
+}

@@ -2,8 +2,12 @@
   "id": "supabase-data-mcp",
   "type": "mcp",
   "source": {
-    "repo": "supabase-community/supabase-mcp",
-    "path": "",
+    "kind": "remote-mcp",
+    "vendor": "Supabase",
+    "namespace": "com.supabase/mcp",
+    "remoteUrl": "https://mcp.supabase.com/mcp",
+    "authMode": "oauth2",
+    "repo": "supabase/mcp",
     "commit": "1beabb59014afd61cd0449cbb7061856577311c5",
     "license": "Apache-2.0"
   },
@@ -26,13 +30,17 @@
     ],
     "artifactSeed": "sculpted-wave-ribbon"
   },
+  "install": {
+    "remoteUrl": "https://mcp.supabase.com/mcp",
+    "hasSkillMd": false
+  },
   "audit": {
-    "contentHash": "c460b2c3f645fee2cf1e27ba7a3d54f79bd6015af692b4fd7c3cbc6c31e93f4b",
-    "rubricVersion": "1.0",
-    "skillspectorRisk": 5,
-    "securityVerdict": "pass",
-    "craftScore": 86,
-    "tier": "featured",
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "reviewed",
+    "craftScore": 73,
+    "tier": "listed",
     "harnessCompat": {
       "claude-code": "native",
       "codex": "native",
@@ -40,8 +48,10 @@
       "opencode": "native",
       "gemini-cli": "native",
       "copilot-cli": "native",
-      "grokbot": "native",
-      "antigravity": "native"
+      "antigravity": "native",
+      "grok-bot": "native",
+      "grok-build": "native",
+      "grokbot": "native"
     }
   }
 }

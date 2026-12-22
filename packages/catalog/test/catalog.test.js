@@ -1285,11 +1285,11 @@ export function ok() { return true; }
     assert.equal(pickedMcp.skippedOpaqueBinaryCount, 2);
     assert.equal(pickedMcp.partialScan, true);
 
-    // 50 docs + 3 scripts + 2 hooks + 1 LICENSE -> ALL 6 Tier 0/1 files retained ahead of 40-file cap!
+    // 130 docs + 3 scripts + 2 hooks + 1 LICENSE -> ALL 6 Tier 0/1 files retained ahead of 120-file cap!
     const largeTree = [];
-    for (let i = 0; i < 50; i++) {
+    for (let i = 0; i < 130; i++) {
       largeTree.push({
-        path: `docs/note-${String(i).padStart(2, '0')}.md`,
+        path: `docs/note-${String(i).padStart(3, '0')}.md`,
         sha: 'a'.repeat(40),
         size: 100,
         mode: '100644',
@@ -1310,7 +1310,7 @@ export function ok() { return true; }
     });
     const largePaths = pickedLarge.map((f) => f.repoPath);
     for (const must of ['z-scripts/a.sh', 'z-scripts/b.py', 'z-scripts/c.js', 'hooks/z-pre.json', 'hooks/post.json', 'LICENSE']) {
-      assert.ok(largePaths.includes(must), `Tier 0/1 file ${must} must never be dropped behind 40-file cap`);
+      assert.ok(largePaths.includes(must), `Tier 0/1 file ${must} must never be dropped behind 120-file cap`);
     }
     assert.equal(pickedLarge.truncatedByFileCap, true);
     assert.equal(pickedLarge.partialScan, true);

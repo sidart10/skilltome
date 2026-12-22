@@ -51,6 +51,7 @@ export {
 export { computeGitBlobSha, verifyTreeBlobShas } from './materialize.js';
 export {
   checkLicenseCompliance,
+  evaluateSkillEvaluatorReport,
   extractCodeSnippet,
   parseSkillEvaluatorOutput,
   parseSkillSpectorOutput,

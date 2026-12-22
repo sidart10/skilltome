@@ -79,13 +79,14 @@ function isExecutableConfigFile(file) {
   return EXEC_CONFIG_FILE_RE.test(file.path);
 }
 
-function tryRunCli(cmd, args, { acceptNonZeroStatus = false } = {}) {
+function tryRunCli(cmd, args, { acceptNonZeroStatus = false, env = undefined } = {}) {
   try {
     const stdout = execFileSync(cmd, args, {
       encoding: 'utf8',
       timeout: 60_000,
       maxBuffer: 16 * 1024 * 1024,
       stdio: ['ignore', 'pipe', 'pipe'],
+      ...(env ? { env } : {}),
     });
     return { available: true, exitCode: 0, stdout, stderr: '' };
   } catch (err) {
@@ -468,6 +469,124 @@ function computeBuiltinHarnessCompat(manifest, files) {
   return compat;
 }
 
+const BLOCKING_CRITICAL_VALIDATORS = new Set([
+  'Code Risk Analysis',
+  'Secrets Detection',
+  'Security',
+  'License',
+]);
+
+function findExecutableOnPath(binName) {
+  const dirs = String(process.env.PATH || '').split(path.delimiter).filter(Boolean);
+  for (const dir of dirs) {
+    const candidate = path.join(dir, binName);
+    try {
+      const stat = fs.statSync(candidate);
+      if (!stat.isFile()) continue;
+      fs.accessSync(candidate, fs.constants.X_OK);
+      return candidate;
+    } catch {
+      // Keep scanning PATH
+    }
+  }
+  return null;
+}
+
+function resolveSkillEvaluatorKebabName(absDir, manifest) {
+  for (const fileName of ['SKILL.md', 'skill.md']) {
+    const full = path.join(absDir, fileName);
+    try {
+      const stat = fs.lstatSync(full);
+      if (stat.isSymbolicLink() || !stat.isFile()) continue;
+      const text = fs.readFileSync(full, 'utf8');
+      const fm = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+      if (fm) {
+        const nameMatch = fm[1].match(/^name:\s*["']?([a-z0-9][a-z0-9-]{0,63})["']?\s*$/m);
+        if (nameMatch) return nameMatch[1];
+      }
+    } catch {
+      // Fall back to normalized manifest id
+    }
+  }
+  const normalized = String(manifest?.id || path.basename(absDir))
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64);
+  return normalized || 'ability';
+}
+
+function stageDirForSkillEvaluator(dirPath, manifest) {
+  const absDir = path.resolve(dirPath);
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-se-'));
+  try {
+    const outDir = path.join(tmpDir, 'out');
+    fs.mkdirSync(outDir, { recursive: true });
+    const kebabName = resolveSkillEvaluatorKebabName(absDir, manifest);
+    const stagedDir = path.join(tmpDir, kebabName);
+    fs.mkdirSync(stagedDir, { recursive: true });
+    const skip = new Set(['.git', 'node_modules', '.cache', '.skilltome-materialized.json']);
+    const copyTree = (srcDir, dstDir) => {
+      for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
+        if (skip.has(entry.name) || entry.isSymbolicLink()) continue;
+        const src = path.join(srcDir, entry.name);
+        const dst = path.join(dstDir, entry.name);
+        if (entry.isDirectory()) {
+          fs.mkdirSync(dst, { recursive: true });
+          copyTree(src, dst);
+        } else if (entry.isFile()) {
+          fs.copyFileSync(src, dst);
+        }
+      }
+    };
+    copyTree(absDir, stagedDir);
+    return {
+      tmpDir,
+      stagedDir,
+      outDir,
+      cleanup: () => fs.rmSync(tmpDir, { recursive: true, force: true }),
+    };
+  } catch (err) {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    throw err;
+  }
+}
+
+/**
+ * Evaluates a `skillevaluator validate -r json` report object.
+ * Blocks only on Unicode smuggling failures or critical findings in security/code-risk/secrets/license validators;
+ * records other failed validators as advisory `validationWarnings`.
+ */
+export function evaluateSkillEvaluatorReport(report) {
+  const results = Array.isArray(report?.results) ? report.results : [];
+  const blockers = [];
+  const validationWarnings = [];
+
+  for (const r of results) {
+    const name = String(r?.validator || 'Unknown');
+    if (r?.validator === 'Unicode Smuggling Detection' && r?.passed === false) {
+      blockers.push('Unicode Smuggling Detection failed');
+    } else if (
+      BLOCKING_CRITICAL_VALIDATORS.has(name) &&
+      Number(r?.summary?.critical_count || 0) > 0
+    ) {
+      blockers.push(`${name}: ${r.summary.critical_count} critical finding(s)`);
+    } else if (r?.passed === false && !r?.skipped) {
+      const detail =
+        Array.isArray(r?.findings) && r.findings[0]?.message
+          ? `: ${String(r.findings[0].message).trim().slice(0, 140)}`
+          : '';
+      validationWarnings.push(`${name}${detail}`);
+    }
+  }
+
+  return {
+    validationPassed: blockers.length === 0,
+    validationError: blockers.length > 0 ? blockers.join('; ') : null,
+    validationWarnings,
+  };
+}
+
 /**
  * Runs NVIDIA SkillEvaluator `validate` + `harness-check` if on PATH.
  * When `requireExternalCli` is true, fails closed on missing or crashed CLI instead
@@ -483,10 +602,34 @@ export function runHarnessCheck(
 
   if (preferExternalCli || requireExternalCli) {
     const absDir = path.resolve(dirPath);
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-se-'));
-    const outJson = path.join(tmpDir, 'harness.json');
+    const childEnv = { ...process.env };
+    delete childEnv.ANTHROPIC_API_KEY;
+    if (!childEnv.SKILLEVALUATOR_SKILLSPECTOR_PATH) {
+      const spBin = findExecutableOnPath('skillspector');
+      if (spBin) childEnv.SKILLEVALUATOR_SKILLSPECTOR_PATH = spBin;
+    }
+
+    const staged = stageDirForSkillEvaluator(absDir, manifest);
+    const outJson = path.join(staged.tmpDir, 'harness.json');
     try {
-      const valCli = tryRunCli('skillevaluator', ['validate', absDir], { acceptNonZeroStatus: true });
+      const valCli = tryRunCli(
+        'skillevaluator',
+        [
+          'validate',
+          staged.stagedDir,
+          '--tiers',
+          '1',
+          '--profile',
+          'registry',
+          '--checks',
+          'unicode,code-risk,harness',
+          '-r',
+          'json',
+          '-o',
+          staged.outDir,
+        ],
+        { acceptNonZeroStatus: true, env: childEnv }
+      );
       if (!valCli.available) {
         if (requireExternalCli) {
           return {
@@ -499,6 +642,33 @@ export function runHarnessCheck(
         return { engine: 'builtin-harness-check', harnessCompat: fallbackCompat, validationPassed: null };
       }
 
+      const reportFile = fs.existsSync(staged.outDir)
+        ? fs
+            .readdirSync(staged.outDir)
+            .filter((f) => f.endsWith('.json'))
+            .sort()[0]
+        : null;
+
+      if (reportFile) {
+        const report = JSON.parse(fs.readFileSync(path.join(staged.outDir, reportFile), 'utf8'));
+        const { validationPassed, validationError, validationWarnings } =
+          evaluateSkillEvaluatorReport(report);
+        const hasHarnessCompat =
+          report?.harness_compatibility &&
+          typeof report.harness_compatibility === 'object' &&
+          Object.keys(report.harness_compatibility).length > 0;
+        const harnessCompat = hasHarnessCompat
+          ? parseSkillEvaluatorOutput(JSON.stringify(report), fallbackCompat)
+          : fallbackCompat;
+        return {
+          engine: 'nvidia-skillevaluator',
+          harnessCompat,
+          validationPassed,
+          ...(validationError ? { validationError } : {}),
+          ...(validationWarnings.length > 0 ? { validationWarnings } : {}),
+        };
+      }
+
       const validationPassed = valCli.exitCode === 0;
       const validationError = validationPassed
         ? null
@@ -506,7 +676,9 @@ export function runHarnessCheck(
             .trim()
             .slice(0, 400);
 
-      const cli = tryRunCli('skillevaluator', ['harness-check', absDir, '--json', outJson]);
+      const cli = tryRunCli('skillevaluator', ['harness-check', staged.stagedDir, '--json', outJson], {
+        env: childEnv,
+      });
       if (cli.exitCode === 0 && fs.existsSync(outJson)) {
         const harnessCompat = parseSkillEvaluatorOutput(fs.readFileSync(outJson, 'utf8'), fallbackCompat);
         return {
@@ -553,7 +725,7 @@ export function runHarnessCheck(
         };
       }
     } finally {
-      fs.rmSync(tmpDir, { recursive: true, force: true });
+      staged.cleanup();
     }
   }
 

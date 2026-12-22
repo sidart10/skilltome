@@ -25,12 +25,19 @@
     ],
     "artifactSeed": "layered-glass-planes"
   },
+  "mcp": {
+    "command": "npx",
+    "args": [
+      "-y",
+      "@supabase/mcp-server-postgrest@0.2.1"
+    ]
+  },
   "audit": {
-    "contentHash": "638f05bfc92cf6e5cc4768266a2429225f686bc340d11144f6abc2f939cc6101",
-    "rubricVersion": "1.0",
+    "contentHash": "7efae1c7ece60ac0bd4a41f33f687f6f9db7b0476627d5446cb78deb22588c98",
+    "rubricVersion": "2.0",
     "skillspectorRisk": 14,
-    "securityVerdict": "pass",
-    "craftScore": 81,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 80,
     "tier": "listed",
     "harnessCompat": {
       "claude-code": "native",
@@ -39,8 +46,14 @@
       "opencode": "native",
       "gemini-cli": "native",
       "copilot-cli": "native",
-      "grokbot": "native",
-      "antigravity": "native"
+      "antigravity": "native",
+      "grok-bot": "native",
+      "grok-build": "native",
+      "grokbot": "native"
     }
+  },
+  "install": {
+    "hasSkillMd": false,
+    "mcpbUrl": "https://skilltome.xyz/bundles/postgrest-mcp-server.mcpb"
   }
 }

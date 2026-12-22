@@ -3,7 +3,7 @@
   "type": "skill",
   "source": {
     "repo": "off-grid-ai/skills",
-    "path": "testing/dont-break-it",
+    "path": "testing/skills/dont-break-it",
     "commit": "8bf93c18f393792313e8c7927d517b423d964874",
     "license": "MIT"
   },
@@ -26,11 +26,11 @@
     "artifactSeed": "layered-glass-planes"
   },
   "audit": {
-    "contentHash": "9c7874d977ccc63fa5b434b282c93b3a3eb8952bea5a62a70ba5001f7b335bb0",
-    "rubricVersion": "1.0",
+    "contentHash": "506b5996e20d0bf90a605f0194b62c3a2b3c618d05c848ebc8b8ce28c52b6f6c",
+    "rubricVersion": "2.0",
     "skillspectorRisk": 0,
     "securityVerdict": "pass",
-    "craftScore": 72,
+    "craftScore": 77,
     "tier": "listed",
     "harnessCompat": {
       "claude-code": "native",
@@ -39,8 +39,13 @@
       "opencode": "native",
       "gemini-cli": "native",
       "copilot-cli": "native",
-      "grokbot": "native",
-      "antigravity": "native"
+      "antigravity": "native",
+      "grok-bot": "native",
+      "grok-build": "native",
+      "grokbot": "native"
     }
+  },
+  "install": {
+    "hasSkillMd": true
   }
 }

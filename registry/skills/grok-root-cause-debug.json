@@ -1,0 +1,50 @@
+{
+  "id": "grok-root-cause-debug",
+  "type": "skill",
+  "source": {
+    "repo": "ofershap/grok-bot-skills",
+    "path": "skills/root-cause-debug",
+    "commit": "6dcd3523a44d1a8d8eb6bf74a1ace883f2821806",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Grok Root Cause Debug",
+    "category": "engineering",
+    "tags": [
+      "grokbot",
+      "debugging",
+      "triage"
+    ],
+    "tagline": "Isolates real root causes systematically instead of patching surface symptoms.",
+    "plainSummary": "Isolates real root causes systematically instead of patching surface symptoms. Pinned to ofershap/grok-bot-skills under MIT and verified through Skilltome Stage 1 and Stage 2 checks.",
+    "highlights": [
+      "Pinned source",
+      "Safety checked",
+      "MIT"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "03ca1289b4cc29f122fe9cdb64d6c2fb84d0f9869f47c364663cb528d55f9979",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 8,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 78,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "antigravity": "native",
+      "grok-bot": "native",
+      "grok-build": "native",
+      "grokbot": "native"
+    }
+  },
+  "install": {
+    "hasSkillMd": true
+  }
+}
