@@ -39,6 +39,16 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Restore inspection & upstream cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .cache/inspection-cache.json
+            .cache/upstream
+          key: skilltome-release-cache-${{ hashFiles('packages/inspector/src/stage2.js', 'registry/**/*.json') }}
+          restore-keys: |
+            skilltome-release-cache-
+
       - name: Install dependencies
         run: npm ci
 
@@ -110,6 +120,18 @@ jobs:
             exit 1
           fi
 
+      - name: Snapshot prior Pages & Worker deployments for <60s rollback
+        id: snapshot
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_HIDE_BANNER: 'true'
+        run: |
+          PREV_PAGES=$(npx --yes wrangler@4.176.0 pages deployment list --project-name skilltome --environment production --json | node --input-type=module -e 'import fs from "node:fs"; try { const d = JSON.parse(fs.readFileSync(0, "utf8")); console.log(d?.[0]?.id || d?.[0]?.Id || ""); } catch { console.log(""); }')
+          PREV_WORKER=$(cd apps/mcp-worker && npx --yes wrangler@4.176.0 deployments list --json | node --input-type=module -e 'import fs from "node:fs"; try { const d = JSON.parse(fs.readFileSync(0, "utf8")); const last = Array.isArray(d) ? d[d.length - 1] : null; console.log(last?.versions?.[0]?.version_id || ""); } catch { console.log(""); }')
+          echo "prev_pages=${PREV_PAGES}" >> "$GITHUB_OUTPUT"
+          echo "prev_worker=${PREV_WORKER}" >> "$GITHUB_OUTPUT"
+
       - name: Deploy storefront to Cloudflare Pages (skilltome.xyz)
         working-directory: apps/web
         env:
@@ -126,5 +148,25 @@ jobs:
           WRANGLER_HIDE_BANNER: 'true'
         run: npx --yes wrangler@4.176.0 deploy
 
-      - name: Run live production smoke tests
-        run: node scripts/smoke-test.mjs --web-url https://skilltome.xyz --mcp-url https://mcp.skilltome.xyz
+      - name: Run live production smoke tests (auto-rollback on failure)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_HIDE_BANNER: 'true'
+          PREV_PAGES: ${{ steps.snapshot.outputs.prev_pages }}
+          PREV_WORKER: ${{ steps.snapshot.outputs.prev_worker }}
+        run: |
+          set +e
+          node scripts/smoke-test.mjs --web-url https://skilltome.xyz --mcp-url https://mcp.skilltome.xyz
+          SMOKE_RC=$?
+          set -e
+          if [ "$SMOKE_RC" -ne 0 ]; then
+            echo "Smoke test failed (exit $SMOKE_RC) — executing <60s rollback." >&2
+            if [ -n "$PREV_PAGES" ]; then
+              npx --yes wrangler@4.176.0 pages deployment rollback "$PREV_PAGES" --project-name skilltome || true
+            fi
+            if [ -n "$PREV_WORKER" ]; then
+              (cd apps/mcp-worker && npx --yes wrangler@4.176.0 rollback "$PREV_WORKER" --yes) || true
+            fi
+            exit "$SMOKE_RC"
+          fi

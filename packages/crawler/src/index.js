@@ -1,3 +1,4 @@
+export { evaluateAutoMergeGate } from './auto-merge-gate.js';
 export { createGitHubClient, runDiscovery, formatDiscoveryPrBody, detectPermissiveLicenseFromText } from './crawler.js';
 export {
   TIER_A_ALLOWLISTED_ORGS,

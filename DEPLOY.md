@@ -48,8 +48,41 @@ npm run stage:npm -w @skilltome/cli
 # (cd .cache/npm-stage/skilltome && npm publish --access public)
 ```
 
-## 6. Automated Workflows
+## 6. Automated Workflows & Cloud Orchestration
 
-- Push to `main` activates PR gates (`pr-gate.yml`, `inspect-pr.yml`, `generated-files-guard.yml`), daily production smoke checks (`prod-smoke-test.yml`), weekly upstream SHA drift reporting (`upstream-outdated.yml`), and weekly discovery PRs (`discover-catalog.yml`).
-- Optional: add `ANTHROPIC_API_KEY` as a repo secret to enable live Haiku Stage 2 grading (cached by content hash).
-- Trigger `.github/workflows/discover-catalog.yml` once with `dry_run=true` before relying on scheduled Monday 06:00 UTC PRs.
+- Push to `main` activates PR gates (`pr-gate.yml`, `inspect-pr.yml`, `generated-files-guard.yml`), daily production smoke checks (`prod-smoke-test.yml`), and weekly upstream SHA drift reporting (`upstream-outdated.yml`).
+- **Cloudflare Cron Triggers (`apps/mcp-worker/wrangler.jsonc`):**
+  - `0 3 * * *` — daily session/token/telemetry cleanup.
+  - `17 4 * * *` — `remote-mcp` endpoint health probes + dispatches `discover-catalog.yml` (`mode=official-sync`).
+  - `23 14 * * *` — `skillsmp.com` quota check (`<=50/day`) + dispatches `discover-catalog.yml` (`mode=viral-scout`, batched Tier B digest PR `<=15` items).
+  - `37 5 * * 0` — weekly deep audit + `remote-mcp` sweep + dispatches `discover-catalog.yml` (`mode=deep-audit`, `dry_run=true`).
+- **Secrets & variables (opt-in; disabled by default):**
+  - Worker secret `GITHUB_DISPATCH_TOKEN`: fine-grained PAT scoped strictly to `actions: write` (and optionally `issues: write` for rolling `drift-hold` / `priority:critical` alerts).
+  - GitHub Actions secret `ANTHROPIC_API_KEY`: enables cached `claude-haiku-5-5` Stage 2 grading (`$15/mo` soft alert issue, `$25/mo` hard stop, `100` calls/day cap; mirror the `$25/mo` cap inside the Anthropic Console).
+  - Dual auto-merge kill switch: requires **both** GitHub repo variable `AUTO_MERGE_ENABLED=true` **and** D1 `runtime_config` `auto_merge_enabled='1'`.
+  - Optional AgentMail alerts remain **disabled by default** (`AGENTMAIL_ALERTS_ENABLED` unset) and only fire for `severity: 'critical'` quarantine/rollback/spend-cap events when explicitly enabled.
+- Trigger `.github/workflows/discover-catalog.yml` once with `dry_run=true` before enabling scheduled dispatches.
+
+## 7. `<60 s` Incident Rollback & Emergency Overrides
+
+Run `node scripts/rollback-dry-run.mjs` anytime to print and verify the complete non-destructive recovery checklist:
+
+1. **Flip the dual auto-merge kill switch OFF:**
+   ```bash
+   gh variable set AUTO_MERGE_ENABLED --body false
+   wrangler d1 execute skilltome-db --remote --command "UPDATE runtime_config SET value='0', updated_at=$(date +%s000) WHERE key='auto_merge_enabled';"
+   ```
+2. **Roll back Cloudflare Pages (`skilltome.xyz`) & Worker (`mcp.skilltome.xyz`):**
+   ```bash
+   wrangler pages deployment rollback <PREVIOUS_DEPLOYMENT_ID> --project-name skilltome
+   cd apps/mcp-worker && wrangler rollback <PREVIOUS_VERSION_ID> --yes
+   ```
+   `.github/workflows/release.yml` also snapshots both IDs before deploy and runs these rollbacks automatically if `scripts/smoke-test.mjs` fails.
+3. **Quarantine a single ability immediately (<1 min suppression across MCP, REST, bundles, and storefront):**
+   ```bash
+   wrangler d1 execute skilltome-db --remote --command "INSERT INTO ability_lifecycle (ability_id, state, reason, effective_at, updated_at) VALUES ('<ABILITY_ID>', 'quarantined', 'Incident hold', $(date +%s000), $(date +%s000)) ON CONFLICT(ability_id) DO UPDATE SET state='quarantined', reason=excluded.reason, effective_at=excluded.effective_at, updated_at=excluded.updated_at;"
+   ```
+4. **Re-verify live health:**
+   ```bash
+   node scripts/smoke-test.mjs --web-url https://skilltome.xyz --mcp-url https://mcp.skilltome.xyz
+   ```

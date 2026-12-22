@@ -492,10 +492,15 @@ export function createAnthropicJudge({
   apiKey = process.env.ANTHROPIC_API_KEY,
   model = DEFAULT_ANTHROPIC_MODEL,
   fetchImpl = globalThis.fetch,
+  budgetBreaker = null,
 } = {}) {
   async function anthropicJudge({ manifest, files, stage1 }) {
     if (!apiKey) {
       throw new Error('ANTHROPIC_API_KEY is required for live Anthropic Stage 2 inspection');
+    }
+
+    if (budgetBreaker && typeof budgetBreaker.checkCanSpend === 'function') {
+      budgetBreaker.checkCanSpend();
     }
 
     const sampleLimit = 12;
@@ -558,6 +563,15 @@ export function createAnthropicJudge({
       throw new Error(`Anthropic Stage 2 judge failed with HTTP ${res.status}`);
     }
     const payload = await res.json();
+    if (budgetBreaker && typeof budgetBreaker.recordUsage === 'function') {
+      const usage = payload?.usage && typeof payload.usage === 'object' ? payload.usage : null;
+      budgetBreaker.recordUsage({
+        inputTokens: usage?.input_tokens ?? 2500,
+        outputTokens: usage?.output_tokens ?? 600,
+        cacheReadTokens: usage?.cache_read_input_tokens ?? 0,
+        cacheWriteTokens: usage?.cache_creation_input_tokens ?? 0,
+      });
+    }
     if (payload?.stop_reason === 'max_tokens') {
       throw new Error('Stage 2 judge response was truncated (stop_reason=max_tokens)');
     }
@@ -626,6 +640,7 @@ export function resolveStage2Judge({
   apiKey = process.env.ANTHROPIC_API_KEY,
   model = DEFAULT_ANTHROPIC_MODEL,
   fetchImpl,
+  budgetBreaker = null,
 } = {}) {
   if (requireLlm && useLlm === false) {
     throw new Error('--require-llm cannot be combined with --no-llm');
@@ -636,7 +651,7 @@ export function resolveStage2Judge({
   }
   if (requireLlm || useLlm === true || (useLlm === 'auto' && trimmedKey)) {
     return {
-      judge: createAnthropicJudge({ apiKey: trimmedKey, model, fetchImpl }),
+      judge: createAnthropicJudge({ apiKey: trimmedKey, model, fetchImpl, budgetBreaker }),
       rubricVersion: HAIKU_RUBRIC_VERSION,
       mode: 'anthropic-haiku',
       model,

@@ -52,6 +52,7 @@ import {
   listUserSubmissions,
   validateSubmissionCandidate,
 } from './submissions.js';
+import { handleCronTrigger } from './scheduler.js';
 import {
   checkDurableRateLimit,
   createRateLimiter,
@@ -2267,8 +2268,12 @@ export function createWorkerHandler(options = {}) {
       })();
       return appendSetCookies(response, pendingSetCookies);
     },
-    async scheduled(_event, env, ctx) {
-      const work = runScheduledCleanup(env, nowFn());
+    async scheduled(event, env, ctx) {
+      const work = handleCronTrigger(event, env, {
+        runCleanup: runScheduledCleanup,
+        resolveCatalog,
+        nowMs: nowFn(),
+      });
       if (ctx?.waitUntil) {
         ctx.waitUntil(work);
       } else {

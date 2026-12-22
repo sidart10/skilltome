@@ -192,6 +192,11 @@ export function createMemoryD1() {
   const runtimeConfig = new Map([
     ['auto_merge_enabled', { key: 'auto_merge_enabled', value: '0', updated_at: 0 }],
   ]);
+  const remoteMcpHealth = new Map();
+  const budgetLedger = new Map();
+  const quotaCounters = new Map();
+  const schedulerRuns = [];
+  let nextSchedulerRunId = 1;
 
   function makeStatement(sql, boundParams = []) {
     const normalized = sql.replace(/\s+/g, ' ').trim();
@@ -567,6 +572,103 @@ export function createMemoryD1() {
           runtimeConfig.set(key, { key, value: String(value), updated_at });
           return { success: true, meta: { changes: 1 } };
         }
+        if (normalized.startsWith('INSERT INTO remote_mcp_health')) {
+          const [
+            ability_id,
+            remote_url,
+            mcp_namespace,
+            consecutive_failures,
+            first_failure_at,
+            last_ok_at,
+            last_checked_at,
+            last_status,
+            last_error,
+            tls_host_verified,
+          ] = boundParams;
+          remoteMcpHealth.set(ability_id, {
+            ability_id,
+            remote_url,
+            mcp_namespace: mcp_namespace ?? null,
+            consecutive_failures: Number(consecutive_failures || 0),
+            first_failure_at: first_failure_at ?? null,
+            last_ok_at: last_ok_at ?? null,
+            last_checked_at,
+            last_status: last_status ?? null,
+            last_error: last_error ?? null,
+            tls_host_verified: tls_host_verified ? 1 : 0,
+          });
+          return { success: true, meta: { changes: 1 } };
+        }
+        if (normalized.startsWith('INSERT INTO budget_ledger')) {
+          const [
+            period_key,
+            period_kind,
+            stage2_calls,
+            input_tokens,
+            output_tokens,
+            cache_read_tokens,
+            cache_write_tokens,
+            estimated_usd,
+            soft_alert_sent,
+            hard_stop_triggered,
+            updated_at,
+          ] = boundParams;
+          budgetLedger.set(period_key, {
+            period_key,
+            period_kind,
+            stage2_calls: Number(stage2_calls || 0),
+            input_tokens: Number(input_tokens || 0),
+            output_tokens: Number(output_tokens || 0),
+            cache_read_tokens: Number(cache_read_tokens || 0),
+            cache_write_tokens: Number(cache_write_tokens || 0),
+            estimated_usd: Number(estimated_usd || 0),
+            soft_alert_sent: soft_alert_sent ? 1 : 0,
+            hard_stop_triggered: hard_stop_triggered ? 1 : 0,
+            updated_at,
+          });
+          return { success: true, meta: { changes: 1 } };
+        }
+        if (normalized.startsWith('INSERT INTO quota_counters')) {
+          const [quota_key, updated_at, limit] = boundParams;
+          const existing = quotaCounters.get(quota_key);
+          if (!existing) {
+            if (Number(limit ?? 1) <= 0) {
+              return { success: true, meta: { changes: 0 } };
+            }
+            quotaCounters.set(quota_key, { quota_key, count: 1, updated_at });
+            return { success: true, meta: { changes: 1 } };
+          }
+          if (limit !== undefined && existing.count >= Number(limit)) {
+            return { success: true, meta: { changes: 0 } };
+          }
+          existing.count += 1;
+          existing.updated_at = updated_at;
+          return { success: true, meta: { changes: 1 } };
+        }
+        if (normalized.startsWith('INSERT INTO scheduler_runs')) {
+          const [cron_expr, job_kind, started_at, status] = boundParams;
+          const id = nextSchedulerRunId++;
+          schedulerRuns.push({
+            id,
+            cron_expr,
+            job_kind,
+            started_at,
+            finished_at: null,
+            status,
+            summary_json: null,
+          });
+          return { success: true, meta: { changes: 1, last_row_id: id } };
+        }
+        if (normalized.startsWith('UPDATE scheduler_runs SET finished_at = ?, status = ?, summary_json = ? WHERE id = ?')) {
+          const [finished_at, status, summary_json, id] = boundParams;
+          const row = schedulerRuns.find((r) => r.id === Number(id));
+          if (row) {
+            row.finished_at = finished_at;
+            row.status = status;
+            row.summary_json = summary_json ?? null;
+          }
+          return { success: true, meta: { changes: row ? 1 : 0 } };
+        }
         if (normalized.startsWith('DELETE FROM mcp_call_logs WHERE actor_id = ?')) {
           const [actorId] = boundParams;
           let changes = 0;
@@ -789,6 +891,47 @@ export function createMemoryD1() {
           const row = runtimeConfig.get(key);
           return { success: true, results: row ? [{ value: row.value }] : [] };
         }
+        if (normalized.startsWith('SELECT ability_id, remote_url, mcp_namespace, consecutive_failures, first_failure_at, last_ok_at, last_checked_at, last_status, last_error, tls_host_verified FROM remote_mcp_health')) {
+          if (normalized.includes('WHERE ability_id = ?')) {
+            const [ability_id] = boundParams;
+            const row = remoteMcpHealth.get(ability_id);
+            return { success: true, results: row ? [{ ...row }] : [] };
+          }
+          return { success: true, results: [...remoteMcpHealth.values()].map((r) => ({ ...r })) };
+        }
+        if (normalized.startsWith('SELECT period_key, period_kind, stage2_calls, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, estimated_usd, soft_alert_sent, hard_stop_triggered, updated_at FROM budget_ledger')) {
+          if (normalized.includes('WHERE period_key = ?')) {
+            const [period_key] = boundParams;
+            const row = budgetLedger.get(period_key);
+            return { success: true, results: row ? [{ ...row }] : [] };
+          }
+          return { success: true, results: [...budgetLedger.values()].map((r) => ({ ...r })) };
+        }
+        if (normalized.startsWith('INSERT INTO quota_counters') && normalized.includes('RETURNING count')) {
+          const [quota_key, updated_at, limit] = boundParams;
+          const existing = quotaCounters.get(quota_key);
+          if (!existing) {
+            if (Number(limit) <= 0) return { success: true, results: [] };
+            const row = { quota_key, count: 1, updated_at };
+            quotaCounters.set(quota_key, row);
+            return { success: true, results: [{ count: 1 }] };
+          }
+          if (existing.count >= Number(limit)) {
+            return { success: true, results: [] };
+          }
+          existing.count += 1;
+          existing.updated_at = updated_at;
+          return { success: true, results: [{ count: existing.count }] };
+        }
+        if (normalized.startsWith('SELECT quota_key, count, updated_at FROM quota_counters WHERE quota_key = ?')) {
+          const [quota_key] = boundParams;
+          const row = quotaCounters.get(quota_key);
+          return { success: true, results: row ? [{ ...row }] : [] };
+        }
+        if (normalized.startsWith('SELECT id, cron_expr, job_kind, started_at, finished_at, status, summary_json FROM scheduler_runs')) {
+          const results = [...schedulerRuns].sort((a, b) => b.started_at - a.started_at || b.id - a.id);
+          return { success: true, results: results.map((r) => ({ ...r })) };
+        }
         if (normalized.includes('FROM oauth_tokens t JOIN oauth_clients c ON c.client_id = t.client_id WHERE t.user_id = ?')) {
           const [user_id, nowCutoff] = boundParams;
           const results = [...oauthTokens.values()]
@@ -836,6 +979,10 @@ export function createMemoryD1() {
     mcpCallLogs,
     abilityLifecycle,
     runtimeConfig,
+    remoteMcpHealth,
+    budgetLedger,
+    quotaCounters,
+    schedulerRuns,
     prepare(sql) {
       return makeStatement(sql);
     },

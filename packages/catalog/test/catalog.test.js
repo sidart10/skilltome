@@ -1037,6 +1037,33 @@ export function ok() { return true; }
     }
   });
 
+  it('discover-catalog.yml, release.yml, and rollback-dry-run.mjs satisfy Ticket 24 orchestration & <60s rollback contracts', () => {
+    const discoverWf = fs.readFileSync(path.join(appRoot, '.github/workflows/discover-catalog.yml'), 'utf8');
+    const releaseWf = fs.readFileSync(path.join(appRoot, '.github/workflows/release.yml'), 'utf8');
+
+    assert.equal(/\bon:\s*\n\s*schedule:/m.test(discoverWf), false, 'discover-catalog.yml must be workflow_dispatch-driven (no top-of-hour schedule)');
+    assert.match(discoverWf, /actions\/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9/);
+    assert.match(discoverWf, /ops_alert:/);
+    assert.match(discoverWf, /gh pr merge "\$PR_NUM" --auto --squash/);
+    assert.match(discoverWf, /AUTO_MERGE_ENABLED/);
+
+    assert.match(releaseWf, /actions\/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9/);
+    assert.match(releaseWf, /pages deployment rollback/);
+    assert.match(releaseWf, /wrangler@4\.176\.0 rollback/);
+
+    const dryRunOut = execFileSync('node', [path.join(appRoot, 'scripts/rollback-dry-run.mjs'), '--json'], {
+      encoding: 'utf8',
+    });
+    const plan = JSON.parse(dryRunOut);
+    assert.equal(plan.ok, true);
+    assert.equal(plan.mode, 'dry-run');
+    assert.equal(plan.targetRtoSeconds, 60);
+    assert.ok(plan.steps.some((s) => s.id === 'rollback-pages'));
+    assert.ok(plan.steps.some((s) => s.id === 'rollback-worker'));
+    assert.ok(plan.steps.some((s) => s.id === 'quarantine-ability'));
+    assert.ok(plan.steps.some((s) => s.id === 'disable-auto-merge-d1'));
+  });
+
   it('checkUpstreamDrift deduplicates repo calls, detects drift, handles HTTP failures, and escapes markdown output', async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-drift-test-'));
     try {

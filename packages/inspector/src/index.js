@@ -1,4 +1,13 @@
 import { MIN_LISTED_CRAFT_SCORE } from '@skilltome/schema';
+import {
+  DEFAULT_DAILY_STAGE2_CALL_CAP,
+  HAIKU_55_PRICING,
+  HARD_MONTHLY_USD_STOP,
+  SOFT_MONTHLY_USD_ALERT,
+  SpendCapExceededError,
+  SpendCircuitBreaker,
+  estimateAnthropicHaikuCostUsd,
+} from './budget.js';
 import { readMaterializedDirectory } from './materialize.js';
 import { verifyMcpPackageRegistry, verifyRemoteMcp } from './mcp-verify.js';
 import { extractCodeSnippet, runStage1 } from './stage1.js';
@@ -19,12 +28,19 @@ import {
 export {
   CANONICAL_VERTICAL_CATEGORIES,
   DEFAULT_ANTHROPIC_MODEL,
+  DEFAULT_DAILY_STAGE2_CALL_CAP,
+  HAIKU_55_PRICING,
   HAIKU_RUBRIC_VERSION,
+  HARD_MONTHLY_USD_STOP,
   INSPECTOR_RUBRIC_VERSION,
   InspectionCache,
+  SOFT_MONTHLY_USD_ALERT,
   STATIC_STAGE2_RUBRIC_PROMPT,
+  SpendCapExceededError,
+  SpendCircuitBreaker,
   createAnthropicJudge,
   defaultDeterministicJudge,
+  estimateAnthropicHaikuCostUsd,
   readMaterializedDirectory,
   resolveStage2Judge,
   runStage2,

@@ -115,6 +115,10 @@ describe('@skilltome/web storefront contracts', () => {
       'submissions',
       'telemetry_events',
       'telemetry_daily',
+      'remote_mcp_health',
+      'budget_ledger',
+      'quota_counters',
+      'scheduler_runs',
     ]) {
       assert.ok(privacy.includes(table), `privacy.astro must disclose D1 table ${table}`);
     }
