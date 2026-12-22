@@ -16,7 +16,9 @@ export const LEGAL_SUPPORT_URL: string | null = null;
 export const COMMUNITY_LINKS = {
   site: 'https://skilltome.xyz',
   substack: 'https://skilltome.substack.com',
+  youtube: 'https://www.youtube.com/@skilltome',
   linkedin: 'https://www.linkedin.com/company/skilltome',
+  bluesky: 'https://bsky.app/profile/skilltome.bsky.social',
   github: 'https://github.com/sidart10/skilltome',
 } as const;
 

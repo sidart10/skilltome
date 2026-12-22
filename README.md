@@ -2,19 +2,20 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/skilltome-github-readme-dark.png" />
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/skilltome-github-readme-light.png" />
-    <img alt="Skilltome — Open, scanned AI abilities" src="docs/assets/skilltome-github-readme-light.png" width="100%" />
+    <img alt="Skilltome — AI agent news, tools, repos &amp; skills" src="docs/assets/skilltome-github-readme-light.png" width="100%" />
   </picture>
 </p>
 
 # Skilltome
 
-Free, MIT-licensed registry of security-scanned AI agent abilities (Skills, Plugins, MCP Servers, Subagents, Agent Teams, and Starter Kits) for **Claude**, **ChatGPT**, **Antigravity**, **Codex**, and **Grokbot**, backed by a pointer-first Git registry, a 2-stage static security & quality inspection pipeline, and multi-harness install adapters.
+The open-source resource hub &amp; directory for AI agents — curated skills, plugins, MCP servers, subagents, Agent Teams, Starter Kits, and CLI for **Claude**, **ChatGPT**, **Antigravity**, **Codex**, and **Grokbot**. *(Part of the Skilltome ecosystem alongside our weekly AI agent briefing and creator channels; automated quality &amp; safety checks run quietly under the hood in `/trust`.)*
 
-- **Explore:** [skilltome.xyz](https://skilltome.xyz)
+- **Directory &amp; Hub:** [skilltome.xyz](https://skilltome.xyz)
 - **Starter Kits:** [skilltome.xyz/kits](https://skilltome.xyz/kits)
-- **Security & Trust:** [skilltome.xyz/trust](https://skilltome.xyz/trust)
-- **Setup & Hosted MCP:** [skilltome.xyz/setup](https://skilltome.xyz/setup)
-- **Submit a Repo:** [skilltome.xyz/submit](https://skilltome.xyz/submit)
+- **Weekly Briefing:** [skilltome.substack.com](https://skilltome.substack.com)
+- **YouTube:** [@skilltome](https://www.youtube.com/@skilltome) · **Bluesky:** [@skilltome.bsky.social](https://bsky.app/profile/skilltome.bsky.social)
+- **Setup &amp; Hosted MCP:** [skilltome.xyz/setup](https://skilltome.xyz/setup)
+- **Share a Repo:** [skilltome.xyz/submit](https://skilltome.xyz/submit)
 - **CLI (npm):** `npx skilltome`
 
 ## Workspace Layout

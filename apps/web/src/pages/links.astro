@@ -18,25 +18,46 @@ const cliVersion = cliPkg.version;
 
 const linkItems = [
   {
-    title: `Browse all ${totalCount} abilities`,
+    title: 'Weekly AI Agent Briefing (Substack)',
+    subtitle: 'AI agent news, standout open-source repos, skills, tools & practical workflows',
+    href: COMMUNITY_LINKS.substack,
+    external: true,
+    badge: 'Newsletter',
+  },
+  {
+    title: `Explore ${totalCount} curated abilities`,
     subtitle: 'Skills, MCP servers, plugins, agents & experimental teams — no login needed',
     href: '/',
     external: false,
-    badge: `${totalCount} verified`,
+    badge: `${totalCount} listed`,
   },
   {
     title: 'Curated Starter Kits',
-    subtitle: 'One-click packs for founders, video creators, 3D makers, engineers & designers',
+    subtitle: 'Ready-made stacks for founders, video creators, 3D makers, engineers & designers',
     href: '/kits',
     external: false,
     badge: `${kitCount} kits`,
   },
   {
-    title: 'Live Security & Trust Dashboard',
-    subtitle: 'NVIDIA SkillSpector v2.12.0 findings, code excerpts & quarantined items',
-    href: '/trust',
-    external: false,
-    badge: '0 critical risk',
+    title: 'YouTube (@skilltome)',
+    subtitle: 'AI creator breakdowns, new tool demos, Shorts & multi-agent workflows',
+    href: COMMUNITY_LINKS.youtube,
+    external: true,
+    badge: 'Video ↗',
+  },
+  {
+    title: 'Bluesky (@skilltome.bsky.social)',
+    subtitle: 'Daily AI agent news, fresh open-source repo drops & resource threads',
+    href: COMMUNITY_LINKS.bluesky,
+    external: true,
+    badge: '↗',
+  },
+  {
+    title: 'LinkedIn Page',
+    subtitle: 'AI agent news, top repo spotlights & workflow carousels',
+    href: COMMUNITY_LINKS.linkedin,
+    external: true,
+    badge: '↗',
   },
   {
     title: 'Setup, Hosted MCP & CLI',
@@ -46,39 +67,32 @@ const linkItems = [
     badge: `v${cliVersion}`,
   },
   {
-    title: 'Weekly Briefing (Free Substack)',
-    subtitle: '3 verified abilities, 1 real scan breakdown, 1 multi-agent workflow — always free',
-    href: COMMUNITY_LINKS.substack,
-    external: true,
-    badge: 'Free',
-  },
-  {
-    title: 'LinkedIn Page',
-    subtitle: 'Non-commercial updates, ability spotlights & security carousels',
-    href: COMMUNITY_LINKS.linkedin,
-    external: true,
-    badge: '↗',
-  },
-  {
-    title: 'Submit an Open-Source Repo',
-    subtitle: 'Suggest any MIT or Apache-2.0 repo for our automated inspection gate',
+    title: 'Share a Repo or Resource',
+    subtitle: 'Submit a great open-source repo, skill, MCP server, or AI tool to feature',
     href: '/submit',
     external: false,
-    badge: 'Open',
+    badge: 'Submit',
   },
   {
     title: 'Star & Inspect Source on GitHub',
-    subtitle: 'MIT-licensed platform, SHA-pinned registry & transparent inspection pipeline',
+    subtitle: 'Open-source MIT directory, Starter Kits & CLI powering Skilltome',
     href: COMMUNITY_LINKS.github,
     external: true,
     badge: 'MIT',
+  },
+  {
+    title: 'Safety & Quality Standards',
+    subtitle: 'Background static checks & source provenance for directory listings',
+    href: '/trust',
+    external: false,
+    badge: 'Standards',
   },
 ];
 ---
 
 <Layout
   title="Links — skilltome"
-  description="Official Skilltome links: free, open-source, security-scanned AI abilities across Claude, ChatGPT, Antigravity, Codex, and Grokbot."
+  description="Official Skilltome links: AI agent news, top open-source repos, skills, MCP servers, tools, weekly briefings, and Starter Kits."
 >
   <header class="fm-nav">
     <a href="/" class="fm-brand">
@@ -107,13 +121,13 @@ const linkItems = [
       </div>
       <h1 class="fm-h1">{LEGAL_SERVICE_NAME}</h1>
       <p class="fm-sub fm-links-sub">
-        Free, open-source, security-scanned abilities for Claude, ChatGPT, Antigravity, Codex &amp; Grokbot.
+        Your home for AI agent news, top open-source repos, skills, tools, Starter Kits, and weekly workflows.
       </p>
       <div class="fm-links-badges" aria-label="Catalog summary">
-        <span class="fm-links-pill fm-links-pill-safe">{totalCount} verified</span>
-        <span class="fm-links-pill">0 critical risk</span>
+        <span class="fm-links-pill fm-links-pill-safe">AI Agent Hub</span>
+        <span class="fm-links-pill">{totalCount} resources</span>
         <span class="fm-links-pill">{kitCount} starter kits</span>
-        <span class="fm-links-pill">MIT open source</span>
+        <span class="fm-links-pill">Weekly briefing</span>
       </div>
     </section>
 
