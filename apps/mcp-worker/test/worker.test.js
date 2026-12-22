@@ -71,6 +71,7 @@ describe('@skilltome/mcp-worker — health, catalog & CORS', () => {
         'inspect_ability',
         'list_categories',
         'get_install_guide',
+        'load_ability',
         'get_my_kit',
         'save_to_kit',
         'remove_from_kit',
@@ -100,7 +101,7 @@ describe('@skilltome/mcp-worker — MCP JSON-RPC 2.0 against compiled catalog.js
       method: 'tools/list',
     });
     assert.equal(list.res.status, 200);
-    assert.equal(list.body.result.tools.length, 7);
+    assert.equal(list.body.result.tools.length, 8);
     assert.deepEqual(
       list.body.result.tools.map((t) => t.name),
       [
@@ -108,6 +109,7 @@ describe('@skilltome/mcp-worker — MCP JSON-RPC 2.0 against compiled catalog.js
         'inspect_ability',
         'list_categories',
         'get_install_guide',
+        'load_ability',
         'get_my_kit',
         'save_to_kit',
         'remove_from_kit',

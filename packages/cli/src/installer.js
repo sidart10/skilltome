@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   COMPONENT_TYPES,
+  LIFECYCLE_STATES,
   extractReachableManifests,
   isSafeRelativePath,
   validateRequiresGraph,
@@ -529,6 +530,45 @@ async function installSingleAbility({
 }
 
 /**
+ * Resolves the effective lifecycle record for an ability id.
+ * Live runtime `lifecycleOverrides[id]` takes precedence over static `item.lifecycle`.
+ */
+export function normalizeAbilityLifecycle(id, item = null, lifecycleOverrides = null) {
+  const override =
+    lifecycleOverrides &&
+    typeof lifecycleOverrides === 'object' &&
+    Object.prototype.hasOwnProperty.call(lifecycleOverrides, id)
+      ? lifecycleOverrides[id]
+      : null;
+  const raw = override ?? item?.lifecycle ?? null;
+  if (!raw) {
+    return { state: 'active', reason: null, supersededBy: null, heldCommit: null };
+  }
+  if (typeof raw === 'string') {
+    return {
+      state: LIFECYCLE_STATES.includes(raw) ? raw : 'active',
+      reason: null,
+      supersededBy: null,
+      heldCommit: null,
+    };
+  }
+  if (typeof raw === 'object' && !Array.isArray(raw)) {
+    const state = LIFECYCLE_STATES.includes(raw.state) ? raw.state : 'active';
+    return {
+      state,
+      reason: typeof raw.reason === 'string' && raw.reason.trim() ? raw.reason.trim() : null,
+      supersededBy:
+        typeof raw.supersededBy === 'string' && raw.supersededBy.trim()
+          ? raw.supersededBy.trim()
+          : null,
+      heldCommit:
+        typeof raw.heldCommit === 'string' && raw.heldCommit.trim() ? raw.heldCommit.trim() : null,
+    };
+  }
+  return { state: 'active', reason: null, supersededBy: null, heldCommit: null };
+}
+
+/**
  * Adds one or more abilities from the catalog into the workspace/user scope.
  */
 export async function addAbilities({
@@ -541,6 +581,7 @@ export async function addAbilities({
   force = false,
   catalog,
   catalogPath,
+  lifecycleOverrides = null,
   fetchFiles = fetchUpstreamAbilityFiles,
 }) {
   if (!Array.isArray(ids) || ids.length === 0) {
@@ -555,6 +596,35 @@ export async function addAbilities({
   const scopeRoot = resolveScopeRoot({ scope, cwd, homeDir });
   const targets = resolveTargetHarnesses(agent, { cwd, homeDir });
   const lock = readLockfile(scopeRoot);
+
+  // Check lifecycle gates BEFORE preflight/fetching/touching disk
+  const lifecycleWarnings = new Map();
+  for (const id of ids) {
+    const item = findCatalogItem(loadedCatalog, id);
+    const lc = normalizeAbilityLifecycle(id, item, lifecycleOverrides);
+    if (lc.state === 'quarantined') {
+      throw new SecurityError(
+        'ABILITY_QUARANTINED',
+        `Refusing to install "${id}": paused for safety (quarantined)${lc.reason ? ` — ${lc.reason}` : ''}.`
+      );
+    }
+    if (lc.state === 'removed') {
+      throw new SecurityError(
+        'ABILITY_REMOVED',
+        `Refusing to install "${id}": this ability has been removed and is no longer available.`
+      );
+    }
+    if (lc.state === 'tombstoned') {
+      const swap = lc.supersededBy ? ` Run: npx skilltome add ${lc.supersededBy}` : '';
+      throw new Error(`Ability "${id}" is no longer listed in the Skilltome catalog.${swap}`);
+    }
+    if (lc.state === 'drift-hold') {
+      lifecycleWarnings.set(
+        id,
+        `WARN drift-hold: installing last clean pinned SHA for "${id}"${lc.reason ? ` (${lc.reason})` : ''}.`
+      );
+    }
+  }
 
   // Pre-validate transitive source.requires graph before fetching or touching disk
   const reachable = extractReachableManifests(ids, loadedCatalog.items || []);
@@ -582,6 +652,9 @@ export async function addAbilities({
       previousEntry: lock.abilities[item.id] ?? null,
       fetchFiles,
     });
+    if (lifecycleWarnings.has(id)) {
+      res.warnings.push(lifecycleWarnings.get(id));
+    }
     results.push(res);
     lock.abilities[item.id] = res.lockEntry;
     if (!dryRun) {
@@ -610,6 +683,9 @@ export async function syncAbilities({
   homeDir = os.homedir(),
   dryRun = false,
   force = false,
+  catalog = null,
+  catalogPath = undefined,
+  lifecycleOverrides = null,
   fetchFiles = fetchUpstreamAbilityFiles,
 }) {
   const scopeRoot = resolveScopeRoot({ scope, cwd, homeDir });
@@ -618,12 +694,37 @@ export async function syncAbilities({
     throw new Error(`No ${path.basename(lockPath)} found in ${scopeRoot}. Run "skilltome add <id>" first.`);
   }
 
+  const loadedCatalog =
+    catalog || catalogPath ? await loadCatalog({ catalog, catalogPath }) : null;
   const lock = readLockfile(scopeRoot);
   const entries = Object.values(lock.abilities);
   const results = [];
+  const warnings = [];
 
   for (const entry of entries) {
     assertSafeAbilityId(entry.id);
+    const catalogItem = loadedCatalog ? findCatalogItem(loadedCatalog, entry.id) : null;
+    const lc = normalizeAbilityLifecycle(entry.id, catalogItem, lifecycleOverrides);
+    if (lc.state === 'quarantined') {
+      throw new SecurityError(
+        'ABILITY_QUARANTINED',
+        `Refusing to sync "${entry.id}": paused for safety (quarantined)${lc.reason ? ` — ${lc.reason}` : ''}. Run "npx skilltome remove ${entry.id}".`
+      );
+    }
+    if (lc.state === 'removed') {
+      throw new SecurityError(
+        'ABILITY_REMOVED',
+        `Refusing to sync "${entry.id}": removed from Skilltome. Run "npx skilltome remove ${entry.id}".`
+      );
+    }
+    if (lc.state === 'tombstoned') {
+      const swap = lc.supersededBy ? ` Replacement: "${lc.supersededBy}".` : '';
+      warnings.push(
+        `INFO tombstoned: "${entry.id}" is no longer listed; keeping local pinned snapshot.${swap}`
+      );
+      continue;
+    }
+
     const { scope: entryScope, targets: entryTargets } = validateLockEntryScopeAndTargets(entry, scope);
     if (entryScope !== scope) {
       throw new SecurityError(
@@ -654,6 +755,11 @@ export async function syncAbilities({
       fetchFiles,
       expectedShasOverride: entry.blobs,
     });
+    if (lc.state === 'drift-hold') {
+      const msg = `WARN drift-hold: synced last clean pinned SHA for "${entry.id}"${lc.reason ? ` (${lc.reason})` : ''}.`;
+      res.warnings.push(msg);
+      warnings.push(msg);
+    }
     results.push(res);
   }
 
@@ -663,6 +769,7 @@ export async function syncAbilities({
     dryRun,
     syncedCount: results.length,
     results,
+    warnings,
   };
 }
 
@@ -869,12 +976,17 @@ export async function runDoctor({
   cwd = process.cwd(),
   homeDir = os.homedir(),
   env = process.env,
+  catalog = null,
+  catalogPath = undefined,
+  lifecycleOverrides = null,
 } = {}) {
   const scopeRoot = resolveScopeRoot({ scope, cwd, homeDir });
   const harnesses = detectInstalledHarnesses({ cwd, homeDir });
   const issues = [];
   const warnings = [];
   const lockPath = getLockfilePath(scopeRoot);
+  const loadedCatalog =
+    catalog || catalogPath ? await loadCatalog({ catalog, catalogPath }) : null;
 
   let lock = null;
   if (!fs.existsSync(lockPath)) {
@@ -894,6 +1006,29 @@ export async function runDoctor({
   if (lock) {
     for (const entry of Object.values(lock.abilities)) {
       checkedAbilities++;
+
+      const catalogItem = loadedCatalog ? findCatalogItem(loadedCatalog, entry.id) : null;
+      const lc = normalizeAbilityLifecycle(entry.id, catalogItem, lifecycleOverrides);
+      if (lc.state === 'quarantined') {
+        issues.push({
+          kind: 'ability-quarantined',
+          ability: entry.id,
+          message: `Ability "${entry.id}" is quarantined for safety${lc.reason ? ` (${lc.reason})` : ''}. Run: npx skilltome remove ${entry.id}`,
+        });
+      } else if (lc.state === 'removed') {
+        issues.push({
+          kind: 'ability-removed',
+          ability: entry.id,
+          message: `Ability "${entry.id}" has been removed. Run: npx skilltome remove ${entry.id}`,
+        });
+      } else if (lc.state === 'tombstoned') {
+        const swap = lc.supersededBy ? ` Replacement: "${lc.supersededBy}".` : '';
+        warnings.push(`INFO tombstoned: "${entry.id}" is no longer listed.${swap}`);
+      } else if (lc.state === 'drift-hold') {
+        warnings.push(
+          `WARN drift-hold: "${entry.id}" is held at its last clean pinned SHA${lc.reason ? ` (${lc.reason})` : ''}.`
+        );
+      }
 
       const verifyRoots = [];
       if (entry.canonicalPath) {

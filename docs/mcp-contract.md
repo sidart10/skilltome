@@ -27,7 +27,8 @@ OAuth 2.1 access tokens (`st_oauth_...`) are strictly refused on all REST `/api/
 | `inspect_ability` | Public (`noauth`) | Yes | No | `id` | Returns provenance, license, scores, compatibility, download URLs |
 | `list_categories` | Public (`noauth`) | Yes | No | `type?` | Live category slugs and counts |
 | `get_install_guide` | Public (`noauth`) | Yes | No | `id`, `platform?` (default `claude-code`) | Everyday, MCP, and CLI setup steps |
-| `get_my_kit` | `kit:read` or `st_live_` | Yes | No | `platform?` | Appends empty-Kit guidance text item when Kit is empty |
+| `load_ability` | Public (`noauth`) | Yes | No | `id` | Returns raw `SKILL.md`/routine/agent instructions from `/s/<id>`; refuses `quarantined`, `tombstoned`, and `removed` items |
+| `get_my_kit` | `kit:read` or `st_live_` | Yes | No | `platform?` | Preserves saved `abilityIds` with `itemStatuses`; appends empty-Kit guidance when empty |
 | `save_to_kit` | `kit:write` or `st_live_` | No | No | `id` | Idempotent add; rejects unknown ability ids |
 | `remove_from_kit` | `kit:write` or `st_live_` | No | Yes | `id` | Removes item from saved Kit |
 
@@ -60,6 +61,7 @@ OAuth 2.1 access tokens (`st_oauth_...`) are strictly refused on all REST `/api/
 Every request to `/mcp` and `/mcp/personal` (including refused calls) logs: timestamp, endpoint, HTTP method, JSON-RPC method, tool name, auth kind, account user id (never token id), sanitized client app label (never raw `User-Agent`), protocol version, HTTP status, outcome code, and duration (ms). Zero arguments, content, emails, raw tokens, client secrets, or IPs are stored. Purged daily after 90 days, and all account-linked rows are deleted on account deletion.
 
 ## REST Routes Summary
-- Public: `GET/HEAD /health`, `GET /api/v1/catalog.json`, `GET /api/v1/kits`, `GET /api/v1/kits/:slug`, `POST /api/v1/telemetry/event`, `GET /api/v1/telemetry/trending`, `GET /api/v1/auth/providers`.
+- Public: `GET/HEAD /health`, `GET /api/v1/catalog.json` (lifecycle-filtered), `GET /api/v1/lifecycle` (public non-active overrides; `removed` redacted), `GET /api/v1/abilities/:id.json` (`200` quarantined notice / `301` superseded / `410` removed/tombstoned), `GET /bundles/:file` (`410` suppressed / `301` superseded), `GET /s/:id` (`text/plain; charset=utf-8` / `410` / `301`), `GET /ability/:id`, `GET /api/v1/kits`, `GET /api/v1/kits/:slug`, `POST /api/v1/telemetry/event`, `GET /api/v1/telemetry/trending` (lifecycle-filtered), `GET /api/v1/auth/providers`.
+- Admin (`Authorization: Bearer <ADMIN_API_TOKEN>`, never `st_live_`, `st_oauth_`, or cookies): `GET/PUT /api/v1/admin/config/auto-merge` (default `0`/disabled), `GET /api/v1/admin/lifecycle`, `PUT /api/v1/admin/lifecycle/:id`.
 - Session-only (CSRF checked, `st_live_` & `st_oauth_` denied): `PATCH /api/v1/kit`, `GET/POST /api/v1/tokens`, `DELETE /api/v1/tokens/:id`, `GET/POST /api/v1/submissions`, `POST /api/v1/account/consent`, `DELETE /api/v1/account`, `/api/v1/oauth/*`.
 - Session or `st_live_` (never `st_oauth_`): `GET /api/v1/me` (omits `email` for `st_live_` tokens), `GET /api/v1/kit`, `POST /api/v1/kit/items`, `DELETE /api/v1/kit/items/:id`, `POST /api/v1/kit/merge`.

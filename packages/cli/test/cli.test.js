@@ -1418,4 +1418,132 @@ describe('@skilltome/cli end-to-end suite', () => {
     assert.match(afterTricky, /\[mcp_servers\.alpha\]/);
     assert.equal(afterTricky.includes('[mcp_servers.beta]'), false);
   });
+
+  it('enforces 5-state lifecycle gates across add, sync, and doctor (Ticket 21)', async () => {
+    const catalog = makeCatalogFixture();
+    const fetchFiles = createMockFetcher('v1');
+
+    // 1. add refuses quarantined and removed BEFORE touching disk, and names supersededBy for tombstoned
+    await assert.rejects(
+      () =>
+        addAbilities({
+          ids: ['calm-writing-coach'],
+          agent: 'claude',
+          cwd: workspaceDir,
+          homeDir,
+          catalog,
+          lifecycleOverrides: {
+            'calm-writing-coach': { state: 'quarantined', reason: 'Critical CVE' },
+          },
+          fetchFiles,
+        }),
+      (err) => err instanceof SecurityError && err.code === 'ABILITY_QUARANTINED'
+    );
+    assert.equal(fs.existsSync(path.join(workspaceDir, '.agents')), false);
+
+    await assert.rejects(
+      () =>
+        addAbilities({
+          ids: ['calm-writing-coach'],
+          agent: 'claude',
+          cwd: workspaceDir,
+          homeDir,
+          catalog,
+          lifecycleOverrides: { 'calm-writing-coach': { state: 'removed' } },
+          fetchFiles,
+        }),
+      (err) => err instanceof SecurityError && err.code === 'ABILITY_REMOVED'
+    );
+
+    const tombRes = await runCli(['add', 'calm-writing-coach', '--agent', 'claude'], {
+      cwd: workspaceDir,
+      homeDir,
+      catalog,
+      lifecycleOverrides: {
+        'calm-writing-coach': { state: 'tombstoned', supersededBy: 'better-writer' },
+      },
+      fetchFiles,
+    });
+    assert.equal(tombRes.exitCode, 1);
+    assert.match(tombRes.stderr, /better-writer/);
+
+    // 2. drift-hold installs last clean SHA with warning across add, sync, and doctor (exit 0)
+    const holdRes = await runCli(['add', 'calm-writing-coach', '--agent', 'claude'], {
+      cwd: workspaceDir,
+      homeDir,
+      catalog,
+      lifecycleOverrides: {
+        'calm-writing-coach': { state: 'drift-hold', reason: 'Upstream SHA failed review' },
+      },
+      fetchFiles,
+    });
+    assert.equal(holdRes.exitCode, 0, holdRes.stderr);
+    assert.match(holdRes.stdout, /WARN drift-hold/);
+
+    const holdSync = await runCli(['sync'], {
+      cwd: workspaceDir,
+      homeDir,
+      lifecycleOverrides: {
+        'calm-writing-coach': { state: 'drift-hold', reason: 'Upstream SHA failed review' },
+      },
+      fetchFiles,
+    });
+    assert.equal(holdSync.exitCode, 0, holdSync.stderr);
+    assert.match(holdSync.stdout, /WARN drift-hold/);
+
+    const holdDoc = await runCli(['doctor'], {
+      cwd: workspaceDir,
+      homeDir,
+      lifecycleOverrides: {
+        'calm-writing-coach': { state: 'drift-hold', reason: 'Upstream SHA failed review' },
+      },
+    });
+    assert.equal(holdDoc.exitCode, 0, holdDoc.stdout);
+    assert.match(holdDoc.stdout, /WARN drift-hold/);
+
+    // 3. tombstoned keeps local pinned snapshot intact on sync & exits 0 with INFO on doctor
+    const tombSync = await runCli(['sync'], {
+      cwd: workspaceDir,
+      homeDir,
+      lifecycleOverrides: {
+        'calm-writing-coach': { state: 'tombstoned', supersededBy: 'better-writer' },
+      },
+      fetchFiles: async () => {
+        throw new Error('Must not refetch tombstoned ability during sync');
+      },
+    });
+    assert.equal(tombSync.exitCode, 0, tombSync.stderr);
+    assert.match(tombSync.stdout, /INFO tombstoned/);
+    assert.match(tombSync.stdout, /better-writer/);
+
+    const tombDoc = await runCli(['doctor'], {
+      cwd: workspaceDir,
+      homeDir,
+      lifecycleOverrides: {
+        'calm-writing-coach': { state: 'tombstoned', supersededBy: 'better-writer' },
+      },
+    });
+    assert.equal(tombDoc.exitCode, 0, tombDoc.stdout);
+    assert.match(tombDoc.stdout, /INFO tombstoned/);
+
+    // 4. quarantined / removed fail sync AND cause doctor to exit non-zero (1)
+    for (const badState of ['quarantined', 'removed']) {
+      const badSync = await runCli(['sync'], {
+        cwd: workspaceDir,
+        homeDir,
+        lifecycleOverrides: { 'calm-writing-coach': { state: badState } },
+        fetchFiles,
+      });
+      assert.equal(badSync.exitCode, 1);
+      assert.match(badSync.stderr, new RegExp(badState, 'i'));
+
+      const badDoc = await runCli(['doctor'], {
+        cwd: workspaceDir,
+        homeDir,
+        lifecycleOverrides: { 'calm-writing-coach': { state: badState } },
+      });
+      assert.equal(badDoc.exitCode, 1);
+      assert.match(badDoc.stdout, /npx skilltome remove calm-writing-coach/);
+    }
+  });
 });

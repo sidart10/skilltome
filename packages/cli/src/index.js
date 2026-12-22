@@ -33,6 +33,7 @@ export {
 } from './mcp-config.js';
 
 export {
+  fetchLifecycleOverrides,
   fetchUpstreamAbilityFiles,
   findCatalogItem,
   formatInspectReport,
@@ -42,6 +43,7 @@ export {
 
 export {
   addAbilities,
+  normalizeAbilityLifecycle,
   removeAbility,
   runDoctor,
   syncAbilities,

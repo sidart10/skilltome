@@ -75,13 +75,14 @@ describe('@skilltome/mcp-worker — MCP tool schema, description & handler contr
       payloadStr.length < 30_000,
       `tools/list exceeded 30,000-char budget (${payloadStr.length})`
     );
-    assert.equal(MCP_TOOLS.length, 7);
+    assert.equal(MCP_TOOLS.length, 8);
 
     const pinnedRequired = {
       search_abilities: [],
       inspect_ability: ['id'],
       list_categories: [],
       get_install_guide: ['id'],
+      load_ability: ['id'],
       get_my_kit: [],
       save_to_kit: ['id'],
       remove_from_kit: ['id'],
@@ -115,10 +116,10 @@ describe('@skilltome/mcp-worker — MCP tool schema, description & handler contr
 
   it('enforces titles, annotations, securitySchemes, descriptions, and id-source routing', () => {
     const titles = new Set();
-    const readTools = new Set(['search_abilities', 'inspect_ability', 'list_categories', 'get_install_guide', 'get_my_kit']);
+    const readTools = new Set(['search_abilities', 'inspect_ability', 'list_categories', 'get_install_guide', 'load_ability', 'get_my_kit']);
     const destructiveTools = new Set(['remove_from_kit']);
     const writeTools = new Set(['save_to_kit', 'remove_from_kit']);
-    const idTakingTools = new Set(['inspect_ability', 'get_install_guide', 'save_to_kit', 'remove_from_kit']);
+    const idTakingTools = new Set(['inspect_ability', 'get_install_guide', 'load_ability', 'save_to_kit', 'remove_from_kit']);
 
     for (const tool of MCP_TOOLS) {
       assert.match(tool.title, /^[A-Z][^\n]{2,60}$/, `${tool.name} title format invalid`);
@@ -184,6 +185,7 @@ describe('@skilltome/mcp-worker — MCP tool schema, description & handler contr
       { name: 'search_abilities', args: { query: '', limit: 2 } },
       { name: 'inspect_ability', args: { id: firstId } },
       { name: 'get_install_guide', args: { id: firstId, platform: 'antigravity' } },
+      { name: 'load_ability', args: { id: firstId } },
       { name: 'get_my_kit', args: {} }, // Empty Kit guidance check
       { name: 'save_to_kit', args: { id: firstId } },
       { name: 'remove_from_kit', args: { id: firstId } },

@@ -17,9 +17,21 @@ import {
   updateKitSettings,
 } from './kits.js';
 import {
+  SUPPRESSED_STATES,
+  buildLifecycleAdvice,
+  filterActiveCatalog,
+  isAutoMergeEnabled,
+  loadLifecycleMap,
+  resolveAbilityLifecycle,
+  serializePublicLifecycleOverrides,
+  setAbilityLifecycle,
+  setAutoMergeEnabled,
+} from './lifecycle.js';
+import {
   MCP_SUPPORTED_PROTOCOL_VERSIONS,
   getMcpDiscovery,
   handleMcpRequest,
+  renderFallbackShortDoc,
   writeMcpCallLog,
 } from './mcp.js';
 import {
@@ -81,6 +93,11 @@ export function classifyUserAgent(ua) {
 const CATALOG_CACHE_TTL_MS = 120_000;
 const CATALOG_FAILURE_BACKOFF_MS = 30_000;
 const CATALOG_FETCH_TIMEOUT_MS = 10_000;
+const LIFECYCLE_CACHE_TTL_MS = 15_000;
+const SHORT_DOC_CACHE_TTL_MS = 120_000;
+const SHORT_DOC_CACHE_MAX = 256;
+const SHORT_DOC_MAX_BYTES = 128_000;
+const SHORT_DOC_FETCH_TIMEOUT_MS = 5_000;
 const ALLOWED_LEGAL_VERSIONS = new Set(['2026-12-21']);
 const PERSONAL_MCP_TOOLS = new Set(['get_my_kit', 'save_to_kit', 'remove_from_kit']);
 
@@ -104,8 +121,40 @@ function isPrivatePath(pathname, method) {
   if (pathname === '/api/v1/kit' || pathname.startsWith('/api/v1/kit/')) return true;
   if (pathname === '/api/v1/tokens' || pathname.startsWith('/api/v1/tokens/')) return true;
   if (pathname.startsWith('/api/v1/oauth/')) return true;
+  if (pathname.startsWith('/api/v1/admin/')) return true;
   if (pathname === '/api/v1/submissions' && method === 'GET') return true;
   return false;
+}
+
+async function verifyAdminBearerToken(request, env) {
+  const configured = typeof env?.ADMIN_API_TOKEN === 'string' ? env.ADMIN_API_TOKEN.trim() : '';
+  if (configured.length < 24) {
+    return { ok: false, status: 503, error: 'Admin API is not configured.' };
+  }
+  const authHeader = request?.headers?.get('authorization') || '';
+  const match = authHeader.match(/^Bearer\s+(\S+)$/i);
+  if (!match) {
+    return { ok: false, status: 401, error: 'Admin bearer token required.' };
+  }
+  const presented = match[1];
+  if (presented.startsWith('st_oauth_') || presented.startsWith('st_live_')) {
+    return { ok: false, status: 401, error: 'User and OAuth tokens are not accepted on admin routes.' };
+  }
+  const enc = new TextEncoder();
+  const [aBuf, bBuf] = await Promise.all([
+    crypto.subtle.digest('SHA-256', enc.encode(presented)),
+    crypto.subtle.digest('SHA-256', enc.encode(configured)),
+  ]);
+  const a = new Uint8Array(aBuf);
+  const b = new Uint8Array(bBuf);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < Math.min(a.length, b.length); i++) {
+    diff |= a[i] ^ b[i];
+  }
+  if (diff !== 0) {
+    return { ok: false, status: 401, error: 'Invalid admin token.' };
+  }
+  return { ok: true };
 }
 
 function getCorsHeaders(request, env = {}, isPrivate = false) {
@@ -330,6 +379,68 @@ export function createWorkerHandler(options = {}) {
   const fetchFn = options.fetchImpl ?? ((...args) => globalThis.fetch(...args));
   const catalogCache = new Map();
   const catalogInFlight = new Map();
+  const lifecycleCache = { map: null, expiresAt: 0 };
+  const lifecycleTtlMs = options.lifecycleCacheTtlMs ?? LIFECYCLE_CACHE_TTL_MS;
+  const shortDocCache = new Map();
+
+  function invalidateLifecycleCache() {
+    lifecycleCache.map = null;
+    lifecycleCache.expiresAt = 0;
+  }
+
+  async function resolveLifecycle(env) {
+    return loadLifecycleMap(env?.TELEMETRY_DB ?? null, {
+      cache: lifecycleCache,
+      nowMs: nowFn(),
+      ttlMs: lifecycleTtlMs,
+    });
+  }
+
+  async function loadShortDocForAbility(item, baseOrigin) {
+    const cleanOrigin = String(baseOrigin || 'https://skilltome.xyz').replace(/\/+$/, '');
+    const shortUrl = `${cleanOrigin}/s/${encodeURIComponent(item.id)}`;
+    if (typeof options.fetchShortDoc === 'function') {
+      return options.fetchShortDoc(item, shortUrl);
+    }
+
+    const cacheKey = `${cleanOrigin}|${item.id}|${item.source?.commit ?? ''}`;
+    const now = nowFn();
+    const cached = shortDocCache.get(cacheKey);
+    if (cached && now < cached.expiresAt) {
+      return cached.content;
+    }
+
+    const shouldFetchRemote = !options.catalog || typeof options.fetchImpl === 'function';
+    if (shouldFetchRemote && typeof fetchFn === 'function') {
+      try {
+        const res = await fetchFn(shortUrl, {
+          headers: { accept: 'text/plain, text/markdown;q=0.9' },
+          redirect: 'error',
+          signal: AbortSignal.timeout(SHORT_DOC_FETCH_TIMEOUT_MS),
+        });
+        if (res && res.ok) {
+          const ctype = (res.headers?.get?.('content-type') || '').toLowerCase();
+          if (!ctype.includes('text/html')) {
+            const raw = await readTextWithLimit(res, SHORT_DOC_MAX_BYTES);
+            if (raw.ok && raw.text.trim() && !/<!doctype\s+html|<html[\s>]/i.test(raw.text)) {
+              if (shortDocCache.size >= SHORT_DOC_CACHE_MAX) {
+                const oldestKey = shortDocCache.keys().next().value;
+                if (oldestKey !== undefined) shortDocCache.delete(oldestKey);
+              }
+              shortDocCache.set(cacheKey, {
+                content: raw.text,
+                expiresAt: now + SHORT_DOC_CACHE_TTL_MS,
+              });
+              return raw.text;
+            }
+          }
+        }
+      } catch {
+        // Fall through to deterministic Markdown fallback
+      }
+    }
+    return renderFallbackShortDoc(item, cleanOrigin);
+  }
 
   async function resolveCatalog(env) {
     if (options.catalog) return options.catalog;
@@ -611,8 +722,9 @@ export function createWorkerHandler(options = {}) {
             return jsonResponse({ error: 'Database binding is not configured' }, 503, corsHeaders, NO_STORE_HEADERS);
           }
           const catalog = await resolveCatalog(env);
+          const lifecycleMap = await resolveLifecycle(env);
           if (request.method === 'GET') {
-            const kit = await getUserKit(env.TELEMETRY_DB, sessionInfo.user, catalog, baseUrl);
+            const kit = await getUserKit(env.TELEMETRY_DB, sessionInfo.user, catalog, baseUrl, lifecycleMap);
             return jsonResponse({ kit }, 200, corsHeaders, NO_STORE_HEADERS);
           }
           const parsed = await readJsonWithLimit(request, 4_096);
@@ -625,7 +737,8 @@ export function createWorkerHandler(options = {}) {
             parsed.data,
             catalog,
             baseUrl,
-            nowFn()
+            nowFn(),
+            lifecycleMap
           );
           return jsonResponse(
             res.ok ? { kit: res.kit } : { error: res.error },
@@ -651,13 +764,15 @@ export function createWorkerHandler(options = {}) {
             return jsonResponse({ error: parsed.error }, parsed.status, corsHeaders, NO_STORE_HEADERS);
           }
           const catalog = await resolveCatalog(env);
+          const lifecycleMap = await resolveLifecycle(env);
           const res = await addKitItem(
             env.TELEMETRY_DB,
             sessionInfo.user,
             parsed.data?.abilityId,
             catalog,
             baseUrl,
-            nowFn()
+            nowFn(),
+            lifecycleMap
           );
           return jsonResponse(
             res.ok ? { kit: res.kit } : { error: res.error },
@@ -683,13 +798,15 @@ export function createWorkerHandler(options = {}) {
             return jsonResponse({ error: parsed.error }, parsed.status, corsHeaders, NO_STORE_HEADERS);
           }
           const catalog = await resolveCatalog(env);
+          const lifecycleMap = await resolveLifecycle(env);
           const res = await mergeKitItems(
             env.TELEMETRY_DB,
             sessionInfo.user,
             parsed.data?.abilityIds,
             catalog,
             baseUrl,
-            nowFn()
+            nowFn(),
+            lifecycleMap
           );
           return jsonResponse(
             res.ok ? { added: res.added, kit: res.kit } : { error: res.error },
@@ -712,13 +829,15 @@ export function createWorkerHandler(options = {}) {
             return jsonResponse({ error: 'Database binding is not configured' }, 503, corsHeaders, NO_STORE_HEADERS);
           }
           const catalog = await resolveCatalog(env);
+          const lifecycleMap = await resolveLifecycle(env);
           const res = await removeKitItem(
             env.TELEMETRY_DB,
             sessionInfo.user,
             kitItemMatch[1],
             catalog,
             baseUrl,
-            nowFn()
+            nowFn(),
+            lifecycleMap
           );
           return jsonResponse({ kit: res.kit }, res.status, corsHeaders, NO_STORE_HEADERS);
         }
@@ -726,9 +845,10 @@ export function createWorkerHandler(options = {}) {
         // Curated Starter Kits listing
         if (pathname === '/api/v1/kits' && request.method === 'GET') {
           const catalog = await resolveCatalog(env);
-          const kits = listStarterKits(catalog, baseUrl);
+          const lifecycleMap = await resolveLifecycle(env);
+          const kits = listStarterKits(catalog, baseUrl, lifecycleMap);
           return jsonResponse({ version: '1.0', kits }, 200, corsHeaders, {
-            'cache-control': 'public, max-age=60',
+            'cache-control': 'public, max-age=15',
           });
         }
 
@@ -744,11 +864,13 @@ export function createWorkerHandler(options = {}) {
             return jsonResponse({ error: 'Database binding is not configured' }, 503, corsHeaders);
           }
           const catalog = await resolveCatalog(env);
+          const lifecycleMap = await resolveLifecycle(env);
           const kit = await getPublicKitBySlug(
             env?.TELEMETRY_DB ?? null,
             cleanSlug,
             catalog,
-            baseUrl
+            baseUrl,
+            lifecycleMap
           );
           if (!kit) {
             return jsonResponse({ error: 'Kit not found or private' }, 404, corsHeaders);
@@ -937,9 +1059,337 @@ export function createWorkerHandler(options = {}) {
 
         if (pathname === '/api/v1/catalog.json' && request.method === 'GET') {
           const catalog = await resolveCatalog(env);
-          return jsonResponse(catalog, 200, corsHeaders, {
-            'cache-control': 'public, max-age=300',
+          const lifecycleMap = await resolveLifecycle(env);
+          return jsonResponse(filterActiveCatalog(catalog, lifecycleMap), 200, corsHeaders, {
+            'cache-control': 'public, max-age=15',
           });
+        }
+
+        if (pathname === '/api/v1/lifecycle' && request.method === 'GET') {
+          const catalog = await resolveCatalog(env);
+          const lifecycleMap = await resolveLifecycle(env);
+          return jsonResponse(
+            {
+              generatedAt: new Date(nowFn()).toISOString(),
+              overrides: serializePublicLifecycleOverrides(catalog, lifecycleMap),
+            },
+            200,
+            corsHeaders,
+            { 'cache-control': 'public, max-age=15' }
+          );
+        }
+
+        // Runtime-suppressed per-ability API, bundle, page, and short-doc routes
+        const abilityApiMatch = pathname.match(/^\/api\/v1\/abilities\/([a-z0-9][a-z0-9-]{1,62}[a-z0-9])\.json$/);
+        if (abilityApiMatch && request.method === 'GET') {
+          const id = abilityApiMatch[1];
+          const catalog = await resolveCatalog(env);
+          const lifecycleMap = await resolveLifecycle(env);
+          const item = (catalog.items || []).find((entry) => entry.id === id) ?? null;
+          const lc = resolveAbilityLifecycle(id, item, lifecycleMap);
+          const advice = buildLifecycleAdvice(lc);
+          if (lc.state === 'quarantined') {
+            return jsonResponse(
+              { status: 'quarantined', id, reason: lc.reason, effectiveAt: lc.effectiveAt, advice },
+              200,
+              corsHeaders,
+              NO_STORE_HEADERS
+            );
+          }
+          if (lc.state === 'tombstoned') {
+            if (lc.supersededBy) {
+              return new Response(null, {
+                status: 301,
+                headers: {
+                  ...SECURITY_HEADERS,
+                  ...corsHeaders,
+                  'cache-control': 'public, max-age=60',
+                  location: `${baseUrl.replace(/\/+$/, '')}/api/v1/abilities/${encodeURIComponent(lc.supersededBy)}.json`,
+                },
+              });
+            }
+            return jsonResponse(
+              { status: 'tombstoned', id, reason: lc.reason, effectiveAt: lc.effectiveAt, advice },
+              410,
+              corsHeaders,
+              NO_STORE_HEADERS
+            );
+          }
+          if (lc.state === 'removed') {
+            return jsonResponse(
+              { status: 'removed', id, effectiveAt: lc.effectiveAt, advice },
+              410,
+              corsHeaders,
+              NO_STORE_HEADERS
+            );
+          }
+          if (!item) {
+            return jsonResponse({ error: 'Ability not found' }, 404, corsHeaders);
+          }
+          return jsonResponse(
+            {
+              version: catalog.version,
+              generatedAt: catalog.generatedAt,
+              status: lc.state,
+              ...(lc.state === 'drift-hold'
+                ? {
+                    lifecycle: {
+                      state: 'drift-hold',
+                      reason: lc.reason,
+                      effectiveAt: lc.effectiveAt,
+                      heldCommit: lc.heldCommit,
+                      advice,
+                    },
+                  }
+                : {}),
+              ability: item,
+            },
+            200,
+            corsHeaders,
+            { 'cache-control': 'public, max-age=15' }
+          );
+        }
+
+        const bundleMatch = pathname.match(/^\/bundles\/([a-z0-9][a-z0-9-]{1,62}[a-z0-9])\.(skill|zip|mcpb)$/);
+        if (bundleMatch && request.method === 'GET') {
+          const [, id, ext] = bundleMatch;
+          const catalog = await resolveCatalog(env);
+          const lifecycleMap = await resolveLifecycle(env);
+          const item = (catalog.items || []).find((entry) => entry.id === id) ?? null;
+          const lc = resolveAbilityLifecycle(id, item, lifecycleMap);
+          const advice = buildLifecycleAdvice(lc);
+          if (lc.state === 'quarantined') {
+            return jsonResponse(
+              { error: advice, status: 'quarantined', id, reason: lc.reason, effectiveAt: lc.effectiveAt },
+              410,
+              corsHeaders,
+              NO_STORE_HEADERS
+            );
+          }
+          if (lc.state === 'removed') {
+            return jsonResponse(
+              { error: advice, status: 'removed', id, effectiveAt: lc.effectiveAt },
+              410,
+              corsHeaders,
+              NO_STORE_HEADERS
+            );
+          }
+          if (lc.state === 'tombstoned') {
+            if (lc.supersededBy) {
+              return new Response(null, {
+                status: 301,
+                headers: {
+                  ...SECURITY_HEADERS,
+                  ...corsHeaders,
+                  'cache-control': 'public, max-age=60',
+                  location: `${baseUrl.replace(/\/+$/, '')}/bundles/${encodeURIComponent(lc.supersededBy)}.${ext}`,
+                },
+              });
+            }
+            return jsonResponse(
+              { error: advice, status: 'tombstoned', id, reason: lc.reason, effectiveAt: lc.effectiveAt },
+              410,
+              corsHeaders,
+              NO_STORE_HEADERS
+            );
+          }
+          if (!item) {
+            return jsonResponse({ error: 'Bundle not found' }, 404, corsHeaders);
+          }
+          return new Response(null, {
+            status: 302,
+            headers: {
+              ...SECURITY_HEADERS,
+              ...corsHeaders,
+              'cache-control': 'public, max-age=60',
+              location: `${baseUrl.replace(/\/+$/, '')}/bundles/${encodeURIComponent(id)}.${ext}`,
+            },
+          });
+        }
+
+        const abilityPageMatch = pathname.match(/^\/ability\/([a-z0-9][a-z0-9-]{1,62}[a-z0-9])\/?$/);
+        if (abilityPageMatch && request.method === 'GET') {
+          const id = abilityPageMatch[1];
+          const catalog = await resolveCatalog(env);
+          const lifecycleMap = await resolveLifecycle(env);
+          const item = (catalog.items || []).find((entry) => entry.id === id) ?? null;
+          const lc = resolveAbilityLifecycle(id, item, lifecycleMap);
+          const advice = buildLifecycleAdvice(lc);
+          if (lc.state === 'tombstoned' && lc.supersededBy) {
+            return new Response(null, {
+              status: 301,
+              headers: {
+                ...SECURITY_HEADERS,
+                ...corsHeaders,
+                'cache-control': 'public, max-age=60',
+                location: `${baseUrl.replace(/\/+$/, '')}/ability/${encodeURIComponent(lc.supersededBy)}`,
+              },
+            });
+          }
+          if (lc.state === 'tombstoned' || lc.state === 'removed') {
+            return jsonResponse(
+              {
+                status: lc.state,
+                id,
+                ...(lc.state === 'tombstoned' ? { reason: lc.reason } : {}),
+                effectiveAt: lc.effectiveAt,
+                advice,
+              },
+              410,
+              corsHeaders,
+              { ...NO_STORE_HEADERS, 'x-robots-tag': 'noindex' }
+            );
+          }
+          if (lc.state === 'quarantined') {
+            return jsonResponse(
+              { status: 'quarantined', id, reason: lc.reason, effectiveAt: lc.effectiveAt, advice },
+              200,
+              corsHeaders,
+              { ...NO_STORE_HEADERS, 'x-robots-tag': 'noindex' }
+            );
+          }
+          if (!item) {
+            return jsonResponse({ error: 'Ability not found' }, 404, corsHeaders);
+          }
+          return new Response(null, {
+            status: 302,
+            headers: {
+              ...SECURITY_HEADERS,
+              ...corsHeaders,
+              'cache-control': 'public, max-age=60',
+              location: `${baseUrl.replace(/\/+$/, '')}/ability/${encodeURIComponent(id)}`,
+            },
+          });
+        }
+
+        const shortDocMatch = pathname.match(/^\/s\/([a-z0-9][a-z0-9-]{1,62}[a-z0-9])$/);
+        if (shortDocMatch && request.method === 'GET') {
+          const id = shortDocMatch[1];
+          const catalog = await resolveCatalog(env);
+          const lifecycleMap = await resolveLifecycle(env);
+          const item = (catalog.items || []).find((entry) => entry.id === id) ?? null;
+          const lc = resolveAbilityLifecycle(id, item, lifecycleMap);
+          const advice = buildLifecycleAdvice(lc);
+          if (lc.state === 'quarantined' || lc.state === 'removed') {
+            return new Response(`${advice}\n`, {
+              status: 410,
+              headers: {
+                ...SECURITY_HEADERS,
+                ...corsHeaders,
+                ...NO_STORE_HEADERS,
+                'content-type': 'text/plain; charset=utf-8',
+              },
+            });
+          }
+          if (lc.state === 'tombstoned') {
+            if (lc.supersededBy) {
+              return new Response(null, {
+                status: 301,
+                headers: {
+                  ...SECURITY_HEADERS,
+                  ...corsHeaders,
+                  'cache-control': 'public, max-age=60',
+                  location: `${baseUrl.replace(/\/+$/, '')}/s/${encodeURIComponent(lc.supersededBy)}`,
+                },
+              });
+            }
+            return new Response(`${advice}\n`, {
+              status: 410,
+              headers: {
+                ...SECURITY_HEADERS,
+                ...corsHeaders,
+                ...NO_STORE_HEADERS,
+                'content-type': 'text/plain; charset=utf-8',
+              },
+            });
+          }
+          if (!item) {
+            return new Response('Not found\n', {
+              status: 404,
+              headers: {
+                ...SECURITY_HEADERS,
+                ...corsHeaders,
+                'content-type': 'text/plain; charset=utf-8',
+              },
+            });
+          }
+          const rawDoc = await loadShortDocForAbility(item, baseUrl);
+          return new Response(rawDoc, {
+            status: 200,
+            headers: {
+              ...SECURITY_HEADERS,
+              ...corsHeaders,
+              'cache-control': 'public, max-age=15',
+              'content-type': 'text/plain; charset=utf-8',
+            },
+          });
+        }
+
+        // --- Strictly Admin-Token-Authenticated Internal Lifecycle & Kill Switch API ---
+        if (pathname.startsWith('/api/v1/admin/')) {
+          const authCheck = await verifyAdminBearerToken(request, env);
+          if (!authCheck.ok) {
+            return jsonResponse(
+              { error: authCheck.error },
+              authCheck.status,
+              corsHeaders,
+              NO_STORE_HEADERS
+            );
+          }
+          if (!env?.TELEMETRY_DB) {
+            return jsonResponse(
+              { error: 'Database binding is not configured' },
+              503,
+              corsHeaders,
+              NO_STORE_HEADERS
+            );
+          }
+          if (pathname === '/api/v1/admin/config/auto-merge' && request.method === 'GET') {
+            const autoMergeEnabled = await isAutoMergeEnabled(env.TELEMETRY_DB);
+            return jsonResponse({ autoMergeEnabled }, 200, corsHeaders, NO_STORE_HEADERS);
+          }
+          if (pathname === '/api/v1/admin/config/auto-merge' && request.method === 'PUT') {
+            const parsed = await readJsonWithLimit(request, 1_024);
+            if (!parsed.ok) {
+              return jsonResponse({ error: parsed.error }, parsed.status, corsHeaders, NO_STORE_HEADERS);
+            }
+            const res = await setAutoMergeEnabled(env.TELEMETRY_DB, parsed.data?.enabled, nowFn());
+            return jsonResponse(
+              res.ok ? res : { error: res.error },
+              res.status,
+              corsHeaders,
+              NO_STORE_HEADERS
+            );
+          }
+          if (pathname === '/api/v1/admin/lifecycle' && request.method === 'GET') {
+            const map = await loadLifecycleMap(env.TELEMETRY_DB, { nowMs: nowFn(), ttlMs: 0 });
+            return jsonResponse({ items: [...map.values()] }, 200, corsHeaders, NO_STORE_HEADERS);
+          }
+          const adminLcMatch = pathname.match(/^\/api\/v1\/admin\/lifecycle\/([a-z0-9][a-z0-9-]{1,62}[a-z0-9])$/);
+          if (adminLcMatch && request.method === 'PUT') {
+            const parsed = await readJsonWithLimit(request, 4_096);
+            if (!parsed.ok) {
+              return jsonResponse({ error: parsed.error }, parsed.status, corsHeaders, NO_STORE_HEADERS);
+            }
+            const res = await setAbilityLifecycle(env.TELEMETRY_DB, {
+              abilityId: adminLcMatch[1],
+              state: parsed.data?.state,
+              reason: parsed.data?.reason,
+              supersededBy: parsed.data?.supersededBy,
+              heldCommit: parsed.data?.heldCommit,
+              nowMs: nowFn(),
+            });
+            if (res.ok) {
+              invalidateLifecycleCache();
+            }
+            return jsonResponse(
+              res.ok ? res : { error: res.error },
+              res.status,
+              corsHeaders,
+              NO_STORE_HEADERS
+            );
+          }
+          return jsonResponse({ error: 'Not found' }, 404, corsHeaders, NO_STORE_HEADERS);
         }
 
         // --- OAuth 2.1 Discovery Metadata (RFC 9728 & RFC 8414) ---
@@ -1618,12 +2068,15 @@ export function createWorkerHandler(options = {}) {
             }
 
             const catalog = await resolveCatalog(env);
+            const lifecycleMap = await resolveLifecycle(env);
             const mcpRes = await handleMcpRequest(rpcPayload, catalog, {
               baseUrl,
               mcpBaseUrl,
               authUser: sessionInfo?.user ?? null,
               authScopes: sessionInfo?.scopes ?? null,
               db: env?.TELEMETRY_DB ?? null,
+              lifecycleMap,
+              loadShortDoc: (item) => loadShortDocForAbility(item, baseUrl),
             });
 
             await recordCall({
@@ -1682,11 +2135,23 @@ export function createWorkerHandler(options = {}) {
           const result = await handleTelemetryTrending(request, env, {
             now: options.now,
           });
+          if (result.status === 200 && Array.isArray(result.body?.items)) {
+            const catalog = await resolveCatalog(env);
+            const lifecycleMap = await resolveLifecycle(env);
+            const byId = new Map((catalog.items || []).map((i) => [i.id, i]));
+            result.body = {
+              ...result.body,
+              items: result.body.items.filter((row) => {
+                const lc = resolveAbilityLifecycle(row.abilityId, byId.get(row.abilityId) ?? null, lifecycleMap);
+                return !SUPPRESSED_STATES.has(lc.state);
+              }),
+            };
+          }
           return jsonResponse(
             result.body,
             result.status,
             corsHeaders,
-            result.status === 200 ? { 'cache-control': 'public, max-age=60' } : {}
+            result.status === 200 ? { 'cache-control': 'public, max-age=15' } : {}
           );
         }
 

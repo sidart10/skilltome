@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import {
   CLI_VERSION,
   addAbilities,
+  fetchLifecycleOverrides,
   findCatalogItem,
   formatInspectReport,
   loadCatalog,
@@ -161,6 +162,19 @@ export async function runCli(argv, options = {}) {
       return { exitCode: 0, stdout: out.join('\n') + '\n', stderr: '' };
     }
 
+    const shouldFetchLiveLifecycle =
+      options.lifecycleOverrides === undefined &&
+      options.catalog === undefined &&
+      !flags.catalogPath &&
+      (options.env?.SKILLTOME_OFFLINE ?? process.env.SKILLTOME_OFFLINE) !== '1' &&
+      (command === 'add' || command === 'sync' || command === 'doctor');
+    const lifecycleOverrides =
+      options.lifecycleOverrides !== undefined
+        ? options.lifecycleOverrides
+        : shouldFetchLiveLifecycle
+          ? await fetchLifecycleOverrides({ mcpUrl: flags.mcpUrl })
+          : null;
+
     const common = {
       scope: flags.scope,
       cwd: options.cwd || process.cwd(),
@@ -169,6 +183,7 @@ export async function runCli(argv, options = {}) {
       force: flags.force,
       catalog: options.catalog,
       catalogPath: flags.catalogPath,
+      lifecycleOverrides,
       fetchFiles: options.fetchFiles,
     };
 
@@ -352,6 +367,9 @@ export async function runCli(argv, options = {}) {
       }
       const res = await syncAbilities(common);
       const prefix = res.dryRun ? '[dry-run] ' : '';
+      for (const w of res.warnings || []) {
+        log(`  ${w}`);
+      }
       log(`${prefix}Synced ${res.syncedCount} locked ${res.syncedCount === 1 ? 'ability' : 'abilities'} from skilltome.lock.json.`);
       return { exitCode: 0, stdout: out.join('\n') + '\n', stderr: '' };
     }
@@ -362,6 +380,9 @@ export async function runCli(argv, options = {}) {
         cwd: common.cwd,
         homeDir: common.homeDir,
         env: options.env || process.env,
+        catalog: options.catalog,
+        catalogPath: flags.catalogPath,
+        lifecycleOverrides,
       });
       log(`Harnesses detected: ${res.harnesses.length ? res.harnesses.join(', ') : 'none'}`);
       log(`Locked abilities checked: ${res.checkedAbilities}`);

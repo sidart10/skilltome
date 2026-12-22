@@ -188,6 +188,10 @@ export function createMemoryD1() {
   const oauthCodes = new Map();
   const oauthTokens = new Map();
   const mcpCallLogs = [];
+  const abilityLifecycle = new Map();
+  const runtimeConfig = new Map([
+    ['auto_merge_enabled', { key: 'auto_merge_enabled', value: '0', updated_at: 0 }],
+  ]);
 
   function makeStatement(sql, boundParams = []) {
     const normalized = sql.replace(/\s+/g, ' ').trim();
@@ -539,6 +543,30 @@ export function createMemoryD1() {
           }
           return { success: true, meta: { changes: r ? 1 : 0 } };
         }
+        if (normalized.startsWith('INSERT INTO ability_lifecycle')) {
+          const [ability_id, state, reason, effective_at, superseded_by, held_commit, updated_at] =
+            boundParams;
+          abilityLifecycle.set(ability_id, {
+            ability_id,
+            state,
+            reason: reason ?? null,
+            effective_at,
+            superseded_by: superseded_by ?? null,
+            held_commit: held_commit ?? null,
+            updated_at,
+          });
+          return { success: true, meta: { changes: 1 } };
+        }
+        if (normalized.startsWith('DELETE FROM ability_lifecycle WHERE ability_id = ?')) {
+          const [ability_id] = boundParams;
+          const deleted = abilityLifecycle.delete(ability_id);
+          return { success: true, meta: { changes: deleted ? 1 : 0 } };
+        }
+        if (normalized.startsWith('INSERT INTO runtime_config')) {
+          const [key, value, updated_at] = boundParams;
+          runtimeConfig.set(key, { key, value: String(value), updated_at });
+          return { success: true, meta: { changes: 1 } };
+        }
         if (normalized.startsWith('DELETE FROM mcp_call_logs WHERE actor_id = ?')) {
           const [actorId] = boundParams;
           let changes = 0;
@@ -745,6 +773,22 @@ export function createMemoryD1() {
             }],
           };
         }
+        if (normalized.startsWith('SELECT ability_id, state, reason, effective_at, superseded_by, held_commit, updated_at FROM ability_lifecycle')) {
+          if (normalized.includes('WHERE ability_id = ?')) {
+            const [ability_id] = boundParams;
+            const row = abilityLifecycle.get(ability_id);
+            return { success: true, results: row ? [{ ...row }] : [] };
+          }
+          const results = [...abilityLifecycle.values()]
+            .sort((a, b) => a.ability_id.localeCompare(b.ability_id))
+            .map((r) => ({ ...r }));
+          return { success: true, results };
+        }
+        if (normalized.startsWith('SELECT value FROM runtime_config WHERE key = ?')) {
+          const [key] = boundParams;
+          const row = runtimeConfig.get(key);
+          return { success: true, results: row ? [{ value: row.value }] : [] };
+        }
         if (normalized.includes('FROM oauth_tokens t JOIN oauth_clients c ON c.client_id = t.client_id WHERE t.user_id = ?')) {
           const [user_id, nowCutoff] = boundParams;
           const results = [...oauthTokens.values()]
@@ -790,6 +834,8 @@ export function createMemoryD1() {
     oauthCodes,
     oauthTokens,
     mcpCallLogs,
+    abilityLifecycle,
+    runtimeConfig,
     prepare(sql) {
       return makeStatement(sql);
     },

@@ -181,6 +181,36 @@ export function findCatalogItem(catalog, id) {
 }
 
 /**
+ * Fetches live runtime lifecycle overrides (`GET /api/v1/lifecycle`) from the Skilltome Worker.
+ * Fails open to `{}` on offline/network errors so pinned local installs still function.
+ */
+export async function fetchLifecycleOverrides({
+  mcpUrl = 'https://mcp.skilltome.xyz',
+  fetchImpl = globalThis.fetch,
+} = {}) {
+  if (typeof fetchImpl !== 'function') return {};
+  try {
+    const parsed = new URL(mcpUrl || 'https://mcp.skilltome.xyz');
+    const isLoopback = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
+    if (parsed.username || parsed.password) return {};
+    if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && isLoopback)) return {};
+    const res = await fetchImpl(`${parsed.origin}/api/v1/lifecycle`, {
+      headers: { Accept: 'application/json' },
+      redirect: 'error',
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!res?.ok) return {};
+    const buf = await readBufferWithLimit(res, 1024 * 1024, 'Lifecycle overrides');
+    const parsedJson = JSON.parse(buf.toString('utf8'));
+    if (!parsedJson || typeof parsedJson !== 'object' || Array.isArray(parsedJson)) return {};
+    const overrides = parsedJson.overrides;
+    return overrides && typeof overrides === 'object' && !Array.isArray(overrides) ? overrides : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
  * Formats an ability's verified provenance, license, craft score, compatibility, and highlights.
  * @param {any} item
  */
