@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, it } from 'node:test';
 import {
   EXCLUDED_DISCOVERY_HOSTS,
@@ -11,12 +14,15 @@ import {
   deduplicateCandidates,
   disambiguateSlug,
   evaluateTierADiffGuard,
+  extractGitHubReposFromText,
   fetchOfficialMcpRegistryPaginated,
+  formatDiscoveryPrBody,
   mineAitmplUpstreamLeads,
   parseAnthropicMarketplace,
   parseGoogleSkillsCatalog,
   parseXaiPluginMarketplace,
   passesGitHubViralThreshold,
+  runDiscovery,
   scoutBluesky,
   scoutGitHubViral,
   scoutHnAlgolia,
@@ -72,7 +78,7 @@ describe('Ticket 23 — Official marketplace connectors', () => {
     const byId = new Map(res.candidates.map((c) => [c.id, c]));
     assert.equal(byId.get('gemini-api').trustTier, 'A');
     assert.equal(byId.get('local-google-plugin').trustTier, 'A');
-    assert.equal(byId.get('cloud-run-plugin').repo, 'GoogleCloudPlatform/cloud-run-plugin');
+    assert.equal(byId.get('cloud-run-plugin').repo, 'googlecloudplatform/cloud-run-plugin');
     assert.equal(byId.get('cloud-run-plugin').trustTier, 'A');
     assert.equal(byId.get('community-plugin').trustTier, 'B');
     assert.equal(byId.get('community-plugin').requiresSpdxVerification, true);
@@ -426,5 +432,331 @@ describe('Ticket 23 — 5-tier canonical dedup, slug disambiguation & Tier A dif
     assert.equal(evaluateTierADiffGuard(['LICENSE']).demoted, true);
     assert.equal(evaluateTierADiffGuard(['server.json']).demoted, true);
     assert.equal(evaluateTierADiffGuard(['src/index.js']).tier, 'B');
+
+    // Review hardening assertions
+    assert.equal(evaluateTierADiffGuard([]).demoted, true);
+    assert.equal(evaluateTierADiffGuard([], { allowEmpty: true }).safeForTierA, true);
+    assert.equal(
+      evaluateTierADiffGuard([{ filename: 'README.md', previous_filename: 'hooks/pre.json' }]).demoted,
+      true
+    );
+    assert.equal(evaluateTierADiffGuard(['LICENSE-MIT']).demoted, true);
+    assert.equal(evaluateTierADiffGuard(['skilltome-mcp.json']).demoted, true);
+    assert.equal(evaluateTierADiffGuard(['.github/workflows/ci.yml']).demoted, true);
+    assert.equal(
+      evaluateTierADiffGuard({ files: ['SKILL.md'], status: 'ahead', truncated: true }).demoted,
+      true
+    );
+    assert.equal(
+      evaluateTierADiffGuard(Array.from({ length: 300 }, (_, i) => `docs/file-${i}.md`)).demoted,
+      true
+    );
+    assert.equal(classifyTrustTier({ repo: 'anthropics/skills', sourceKind: 'remote-mcp' }), 'B');
+  });
+
+  it('hardens MCP registry pagination, watermark Date.parse, cursor cycles, remote filtering, and disallowed SPDX/aitmpl bypasses', async () => {
+    // Missing _meta fails closed; sse & query secrets rejected; GitHub subpath preserved; timezone watermark parsed as epoch
+    const res1 = await fetchOfficialMcpRegistryPaginated({
+      updatedSince: '2026-12-20T01:00:00Z',
+      maxCandidates: 10,
+      fetchImpl: async () => ({
+        ok: true,
+        json: async () => ({
+          servers: [
+            {
+              server: {
+                name: 'com.acme/no-meta',
+                repository: { url: 'https://github.com/acme/no-meta' },
+              },
+            },
+            {
+              server: {
+                name: 'com.acme/sse-only',
+                remotes: [{ type: 'sse', url: 'https://mcp.acme.com/sse' }],
+              },
+              _meta: { 'io.modelcontextprotocol.registry/official': { status: 'active', isLatest: true } },
+            },
+            {
+              server: {
+                name: 'com.acme/secret-query',
+                remotes: [{ type: 'streamable-http', url: 'https://mcp.acme.com/mcp?api_key=leak' }],
+              },
+              _meta: { 'io.modelcontextprotocol.registry/official': { status: 'active', isLatest: true } },
+            },
+            {
+              server: {
+                name: 'com.acme/subpath-tool',
+                description: 'Official subpath MCP server package.',
+                repository: { url: 'https://github.com/acme/monorepo/tree/main/packages/sub-mcp' },
+              },
+              _meta: {
+                'io.modelcontextprotocol.registry/official': {
+                  status: 'active',
+                  isLatest: true,
+                  updatedAt: '2026-12-20T05:00:00+05:30', // 2026-12-19T23:30:00Z (< updatedSince!)
+                },
+              },
+            },
+            {
+              server: {
+                name: 'com.acme/unsafe-subpath',
+                repository: { url: 'https://github.com/acme/monorepo', subfolder: '../escape' },
+              },
+              _meta: { 'io.modelcontextprotocol.registry/official': { status: 'active', isLatest: true } },
+            },
+          ],
+          metadata: {},
+        }),
+      }),
+    });
+    assert.equal(res1.candidates.length, 1);
+    assert.equal(res1.candidates[0].path, 'packages/sub-mcp');
+    assert.equal(res1.nextUpdatedSince, '2026-12-20T01:00:00Z');
+    assert.ok(res1.skipped.some((s) => s.id === 'com.acme/no-meta'));
+    assert.ok(res1.skipped.some((s) => s.id === 'com.acme/sse-only'));
+    assert.ok(res1.skipped.some((s) => s.id === 'com.acme/secret-query'));
+    assert.ok(res1.skipped.some((s) => s.id === 'com.acme/unsafe-subpath'));
+
+    // Cursor cycle A -> B -> A terminates and preserves updatedSince
+    let call = 0;
+    const cycleRes = await fetchOfficialMcpRegistryPaginated({
+      updatedSince: '2026-12-01T00:00:00Z',
+      maxPages: 10,
+      fetchImpl: async () => {
+        call += 1;
+        return {
+          ok: true,
+          json: async () => ({
+            servers: [
+              {
+                server: {
+                  name: `com.acme/item-${call}`,
+                  repository: { url: `https://github.com/acme/item-${call}` },
+                },
+                _meta: {
+                  'io.modelcontextprotocol.registry/official': {
+                    status: 'active',
+                    isLatest: true,
+                    updatedAt: `2026-12-2${call}T00:00:00Z`,
+                  },
+                },
+              },
+            ],
+            metadata: { nextCursor: call % 2 === 1 ? 'cur-b' : 'cur-a' },
+          }),
+        };
+      },
+    });
+    assert.equal(cycleRes.truncated, true);
+    assert.equal(cycleRes.nextUpdatedSince, '2026-12-01T00:00:00Z');
+    assert.ok(cycleRes.pagesFetched <= 4);
+
+    // Connectors reject explicit disallowed SPDX on local entries & aitmpl blocks .git mirror / traversal / -official
+    const anth = parseAnthropicMarketplace(
+      { plugins: [{ name: 'local-gpl', source: './plugins/local-gpl', license: 'GPL-3.0' }] },
+      { commit: 'a'.repeat(40) }
+    );
+    assert.equal(anth.candidates.length, 0);
+    assert.equal(anth.skipped.length, 1);
+
+    const goog = parseGoogleSkillsCatalog({
+      indexJson: { skills: [{ name: 'gpl-skill', path: 'skills/gpl', license: 'AGPL-3.0' }] },
+      commit: 'a'.repeat(40),
+    });
+    assert.equal(goog.candidates.length, 0);
+
+    const xai = parseXaiPluginMarketplace(
+      { plugins: [{ name: 'xai-gpl', source: './plugins/gpl', license: 'MPL-2.0' }] },
+      { commit: 'a'.repeat(40) }
+    );
+    assert.equal(xai.candidates.length, 0);
+
+    const aitmpl = mineAitmplUpstreamLeads({
+      skills: [
+        { name: 'mirror-dotgit', githubUrl: 'https://github.com/davila7/claude-code-templates.git/tree/main/x' },
+        { name: 'traversal', githubUrl: 'https://github.com/acme/repo/tree/main/../escape' },
+        { name: 'pdf-official', githubUrl: 'https://github.com/anthropics/skills/tree/main/skills/pdf-official' },
+      ],
+    });
+    assert.equal(aitmpl.candidates.length, 0);
+    assert.equal(aitmpl.skipped.length, 3);
+  });
+
+  it('hardens viral scouts, atomic quota store, transitive dedup, and runDiscovery hooks', async () => {
+    // SSRF, trailing-dot host bypass, and twitter.com excluded
+    assert.throws(() => assertAllowedScoutUrl('http://127.0.0.1:8080/api'), /https/i);
+    assert.throws(() => assertAllowedScoutUrl('https://x.com./api/tweets'), /excluded/i);
+    assert.throws(() => assertAllowedScoutUrl('https://twitter.com/status/1'), /excluded/i);
+
+    assert.deepEqual(
+      extractGitHubReposFromText(
+        'Check https://github.com/Acme/Tool.git! and https://github.com/sponsors/acme and https://github.com/acme/tool.'
+      ),
+      ['acme/tool']
+    );
+
+    const q = createMemoryQuotaStore();
+    assert.equal((await q.tryConsume('k', 1, 1)).allowed, true);
+    assert.equal((await q.tryConsume('k', 1, 1)).allowed, false);
+
+    let fetches = 0;
+    const zeroCap = await scoutSkillsMp({
+      dailyCap: 0,
+      fetchImpl: async () => {
+        fetches += 1;
+        return { ok: true, json: async () => ({ skills: [] }) };
+      },
+    });
+    assert.equal(fetches, 0);
+    assert.equal(zeroCap.quotaExhausted, true);
+    assert.deepEqual(selectTierBBatch([{ id: 'a', stars: 100 }], { maxItems: 0 }), []);
+
+    // Transitive split-brain dedup merges two winners linked by a third bridge candidate
+    const merged = deduplicateCandidates([
+      {
+        id: 'tier5-item',
+        sourceTier: SOURCE_TIER_RANKS.THIRD_PARTY_AGGREGATOR,
+        source: { repo: 'old/repo', path: 'skills/a' },
+        discoverySource: 'tier5',
+      },
+      {
+        id: 'tier1-item',
+        sourceTier: SOURCE_TIER_RANKS.FIRST_PARTY_CANONICAL,
+        source: { repo: 'new/repo', path: 'skills/a' },
+        mcpNamespace: 'com.acme/tool',
+        discoverySource: 'tier1',
+      },
+      {
+        id: 'bridge',
+        repoId: 777,
+        sourceTier: SOURCE_TIER_RANKS.OFFICIAL_MARKETPLACE_REPOINTER,
+        source: { repo: 'old/repo', path: 'skills/a' },
+        mcpNamespace: 'com.acme/tool',
+        discoverySource: 'bridge',
+      },
+    ]);
+    assert.equal(merged.accepted.length, 1);
+    assert.equal(merged.accepted[0].sourceTier, SOURCE_TIER_RANKS.FIRST_PARTY_CANONICAL);
+    assert.equal(merged.duplicates.length, 2);
+    assert.ok(merged.duplicates.every((d) => d.canonicalId === merged.accepted[0].id));
+
+    // runDiscovery: root mode skips listSubdirs, missing compareCommits fails closed, remote-mcp skips getRepoHead
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-crawler-harden-'));
+    try {
+      const registryDir = path.join(tmp, 'registry');
+      const skillDir = path.join(tmp, 'skill');
+      fs.mkdirSync(path.join(registryDir, 'skills'), { recursive: true });
+      fs.mkdirSync(skillDir, { recursive: true });
+      fs.mkdirSync(path.join(skillDir, 'references'), { recursive: true });
+      fs.writeFileSync(
+        path.join(skillDir, 'SKILL.md'),
+        [
+          '---',
+          'name: official-one',
+          'description: Concrete, structured workflow for repeatable everyday output.',
+          '---',
+          '',
+          '# official-one',
+          '',
+          '## When to use',
+          'Use when turning unstructured notes into a verified visual deliverable.',
+          '',
+          '## Step-by-step workflow',
+          '1. Inspect the source inputs and confirm target constraints.',
+          '2. Build a concise outline with concrete sections and edge cases.',
+          '3. Verify every section against the checklist below before finishing.',
+          '',
+          '## Checklist',
+          '- [ ] Clear visual hierarchy and readable spacing',
+          '- [ ] Concrete examples included instead of vague advice',
+          '- [ ] Verified output works across light and dark themes',
+          '- [ ] Zero unverified claims or placeholder text left behind',
+          '',
+          '```md',
+          'Example output block with deterministic structure and clear takeaways.',
+          '```',
+          '',
+          'Additional guidance: keep every deliverable concise, verifiable, and grounded in the real project context so collaborators can adopt it immediately without manual cleanup. Confirm accessibility, responsive breakpoints, and plain-English labels across every screen before handing off.',
+        ].join('\n'),
+        'utf8'
+      );
+      fs.writeFileSync(path.join(skillDir, 'references/guide.md'), '# Reference Guide\nConcrete checklist details.\n', 'utf8');
+      fs.writeFileSync(path.join(skillDir, 'LICENSE'), 'MIT License\nPermission is hereby granted, free of charge.\n', 'utf8');
+      fs.writeFileSync(
+        path.join(registryDir, 'skills/official-one.json'),
+        JSON.stringify({
+          id: 'official-one',
+          type: 'skill',
+          source: { repo: 'anthropics/skills', path: 'skills/official-one', commit: '1'.repeat(40), license: 'MIT' },
+          storefront: { displayName: 'Official One', category: 'work', tagline: 'Official test skill for diff guard.', highlights: ['Verified', 'Pinned source'], artifactSeed: 'layered-glass-planes' },
+        }),
+        'utf8'
+      );
+
+      let listSubdirsCalled = false;
+      const report = await runDiscovery({
+        registryDir,
+        sourcesConfig: {
+          sources: [
+            { repo: 'example/root-skill', mode: 'root', scanDir: '', defaultLicense: 'MIT', type: 'skill', trustTier: 'B' },
+          ],
+          mcpRegistry: { enabled: true, maxCandidates: 5 },
+          marketplaces: [{ id: 'test-mkt' }],
+          viralScouts: { tierBBatchCap: 2 },
+        },
+        github: {
+          async getHeadCommit(repo) {
+            if (!repo) throw new Error('getHeadCommit called with empty repo');
+            return { sha: '2'.repeat(40), branch: 'main', license: 'MIT', repoId: 42 };
+          },
+          async listSubdirs() {
+            listSubdirsCalled = true;
+            return [];
+          },
+        },
+        mcpRegistryFetcher: async () => ({
+          candidates: [
+            {
+              id: 'hosted-mcp',
+              type: 'mcp',
+              sourceKind: 'remote-mcp',
+              remoteUrl: 'https://mcp.stripe.com/mcp',
+              mcpNamespace: 'com.stripe/payments',
+              trustTier: 'B',
+            },
+          ],
+          skipped: [],
+        }),
+        marketplaceFetcher: async () => [
+          {
+            id: 'mkt-item',
+            sourceTier: SOURCE_TIER_RANKS.FIRST_PARTY_CANONICAL,
+            source: { repo: 'acme/mkt-item', path: 'skills/mkt-item' },
+          },
+        ],
+        viralScoutRunner: async () => [
+          { id: 'v1', source: { repo: 'a/v1', path: '' }, velocity7d: 10, stars: 50 },
+          { id: 'v2', source: { repo: 'a/v2', path: '' }, velocity7d: 50, stars: 80 },
+          { id: 'v3', source: { repo: 'a/v3', path: '' }, velocity7d: 30, stars: 60 },
+        ],
+        materialize: async () => ({ dirPath: skillDir }),
+        cacheRoot: path.join(tmp, 'cache'),
+        preferExternalCli: false,
+        dryRun: true,
+      });
+
+      assert.equal(listSubdirsCalled, false);
+      assert.equal(report.updates.length, 1);
+      assert.equal(report.updates[0].trustTier, 'B');
+      assert.equal(report.updates[0].diffGuard.demoted, true);
+      assert.equal(report.remoteCandidates.length, 1);
+      assert.equal(report.marketplaceAccepted.length, 1);
+      assert.equal(report.viralBatch.length, 2);
+      assert.equal(report.viralBatch[0].id, 'v2-item');
+      assert.match(formatDiscoveryPrBody(report), /Trust Tier/);
+      assert.match(formatDiscoveryPrBody(report), /diff-unavailable/);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   });
 });

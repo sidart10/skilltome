@@ -106,6 +106,7 @@
       "defaultLicense": "Apache-2.0",
       "type": "plugin",
       "scanDir": "plugins",
+      "trustTier": "A",
       "excludePaths": []
     },
     {
@@ -288,7 +289,8 @@
       "repo": "cobusgreyling/grok-bot-templates",
       "defaultLicense": "MIT",
       "type": "agent",
-      "scanDir": ".",
+      "mode": "root",
+      "scanDir": "",
       "trustTier": "B",
       "excludePaths": []
     },
@@ -304,7 +306,8 @@
       "repo": "useorgx/orgx-grokbot-plugin",
       "defaultLicense": "MIT",
       "type": "plugin",
-      "scanDir": ".",
+      "mode": "root",
+      "scanDir": "",
       "trustTier": "B",
       "excludePaths": []
     },
@@ -312,7 +315,8 @@
       "repo": "jeffhuber/grokbot-imessage-skill",
       "defaultLicense": "MIT",
       "type": "skill",
-      "scanDir": ".",
+      "mode": "root",
+      "scanDir": "",
       "trustTier": "B",
       "excludePaths": []
     }

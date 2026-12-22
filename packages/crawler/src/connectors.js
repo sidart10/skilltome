@@ -2,15 +2,20 @@ import {
   isAllowedLicense,
   isBlockedProprietarySource,
   isParentOfBlockedProprietarySource,
+  isSafeRelativePath,
+  normalizeGitHubRepo,
 } from '@skilltome/schema';
 import { SOURCE_TIER_RANKS } from './dedup.js';
 import { classifyTrustTier } from './trust-tier.js';
 
-const GITHUB_URL_RE =
-  /^https:\/\/github\.com\/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/(?!\.{1,2}(?:[/?#.]|$))([A-Za-z0-9._-]+?)(?:\.git)?(?:\/(?:tree|blob)\/[^/]+\/(.+))?(?:\/)?$/i;
-const GITHUB_SLUG_RE =
-  /^([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/(?!\.{1,2}(?:[/?#.]|$))([A-Za-z0-9._-]+)$/;
+const GITHUB_TREE_URL_RE =
+  /^https:\/\/github\.com\/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/([A-Za-z0-9._-]+?)(?:\.git)?(?:\/(?:tree|blob)\/([^/]+)\/(.+))?(?:\/)?$/i;
 const SHA40_RE = /^[0-9a-f]{40}$/i;
+const SCHEME_PREFIX_RE = /^\s*[a-z][a-z0-9+.-]*:/i;
+const PERCENT_ENC_RE = /%[0-9a-f]{2}/i;
+
+const ANTHROPIC_BLOCKED_DOC_SKILL_RE =
+  /(?:^|\/)(?:document-skills|document-processing|(?:docx|pdf|pptx|xlsx|doc-coauthoring)(?:-(?:official|anthropic))?)(?:\/|$)/i;
 
 function toSlug(raw) {
   return String(raw ?? '')
@@ -22,50 +27,23 @@ function toSlug(raw) {
     .replace(/-+$/, '');
 }
 
-function normRelPath(raw) {
-  return String(raw ?? '')
-    .replace(/\\/g, '/')
-    .replace(/^\.\/+/, '')
-    .replace(/^\/+|\/+$/g, '')
-    .replace(/\/+/g, '/');
+function safeDisplayName(raw, fallback) {
+  const clean = String(raw || fallback || 'Ability').trim().replace(/\s+/g, ' ');
+  return clean.slice(0, 48);
 }
 
-function parseExternalGitHubRef(source) {
-  if (!source) return null;
-  if (typeof source === 'object' && source.source === 'github' && typeof source.repo === 'string') {
-    const m = source.repo.trim().match(GITHUB_SLUG_RE);
-    if (!m) return null;
-    const sha = typeof source.sha === 'string' && SHA40_RE.test(source.sha.trim())
-      ? source.sha.trim().toLowerCase()
-      : null;
-    return {
-      repo: `${m[1]}/${m[2]}`,
-      path: normRelPath(source.path || ''),
-      commit: sha,
-    };
-  }
-  const urlCandidate =
-    typeof source === 'object'
-      ? source.url || source.repo
-      : typeof source === 'string'
-        ? source
-        : null;
-  if (typeof urlCandidate === 'string' && urlCandidate.startsWith('https://github.com/')) {
-    const m = urlCandidate.trim().match(GITHUB_URL_RE);
-    if (!m) return null;
-    const sha =
-      typeof source === 'object' &&
-      typeof source.sha === 'string' &&
-      SHA40_RE.test(source.sha.trim())
-        ? source.sha.trim().toLowerCase()
-        : null;
-    return {
-      repo: `${m[1]}/${m[2]}`,
-      path: normRelPath(m[3] || (typeof source === 'object' ? source.path || '' : '')),
-      commit: sha,
-    };
-  }
-  return null;
+/**
+ * Validates and normalizes a relative path strictly. Returns `null` if the path
+ * contains traversal (`..`), percent-encoding, backslashes, or fails `isSafeRelativePath`.
+ */
+function sanitizeRelPath(raw) {
+  if (raw === null || raw === undefined || raw === '') return '';
+  if (typeof raw !== 'string') return null;
+  if (PERCENT_ENC_RE.test(raw)) return null;
+  const trimmed = raw.trim().replace(/\\/g, '/').replace(/^(?:\.\/)+/, '').replace(/^\/+|\/+$/g, '');
+  if (!trimmed || trimmed === '.') return '';
+  if (!isSafeRelativePath(trimmed)) return null;
+  return trimmed;
 }
 
 function isCommandOnlyEntry(entry) {
@@ -79,9 +57,6 @@ function isCommandOnlyEntry(entry) {
   }
   return false;
 }
-
-const ANTHROPIC_BLOCKED_DOC_SKILL_RE =
-  /(?:^|\/)(?:document-skills|docx|pdf|pptx|xlsx|doc-coauthoring)(?:\/|$)/i;
 
 function isBlockedPath(repo, relPath) {
   if (
@@ -97,10 +72,97 @@ function isBlockedPath(repo, relPath) {
   );
 }
 
+function parseExternalGitHubRef(source) {
+  if (!source) return null;
+  if (typeof source === 'object' && source.source === 'github' && typeof source.repo === 'string') {
+    const repo = normalizeGitHubRepo(source.repo);
+    if (!repo) return { invalid: true, reason: 'Invalid GitHub repo reference' };
+    const relPath = sanitizeRelPath(source.path || '');
+    if (relPath === null) return { invalid: true, reason: 'Unsafe or encoded relative path' };
+    const sha =
+      typeof source.sha === 'string' && SHA40_RE.test(source.sha.trim())
+        ? source.sha.trim().toLowerCase()
+        : null;
+    return { repo, path: relPath, commit: sha };
+  }
+  const urlCandidate =
+    typeof source === 'object'
+      ? source.url || source.repo
+      : typeof source === 'string'
+        ? source
+        : null;
+  if (typeof urlCandidate === 'string' && /^https:\/\/github\.com\//i.test(urlCandidate.trim())) {
+    const m = urlCandidate.trim().match(GITHUB_TREE_URL_RE);
+    if (!m) return { invalid: true, reason: 'Invalid GitHub URL' };
+    const repo = normalizeGitHubRepo(`${m[1]}/${m[2]}`);
+    if (!repo) return { invalid: true, reason: 'Invalid GitHub repo slug' };
+    const rawSub = m[4] || (typeof source === 'object' ? source.path || '' : '');
+    const relPath = sanitizeRelPath(rawSub);
+    if (relPath === null) return { invalid: true, reason: 'Unsafe or encoded relative path' };
+    const shaFromRef = m[3] && SHA40_RE.test(m[3]) ? m[3].toLowerCase() : null;
+    const sha =
+      (typeof source === 'object' && typeof source.sha === 'string' && SHA40_RE.test(source.sha.trim())
+        ? source.sha.trim().toLowerCase()
+        : null) || shaFromRef;
+    return { repo, path: relPath, commit: sha };
+  }
+  return null;
+}
+
+function checkExplicitLicense(declared) {
+  if (declared === undefined || declared === null || declared === '') {
+    return { ok: true, value: null };
+  }
+  const clean = String(declared).trim();
+  if (!clean || clean === 'NOASSERTION') return { ok: true, value: null };
+  if (!isAllowedLicense(clean)) {
+    return { ok: false, reason: `Disallowed SPDX license "${clean}"` };
+  }
+  return { ok: true, value: clean };
+}
+
+function parseLocalEntry(entry, { repo, commit, rootLicense, discoverySource, marketplaceIds }) {
+  const name = String(entry?.name || '').trim();
+  const id = toSlug(name);
+  if (SCHEME_PREFIX_RE.test(entry.source)) {
+    return { skip: { id, reason: 'Non-local URI source is not supported as a local path' } };
+  }
+  const relPath = sanitizeRelPath(entry.source);
+  if (relPath === null) {
+    return { skip: { id, reason: 'Unsafe or encoded local path' } };
+  }
+  if (isBlockedPath(repo, relPath) || ANTHROPIC_BLOCKED_DOC_SKILL_RE.test(name) && repo.toLowerCase().startsWith('anthropics/')) {
+    return { skip: { id, reason: 'Blocked proprietary source path' } };
+  }
+  const licCheck = checkExplicitLicense(entry?.license);
+  if (!licCheck.ok) {
+    return { skip: { id, reason: licCheck.reason } };
+  }
+  const effectiveLicense = licCheck.value || (isAllowedLicense(rootLicense) ? rootLicense : null);
+  if (!effectiveLicense) {
+    return { skip: { id, reason: `Disallowed root license "${rootLicense}"` } };
+  }
+  return {
+    candidate: {
+      id,
+      type: 'plugin',
+      repo,
+      path: relPath,
+      commit,
+      license: effectiveLicense,
+      trustTier: classifyTrustTier({ repo, sourceKind: 'git', isExternalMarketplaceRef: false }),
+      sourceTier: SOURCE_TIER_RANKS.FIRST_PARTY_CANONICAL,
+      requiresSpdxVerification: false,
+      discoverySource,
+      displayName: safeDisplayName(entry?.displayName, name),
+      tagline: String(entry?.description || `Official plugin from ${repo}.`).trim().slice(0, 120),
+      ...(marketplaceIds ? { marketplaceIds } : {}),
+    },
+  };
+}
+
 /**
  * Parses `anthropics/claude-plugins-official` `.claude-plugin/marketplace.json`.
- * Splits local Tier A plugins vs. external Tier B repos, skips local-only `source: "command"`
- * entries, enforces proprietary blocks, and flags external refs for upstream SPDX checks.
  */
 export function parseAnthropicMarketplace(
   manifestJson,
@@ -127,59 +189,52 @@ export function parseAnthropicMarketplace(
     }
 
     const external = parseExternalGitHubRef(entry?.source);
+    if (external?.invalid) {
+      skipped.push({ id, reason: external.reason });
+      continue;
+    }
     if (external) {
       if (isBlockedPath(external.repo, external.path)) {
         skipped.push({ id, reason: 'Blocked proprietary source path' });
         continue;
       }
-      const trustTier = classifyTrustTier({
-        repo: external.repo,
-        sourceKind: 'git',
-        isExternalMarketplaceRef: true,
-      });
+      const licCheck = checkExplicitLicense(entry?.license);
+      if (!licCheck.ok) {
+        skipped.push({ id, reason: `${licCheck.reason} on external repo ${external.repo}` });
+        continue;
+      }
       candidates.push({
         id,
         type: 'plugin',
         repo: external.repo,
         path: external.path,
         commit: external.commit,
-        license: null,
-        trustTier,
+        license: licCheck.value,
+        trustTier: classifyTrustTier({
+          repo: external.repo,
+          sourceKind: 'git',
+          isExternalMarketplaceRef: true,
+        }),
         sourceTier: SOURCE_TIER_RANKS.OFFICIAL_MARKETPLACE_REPOINTER,
-        requiresSpdxVerification: true,
+        requiresSpdxVerification: !licCheck.value,
         discoverySource: repo,
-        displayName: entry?.displayName || name,
+        displayName: safeDisplayName(entry?.displayName, name),
         tagline: String(entry?.description || `Plugin referenced by ${repo}.`).trim().slice(0, 120),
         marketplaceIds: { 'claude-official': name },
       });
       continue;
     }
 
-    if (typeof entry?.source === 'string' && !entry.source.startsWith('http')) {
-      const relPath = normRelPath(entry.source);
-      if (isBlockedPath(repo, relPath)) {
-        skipped.push({ id, reason: 'Blocked proprietary source path' });
-        continue;
-      }
-      if (!isAllowedLicense(rootLicense)) {
-        skipped.push({ id, reason: `Disallowed root license "${rootLicense}"` });
-        continue;
-      }
-      candidates.push({
-        id,
-        type: 'plugin',
+    if (typeof entry?.source === 'string') {
+      const parsed = parseLocalEntry(entry, {
         repo,
-        path: relPath,
         commit,
-        license: rootLicense,
-        trustTier: classifyTrustTier({ repo, sourceKind: 'git', isExternalMarketplaceRef: false }),
-        sourceTier: SOURCE_TIER_RANKS.FIRST_PARTY_CANONICAL,
-        requiresSpdxVerification: false,
+        rootLicense,
         discoverySource: repo,
-        displayName: entry?.displayName || name,
-        tagline: String(entry?.description || `Official plugin from ${repo}.`).trim().slice(0, 120),
         marketplaceIds: { 'claude-official': name },
       });
+      if (parsed.skip) skipped.push(parsed.skip);
+      else candidates.push(parsed.candidate);
       continue;
     }
 
@@ -191,8 +246,6 @@ export function parseAnthropicMarketplace(
 
 /**
  * Parses `google/skills` (`index.json` + `.claude-plugin/marketplace.json`).
- * Resolves local Google skills/plugins as Tier A Rank 1 and external `GoogleCloudPlatform/*`
- * or third-party plugin repos with explicit target repo attribution and SPDX checks.
  */
 export function parseGoogleSkillsCatalog({
   indexJson = null,
@@ -207,14 +260,28 @@ export function parseGoogleSkillsCatalog({
   const skills = Array.isArray(indexJson?.skills) ? indexJson.skills : [];
   for (const skill of skills) {
     const rawName = String(skill?.name || skill?.id || '').trim();
-    const relPath = normRelPath(skill?.path || '');
+    const relPath = sanitizeRelPath(skill?.path || '');
+    if (relPath === null || !relPath) {
+      skipped.push({ id: rawName || 'unknown', reason: 'Missing, unsafe, or encoded Google skill path' });
+      continue;
+    }
     const id = toSlug(rawName || relPath.split('/').pop());
-    if (!id || !relPath) {
-      skipped.push({ id: rawName || 'unknown', reason: 'Missing Google skill name or path' });
+    if (!id) {
+      skipped.push({ id: rawName || 'unknown', reason: 'Missing Google skill name' });
       continue;
     }
     if (isBlockedPath(repo, relPath)) {
       skipped.push({ id, reason: 'Blocked proprietary source path' });
+      continue;
+    }
+    const licCheck = checkExplicitLicense(skill?.license);
+    if (!licCheck.ok) {
+      skipped.push({ id, reason: licCheck.reason });
+      continue;
+    }
+    const effectiveLicense = licCheck.value || (isAllowedLicense(license) ? license : null);
+    if (!effectiveLicense) {
+      skipped.push({ id, reason: `Disallowed root license "${license}"` });
       continue;
     }
     candidates.push({
@@ -223,12 +290,12 @@ export function parseGoogleSkillsCatalog({
       repo,
       path: relPath,
       commit,
-      license: isAllowedLicense(skill?.license) ? skill.license : license,
+      license: effectiveLicense,
       trustTier: classifyTrustTier({ repo, sourceKind: 'git' }),
       sourceTier: SOURCE_TIER_RANKS.FIRST_PARTY_CANONICAL,
-      requiresSpdxVerification: !isAllowedLicense(skill?.license || license),
+      requiresSpdxVerification: !licCheck.value && !isAllowedLicense(license),
       discoverySource: `${repo}:index.json`,
-      displayName: skill?.displayName || rawName,
+      displayName: safeDisplayName(skill?.displayName, rawName),
       tagline: String(skill?.description || `Official skill from ${repo}.`).trim().slice(0, 120),
     });
   }
@@ -246,9 +313,18 @@ export function parseGoogleSkillsCatalog({
       continue;
     }
     const external = parseExternalGitHubRef(plugin?.source);
+    if (external?.invalid) {
+      skipped.push({ id, reason: external.reason });
+      continue;
+    }
     if (external) {
       if (isBlockedPath(external.repo, external.path)) {
         skipped.push({ id, reason: 'Blocked proprietary source path' });
+        continue;
+      }
+      const licCheck = checkExplicitLicense(plugin?.license);
+      if (!licCheck.ok) {
+        skipped.push({ id, reason: `${licCheck.reason} on external repo ${external.repo}` });
         continue;
       }
       candidates.push({
@@ -257,41 +333,30 @@ export function parseGoogleSkillsCatalog({
         repo: external.repo,
         path: external.path,
         commit: external.commit,
-        license: null,
+        license: licCheck.value,
         trustTier: classifyTrustTier({
           repo: external.repo,
           sourceKind: 'git',
           isExternalMarketplaceRef: true,
         }),
         sourceTier: SOURCE_TIER_RANKS.OFFICIAL_MARKETPLACE_REPOINTER,
-        requiresSpdxVerification: true,
+        requiresSpdxVerification: !licCheck.value,
         discoverySource: `${repo}:marketplace.json`,
-        displayName: plugin?.displayName || name,
+        displayName: safeDisplayName(plugin?.displayName, name),
         tagline: String(plugin?.description || `Plugin referenced by ${repo}.`).trim().slice(0, 120),
       });
       continue;
     }
 
-    if (typeof plugin?.source === 'string' && !plugin.source.startsWith('http')) {
-      const relPath = normRelPath(plugin.source);
-      if (isBlockedPath(repo, relPath)) {
-        skipped.push({ id, reason: 'Blocked proprietary source path' });
-        continue;
-      }
-      candidates.push({
-        id,
-        type: 'plugin',
+    if (typeof plugin?.source === 'string') {
+      const parsed = parseLocalEntry(plugin, {
         repo,
-        path: relPath,
         commit,
-        license,
-        trustTier: classifyTrustTier({ repo, sourceKind: 'git' }),
-        sourceTier: SOURCE_TIER_RANKS.FIRST_PARTY_CANONICAL,
-        requiresSpdxVerification: false,
+        rootLicense: license,
         discoverySource: `${repo}:marketplace.json`,
-        displayName: plugin?.displayName || name,
-        tagline: String(plugin?.description || `Official plugin from ${repo}.`).trim().slice(0, 120),
       });
+      if (parsed.skip) skipped.push(parsed.skip);
+      else candidates.push(parsed.candidate);
       continue;
     }
 
@@ -303,8 +368,6 @@ export function parseGoogleSkillsCatalog({
 
 /**
  * Parses `xai-org/plugin-marketplace`.
- * Splits local `xai-org` Tier A plugins vs. external Tier B plugins and enforces
- * per-repo SPDX gating (never blindly inheriting `xai-org`'s root license onto third-party repos).
  */
 export function parseXaiPluginMarketplace(
   manifestJson,
@@ -331,19 +394,20 @@ export function parseXaiPluginMarketplace(
     }
 
     const external = parseExternalGitHubRef(entry?.source);
+    if (external?.invalid) {
+      skipped.push({ id, reason: external.reason });
+      continue;
+    }
     if (external) {
       if (isBlockedPath(external.repo, external.path)) {
         skipped.push({ id, reason: 'Blocked proprietary source path' });
         continue;
       }
-      const declaredLicense =
-        typeof entry?.license === 'string' && entry.license.trim()
-          ? entry.license.trim()
-          : null;
-      if (declaredLicense && declaredLicense !== 'NOASSERTION' && !isAllowedLicense(declaredLicense)) {
+      const licCheck = checkExplicitLicense(entry?.license);
+      if (!licCheck.ok) {
         skipped.push({
           id,
-          reason: `Disallowed SPDX license "${declaredLicense}" on external repo ${external.repo}`,
+          reason: `${licCheck.reason} on external repo ${external.repo}`,
         });
         continue;
       }
@@ -353,48 +417,32 @@ export function parseXaiPluginMarketplace(
         repo: external.repo,
         path: external.path,
         commit: external.commit,
-        license: isAllowedLicense(declaredLicense) ? declaredLicense : null,
+        license: licCheck.value,
         trustTier: classifyTrustTier({
           repo: external.repo,
           sourceKind: 'git',
           isExternalMarketplaceRef: true,
         }),
         sourceTier: SOURCE_TIER_RANKS.OFFICIAL_MARKETPLACE_REPOINTER,
-        requiresSpdxVerification: !isAllowedLicense(declaredLicense),
+        requiresSpdxVerification: !licCheck.value,
         discoverySource: repo,
-        displayName: entry?.displayName || name,
+        displayName: safeDisplayName(entry?.displayName, name),
         tagline: String(entry?.description || `Plugin listed in ${repo}.`).trim().slice(0, 120),
         marketplaceIds: { 'grok-bot': name },
       });
       continue;
     }
 
-    if (typeof entry?.source === 'string' && !entry.source.startsWith('http')) {
-      const relPath = normRelPath(entry.source);
-      if (isBlockedPath(repo, relPath)) {
-        skipped.push({ id, reason: 'Blocked proprietary source path' });
-        continue;
-      }
-      const effectiveLicense = isAllowedLicense(entry?.license) ? entry.license : rootLicense;
-      if (!isAllowedLicense(effectiveLicense)) {
-        skipped.push({ id, reason: `Disallowed license "${effectiveLicense}"` });
-        continue;
-      }
-      candidates.push({
-        id,
-        type: 'plugin',
+    if (typeof entry?.source === 'string') {
+      const parsed = parseLocalEntry(entry, {
         repo,
-        path: relPath,
         commit,
-        license: effectiveLicense,
-        trustTier: classifyTrustTier({ repo, sourceKind: 'git' }),
-        sourceTier: SOURCE_TIER_RANKS.FIRST_PARTY_CANONICAL,
-        requiresSpdxVerification: false,
+        rootLicense,
         discoverySource: repo,
-        displayName: entry?.displayName || name,
-        tagline: String(entry?.description || `Official plugin from ${repo}.`).trim().slice(0, 120),
         marketplaceIds: { 'grok-bot': name },
       });
+      if (parsed.skip) skipped.push(parsed.skip);
+      else candidates.push(parsed.candidate);
       continue;
     }
 

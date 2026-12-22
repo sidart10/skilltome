@@ -1,17 +1,47 @@
-import { namespaceMatchesHostname, parseSafeHttpsUrl } from '@skilltome/schema';
+import {
+  QUERY_SECRET_RE,
+  isBlockedProprietarySource,
+  isParentOfBlockedProprietarySource,
+  isSafeRelativePath,
+  namespaceMatchesHostname,
+  normalizeGitHubRepo,
+  parseSafeHttpsUrl,
+} from '@skilltome/schema';
 import { SOURCE_TIER_RANKS } from './dedup.js';
+import { classifyTrustTier } from './trust-tier.js';
 
 const GITHUB_REPO_URL_RE =
-  /^https:\/\/github\.com\/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/(?!\.{1,2}(?:[/?#.]|$))([A-Za-z0-9._-]+?)(?:\.git)?(?:\/.*)?$/i;
+  /^https:\/\/github\.com\/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/(?!\.{1,2}(?:[/?#.]|$))([A-Za-z0-9._-]+?)(?:\.git)?(?:\/(?:tree|blob)\/([^/]+)\/([^?#]+))?\/?(?:[?#].*)?$/i;
+const PERCENT_ENC_RE = /%[0-9a-f]{2}/i;
 
-function toSlug(raw) {
+function sanitizeSubpath(raw) {
+  if (raw === null || raw === undefined || raw === '') return '';
+  if (typeof raw !== 'string') return null;
+  if (PERCENT_ENC_RE.test(raw)) return null;
+  const trimmed = raw
+    .trim()
+    .replace(/\\/g, '/')
+    .replace(/^(?:\.\/)+/, '')
+    .replace(/^\/+|\/+$/g, '');
+  if (!trimmed || trimmed === '.') return '';
+  if (!isSafeRelativePath(trimmed)) return null;
+  return trimmed;
+}
+
+function toSlug(raw, maxLen = 60) {
   return String(raw ?? '')
     .toLowerCase()
     .replace(/[^a-z0-9-]+/g, '-')
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '')
-    .slice(0, 60)
+    .slice(0, maxLen)
     .replace(/-+$/, '');
+}
+
+function toMcpSlug(raw) {
+  const base = toSlug(raw, 56);
+  if (!base) return '';
+  return base.endsWith('-mcp') ? base : toSlug(`${base}-mcp`, 60);
 }
 
 function toDisplayName(raw) {
@@ -36,13 +66,13 @@ function deriveVendorFromNamespace(namespace) {
 /**
  * Full cursor-paginated Official MCP Registry `v0.1/servers` fetcher.
  * Enforces `limit <= 100`, `version=latest`, optional `updated_since`, and strict
- * `_meta['io.modelcontextprotocol.registry/official'].status === 'active'` filtering
- * (explicitly rejecting deprecated/deleted rows even when `isLatest: true`).
+ * fail-closed `_meta['io.modelcontextprotocol.registry/official'].status === 'active'`
+ * filtering (rejecting missing metadata, deprecated/deleted rows, and `isLatest: false`).
  *
  * Emits:
  *  - `sourceKind: 'git'` candidates when a verifiable public GitHub repo exists.
- *  - `sourceKind: 'remote-mcp'` candidates (`sourceTier: 2`) when a first-party HTTPS
- *    remote matches the server's reverse-DNS namespace.
+ *  - `sourceKind: 'remote-mcp'` candidates (`sourceTier: 2`) when a first-party
+ *    `streamable-http` HTTPS remote matches the server's reverse-DNS namespace.
  */
 export async function fetchOfficialMcpRegistryPaginated({
   fetchImpl = globalThis.fetch,
@@ -53,13 +83,22 @@ export async function fetchOfficialMcpRegistryPaginated({
   maxCandidates = 100,
   maxPages = 20,
 } = {}) {
+  const parsedBase = parseSafeHttpsUrl(baseUrl);
+  if (!parsedBase) {
+    throw new Error(`Invalid Official MCP Registry baseUrl: "${String(baseUrl)}"`);
+  }
+  const cleanBase = parsedBase.toString().replace(/\/$/, '');
   const clampedLimit = Math.max(1, Math.min(100, Number(limit) || 100));
   const seenKeys = new Set();
+  const seenCursors = new Set();
   const candidates = [];
   const skipped = [];
 
   let cursor = null;
   let pagesFetched = 0;
+  let truncated = false;
+  const initialUpdatedMs = updatedSince ? Date.parse(String(updatedSince)) : NaN;
+  let maxUpdatedMs = Number.isFinite(initialUpdatedMs) ? initialUpdatedMs : null;
   let maxUpdatedAt = updatedSince || null;
 
   while (pagesFetched < maxPages && candidates.length < maxCandidates) {
@@ -69,8 +108,9 @@ export async function fetchOfficialMcpRegistryPaginated({
     if (updatedSince) params.set('updated_since', String(updatedSince));
     if (cursor) params.set('cursor', cursor);
 
-    const url = `${baseUrl.replace(/\/$/, '')}?${params.toString()}`;
+    const url = `${cleanBase}?${params.toString()}`;
     const res = await fetchImpl(url, {
+      redirect: 'error',
       headers: {
         Accept: 'application/json',
         'User-Agent': 'skilltome-discovery-crawler/1.0',
@@ -84,24 +124,39 @@ export async function fetchOfficialMcpRegistryPaginated({
     pagesFetched += 1;
 
     const rows = Array.isArray(payload?.servers) ? payload.servers : [];
-    for (const row of rows) {
-      if (candidates.length >= maxCandidates) break;
+    for (let i = 0; i < rows.length; i += 1) {
+      if (candidates.length >= maxCandidates) {
+        truncated = true;
+        break;
+      }
+      const row = rows[i];
+      const server = row?.server;
+      const serverName = String(server?.name || '').trim();
       const meta = row?._meta?.['io.modelcontextprotocol.registry/official'];
-      if (meta) {
-        if (meta.updatedAt && (!maxUpdatedAt || meta.updatedAt > maxUpdatedAt)) {
-          maxUpdatedAt = meta.updatedAt;
-        }
-        if (meta.status !== 'active' || meta.isLatest === false) {
-          skipped.push({
-            id: row?.server?.name || 'unknown',
-            reason: `Skipped status="${meta.status}" isLatest=${String(meta.isLatest)}`,
-          });
-          continue;
+      if (!meta || typeof meta !== 'object') {
+        skipped.push({
+          id: serverName || 'unknown',
+          reason: 'Missing official registry _meta (fail-closed)',
+        });
+        continue;
+      }
+
+      if (meta.updatedAt) {
+        const parsedMs = Date.parse(String(meta.updatedAt));
+        if (Number.isFinite(parsedMs) && (maxUpdatedMs === null || parsedMs > maxUpdatedMs)) {
+          maxUpdatedMs = parsedMs;
+          maxUpdatedAt = String(meta.updatedAt);
         }
       }
 
-      const server = row?.server;
-      const serverName = String(server?.name || '').trim();
+      if (meta.status !== 'active' || meta.isLatest === false) {
+        skipped.push({
+          id: serverName || 'unknown',
+          reason: `Skipped status="${meta.status}" isLatest=${String(meta.isLatest)}`,
+        });
+        continue;
+      }
+
       const rawId = serverName ? serverName.split('/').pop() : '';
       const rawDesc = String(server?.description ?? '').trim().replace(/\s+/g, ' ');
 
@@ -110,13 +165,30 @@ export async function fetchOfficialMcpRegistryPaginated({
       if (ghMatch) {
         const owner = ghMatch[1];
         const name = ghMatch[2];
-        const repo = `${owner}/${name}`;
-        const key = `git:${repo.toLowerCase()}`;
+        const repo = normalizeGitHubRepo(`${owner}/${name}`);
+        if (!repo) {
+          skipped.push({ id: serverName || name, reason: 'Invalid GitHub repository slug' });
+          continue;
+        }
+        const rawSubpath = server?.repository?.subfolder ?? ghMatch[4] ?? '';
+        const relPath = sanitizeSubpath(rawSubpath);
+        if (relPath === null) {
+          skipped.push({ id: serverName || repo, reason: 'Unsafe repository subfolder path' });
+          continue;
+        }
+        if (
+          isBlockedProprietarySource(repo, relPath) ||
+          isParentOfBlockedProprietarySource(repo, relPath)
+        ) {
+          skipped.push({ id: serverName || repo, reason: 'Blocked proprietary source path' });
+          continue;
+        }
+
+        const key = `git:${repo.toLowerCase()}:${relPath}`;
         if (seenKeys.has(key)) continue;
         seenKeys.add(key);
 
-        const baseSlug = toSlug(name.toLowerCase().includes('mcp') ? name : rawId);
-        const id = baseSlug.endsWith('-mcp') ? baseSlug : toSlug(`${baseSlug}-mcp`);
+        const id = toMcpSlug(name.toLowerCase().includes('mcp') ? name : rawId || name);
         if (!id || id.length < 3) continue;
 
         candidates.push({
@@ -124,8 +196,10 @@ export async function fetchOfficialMcpRegistryPaginated({
           type: 'mcp',
           sourceKind: 'git',
           repo,
-          path: '',
+          path: relPath,
           sourceTier: SOURCE_TIER_RANKS.OFFICIAL_MARKETPLACE_REPOINTER,
+          trustTier: classifyTrustTier({ repo, sourceKind: 'git', isExternalMarketplaceRef: true }),
+          requiresSpdxVerification: true,
           mcpNamespace: serverName || undefined,
           discoverySource: 'official-mcp-registry',
           displayName: toDisplayName(server?.title || rawId || name),
@@ -139,10 +213,12 @@ export async function fetchOfficialMcpRegistryPaginated({
         continue;
       }
 
-      // Check for verified first-party remote HTTPS MCP endpoints matching reverse-DNS namespace
+      // Verified first-party streamable-http remote MCP endpoints matching reverse-DNS namespace
       const remotes = Array.isArray(server?.remotes) ? server.remotes : [];
       const firstPartyRemote = remotes.find((r) => {
         if (!r || typeof r.url !== 'string') return false;
+        if (r.type !== 'streamable-http') return false;
+        if (QUERY_SECRET_RE.test(r.url)) return false;
         const parsed = parseSafeHttpsUrl(r.url);
         if (!parsed) return false;
         if (!serverName) return false;
@@ -151,12 +227,11 @@ export async function fetchOfficialMcpRegistryPaginated({
 
       if (firstPartyRemote) {
         const remoteUrl = parseSafeHttpsUrl(firstPartyRemote.url).toString();
-        const key = `remote:${remoteUrl.toLowerCase()}`;
+        const key = `remote:${remoteUrl.replace(/\/+$/, '').toLowerCase()}`;
         if (seenKeys.has(key)) continue;
         seenKeys.add(key);
 
-        const baseSlug = toSlug(rawId || serverName.replace(/[./]/g, '-'));
-        const id = baseSlug.endsWith('-mcp') ? baseSlug : toSlug(`${baseSlug}-mcp`);
+        const id = toMcpSlug(rawId || serverName.replace(/[./]/g, '-'));
         if (!id || id.length < 3) continue;
 
         candidates.push({
@@ -182,23 +257,36 @@ export async function fetchOfficialMcpRegistryPaginated({
 
       skipped.push({
         id: serverName || 'unknown',
-        reason: 'Neither GitHub repository nor first-party namespace-matched HTTPS remote',
+        reason: 'Neither GitHub repository nor first-party streamable-http namespace-matched HTTPS remote',
       });
     }
 
-    const nextCursor =
+    const rawNextCursor =
       payload?.metadata?.nextCursor ??
       payload?.metadata?.next_cursor ??
       payload?.nextCursor ??
       null;
-    if (!nextCursor || nextCursor === cursor || rows.length === 0) break;
-    cursor = String(nextCursor);
+    const nextCursor =
+      rawNextCursor !== null && rawNextCursor !== undefined ? String(rawNextCursor).trim() : '';
+
+    if (!nextCursor || rows.length === 0) break;
+    if (seenCursors.has(nextCursor) || nextCursor === cursor) {
+      truncated = true;
+      break;
+    }
+    if (pagesFetched >= maxPages || candidates.length >= maxCandidates) {
+      truncated = true;
+      break;
+    }
+    seenCursors.add(nextCursor);
+    cursor = nextCursor;
   }
 
   return {
     candidates,
-    nextUpdatedSince: maxUpdatedAt,
+    nextUpdatedSince: truncated ? updatedSince || null : maxUpdatedAt,
     pagesFetched,
+    truncated,
     skipped,
   };
 }
@@ -209,7 +297,7 @@ export async function fetchOfficialMcpRegistryPaginated({
 export async function fetchOfficialMcpRegistryCandidates({
   fetchImpl = globalThis.fetch,
   limit = 40,
-  baseUrl = 'https://registry.modelcontextprotocol.io/v0/servers',
+  baseUrl = 'https://registry.modelcontextprotocol.io/v0.1/servers',
   maxCandidates = 20,
 } = {}) {
   const { candidates } = await fetchOfficialMcpRegistryPaginated({

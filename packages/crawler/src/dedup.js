@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { canonicalKey } from '@skilltome/schema';
+import { canonicalKey, normalizeGitHubRepo } from '@skilltome/schema';
 
 export const SOURCE_TIER_RANKS = Object.freeze({
   FIRST_PARTY_CANONICAL: 1,
@@ -22,10 +22,26 @@ function clampSlug(raw, maxLen = 60) {
 }
 
 function normalizePathForKey(rawPath) {
-  return String(rawPath ?? '')
+  const cleaned = String(rawPath ?? '')
     .replace(/\\/g, '/')
+    .replace(/^(?:\.\/)+/, '')
     .replace(/^\/+|\/+$/g, '')
     .replace(/\/+/g, '/');
+  return cleaned === '.' ? '' : cleaned;
+}
+
+function normalizeIncludeSuffix(include) {
+  if (!Array.isArray(include) || include.length === 0) return '';
+  const norm = Array.from(
+    new Set(include.map((p) => normalizePathForKey(p)).filter(Boolean))
+  ).sort();
+  return norm.length > 0 ? `?include=${norm.join(',')}` : '';
+}
+
+function parsePositiveRepoId(raw) {
+  if (raw === null || raw === undefined || raw === '' || typeof raw === 'boolean') return null;
+  const num = Number(raw);
+  return Number.isInteger(num) && num > 0 ? num : null;
 }
 
 function computeCanonicalIds(candidate) {
@@ -37,27 +53,28 @@ function computeCanonicalIds(candidate) {
     include: candidate?.include,
     remoteUrl: candidate?.remoteUrl,
   };
+  const normPath = normalizePathForKey(source.path);
+  const includeSuffix = normalizeIncludeSuffix(source.include);
 
   try {
-    keys.push(canonicalKey(source));
+    keys.push(canonicalKey({ ...source, path: normPath }));
   } catch {
-    if (source.repo) {
-      keys.push(
-        `git:${String(source.repo).toLowerCase()}:${normalizePathForKey(source.path)}`
-      );
+    const normRepo = normalizeGitHubRepo(source.repo);
+    if (normRepo) {
+      keys.push(`git:${normRepo.toLowerCase()}:${normPath}${includeSuffix}`);
     }
   }
 
-  const repoId = candidate?.repoId ?? source?.repoId ?? null;
-  if (repoId !== null && repoId !== undefined && Number.isFinite(Number(repoId))) {
-    keys.push(`repoid:${Number(repoId)}:${normalizePathForKey(source.path)}`);
+  const repoId = parsePositiveRepoId(candidate?.repoId ?? source?.repoId);
+  if (repoId !== null) {
+    keys.push(`repoid:${repoId}:${normPath}${includeSuffix}`);
   }
 
-  if (candidate?.mcpNamespace) {
-    keys.push(`mcp-ns:${String(candidate.mcpNamespace).trim().toLowerCase()}`);
+  if (typeof candidate?.mcpNamespace === 'string' && candidate.mcpNamespace.trim()) {
+    keys.push(`mcp-ns:${candidate.mcpNamespace.trim().toLowerCase()}`);
   }
 
-  if (candidate?.contentHash && /^[0-9a-f]{64}$/i.test(candidate.contentHash)) {
+  if (typeof candidate?.contentHash === 'string' && /^[0-9a-f]{64}$/i.test(candidate.contentHash)) {
     keys.push(`content:${candidate.contentHash.toLowerCase()}`);
   }
 
@@ -73,22 +90,23 @@ export function disambiguateSlug(
   baseSlug,
   { owner = '', parentDir = '', canonicalKeyStr = '', existingIds = new Set() } = {}
 ) {
-  const base = clampSlug(baseSlug, 48) || 'ability';
+  let base = clampSlug(baseSlug, 48);
+  if (base.length < 3) base = clampSlug(`${base || 'ability'}-item`, 48);
   if (!existingIds.has(base)) return base;
 
   const ownerPart = toSlugPart(owner).slice(0, 20);
   if (ownerPart) {
     const withOwner = clampSlug(`${base}-${ownerPart}`);
-    if (withOwner && !existingIds.has(withOwner)) return withOwner;
+    if (withOwner.length >= 3 && !existingIds.has(withOwner)) return withOwner;
   }
 
   const parentPart = toSlugPart(parentDir).slice(0, 20);
   if (parentPart && ownerPart) {
     const withParent = clampSlug(`${base}-${parentPart}-${ownerPart}`);
-    if (withParent && !existingIds.has(withParent)) return withParent;
+    if (withParent.length >= 3 && !existingIds.has(withParent)) return withParent;
   } else if (parentPart) {
     const withParentOnly = clampSlug(`${base}-${parentPart}`);
-    if (withParentOnly && !existingIds.has(withParentOnly)) return withParentOnly;
+    if (withParentOnly.length >= 3 && !existingIds.has(withParentOnly)) return withParentOnly;
   }
 
   const digest = crypto
@@ -120,11 +138,13 @@ function recordProvenance(winner, loser) {
 }
 
 /**
- * 5-tier canonical deduplication:
+ * 5-tier canonical deduplication with transitive merge across all matching keys:
  *  - Existing published entries ALWAYS win and keep their published slug/id.
- *  - Renamed GitHub repos match existing entries via numeric `repoId`.
- *  - Among new candidates colliding on canonical key, `repoId`, `mcp-ns`, or
- *    `contentHash`, the lowest numeric `sourceTier` wins (Rank 1 beats Rank 2..5).
+ *  - Renamed GitHub repos match existing entries via positive integer `repoId`.
+ *  - Among colliding candidates, lowest numeric `sourceTier` wins (tie-broken
+ *    deterministically by primary canonical key).
+ *  - Slugs are assigned deterministically in tier-first order so lower-tier items
+ *    never steal natural slugs from higher-tier or exact-match candidates.
  */
 export function deduplicateCandidates(
   candidates = [],
@@ -133,27 +153,31 @@ export function deduplicateCandidates(
 ) {
   const existingIds = new Set();
   const existingByKey = new Map();
+  const existingAttribution = new Map();
 
   for (const entry of existingEntries) {
     const manifest = entry?.manifest || entry;
     if (!manifest?.id) continue;
     existingIds.add(manifest.id);
 
+    const normRepo = normalizeGitHubRepo(manifest?.source?.repo);
     const enriched = {
       ...manifest,
       repoId:
         entry?.repoId ??
         manifest?.repoId ??
-        repoIdIndex.get(String(manifest?.source?.repo || '').toLowerCase()) ??
+        (normRepo ? repoIdIndex.get(normRepo.toLowerCase()) : null) ??
         null,
       contentHash: entry?.contentHash ?? manifest?.audit?.contentHash ?? null,
     };
     for (const key of computeCanonicalIds(enriched)) {
-      existingByKey.set(key, manifest.id);
+      if (!existingByKey.has(key)) {
+        existingByKey.set(key, manifest.id);
+      }
     }
   }
 
-  const winners = [];
+  const winners = new Set();
   const winnerByKey = new Map();
   const duplicates = [];
 
@@ -167,7 +191,8 @@ export function deduplicateCandidates(
       discoveredVia: Array.isArray(raw?.discoveredVia) ? [...raw.discoveredVia] : [],
     };
     const keys = computeCanonicalIds(candidate);
-    const primaryKey = keys[0] || '';
+    candidate._keys = keys;
+    candidate._primaryKey = keys[0] || '';
 
     // Check against already-published entries (including renamed repos via repoId)
     let matchedExistingId = null;
@@ -178,6 +203,10 @@ export function deduplicateCandidates(
       }
     }
     if (matchedExistingId) {
+      const attrSet = existingAttribution.get(matchedExistingId) || new Set();
+      if (candidate.discoverySource) attrSet.add(candidate.discoverySource);
+      for (const v of candidate.discoveredVia) attrSet.add(v);
+      existingAttribution.set(matchedExistingId, attrSet);
       duplicates.push({
         candidate,
         reason: `Matches existing published ability "${matchedExistingId}"`,
@@ -186,58 +215,62 @@ export function deduplicateCandidates(
       continue;
     }
 
-    // Check against other candidates in this batch
-    let existingWinner = null;
+    // Collect ALL matching existing winners (prevents transitive split-brain)
+    const matchedWinners = new Set();
     for (const key of keys) {
-      if (winnerByKey.has(key)) {
-        existingWinner = winnerByKey.get(key);
-        break;
-      }
+      const w = winnerByKey.get(key);
+      if (w) matchedWinners.add(w);
     }
 
-    if (existingWinner) {
-      if (sourceTier < existingWinner.sourceTier) {
-        // Incoming candidate outranks previous winner -> swap cleanly
-        recordProvenance(candidate, existingWinner);
-        const idx = winners.indexOf(existingWinner);
-        if (idx !== -1) winners[idx] = candidate;
-        for (const [k, w] of winnerByKey.entries()) {
-          if (w === existingWinner) winnerByKey.set(k, candidate);
-        }
-        for (const k of keys) winnerByKey.set(k, candidate);
-        duplicates.push({
-          candidate: existingWinner,
-          reason: `Superseded by higher-rank source tier ${sourceTier} (${primaryKey})`,
-          canonicalId: candidate.id || null,
-        });
-      } else {
-        recordProvenance(existingWinner, candidate);
-        duplicates.push({
-          candidate,
-          reason: `Duplicate of higher-or-equal tier ${existingWinner.sourceTier} candidate`,
-          canonicalId: existingWinner.id || null,
-        });
-      }
+    if (matchedWinners.size === 0) {
+      winners.add(candidate);
+      for (const key of keys) winnerByKey.set(key, candidate);
       continue;
     }
 
-    winners.push(candidate);
-    for (const key of keys) {
-      winnerByKey.set(key, candidate);
+    const pool = [candidate, ...matchedWinners].sort(
+      (a, b) =>
+        a.sourceTier - b.sourceTier ||
+        a._primaryKey.localeCompare(b._primaryKey)
+    );
+    const champion = pool[0];
+    const allKeys = new Set(champion._keys);
+
+    for (const loser of pool.slice(1)) {
+      recordProvenance(champion, loser);
+      for (const lk of loser._keys) allKeys.add(lk);
+      winners.delete(loser);
+      duplicates.push({
+        candidate: loser,
+        reason: `Superseded by higher-rank source tier ${champion.sourceTier} (${champion._primaryKey})`,
+        canonicalRef: champion,
+        canonicalId: champion.id || null,
+      });
     }
+
+    champion._keys = Array.from(allKeys);
+    winners.add(champion);
+    for (const k of allKeys) winnerByKey.set(k, champion);
   }
 
-  // Assign deterministic collision-free slugs to winning new candidates
+  // Deterministic tier-first slug assignment; reserve exact natural slugs before disambiguating
+  const sortedWinners = Array.from(winners).sort(
+    (a, b) =>
+      a.sourceTier - b.sourceTier ||
+      a._primaryKey.localeCompare(b._primaryKey)
+  );
+
   const assignedIds = new Set(existingIds);
-  const resolved = winners.map((winner) => {
-    const repo = winner.source?.repo || winner.repo || '';
-    const owner = repo.includes('/') ? repo.split('/')[0] : '';
+  const resolved = sortedWinners.map((winner) => {
+    const rawRepo = winner.source?.repo || winner.repo || '';
+    const normRepo = normalizeGitHubRepo(rawRepo) || '';
+    const owner = normRepo ? normRepo.split('/')[0] : '';
     const relPath = normalizePathForKey(winner.source?.path ?? winner.path ?? '');
     const parentDir = relPath.includes('/')
       ? relPath.split('/').slice(-2, -1)[0] || ''
       : '';
-    const baseSlug = winner.id || relPath.split('/').pop() || repo.split('/')[1] || 'ability';
-    const primaryKey = computeCanonicalIds(winner)[0] || '';
+    const baseSlug = winner.id || relPath.split('/').pop() || normRepo.split('/')[1] || 'ability';
+    const primaryKey = winner._primaryKey;
 
     const finalId = disambiguateSlug(baseSlug, {
       owner,
@@ -246,15 +279,28 @@ export function deduplicateCandidates(
       existingIds: assignedIds,
     });
     assignedIds.add(finalId);
+    winner._finalId = finalId;
+
+    const { _keys, _primaryKey, _finalId, ...clean } = winner;
     return {
-      ...winner,
+      ...clean,
       id: finalId,
       canonicalKey: primaryKey,
     };
   });
 
+  // Backfill exact final canonicalId on duplicates superseded in this batch
+  const finalizedDuplicates = duplicates.map((dup) => {
+    if (dup.canonicalRef?._finalId) {
+      const { canonicalRef, ...rest } = dup;
+      return { ...rest, canonicalId: canonicalRef._finalId };
+    }
+    return dup;
+  });
+
   return {
     accepted: resolved,
-    duplicates,
+    duplicates: finalizedDuplicates,
+    existingAttribution,
   };
 }

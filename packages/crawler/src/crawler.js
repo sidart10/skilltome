@@ -11,12 +11,15 @@ import {
   COMPONENT_TYPE_SUBDIRS,
   isAllowedLicense,
   isBlockedProprietarySource,
+  isParentOfBlockedProprietarySource,
   isRestrictedLicenseText,
+  normalizeGitHubRepo,
   validateManifest,
 } from '@skilltome/schema';
-import { fetchOfficialMcpRegistryCandidates } from './mcp-registry.js';
-import { disambiguateSlug } from './dedup.js';
+import { fetchOfficialMcpRegistryPaginated } from './mcp-registry.js';
+import { deduplicateCandidates, disambiguateSlug } from './dedup.js';
 import { classifyTrustTier, evaluateTierADiffGuard } from './trust-tier.js';
+import { selectTierBBatch } from './viral-scouts.js';
 
 const TYPE_SUBDIRS = COMPONENT_TYPE_SUBDIRS;
 
@@ -68,6 +71,7 @@ export function createGitHubClient({ fetchImpl = globalThis.fetch, token = getGi
         sha: commit.sha,
         branch,
         license: info.license?.spdx_id ?? null,
+        repoId: Number.isInteger(info.id) && info.id > 0 ? info.id : null,
       };
     },
     async listSubdirs(repo, dirPath, ref) {
@@ -80,10 +84,20 @@ export function createGitHubClient({ fetchImpl = globalThis.fetch, token = getGi
       return entries.filter((e) => e.type === 'dir').map((e) => e.path);
     },
     async compareCommits(repo, baseSha, headSha) {
+      const normRepo = normalizeGitHubRepo(repo);
+      if (!normRepo) {
+        return { files: [], status: 'diverged', truncated: true };
+      }
       const data = await api(
-        `repos/${repo}/compare/${encodeURIComponent(baseSha)}...${encodeURIComponent(headSha)}`
+        `repos/${normRepo}/compare/${encodeURIComponent(baseSha)}...${encodeURIComponent(headSha)}`
       );
-      return Array.isArray(data?.files) ? data.files : [];
+      const files = Array.isArray(data?.files) ? data.files : [];
+      const status = typeof data?.status === 'string' ? data.status : null;
+      return {
+        files,
+        status,
+        truncated: !Array.isArray(data?.files) || files.length >= 300 || status === 'diverged',
+      };
     },
   };
 }
@@ -159,7 +173,9 @@ export async function runDiscovery({
   preferExternalCli = true,
   requireExternalCli = false,
   rubricVersion = undefined,
-  mcpRegistryFetcher = fetchOfficialMcpRegistryCandidates,
+  mcpRegistryFetcher = fetchOfficialMcpRegistryPaginated,
+  marketplaceFetcher = null,
+  viralScoutRunner = null,
   dryRun = true,
   maxNewPerRun = 15,
 } = {}) {
@@ -277,9 +293,8 @@ export async function runDiscovery({
         const baseTier = classifyTrustTier({
           repo: m.source.repo,
           sourceKind: m.source.kind || 'git',
-          isCleanUpdate: true,
         });
-        let diffGuard = { safeForTierA: true, demoted: false, tier: baseTier, reasons: [], flaggedFiles: [] };
+        let diffGuard;
         if (typeof github.compareCommits === 'function') {
           try {
             const changedFiles = await github.compareCommits(m.source.repo, m.source.commit, head.sha);
@@ -293,17 +308,27 @@ export async function runDiscovery({
               flaggedFiles: [],
             };
           }
+        } else {
+          // Fail closed when commit comparison is unavailable
+          diffGuard = {
+            safeForTierA: false,
+            demoted: true,
+            tier: 'B',
+            reasons: ['diff-unavailable'],
+            flaggedFiles: [],
+          };
         }
+        const effectiveTier = baseTier === 'A' && diffGuard.safeForTierA ? 'A' : 'B';
         updates.push({
           id: m.id,
           filePath: entry.filePath,
           previousCommit: m.source.commit,
           nextCommit: head.sha,
           craftScore: updatedManifest.audit.craftScore,
-          trustTier: diffGuard.tier,
+          trustTier: effectiveTier,
           diffGuard,
           llmReviewed: Boolean(result.llmReviewed),
-          autoMergeEligible: Boolean(result.autoMergeEligible && diffGuard.safeForTierA),
+          autoMergeEligible: Boolean(result.autoMergeEligible && effectiveTier === 'A' && diffGuard.safeForTierA),
           partialScan: Boolean(result.securityReport?.partialScan),
           decision: result.decision,
           manifest: updatedManifest,
@@ -336,7 +361,7 @@ export async function runDiscovery({
     let subdirs;
     try {
       head = await getRepoHead(src.repo);
-      subdirs = await github.listSubdirs(src.repo, src.scanDir, head.sha);
+      subdirs = src.mode === 'root' ? [''] : await github.listSubdirs(src.repo, src.scanDir, head.sha);
     } catch (err) {
       skipped.push({ id: src.repo, kind: 'source', reason: err.message });
       continue;
@@ -370,7 +395,7 @@ export async function runDiscovery({
         continue;
       }
 
-      const baseSlug = toSlug(path.posix.basename(subPath));
+      const baseSlug = toSlug(subPath ? path.posix.basename(subPath) : src.repo.split('/')[1] || '');
       if (!baseSlug || baseSlug.length < 3) continue;
       const candidateSlug = disambiguateSlug(baseSlug, {
         owner: src.repo.split('/')[0] || '',
@@ -482,41 +507,75 @@ export async function runDiscovery({
     }
   }
 
+  const remoteCandidates = [];
+
   // 3. Optional Official MCP Registry API discovery channel
   if (sourcesConfig?.mcpRegistry?.enabled && additions.length < maxNewPerRun) {
     let mcpCandidates = [];
     try {
-      mcpCandidates = await mcpRegistryFetcher({
+      const mcpResult = await mcpRegistryFetcher({
+        baseUrl: sourcesConfig.mcpRegistry.baseUrl,
         maxCandidates: sourcesConfig.mcpRegistry.maxCandidates ?? 20,
       });
+      if (Array.isArray(mcpResult)) {
+        mcpCandidates = mcpResult;
+      } else if (mcpResult && Array.isArray(mcpResult.candidates)) {
+        mcpCandidates = mcpResult.candidates;
+        if (Array.isArray(mcpResult.skipped)) {
+          skipped.push(...mcpResult.skipped.map((s) => ({ ...s, kind: 'mcp-registry' })));
+        }
+      }
     } catch (err) {
       skipped.push({ id: 'official-mcp-registry', kind: 'source', reason: err.message });
     }
 
     for (const mc of mcpCandidates) {
       if (additions.length >= maxNewPerRun) break;
+      if (mc.sourceKind === 'remote-mcp') {
+        remoteCandidates.push(mc);
+        skipped.push({
+          id: mc.id,
+          kind: 'remote-mcp',
+          reason: 'Remote MCP staged for Tier B endpoint probe & inspection',
+          remoteUrl: mc.remoteUrl,
+        });
+        continue;
+      }
+      if (!mc.repo) {
+        skipped.push({ id: mc.id || 'unknown', kind: 'addition', reason: 'Missing GitHub repo' });
+        continue;
+      }
       if (existingBySource.has(sourceKey(mc.repo, mc.path || ''))) continue;
-      if (existingIds.has(mc.id)) continue;
-      if (isBlockedProprietarySource(mc.repo, mc.path || '')) {
+      if (
+        isBlockedProprietarySource(mc.repo, mc.path || '') ||
+        isParentOfBlockedProprietarySource(mc.repo, mc.path || '')
+      ) {
         skipped.push({ id: mc.id, kind: 'addition', reason: 'Blocked proprietary source path' });
         continue;
       }
+
+      const candidateSlug = disambiguateSlug(mc.id, {
+        owner: mc.repo.split('/')[0] || '',
+        parentDir: mc.path ? path.posix.dirname(mc.path).split('/').pop() || '' : '',
+        canonicalKeyStr: `git:${mc.repo.toLowerCase()}:${mc.path || ''}`,
+        existingIds,
+      });
 
       let head;
       try {
         head = await getRepoHead(mc.repo);
       } catch (err) {
-        skipped.push({ id: mc.id, kind: 'addition', reason: err.message });
+        skipped.push({ id: candidateSlug, kind: 'addition', reason: err.message });
         continue;
       }
 
       if (!isAllowedLicense(head.license)) {
-        skipped.push({ id: mc.id, kind: 'addition', reason: `No verified permissive license (${head.license ?? 'none'})` });
+        skipped.push({ id: candidateSlug, kind: 'addition', reason: `No verified permissive license (${head.license ?? 'none'})` });
         continue;
       }
 
       const candidate = {
-        id: mc.id,
+        id: candidateSlug,
         type: 'mcp',
         source: {
           repo: mc.repo,
@@ -558,6 +617,11 @@ export async function runDiscovery({
             continue;
           }
           const outPath = path.join(registryDir, TYPE_SUBDIRS.mcp, `${candidate.id}.json`);
+          const trustTier = classifyTrustTier({
+            repo: mc.repo,
+            sourceKind: 'git',
+            isExternalMarketplaceRef: true,
+          });
           existingIds.add(candidate.id);
           existingBySource.set(sourceKey(mc.repo, mc.path || ''), {
             filePath: outPath,
@@ -570,6 +634,11 @@ export async function runDiscovery({
             path: mc.path || '',
             commit: head.sha,
             craftScore: result.compiledManifest.audit.craftScore,
+            trustTier,
+            llmReviewed: Boolean(result.llmReviewed),
+            autoMergeEligible: Boolean(result.autoMergeEligible && trustTier === 'A'),
+            partialScan: Boolean(result.securityReport?.partialScan),
+            decision: result.decision,
             manifest: result.compiledManifest,
           });
           if (!dryRun) {
@@ -588,8 +657,40 @@ export async function runDiscovery({
           });
         }
       } catch (err) {
-        skipped.push({ id: mc.id, kind: 'addition', reason: err.message });
+        skipped.push({ id: candidateSlug, kind: 'addition', reason: err.message });
       }
+    }
+  }
+
+  // 4. Optional marketplace & viral scout hooks routed through 5-tier dedup + Tier B batch cap
+  let marketplaceDedup = { accepted: [], duplicates: [] };
+  let viralBatch = [];
+  const allExisting = Array.from(existingBySource.values());
+  const repoIdIndex = new Map();
+  for (const [key, val] of headCache.entries()) {
+    if (Number.isInteger(val?.repoId) && val.repoId > 0) repoIdIndex.set(key, val.repoId);
+  }
+  if (typeof marketplaceFetcher === 'function' && Array.isArray(sourcesConfig?.marketplaces)) {
+    try {
+      const mktCandidates = await marketplaceFetcher(sourcesConfig.marketplaces);
+      marketplaceDedup = deduplicateCandidates(mktCandidates, allExisting, { repoIdIndex });
+    } catch (err) {
+      skipped.push({ id: 'marketplaces', kind: 'source', reason: err.message });
+    }
+  }
+  if (typeof viralScoutRunner === 'function' && sourcesConfig?.viralScouts) {
+    try {
+      const vCandidates = await viralScoutRunner(sourcesConfig.viralScouts);
+      const vDedup = deduplicateCandidates(
+        vCandidates,
+        [...allExisting, ...marketplaceDedup.accepted],
+        { repoIdIndex }
+      );
+      viralBatch = selectTierBBatch(vDedup.accepted, {
+        maxItems: sourcesConfig.viralScouts.tierBBatchCap ?? 15,
+      });
+    } catch (err) {
+      skipped.push({ id: 'viral-scouts', kind: 'source', reason: err.message });
     }
   }
 
@@ -597,11 +698,17 @@ export async function runDiscovery({
     dryRun,
     updates,
     additions,
+    remoteCandidates,
+    marketplaceAccepted: marketplaceDedup.accepted,
+    marketplaceDuplicates: marketplaceDedup.duplicates,
+    viralBatch,
     skipped,
     tierAUpdates: updates.filter((u) => u.trustTier === 'A'),
     tierBItems: [
       ...updates.filter((u) => u.trustTier !== 'A'),
       ...additions.filter((a) => a.trustTier !== 'A'),
+      ...remoteCandidates,
+      ...viralBatch,
     ],
     hasChanges: updates.length > 0 || additions.length > 0,
   };
@@ -618,17 +725,20 @@ export function formatDiscoveryPrBody(report) {
   ];
 
   if (report.updates.length > 0) {
-    lines.push('### Verified Upstream SHA Updates', '| Ability | Previous SHA | New SHA | Craft Score |', '|---|---|---|---:|');
+    lines.push('### Verified Upstream SHA Updates', '| Ability | Trust Tier | Previous SHA | New SHA | Craft Score | Notes |', '|---|---:|---|---|---:|---|');
     for (const u of report.updates) {
-      lines.push(`| \`${escapeCell(u.id)}\` | \`${escapeCell(u.previousCommit.slice(0, 10))}\` | \`${escapeCell(u.nextCommit.slice(0, 10))}\` | ${escapeCell(u.craftScore)}/100 |`);
+      const note = u.diffGuard?.demoted
+        ? `demoted: ${(u.diffGuard.reasons || []).join(', ')}`
+        : 'clean diff';
+      lines.push(`| \`${escapeCell(u.id)}\` | ${escapeCell(u.trustTier || 'B')} | \`${escapeCell(u.previousCommit.slice(0, 10))}\` | \`${escapeCell(u.nextCommit.slice(0, 10))}\` | ${escapeCell(u.craftScore)}/100 | ${escapeCell(note)} |`);
     }
     lines.push('');
   }
 
   if (report.additions.length > 0) {
-    lines.push('### New Verified Abilities', '| Ability | Source | Commit | Craft Score |', '|---|---|---|---:|');
+    lines.push('### New Verified Abilities', '| Ability | Trust Tier | Source | Commit | Craft Score |', '|---|---:|---|---|---:|');
     for (const a of report.additions) {
-      lines.push(`| \`${escapeCell(a.id)}\` | \`${escapeCell(a.repo)}/${escapeCell(a.path)}\` | \`${escapeCell(a.commit.slice(0, 10))}\` | ${escapeCell(a.craftScore)}/100 |`);
+      lines.push(`| \`${escapeCell(a.id)}\` | ${escapeCell(a.trustTier || 'B')} | \`${escapeCell(a.repo)}/${escapeCell(a.path)}\` | \`${escapeCell(a.commit.slice(0, 10))}\` | ${escapeCell(a.craftScore)}/100 |`);
     }
     lines.push('');
   }

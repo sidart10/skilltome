@@ -1,4 +1,10 @@
-import { isAllowedLicense } from '@skilltome/schema';
+import {
+  isAllowedLicense,
+  isBlockedProprietarySource,
+  isParentOfBlockedProprietarySource,
+  normalizeGitHubRepo,
+  parseSafeHttpsUrl,
+} from '@skilltome/schema';
 import { SOURCE_TIER_RANKS } from './dedup.js';
 
 export const SKILLSMP_DAILY_CAP = 50;
@@ -12,9 +18,28 @@ export const EXCLUDED_DISCOVERY_HOSTS = Object.freeze([
   'old.reddit.com',
   'oauth.reddit.com',
   'api.twitter.com',
+  'twitter.com',
   'api.x.com',
   'x.com',
   'clawhub.ai',
+]);
+
+const RESERVED_GITHUB_OWNERS = new Set([
+  'sponsors',
+  'orgs',
+  'topics',
+  'settings',
+  'features',
+  'marketplace',
+  'explore',
+  'about',
+  'pricing',
+  'collections',
+  'events',
+  'notifications',
+  'login',
+  'signup',
+  'search',
 ]);
 
 const GITHUB_URL_GLOBAL_RE =
@@ -31,12 +56,15 @@ function toSlug(raw) {
 }
 
 /**
- * Throws if a scout attempts to call any excluded discovery source
- * (Smithery, Glama, skills.sh/api, Reddit, X API, ClawHub).
+ * Validates that a scout URL is a safe public HTTPS URL (no loopback/private IPs,
+ * no HTTP/file schemes, no credentials) and not on the excluded discovery host blocklist.
  */
 export function assertAllowedScoutUrl(rawUrl) {
-  const parsed = new URL(String(rawUrl));
-  const host = parsed.hostname.toLowerCase();
+  const parsed = parseSafeHttpsUrl(rawUrl);
+  if (!parsed) {
+    throw new Error(`Scout URL "${String(rawUrl)}" must be a safe public HTTPS URL.`);
+  }
+  const host = parsed.hostname.toLowerCase().replace(/\.+$/, '');
   for (const blocked of EXCLUDED_DISCOVERY_HOSTS) {
     if (host === blocked || host.endsWith(`.${blocked}`)) {
       throw new Error(`Discovery source "${host}" is explicitly excluded by policy.`);
@@ -78,13 +106,21 @@ export function passesGitHubViralThreshold({
 }
 
 export function extractGitHubReposFromText(text) {
-  const found = new Set();
+  const found = [];
+  const seenLower = new Set();
   for (const match of String(text || '').matchAll(GITHUB_URL_GLOBAL_RE)) {
     const owner = match[1];
-    const name = match[2].replace(/\.git$/i, '').replace(/[).,;:!?]+$/, '');
-    if (owner && name) found.add(`${owner}/${name}`);
+    const name = match[2].replace(/[).,;:!?'"`]+$/, '').replace(/\.git$/i, '');
+    if (!owner || !name) continue;
+    if (RESERVED_GITHUB_OWNERS.has(owner.toLowerCase())) continue;
+    const normalized = normalizeGitHubRepo(`${owner}/${name}`);
+    if (!normalized) continue;
+    const lower = normalized.toLowerCase();
+    if (seenLower.has(lower)) continue;
+    seenLower.add(lower);
+    found.push(normalized);
   }
-  return Array.from(found);
+  return found;
 }
 
 export function createMemoryQuotaStore() {
@@ -97,6 +133,15 @@ export function createMemoryQuotaStore() {
       const next = (counts.get(key) ?? 0) + amount;
       counts.set(key, next);
       return next;
+    },
+    async tryConsume(key, cap, amount = 1) {
+      const current = counts.get(key) ?? 0;
+      if (!Number.isFinite(cap) || cap <= 0 || current + amount > cap) {
+        return { allowed: false, count: current };
+      }
+      const next = current + amount;
+      counts.set(key, next);
+      return { allowed: true, count: next };
     },
   };
 }
@@ -122,8 +167,10 @@ export async function scoutGitHubViral({
   const candidates = [];
   const skipped = [];
   const seen = new Set();
+  const pushedCutoff = new Date(nowMs - 90 * 86_400 * 1000).toISOString().slice(0, 10);
 
-  for (const q of queries) {
+  for (const rawQuery of queries) {
+    const q = /\bpushed:/.test(rawQuery) ? rawQuery : `${rawQuery} pushed:>=${pushedCutoff}`;
     const url = `https://api.github.com/search/repositories?q=${encodeURIComponent(q)}&sort=updated&per_page=30`;
     assertAllowedScoutUrl(url);
     const headers = {
@@ -132,16 +179,25 @@ export async function scoutGitHubViral({
     };
     if (token) headers.Authorization = `Bearer ${token}`;
 
-    const res = await fetchImpl(url, { headers, signal: AbortSignal.timeout(20_000) });
+    const res = await fetchImpl(url, {
+      redirect: 'error',
+      headers,
+      signal: AbortSignal.timeout(20_000),
+    });
     if (!res.ok) {
-      skipped.push({ id: q, reason: `GitHub Search HTTP ${res.status}` });
+      skipped.push({ id: rawQuery, reason: `GitHub Search HTTP ${res.status}` });
       continue;
     }
     const payload = await res.json();
     for (const item of Array.isArray(payload?.items) ? payload.items : []) {
-      const repo = item?.full_name;
+      const repo = normalizeGitHubRepo(item?.full_name);
       if (!repo || seen.has(repo.toLowerCase())) continue;
       seen.add(repo.toLowerCase());
+
+      if (isBlockedProprietarySource(repo, '') || isParentOfBlockedProprietarySource(repo, '')) {
+        skipped.push({ id: repo, reason: 'Blocked proprietary source repository' });
+        continue;
+      }
 
       const license = item?.license?.spdx_id ?? null;
       const starsGained7d = velocityByRepoId.get(item.id) ?? 0;
@@ -163,7 +219,7 @@ export async function scoutGitHubViral({
 
       candidates.push({
         id,
-        type: q.includes('mcp') ? 'mcp' : 'skill',
+        type: rawQuery.includes('mcp') ? 'mcp' : 'skill',
         sourceKind: 'git',
         repo,
         repoId: item.id,
@@ -171,11 +227,11 @@ export async function scoutGitHubViral({
         license,
         trustTier: 'B',
         sourceTier: SOURCE_TIER_RANKS.INDEPENDENT_COMMUNITY_OSS,
-        stars: Number(item.stargazers_count || 0),
-        velocity7d: Number(starsGained7d || 0),
+        stars: Math.max(0, Number(item.stargazers_count) || 0),
+        velocity7d: Math.max(0, Number(starsGained7d) || 0),
         qualityScore: 0,
-        discoverySource: `github-search:${q}`,
-        discoveredVia: [`github-search:${q}`],
+        discoverySource: `github-search:${rawQuery}`,
+        discoveredVia: [`github-search:${rawQuery}`],
         displayName: String(item.name || id).slice(0, 48),
         tagline: String(item.description || `Trending open-source repo (${repo}).`).trim().slice(0, 120),
       });
@@ -196,7 +252,10 @@ export async function scoutHnAlgolia({
 } = {}) {
   const url = `https://hn.algolia.com/api/v1/search_by_date?tags=story&query=${encodeURIComponent(query)}&hitsPerPage=30`;
   assertAllowedScoutUrl(url);
-  const res = await fetchImpl(url, { signal: AbortSignal.timeout(20_000) });
+  const res = await fetchImpl(url, {
+    redirect: 'error',
+    signal: AbortSignal.timeout(20_000),
+  });
   if (!res.ok) {
     throw new Error(`HN Algolia returned HTTP ${res.status}`);
   }
@@ -215,13 +274,31 @@ export async function scoutHnAlgolia({
     for (const repo of repos) {
       if (seen.has(repo.toLowerCase())) continue;
       seen.add(repo.toLowerCase());
-      const info = await resolveRepo(repo);
+
+      if (isBlockedProprietarySource(repo, '') || isParentOfBlockedProprietarySource(repo, '')) {
+        skipped.push({ id: repo, reason: 'Blocked proprietary source repository' });
+        continue;
+      }
+
+      let info;
+      try {
+        info = await resolveRepo(repo);
+      } catch (err) {
+        skipped.push({ id: repo, reason: `Repo resolution failed: ${err.message}` });
+        continue;
+      }
       if (!info || !isAllowedLicense(info.license)) {
         skipped.push({ id: repo, reason: `Missing/non-permissive license (${info?.license ?? 'none'})` });
         continue;
       }
+      const id = toSlug(repo.split('/')[1]);
+      if (!id || id.length < 3) {
+        skipped.push({ id: repo, reason: 'Derived slug shorter than 3 chars' });
+        continue;
+      }
+
       candidates.push({
-        id: toSlug(repo.split('/')[1]),
+        id,
         type: 'skill',
         sourceKind: 'git',
         repo,
@@ -230,8 +307,8 @@ export async function scoutHnAlgolia({
         license: info.license,
         trustTier: 'B',
         sourceTier: SOURCE_TIER_RANKS.INDEPENDENT_COMMUNITY_OSS,
-        stars: Number(info.stars || 0),
-        velocity7d: points,
+        stars: Math.max(0, Number(info.stars) || 0),
+        velocity7d: Math.max(0, points),
         qualityScore: 0,
         discoverySource: 'hn-algolia',
         discoveredVia: ['hn-algolia'],
@@ -280,7 +357,11 @@ export async function scoutBluesky({
     assertAllowedScoutUrl(reqInfo.url);
     const headers = { Accept: 'application/json' };
     if (reqInfo.auth && authToken) headers.Authorization = `Bearer ${authToken}`;
-    const res = await fetchImpl(reqInfo.url, { headers, signal: AbortSignal.timeout(20_000) });
+    const res = await fetchImpl(reqInfo.url, {
+      redirect: 'error',
+      headers,
+      signal: AbortSignal.timeout(20_000),
+    });
     if (!res.ok) {
       skipped.push({ id: reqInfo.label, reason: `Bluesky HTTP ${res.status}` });
       continue;
@@ -293,17 +374,38 @@ export async function scoutBluesky({
         : [];
 
     for (const post of posts) {
-      const text = `${post?.record?.text || ''} ${JSON.stringify(post?.record?.facets || [])}`;
+      const text = `${post?.record?.text || ''} ${post?.embed?.external?.uri || ''} ${JSON.stringify(post?.record?.facets || [])}`;
       for (const repo of extractGitHubReposFromText(text)) {
         if (seen.has(repo.toLowerCase())) continue;
         seen.add(repo.toLowerCase());
-        const info = await resolveRepo(repo);
-        if (!info || !isAllowedLicense(info.license) || Number(info.stars || 0) < minStars) {
-          skipped.push({ id: repo, reason: `Below threshold or non-permissive (${info?.stars ?? 0}★, ${info?.license ?? 'none'})` });
+
+        if (isBlockedProprietarySource(repo, '') || isParentOfBlockedProprietarySource(repo, '')) {
+          skipped.push({ id: repo, reason: 'Blocked proprietary source repository' });
           continue;
         }
+
+        let info;
+        try {
+          info = await resolveRepo(repo);
+        } catch (err) {
+          skipped.push({ id: repo, reason: `Repo resolution failed: ${err.message}` });
+          continue;
+        }
+        if (!info || !isAllowedLicense(info.license) || Number(info.stars || 0) < minStars) {
+          skipped.push({
+            id: repo,
+            reason: `Below threshold or non-permissive (${info?.stars ?? 0}★, ${info?.license ?? 'none'})`,
+          });
+          continue;
+        }
+        const id = toSlug(repo.split('/')[1]);
+        if (!id || id.length < 3) {
+          skipped.push({ id: repo, reason: 'Derived slug shorter than 3 chars' });
+          continue;
+        }
+
         candidates.push({
-          id: toSlug(repo.split('/')[1]),
+          id,
           type: 'skill',
           sourceKind: 'git',
           repo,
@@ -312,8 +414,8 @@ export async function scoutBluesky({
           license: info.license,
           trustTier: 'B',
           sourceTier: SOURCE_TIER_RANKS.INDEPENDENT_COMMUNITY_OSS,
-          stars: Number(info.stars || 0),
-          velocity7d: Number(info.velocity7d || 0),
+          stars: Math.max(0, Number(info.stars) || 0),
+          velocity7d: Math.max(0, Number(info.velocity7d) || 0),
           qualityScore: 0,
           discoverySource: reqInfo.label,
           discoveredVia: [reqInfo.label],
@@ -341,16 +443,35 @@ export async function scoutSkillsMp({
   resolveRepo = async () => null,
   nowMs = Date.now(),
 } = {}) {
-  const cap = Math.min(SKILLSMP_DAILY_CAP, Math.max(1, Number(dailyCap) || SKILLSMP_DAILY_CAP));
+  const parsedCap = Number(dailyCap);
+  const cap = Number.isFinite(parsedCap)
+    ? Math.max(0, Math.min(SKILLSMP_DAILY_CAP, Math.floor(parsedCap)))
+    : SKILLSMP_DAILY_CAP;
   const quotaKey = `skillsmp:${utcDayKey(nowMs)}`;
   const candidates = [];
   const skipped = [];
   const seen = new Set();
   let quotaExhausted = false;
 
+  if (cap === 0) {
+    return { candidates, skipped, quotaExhausted: true };
+  }
+
   for (const q of queries) {
-    const used = await quotaStore.getCount(quotaKey);
-    if (used >= cap) {
+    let allowed = false;
+    let used = 0;
+    if (typeof quotaStore.tryConsume === 'function') {
+      const consumed = await quotaStore.tryConsume(quotaKey, cap, 1);
+      allowed = consumed.allowed;
+      used = consumed.count;
+    } else {
+      used = await quotaStore.getCount(quotaKey);
+      if (used < cap) {
+        used = await quotaStore.increment(quotaKey, 1);
+        allowed = true;
+      }
+    }
+    if (!allowed) {
       quotaExhausted = true;
       skipped.push({ id: q, reason: `skillsmp.com daily cap reached (${used}/${cap})` });
       break;
@@ -358,9 +479,9 @@ export async function scoutSkillsMp({
 
     const url = `${baseUrl.replace(/\/$/, '')}?q=${encodeURIComponent(q)}`;
     assertAllowedScoutUrl(url);
-    await quotaStore.increment(quotaKey, 1);
 
     const res = await fetchImpl(url, {
+      redirect: 'error',
       headers: { Accept: 'application/json', 'User-Agent': 'skilltome-viral-scout/1.0' },
       signal: AbortSignal.timeout(20_000),
     });
@@ -375,17 +496,43 @@ export async function scoutSkillsMp({
         ? payload.items
         : [];
     for (const row of rows) {
-      const repos = extractGitHubReposFromText(`${row?.githubUrl || ''} ${row?.url || ''} ${row?.repo || ''}`);
+      const extracted = extractGitHubReposFromText(`${row?.githubUrl || ''} ${row?.url || ''} ${row?.repo || ''}`);
+      const bareRepo = typeof row?.repo === 'string' ? normalizeGitHubRepo(row.repo) : null;
+      const repos = bareRepo && !extracted.some((r) => r.toLowerCase() === bareRepo.toLowerCase())
+        ? [bareRepo, ...extracted]
+        : extracted;
+
       for (const repo of repos) {
         if (seen.has(repo.toLowerCase())) continue;
         seen.add(repo.toLowerCase());
-        const info = await resolveRepo(repo);
-        if (!info || !isAllowedLicense(info.license) || Number(info.stars || 0) < minStars) {
-          skipped.push({ id: repo, reason: `Below threshold or non-permissive (${info?.stars ?? 0}★, ${info?.license ?? 'none'})` });
+
+        if (isBlockedProprietarySource(repo, '') || isParentOfBlockedProprietarySource(repo, '')) {
+          skipped.push({ id: repo, reason: 'Blocked proprietary source repository' });
           continue;
         }
+
+        let info;
+        try {
+          info = await resolveRepo(repo);
+        } catch (err) {
+          skipped.push({ id: repo, reason: `Repo resolution failed: ${err.message}` });
+          continue;
+        }
+        if (!info || !isAllowedLicense(info.license) || Number(info.stars || 0) < minStars) {
+          skipped.push({
+            id: repo,
+            reason: `Below threshold or non-permissive (${info?.stars ?? 0}★, ${info?.license ?? 'none'})`,
+          });
+          continue;
+        }
+        const id = toSlug(repo.split('/')[1]);
+        if (!id || id.length < 3) {
+          skipped.push({ id: repo, reason: 'Derived slug shorter than 3 chars' });
+          continue;
+        }
+
         candidates.push({
-          id: toSlug(repo.split('/')[1]),
+          id,
           type: 'skill',
           sourceKind: 'git',
           repo,
@@ -394,8 +541,8 @@ export async function scoutSkillsMp({
           license: info.license,
           trustTier: 'B',
           sourceTier: SOURCE_TIER_RANKS.THIRD_PARTY_AGGREGATOR,
-          stars: Number(info.stars || 0),
-          velocity7d: Number(info.velocity7d || 0),
+          stars: Math.max(0, Number(info.stars) || 0),
+          velocity7d: Math.max(0, Number(info.velocity7d) || 0),
           qualityScore: Number(row?.qualityScore || 0),
           discoverySource: 'skillsmp',
           discoveredVia: ['skillsmp'],
@@ -413,14 +560,22 @@ export async function scoutSkillsMp({
  * Ranks Tier B candidates deterministically by velocity + quality score and caps batch size at `<= 15`.
  */
 export function selectTierBBatch(candidates = [], { maxItems = TIER_B_BATCH_CAP } = {}) {
-  const cap = Math.max(1, Math.min(TIER_B_BATCH_CAP, Number(maxItems) || TIER_B_BATCH_CAP));
+  const parsedMax = Number(maxItems);
+  const cap = Number.isFinite(parsedMax)
+    ? Math.max(0, Math.min(TIER_B_BATCH_CAP, Math.floor(parsedMax)))
+    : TIER_B_BATCH_CAP;
+  if (cap === 0) return [];
+
   const scored = candidates.map((c) => {
-    const velocity = Number(c.velocity7d || 0);
-    const stars = Number(c.stars || 0);
+    const velocity = Math.max(0, Number(c.velocity7d) || 0);
+    const stars = Math.max(0, Number(c.stars) || 0);
     const quality = Number(c.qualityScore || c.craftScore || 0);
     const score = velocity * 3 + Math.log10(stars + 1) * 15 + quality;
     return { candidate: c, score };
   });
-  scored.sort((a, b) => b.score - a.score || String(a.candidate.id || '').localeCompare(String(b.candidate.id || '')));
+  scored.sort(
+    (a, b) =>
+      b.score - a.score || String(a.candidate.id || '').localeCompare(String(b.candidate.id || ''))
+  );
   return scored.slice(0, cap).map((s) => s.candidate);
 }
