@@ -10,6 +10,11 @@ import {
 } from './budget.js';
 import { readMaterializedDirectory } from './materialize.js';
 import { verifyMcpPackageRegistry, verifyRemoteMcp } from './mcp-verify.js';
+import {
+  DEFAULT_ANTHROPIC_OIDC_AUDIENCE,
+  DEFAULT_ANTHROPIC_TOKEN_ENDPOINT,
+  exchangeAnthropicOidcToken,
+} from './oidc.js';
 import { extractCodeSnippet, runStage1 } from './stage1.js';
 import {
   CANONICAL_VERTICAL_CATEGORIES,
@@ -28,6 +33,8 @@ import {
 export {
   CANONICAL_VERTICAL_CATEGORIES,
   DEFAULT_ANTHROPIC_MODEL,
+  DEFAULT_ANTHROPIC_OIDC_AUDIENCE,
+  DEFAULT_ANTHROPIC_TOKEN_ENDPOINT,
   DEFAULT_DAILY_STAGE2_CALL_CAP,
   HAIKU_55_PRICING,
   HAIKU_RUBRIC_VERSION,
@@ -41,6 +48,7 @@ export {
   createAnthropicJudge,
   defaultDeterministicJudge,
   estimateAnthropicHaikuCostUsd,
+  exchangeAnthropicOidcToken,
   readMaterializedDirectory,
   resolveStage2Judge,
   runStage2,

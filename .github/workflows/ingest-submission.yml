@@ -38,6 +38,7 @@ jobs:
     permissions:
       contents: read
       issues: read
+      id-token: write
     runs-on: ubuntu-latest
     timeout-minutes: 25
     outputs:
@@ -111,8 +112,21 @@ jobs:
           EVENT_ISSUE_UPDATED_AT: ${{ github.event.issue.updated_at }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          ANTHROPIC_WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
+          TOKEN_FILE="$RUNNER_TEMP/anthropic-oidc-token"
+          trap 'rm -f "$TOKEN_FILE"' EXIT
+          if [ -n "$ANTHROPIC_ORGANIZATION_ID" ] && [ -n "$ANTHROPIC_FEDERATION_RULE_ID" ] && [ -n "$ACTIONS_ID_TOKEN_REQUEST_URL" ]; then
+            node scripts/exchange-anthropic-oidc.mjs --out-file "$TOKEN_FILE"
+            ANTHROPIC_AUTH_TOKEN=$(cat "$TOKEN_FILE")
+            export ANTHROPIC_AUTH_TOKEN
+            rm -f "$TOKEN_FILE"
+            unset ANTHROPIC_API_KEY
+          fi
           EXTRA_ARGS=(--dry-run)
           if [ "$DRY_RUN" != "true" ]; then
             EXTRA_ARGS+=(--pr-pending)

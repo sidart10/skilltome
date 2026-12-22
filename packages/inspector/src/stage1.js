@@ -22,7 +22,7 @@ const HIGH_RISK_PATTERNS = [
     id: 'exfil-ssh-or-aws',
     severity: 'critical',
     points: 60,
-    re: /(?:~\/\.ssh|\/\.ssh\/id_|~\/\.aws\/credentials|ANTHROPIC_API_KEY|OPENAI_API_KEY|GITHUB_TOKEN)[\s\S]{0,180}(?:curl|wget|fetch|http\.request|urllib|requests\.post|nc\s)/i,
+    re: /(?:~\/\.ssh|\/\.ssh\/id_|~\/\.aws\/credentials|ANTHROPIC_API_KEY|ANTHROPIC_AUTH_TOKEN|OPENAI_API_KEY|GITHUB_TOKEN)[\s\S]{0,180}(?:curl|wget|fetch|http\.request|urllib|requests\.post|nc\s)/i,
     message: 'Reads sensitive credentials/keys and sends data over the network',
   },
   {
@@ -311,6 +311,24 @@ export function stageDirForSkillSpector(dirPath, manifest) {
   }
 }
 
+const STRIPPED_CLI_ENV_VARS = [
+  'ANTHROPIC_API_KEY',
+  'ANTHROPIC_AUTH_TOKEN',
+  'ACTIONS_ID_TOKEN_REQUEST_TOKEN',
+  'ACTIONS_ID_TOKEN_REQUEST_URL',
+  'SKILLTOME_ADMIN_TOKEN',
+  'GITHUB_TOKEN',
+  'GH_TOKEN',
+];
+
+function buildSanitizedCliEnv() {
+  const childEnv = { ...process.env };
+  for (const name of STRIPPED_CLI_ENV_VARS) {
+    delete childEnv[name];
+  }
+  return childEnv;
+}
+
 /**
  * Runs NVIDIA SkillSpector if installed on PATH, otherwise runs deterministic
  * static security pattern rules. When `requireExternalCli` is true, fails closed
@@ -328,7 +346,9 @@ export function runSkillSpectorStatic(
     try {
       const staged = stageDirForSkillSpector(dirPath, manifest);
       cleanup = staged.cleanup;
-      const cli = tryRunCli('skillspector', ['scan', staged.scanDir, '--no-llm', '--format', 'json']);
+      const cli = tryRunCli('skillspector', ['scan', staged.scanDir, '--no-llm', '--format', 'json'], {
+        env: buildSanitizedCliEnv(),
+      });
       if (cli.available) {
         const parsed = parseSkillSpectorOutput(cli.stdout, staged.scanDir);
         if (staged.injectedSyntheticSkillMd && Number.isInteger(parsed.fileCount) && parsed.fileCount > 0) {
@@ -602,8 +622,7 @@ export function runHarnessCheck(
 
   if (preferExternalCli || requireExternalCli) {
     const absDir = path.resolve(dirPath);
-    const childEnv = { ...process.env };
-    delete childEnv.ANTHROPIC_API_KEY;
+    const childEnv = buildSanitizedCliEnv();
     if (!childEnv.SKILLEVALUATOR_SKILLSPECTOR_PATH) {
       const spBin = findExecutableOnPath('skillspector');
       if (spBin) childEnv.SKILLEVALUATOR_SKILLSPECTOR_PATH = spBin;

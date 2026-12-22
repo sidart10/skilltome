@@ -37,6 +37,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     permissions:
       contents: read
+      id-token: write
     runs-on: ubuntu-latest
     timeout-minutes: 25
     outputs:
@@ -94,8 +95,21 @@ jobs:
           SKILLTOME_ADMIN_TOKEN: ${{ secrets.SKILLTOME_ADMIN_TOKEN }}
           MCP_BASE_URL: https://mcp.skilltome.xyz
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          ANTHROPIC_WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
+          TOKEN_FILE="$RUNNER_TEMP/anthropic-oidc-token"
+          trap 'rm -f "$TOKEN_FILE"' EXIT
+          if [ -n "$ANTHROPIC_ORGANIZATION_ID" ] && [ -n "$ANTHROPIC_FEDERATION_RULE_ID" ] && [ -n "$ACTIONS_ID_TOKEN_REQUEST_URL" ]; then
+            node scripts/exchange-anthropic-oidc.mjs --out-file "$TOKEN_FILE"
+            ANTHROPIC_AUTH_TOKEN=$(cat "$TOKEN_FILE")
+            export ANTHROPIC_AUTH_TOKEN
+            rm -f "$TOKEN_FILE"
+            unset ANTHROPIC_API_KEY
+          fi
           PR_BODY="$RUNNER_TEMP/skilltome-discovery-pr.md"
           GATE_OUT="$RUNNER_TEMP/auto-merge-gate.json"
           D1_AUTO_MERGE="false"
@@ -103,7 +117,7 @@ jobs:
             D1_AUTO_MERGE=$(curl -sfS --max-time 10 -H "Authorization: Bearer ${SKILLTOME_ADMIN_TOKEN}" "${MCP_BASE_URL}/api/v1/admin/config/auto-merge" | node --input-type=module -e 'import fs from "node:fs"; try { const d = JSON.parse(fs.readFileSync(0, "utf8")); console.log(d?.autoMergeEnabled === true ? "true" : "false"); } catch { console.log("false"); }' || echo "false")
           fi
           EXTRA_ARGS=(--mode "$DISCOVERY_MODE" --max-new "$MAX_NEW" --require-external-cli --budget-file .cache/spend-budget.json --gate-out "$GATE_OUT" --pr-body "$PR_BODY" --auto-merge-repo-var "$AUTO_MERGE_REPO_VAR" --auto-merge-d1-flag "$D1_AUTO_MERGE")
-          if [ -n "$ANTHROPIC_API_KEY" ]; then
+          if [ -n "$ANTHROPIC_AUTH_TOKEN" ] || [ -n "$ANTHROPIC_API_KEY" ]; then
             EXTRA_ARGS+=(--require-llm)
           fi
           if [ "$DRY_RUN" = "true" ]; then

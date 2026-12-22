@@ -993,6 +993,50 @@ export function ok() { return true; }
     assert.match(wf, /c\.body\.startsWith\(marker\)/);
   });
 
+  it('scopes Workload Identity OIDC id-token: write strictly to trusted main-branch inspection jobs', () => {
+    const loadWf = (name) => {
+      const wfPath = path.join(appRoot, '.github/workflows', name);
+      const text = fs.readFileSync(wfPath, 'utf8');
+      const doc = JSON.parse(
+        execFileSync('ruby', ['-ryaml', '-rjson', '-e', 'puts JSON.generate(YAML.load_file(ARGV[0]))', wfPath], {
+          encoding: 'utf8',
+        })
+      );
+      return { text, doc };
+    };
+
+    const discover = loadWf('discover-catalog.yml');
+    assert.equal(discover.doc.jobs.discover.permissions['id-token'], 'write');
+    assert.equal(discover.doc.jobs.open_pr.permissions['id-token'], undefined);
+    assert.equal(discover.doc.jobs.ops_alert.permissions['id-token'], undefined);
+    assert.match(discover.text, /scripts\/exchange-anthropic-oidc\.mjs --out-file "\$TOKEN_FILE"/);
+    assert.equal(/ANTHROPIC_AUTH_TOKEN.*GITHUB_(ENV|OUTPUT)/.test(discover.text), false);
+
+    const release = loadWf('release.yml');
+    assert.equal(release.doc.jobs.prepare.permissions['id-token'], undefined);
+    assert.equal(release.doc.jobs.scan_shards.permissions['id-token'], 'write');
+    assert.equal(release.doc.jobs.build_and_verify.permissions['id-token'], undefined);
+    assert.equal(release.doc.jobs.deploy.permissions['id-token'], undefined);
+    assert.match(release.text, /scripts\/exchange-anthropic-oidc\.mjs --out-file "\$TOKEN_FILE"/);
+    assert.equal(/ANTHROPIC_AUTH_TOKEN.*GITHUB_(ENV|OUTPUT)/.test(release.text), false);
+
+    const ingest = loadWf('ingest-submission.yml');
+    assert.equal(ingest.doc.jobs.inspect.permissions['id-token'], 'write');
+    assert.equal(ingest.doc.jobs.publish_and_report.permissions['id-token'], undefined);
+    assert.match(ingest.text, /scripts\/exchange-anthropic-oidc\.mjs --out-file "\$TOKEN_FILE"/);
+    assert.equal(/ANTHROPIC_AUTH_TOKEN.*GITHUB_(ENV|OUTPUT)/.test(ingest.text), false);
+
+    const inspectPr = loadWf('inspect-pr.yml');
+    for (const [jobName, job] of Object.entries(inspectPr.doc.jobs)) {
+      assert.equal(
+        job.permissions?.['id-token'],
+        undefined,
+        `inspect-pr.yml/${jobName} must NOT request id-token: write`
+      );
+    }
+    assert.equal(inspectPr.text.includes('exchange-anthropic-oidc.mjs'), false);
+  });
+
   it('all GitHub workflows enforce empty top-level permissions, 40-char SHA pinning, zero run interpolation, and persist-credentials: false', () => {
     const wfDir = path.join(appRoot, '.github/workflows');
     const files = fs.readdirSync(wfDir).filter((f) => f.endsWith('.yml') || f.endsWith('.yaml')).sort();
@@ -1366,8 +1410,10 @@ export function ok() { return true; }
       );
 
       const prevKey = process.env.ANTHROPIC_API_KEY;
+      const prevAuth = process.env.ANTHROPIC_AUTH_TOKEN;
       try {
         delete process.env.ANTHROPIC_API_KEY;
+        delete process.env.ANTHROPIC_AUTH_TOKEN;
         await assert.rejects(
           () =>
             inspectManifestFiles({
@@ -1381,6 +1427,7 @@ export function ok() { return true; }
         );
       } finally {
         if (prevKey !== undefined) process.env.ANTHROPIC_API_KEY = prevKey;
+        if (prevAuth !== undefined) process.env.ANTHROPIC_AUTH_TOKEN = prevAuth;
       }
 
       const report = await inspectManifestFiles({

@@ -429,6 +429,142 @@ description: Design and build distinctive, accessible web interfaces with discip
     assert.throws(() => resolveStage2Judge({ requireLlm: true, useLlm: false, apiKey: 'sk-ant-test' }), /--require-llm/);
   });
 
+  it('supports OAuth Bearer authToken precedence over apiKey and strips OIDC/API tokens from both CLIs', async () => {
+    const okJson = () => ({
+      ok: true,
+      json: async () => ({
+        usage: { input_tokens: 10, output_tokens: 10 },
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify({
+              securityVerdict: 'pass',
+              securityNotes: [],
+              rubric: { specificity: 80, structure: 80, portability: 80, completeness: 80, provenance: 80 },
+              craftScore: 80,
+              feedback: [],
+              storefront: {
+                displayName: 'Auth Demo',
+                category: 'engineering',
+                tags: ['auth-demo'],
+                tagline: 'Verifies Bearer vs x-api-key header selection.',
+                plainSummary: 'Checks auth header routing for Workload Identity OIDC tokens.',
+                highlights: ['Bearer auth', 'OIDC ready'],
+                artifactSeed: 'layered-glass-planes',
+              },
+            }),
+          },
+        ],
+      }),
+    });
+    const sampleStage1 = { security: { riskScore: 0, engine: 'builtin-static', findings: [] }, harness: { harnessCompat: {} } };
+    const sampleFiles = [{ path: 'SKILL.md', text: '# Auth Demo\n' }];
+    const sampleManifest = baseManifest({ id: 'auth-demo' });
+
+    const seenHeaders = [];
+    const fetchImpl = async (_url, init) => {
+      seenHeaders.push({ ...init.headers });
+      return okJson();
+    };
+
+    const prevAuth = process.env.ANTHROPIC_AUTH_TOKEN;
+    try {
+      // 1) authToken sends Authorization: Bearer and takes precedence over apiKey
+      const oauthJudge = resolveStage2Judge({
+        useLlm: 'auto',
+        authToken: 'sk-ant-oat01-test-bearer',
+        apiKey: 'sk-ant-api03-ignored',
+        fetchImpl,
+      });
+      assert.equal(oauthJudge.authMode, 'oauth-bearer');
+      await oauthJudge.judge({ manifest: sampleManifest, files: sampleFiles, stage1: sampleStage1 });
+      assert.equal(seenHeaders[0].authorization, 'Bearer sk-ant-oat01-test-bearer');
+      assert.equal(seenHeaders[0]['x-api-key'], undefined);
+
+      // 2) Explicit apiKey suppresses inherited process.env.ANTHROPIC_AUTH_TOKEN
+      process.env.ANTHROPIC_AUTH_TOKEN = 'sk-ant-oat01-should-be-ignored';
+      const apiKeyJudge = resolveStage2Judge({
+        useLlm: 'auto',
+        apiKey: 'sk-ant-api03-explicit',
+        fetchImpl,
+      });
+      assert.equal(apiKeyJudge.authMode, 'api-key');
+      await apiKeyJudge.judge({ manifest: sampleManifest, files: sampleFiles, stage1: sampleStage1 });
+      assert.equal(seenHeaders[1]['x-api-key'], 'sk-ant-api03-explicit');
+      assert.equal(seenHeaders[1].authorization, undefined);
+
+      // 3) OAuth token passed via apiKey still uses Authorization: Bearer
+      const oatViaApiKey = resolveStage2Judge({
+        useLlm: 'auto',
+        apiKey: 'sk-ant-oat01-via-apikey',
+        fetchImpl,
+      });
+      assert.equal(oatViaApiKey.authMode, 'oauth-bearer');
+      await oatViaApiKey.judge({ manifest: sampleManifest, files: sampleFiles, stage1: sampleStage1 });
+      assert.equal(seenHeaders[2].authorization, 'Bearer sk-ant-oat01-via-apikey');
+      assert.equal(seenHeaders[2]['x-api-key'], undefined);
+
+      // 4) Deterministic mode reports authMode: 'none'
+      const detJudge = resolveStage2Judge({ useLlm: false });
+      assert.equal(detJudge.authMode, 'none');
+    } finally {
+      if (prevAuth === undefined) delete process.env.ANTHROPIC_AUTH_TOKEN;
+      else process.env.ANTHROPIC_AUTH_TOKEN = prevAuth;
+    }
+
+    // 5) skillspector child process also strips ANTHROPIC_AUTH_TOKEN, ANTHROPIC_API_KEY, and OIDC vars
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-sp-env-'));
+    const binDir = path.join(tmp, 'bin');
+    const skillDir = path.join(tmp, 'skill');
+    const envLog = path.join(tmp, 'sp-env.json');
+    fs.mkdirSync(binDir, { recursive: true });
+    fs.mkdirSync(skillDir, { recursive: true });
+    fs.writeFileSync(path.join(skillDir, 'SKILL.md'), '---\nname: sp-env-demo\n---\n# Demo\n', 'utf8');
+    fs.writeFileSync(
+      path.join(binDir, 'skillspector'),
+      `#!/usr/bin/env node
+const fs = require('node:fs');
+fs.writeFileSync(${JSON.stringify(envLog)}, JSON.stringify({
+  hasApiKey: 'ANTHROPIC_API_KEY' in process.env,
+  hasAuthToken: 'ANTHROPIC_AUTH_TOKEN' in process.env,
+  hasOidcToken: 'ACTIONS_ID_TOKEN_REQUEST_TOKEN' in process.env,
+  hasOidcUrl: 'ACTIONS_ID_TOKEN_REQUEST_URL' in process.env,
+}));
+console.log(JSON.stringify({ risk_assessment: { score: 0, severity: 'NONE', recommendation: 'ALLOW' }, issues: [] }));
+`,
+      { mode: 0o755 }
+    );
+    const prevPath = process.env.PATH;
+    const saved = {
+      ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
+      ANTHROPIC_AUTH_TOKEN: process.env.ANTHROPIC_AUTH_TOKEN,
+      ACTIONS_ID_TOKEN_REQUEST_TOKEN: process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN,
+      ACTIONS_ID_TOKEN_REQUEST_URL: process.env.ACTIONS_ID_TOKEN_REQUEST_URL,
+    };
+    try {
+      process.env.PATH = `${binDir}:${prevPath}`;
+      process.env.ANTHROPIC_API_KEY = 'sk-ant-strip';
+      process.env.ANTHROPIC_AUTH_TOKEN = 'sk-ant-oat01-strip';
+      process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN = 'oidc-strip';
+      process.env.ACTIONS_ID_TOKEN_REQUEST_URL = 'https://token.actions.githubusercontent.com/oidc';
+      const spRes = runSkillSpectorStatic(skillDir, [], { preferExternalCli: true, requireExternalCli: true });
+      assert.equal(spRes.engine, 'nvidia-skillspector');
+      assert.deepEqual(JSON.parse(fs.readFileSync(envLog, 'utf8')), {
+        hasApiKey: false,
+        hasAuthToken: false,
+        hasOidcToken: false,
+        hasOidcUrl: false,
+      });
+    } finally {
+      process.env.PATH = prevPath;
+      for (const [k, v] of Object.entries(saved)) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
   it('stub skillspector enforces recommendation BLOCK, exit 2 crash, and safe non-skill symlink staging', async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-stub-sp-'));
     const binDir = path.join(tmp, 'bin');
@@ -1305,7 +1441,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const args = process.argv.slice(2);
 fs.appendFileSync(${JSON.stringify(callsLog)}, args[0] + '\\n');
-fs.writeFileSync(${JSON.stringify(envLog)}, JSON.stringify({ hasKey: 'ANTHROPIC_API_KEY' in process.env, target: path.basename(args[1] || '') }));
+fs.writeFileSync(${JSON.stringify(envLog)}, JSON.stringify({ hasKey: 'ANTHROPIC_API_KEY' in process.env, hasAuthToken: 'ANTHROPIC_AUTH_TOKEN' in process.env, hasOidcToken: 'ACTIONS_ID_TOKEN_REQUEST_TOKEN' in process.env, target: path.basename(args[1] || '') }));
 if (args[0] === 'validate') {
   const outIdx = args.indexOf('-o');
   const outDir = args[outIdx + 1];
@@ -1332,9 +1468,13 @@ process.exit(2);
 
     const prevPath = process.env.PATH;
     const prevKey = process.env.ANTHROPIC_API_KEY;
+    const prevAuth = process.env.ANTHROPIC_AUTH_TOKEN;
+    const prevOidc = process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
     try {
       process.env.PATH = `${binDir}:${prevPath}`;
       process.env.ANTHROPIC_API_KEY = 'sk-ant-should-be-stripped';
+      process.env.ANTHROPIC_AUTH_TOKEN = 'sk-ant-oat01-should-be-stripped';
+      process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN = 'oidc-should-be-stripped';
       const res = runHarnessCheck(skillDir, baseManifest({ id: 'fallback-id' }), [], {
         preferExternalCli: true,
         requireExternalCli: true,
@@ -1349,11 +1489,17 @@ process.exit(2);
       assert.deepEqual(seenCalls, ['validate'], 'Should not invoke redundant harness-check');
       const seenEnv = JSON.parse(fs.readFileSync(envLog, 'utf8'));
       assert.equal(seenEnv.hasKey, false, 'ANTHROPIC_API_KEY must be stripped from skillevaluator child env');
+      assert.equal(seenEnv.hasAuthToken, false, 'ANTHROPIC_AUTH_TOKEN must be stripped from skillevaluator child env');
+      assert.equal(seenEnv.hasOidcToken, false, 'ACTIONS_ID_TOKEN_REQUEST_TOKEN must be stripped from skillevaluator child env');
       assert.equal(seenEnv.target, 'kebab-demo', 'Should stage into kebab-case frontmatter name');
     } finally {
       process.env.PATH = prevPath;
       if (prevKey === undefined) delete process.env.ANTHROPIC_API_KEY;
       else process.env.ANTHROPIC_API_KEY = prevKey;
+      if (prevAuth === undefined) delete process.env.ANTHROPIC_AUTH_TOKEN;
+      else process.env.ANTHROPIC_AUTH_TOKEN = prevAuth;
+      if (prevOidc === undefined) delete process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
+      else process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN = prevOidc;
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
