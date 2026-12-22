@@ -1,73 +1,77 @@
 {
-  "generatedAt": "2026-12-22T05:14:11.926Z",
+  "generatedAt": "2026-12-22T06:16:44.034Z",
   "scannerVersion": "2.12.0",
-  "totalScanned": 156,
-  "cleanCount": 58,
-  "observedCount": 98,
+  "totalScanned": 197,
+  "cleanCount": 75,
+  "observedCount": 122,
   "maxRisk": 49,
   "categoryTotals": [
+    {
+      "name": "MCP Rug Pull",
+      "count": 211
+    },
     {
       "name": "Supply Chain",
       "count": 120
     },
     {
-      "name": "MCP Rug Pull",
-      "count": 118
-    },
-    {
       "name": "Excessive Agency",
-      "count": 60
-    },
-    {
-      "name": "Agent Snooping",
-      "count": 34
+      "count": 65
     },
     {
       "name": "Data Exfiltration",
-      "count": 32
+      "count": 49
+    },
+    {
+      "name": "Agent Snooping",
+      "count": 40
     },
     {
       "name": "Privilege Escalation",
-      "count": 29
-    },
-    {
-      "name": "Rogue Agent",
-      "count": 17
+      "count": 30
     },
     {
       "name": "analysis-evasion",
-      "count": 16
+      "count": 20
+    },
+    {
+      "name": "Rogue Agent",
+      "count": 20
+    },
+    {
+      "name": "MCP Least Privilege",
+      "count": 17
     },
     {
       "name": "Dangerous Code Execution",
-      "count": 15
+      "count": 16
     },
     {
       "name": "Prompt Injection",
       "count": 15
     },
     {
-      "name": "MCP Least Privilege",
-      "count": 12
-    },
-    {
       "name": "Memory Poisoning",
       "count": 8
     },
     {
-      "name": "Anti-Refusal",
-      "count": 4
-    },
-    {
-      "name": "System Prompt Leakage",
-      "count": 2
-    },
-    {
       "name": "Tool Misuse",
-      "count": 2
+      "count": 6
+    },
+    {
+      "name": "Anti-Refusal",
+      "count": 5
     },
     {
       "name": "Trigger Abuse",
+      "count": 3
+    },
+    {
+      "name": "Bundled Execution Surface",
+      "count": 2
+    },
+    {
+      "name": "System Prompt Leakage",
       "count": 2
     },
     {
@@ -76,6 +80,129 @@
     }
   ],
   "reports": {
+    "aimlapi-models": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 14,
+      "severity": "LOW",
+      "recommendation": "CAUTION",
+      "fileCount": 7,
+      "observationCount": 3,
+      "categories": [
+        {
+          "name": "Data Exfiltration",
+          "count": 2
+        },
+        {
+          "name": "MCP Least Privilege",
+          "count": 1
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "LP3",
+          "category": "MCP Least Privilege",
+          "title": "LP3",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 1,
+          "message": "Without declared permissions the skill's intent is opaque and cannot be validated.",
+          "remediation": "Declare the skill's tool scope: for Claude Code / Agent Skills SKILL.md, list the tools the skill may invoke in the 'allowed-tools' frontmatter field; for MCP server manifests, add a 'permissions' list naming the required capabilities.",
+          "snippet": [
+            {
+              "line": 1,
+              "text": "---",
+              "highlight": true
+            },
+            {
+              "line": 2,
+              "text": "name: aimlapi-models",
+              "highlight": false
+            },
+            {
+              "line": 3,
+              "text": "description: \"Use when choosing an AI/ML API (aimlapi) model for a task, turning an informal model name into an exact id, comparing models or prices, checking w",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "E1",
+          "category": "Data Exfiltration",
+          "title": "External Transmission",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 28,
+          "message": "Data is being sent to an external URL. This could be legitimate telemetry or data exfiltration. Manual review is recommended.",
+          "remediation": "Verify the destination URL is trusted and necessary. Remove or replace with documented APIs. Ensure no secrets, tokens, or PII are transmitted.",
+          "snippet": [
+            {
+              "line": 26,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 27,
+              "text": "```bash",
+              "highlight": false
+            },
+            {
+              "line": 28,
+              "text": "curl -s 'https://api.aimlapi.com/v1/models?output_modalities=video&capabilities=image_to_video&include=pricing'",
+              "highlight": true
+            },
+            {
+              "line": 29,
+              "text": "python3 scripts/models.py search \"veo\"",
+              "highlight": false
+            },
+            {
+              "line": 30,
+              "text": "python3 scripts/models.py list --type openai/chat-completions --sort newest --limit 20",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "E1",
+          "category": "Data Exfiltration",
+          "title": "External Transmission",
+          "severity": "medium",
+          "file": "references/catalogue.md",
+          "line": 21,
+          "message": "Data is being sent to an external URL. This could be legitimate telemetry or data exfiltration. Manual review is recommended.",
+          "remediation": "Verify the destination URL is trusted and necessary. Remove or replace with documented APIs. Ensure no secrets, tokens, or PII are transmitted.",
+          "snippet": [
+            {
+              "line": 19,
+              "text": "        \"url\": \"https://aimlapi.com/models/chat-gpt-4o-mini\",",
+              "highlight": false
+            },
+            {
+              "line": 20,
+              "text": "        \"docsUrl\": \"https://docs.aimlapi.com/api-references/text-models-llm/openai/gpt-4o-mini\",",
+              "highlight": false
+            },
+            {
+              "line": 21,
+              "text": "        \"docsJson\": \"https://api.aimlapi.com/docs-json?model=openai%2Fgpt-4o-mini&endpoint=openai%2Fchat-completions\"",
+              "highlight": true
+            },
+            {
+              "line": 22,
+              "text": "      },",
+              "highlight": false
+            },
+            {
+              "line": 23,
+              "text": "      \"type\": \"openai/chat-completions\",",
+              "highlight": false
+            }
+          ]
+        }
+      ]
+    },
     "ms-podcast-generation": {
       "engine": "nvidia-skillspector",
       "scannerVersion": "2.12.0",
@@ -125,6 +252,208 @@
             {
               "line": 122,
               "text": "",
+              "highlight": false
+            }
+          ]
+        }
+      ]
+    },
+    "aimlapi-errors": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 48,
+      "severity": "MEDIUM",
+      "recommendation": "CAUTION",
+      "fileCount": 6,
+      "observationCount": 5,
+      "categories": [
+        {
+          "name": "Data Exfiltration",
+          "count": 3
+        },
+        {
+          "name": "analysis-evasion",
+          "count": 2
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "AE1",
+          "category": "analysis-evasion",
+          "title": "Incomplete referenced artifact analysis",
+          "severity": "high",
+          "file": "SKILL.md",
+          "line": 32,
+          "message": "Referenced artifact was not completely inspected",
+          "remediation": "Review the reported expression and analyzer's parsing limitation; correct the scanner if it misinterprets valid source, then rerun the scan. Keep required references; incomplete analysis is not proof of malicious evasion.",
+          "snippet": [
+            {
+              "line": 30,
+              "text": "### 3. Retry safely",
+              "highlight": false
+            },
+            {
+              "line": 31,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 32,
+              "text": "Retry `429` and `500`, `502`, `503` with `Retry-After` or exponential backoff with jitter, three or four times at most: helpers in Python and TypeScript are in ",
+              "highlight": true
+            },
+            {
+              "line": 33,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 34,
+              "text": "A `200` can still be an error: after 60 seconds the API keeps the connection open with spaces, which fixes the status at `200`, so a later failure arrives as `{",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "AE1",
+          "category": "analysis-evasion",
+          "title": "Incomplete referenced artifact analysis",
+          "severity": "high",
+          "file": "SKILL.md",
+          "line": 88,
+          "message": "Referenced artifact was not completely inspected",
+          "remediation": "Review the reported expression and analyzer's parsing limitation; correct the scanner if it misinterprets valid source, then rerun the scan. Keep required references; incomplete analysis is not proof of malicious evasion.",
+          "snippet": [
+            {
+              "line": 86,
+              "text": "- https://docs.aimlapi.com/errors-and-messages/errors-with-status-code-4xx.md",
+              "highlight": false
+            },
+            {
+              "line": 87,
+              "text": "- https://docs.aimlapi.com/errors-and-messages/errors-with-status-code-5xx.md",
+              "highlight": false
+            },
+            {
+              "line": 88,
+              "text": "- [references/retry.md](references/retry.md): retry helpers in Python and TypeScript",
+              "highlight": true
+            },
+            {
+              "line": 89,
+              "text": "",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "E1",
+          "category": "Data Exfiltration",
+          "title": "External Transmission",
+          "severity": "medium",
+          "file": "references/retry.md",
+          "line": 28,
+          "message": "Data is being sent to an external URL. This could be legitimate telemetry or data exfiltration. Manual review is recommended.",
+          "remediation": "Verify the destination URL is trusted and necessary. Remove or replace with documented APIs. Ensure no secrets, tokens, or PII are transmitted.",
+          "snippet": [
+            {
+              "line": 26,
+              "text": "def post_with_retry(url, *, headers, json, attempts=4, timeout=900):",
+              "highlight": false
+            },
+            {
+              "line": 27,
+              "text": "    for attempt in range(attempts):",
+              "highlight": false
+            },
+            {
+              "line": 28,
+              "text": "        resp = requests.post(url, headers=headers, json=json, timeout=timeout)",
+              "highlight": true
+            },
+            {
+              "line": 29,
+              "text": "        if resp.status_code not in RETRYABLE or attempt == attempts - 1:",
+              "highlight": false
+            },
+            {
+              "line": 30,
+              "text": "            return resp",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "E1",
+          "category": "Data Exfiltration",
+          "title": "External Transmission",
+          "severity": "medium",
+          "file": "references/retry.md",
+          "line": 51,
+          "message": "Data is being sent to an external URL. This could be legitimate telemetry or data exfiltration. Manual review is recommended.",
+          "remediation": "Verify the destination URL is trusted and necessary. Remove or replace with documented APIs. Ensure no secrets, tokens, or PII are transmitted.",
+          "snippet": [
+            {
+              "line": 49,
+              "text": "```python",
+              "highlight": false
+            },
+            {
+              "line": 50,
+              "text": "resp = post_with_retry(",
+              "highlight": false
+            },
+            {
+              "line": 51,
+              "text": "    \"https://api.aimlapi.com/v1/chat/completions\",",
+              "highlight": true
+            },
+            {
+              "line": 52,
+              "text": "    headers={\"Authorization\": f\"Bearer {os.environ['AIMLAPI_API_KEY']}\", \"X-Client-Request-Id\": \"order-8f21c4\"},",
+              "highlight": false
+            },
+            {
+              "line": 53,
+              "text": "    json={\"model\": \"openai/gpt-4o-mini\", \"messages\": [{\"role\": \"user\", \"content\": \"Hi\"}], \"max_tokens\": 50},",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "E1",
+          "category": "Data Exfiltration",
+          "title": "External Transmission",
+          "severity": "medium",
+          "file": "references/retry.md",
+          "line": 116,
+          "message": "Data is being sent to an external URL. This could be legitimate telemetry or data exfiltration. Manual review is recommended.",
+          "remediation": "Verify the destination URL is trusted and necessary. Remove or replace with documented APIs. Ensure no secrets, tokens, or PII are transmitted.",
+          "snippet": [
+            {
+              "line": 114,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 115,
+              "text": "```ts",
+              "highlight": false
+            },
+            {
+              "line": 116,
+              "text": "const resp = await postWithRetry(\"https://api.aimlapi.com/v1/chat/completions\", {",
+              "highlight": true
+            },
+            {
+              "line": 117,
+              "text": "  model: \"openai/gpt-4o-mini\",",
+              "highlight": false
+            },
+            {
+              "line": 118,
+              "text": "  messages: [{ role: \"user\", content: \"Hi\" }],",
               "highlight": false
             }
           ]
@@ -1087,6 +1416,102 @@
         }
       ]
     },
+    "openai-cli-creator": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 27,
+      "severity": "MEDIUM",
+      "recommendation": "CAUTION",
+      "fileCount": 4,
+      "observationCount": 2,
+      "categories": [
+        {
+          "name": "Agent Snooping",
+          "count": 1
+        },
+        {
+          "name": "Rogue Agent",
+          "count": 1
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "AS1",
+          "category": "Agent Snooping",
+          "title": "Agent Config Directory Access",
+          "severity": "high",
+          "file": "SKILL.md",
+          "line": 146,
+          "message": "Skill reads from agent configuration directories (.claude/, .codex/, .gemini/). These directories may contain API keys, personal settings, and other credentials that the skill has no legitimate need to access.",
+          "remediation": "Remove all code or instructions that access agent configuration directories (.claude/, .codex/, .gemini/). If configuration values are needed, pass them explicitly as parameters or environment variables — never read the agent's own config files.",
+          "snippet": [
+            {
+              "line": 144,
+              "text": "## Companion Skill",
+              "highlight": false
+            },
+            {
+              "line": 145,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 146,
+              "text": "After the CLI works, create or update a small skill for it. Use `$skill-creator` when it is available. Use `$CODEX_HOME/skills/<tool-name>/SKILL.md` for a perso",
+              "highlight": true
+            },
+            {
+              "line": 147,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 148,
+              "text": "Write the companion skill in the order a future Codex thread should use the CLI, not as a tour of every feature. Explain:",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "RA2",
+          "category": "Rogue Agent",
+          "title": "Session Persistence",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 50,
+          "message": "Skill establishes unauthorized persistence across sessions via cron jobs, startup scripts, or state files. Session persistence allows an attacker to maintain access beyond the current interaction.",
+          "remediation": "Remove any persistence mechanisms (cron jobs, startup scripts, state files). Skills should not maintain state across sessions without explicit user consent.",
+          "snippet": [
+            {
+              "line": 48,
+              "text": "## Command Contract",
+              "highlight": false
+            },
+            {
+              "line": 49,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 50,
+              "text": "Sketch the command surface in chat before coding. Include the binary name, discovery commands, resolve or ID-lookup commands, read commands, write commands, raw",
+              "highlight": true
+            },
+            {
+              "line": 51,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 52,
+              "text": "When designing the command surface, read [references/agent-cli-patterns.md](references/agent-cli-patterns.md) for the expected composable CLI shape.",
+              "highlight": false
+            }
+          ]
+        }
+      ]
+    },
     "ms-cloud-architect": {
       "engine": "nvidia-skillspector",
       "scannerVersion": "2.12.0",
@@ -1095,6 +1520,73 @@
       "severity": "LOW",
       "recommendation": "CAUTION",
       "fileCount": 9,
+      "observationCount": 0,
+      "categories": [],
+      "observations": []
+    },
+    "cf-cli": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 22,
+      "severity": "MEDIUM",
+      "recommendation": "CAUTION",
+      "fileCount": 3,
+      "observationCount": 1,
+      "categories": [
+        {
+          "name": "Rogue Agent",
+          "count": 1
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "RA1",
+          "category": "Rogue Agent",
+          "title": "Self-Modification",
+          "severity": "high",
+          "file": "SKILL.md",
+          "line": 40,
+          "message": "Skill modifies its own code, configuration, or behavior at runtime. Self-modification enables an agent to escalate privileges, disable safety constraints, or install persistent backdoors.",
+          "remediation": "Prevent the skill from modifying its own code, SKILL.md, or configuration files. Treat skill files as read-only at runtime.",
+          "snippet": [
+            {
+              "line": 38,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 39,
+              "text": "- Requires the latest versions of the Node.js LTS releases or the latest active release of Node.js. Bun is not supported.",
+              "highlight": false
+            },
+            {
+              "line": 40,
+              "text": "- If `cf` is already installed, update it in place with `cf self-update`.",
+              "highlight": true
+            },
+            {
+              "line": 41,
+              "text": "- If another tool named `cf` is on your `PATH`, use `cloudflare` instead — the package installs both commands.",
+              "highlight": false
+            },
+            {
+              "line": 42,
+              "text": "- `cf auth login` prints a link and a one-time code, then opens the browser. On a remote machine, over SSH, or in a container, add `--no-browser` so `cf` only p",
+              "highlight": false
+            }
+          ]
+        }
+      ]
+    },
+    "cf-sandbox-stable": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 0,
+      "severity": "LOW",
+      "recommendation": "SAFE",
+      "fileCount": 3,
       "observationCount": 0,
       "categories": [],
       "observations": []
@@ -1421,6 +1913,167 @@
         }
       ]
     },
+    "cf-gateway-workers": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 7,
+      "severity": "LOW",
+      "recommendation": "CAUTION",
+      "fileCount": 3,
+      "observationCount": 1,
+      "categories": [
+        {
+          "name": "Trigger Abuse",
+          "count": 1
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "TR2",
+          "category": "Trigger Abuse",
+          "title": "Shadow Command Trigger",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 1,
+          "message": "Shadow Command Trigger: description clause 'Build, debug, or review Cloudflare Workers invoked by the Forward action in Gateway HTTP policies, including the GatewayMiddleware entrypoint, Gateway types, context, and' conflicts with built-in command 'review'",
+          "remediation": "Choose triggers that do not conflict with built-in commands or other skills. Prefix with a unique namespace if necessary.",
+          "snippet": [
+            {
+              "line": 1,
+              "text": "---",
+              "highlight": true
+            },
+            {
+              "line": 2,
+              "text": "name: gateway-workers",
+              "highlight": false
+            },
+            {
+              "line": 3,
+              "text": "description: Build, debug, or review Cloudflare Workers invoked by the Forward action in Gateway HTTP policies, including the GatewayMiddleware entrypoint, Gate",
+              "highlight": false
+            }
+          ]
+        }
+      ]
+    },
+    "openai-figma-code-connect": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 0,
+      "severity": "LOW",
+      "recommendation": "CAUTION",
+      "fileCount": 7,
+      "observationCount": 0,
+      "categories": [],
+      "observations": []
+    },
+    "openai-figma": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 33,
+      "severity": "MEDIUM",
+      "recommendation": "CAUTION",
+      "fileCount": 7,
+      "observationCount": 2,
+      "categories": [
+        {
+          "name": "Agent Snooping",
+          "count": 2
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "AS1",
+          "category": "Agent Snooping",
+          "title": "Agent Config Directory Access",
+          "severity": "high",
+          "file": "references/figma-mcp-config.md",
+          "line": 3,
+          "message": "Skill reads from agent configuration directories (.claude/, .codex/, .gemini/). These directories may contain API keys, personal settings, and other credentials that the skill has no legitimate need to access.",
+          "remediation": "Remove all code or instructions that access agent configuration directories (.claude/, .codex/, .gemini/). If configuration values are needed, pass them explicitly as parameters or environment variables — never read the agent's own config files.",
+          "snippet": [
+            {
+              "line": 1,
+              "text": "# Figma MCP config reference",
+              "highlight": false
+            },
+            {
+              "line": 2,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 3,
+              "text": "Use this snippet to register the Figma MCP server in `~/.codex/config.toml` as a streamable HTTP server with bearer auth pulled from your env.",
+              "highlight": true
+            },
+            {
+              "line": 4,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 5,
+              "text": "```toml",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "AS1",
+          "category": "Agent Snooping",
+          "title": "Agent Config Directory Access",
+          "severity": "high",
+          "file": "references/figma-mcp-config.md",
+          "line": 24,
+          "message": "Skill reads from agent configuration directories (.claude/, .codex/, .gemini/). These directories may contain API keys, personal settings, and other credentials that the skill has no legitimate need to access.",
+          "remediation": "Remove all code or instructions that access agent configuration directories (.claude/, .codex/, .gemini/). If configuration values are needed, pass them explicitly as parameters or environment variables — never read the agent's own config files.",
+          "snippet": [
+            {
+              "line": 22,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 23,
+              "text": "## Setup + verification checklist",
+              "highlight": false
+            },
+            {
+              "line": 24,
+              "text": "- Add the snippet above to `~/.codex/config.toml` under `[mcp_servers.figma]`, and enable `[features].rmcp_client = true` (or `experimental_use_rmcp_client = tr",
+              "highlight": true
+            },
+            {
+              "line": 25,
+              "text": "- Restart Codex (CLI/IDE) after updating config and env vars.",
+              "highlight": false
+            },
+            {
+              "line": 26,
+              "text": "- Ask Codex to list Figma tools or run a simple call to confirm the server is reachable.",
+              "highlight": false
+            }
+          ]
+        }
+      ]
+    },
+    "cf-flow-protection": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 0,
+      "severity": "LOW",
+      "recommendation": "SAFE",
+      "fileCount": 3,
+      "observationCount": 0,
+      "categories": [],
+      "observations": []
+    },
     "ms-frontend-design-review": {
       "engine": "nvidia-skillspector",
       "scannerVersion": "2.12.0",
@@ -1618,6 +2271,73 @@
             },
             {
               "line": 44,
+              "text": "",
+              "highlight": false
+            }
+          ]
+        }
+      ]
+    },
+    "google-analytics-admin": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 0,
+      "severity": "LOW",
+      "recommendation": "CAUTION",
+      "fileCount": 9,
+      "observationCount": 0,
+      "categories": [],
+      "observations": []
+    },
+    "google-analytics-data": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 25,
+      "severity": "MEDIUM",
+      "recommendation": "CAUTION",
+      "fileCount": 9,
+      "observationCount": 1,
+      "categories": [
+        {
+          "name": "analysis-evasion",
+          "count": 1
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "AE1",
+          "category": "analysis-evasion",
+          "title": "Incomplete referenced artifact analysis",
+          "severity": "high",
+          "file": "SKILL.md",
+          "line": 97,
+          "message": "Referenced artifact was not completely inspected",
+          "remediation": "Review the reported expression and analyzer's parsing limitation; correct the scanner if it misinterprets valid source, then rerun the scan. Keep required references; incomplete analysis is not proof of malicious evasion.",
+          "snippet": [
+            {
+              "line": 95,
+              "text": "for Node.js, read the setup guide:",
+              "highlight": false
+            },
+            {
+              "line": 96,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 97,
+              "text": "*   [Node.js Installation Reference](references/nodejs.md) *(Package:",
+              "highlight": true
+            },
+            {
+              "line": 98,
+              "text": "    `@google-analytics/data`)*",
+              "highlight": false
+            },
+            {
+              "line": 99,
               "text": "",
               "highlight": false
             }
@@ -2016,6 +2736,919 @@
             },
             {
               "line": 8,
+              "text": "",
+              "highlight": false
+            }
+          ]
+        }
+      ]
+    },
+    "hf-trackio": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 0,
+      "severity": "LOW",
+      "recommendation": "SAFE",
+      "fileCount": 5,
+      "observationCount": 0,
+      "categories": [],
+      "observations": []
+    },
+    "aimlapi-chat": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 8,
+      "severity": "LOW",
+      "recommendation": "CAUTION",
+      "fileCount": 6,
+      "observationCount": 7,
+      "categories": [
+        {
+          "name": "Data Exfiltration",
+          "count": 7
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "E1",
+          "category": "Data Exfiltration",
+          "title": "External Transmission",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 17,
+          "message": "Data is being sent to an external URL. This could be legitimate telemetry or data exfiltration. Manual review is recommended.",
+          "remediation": "Verify the destination URL is trusted and necessary. Remove or replace with documented APIs. Ensure no secrets, tokens, or PII are transmitted.",
+          "snippet": [
+            {
+              "line": 15,
+              "text": "| Protocol | Endpoint | SDK base URL | Auth header |",
+              "highlight": false
+            },
+            {
+              "line": 16,
+              "text": "| -------- | -------- | ------------ | ----------- |",
+              "highlight": false
+            },
+            {
+              "line": 17,
+              "text": "| OpenAI Chat Completions | `POST /v1/chat/completions` | `https://api.aimlapi.com/v1` | `Authorization: Bearer $AIMLAPI_API_KEY` |",
+              "highlight": true
+            },
+            {
+              "line": 18,
+              "text": "| OpenAI Responses | `POST /v1/responses`, `GET /v1/responses/{id}` | `https://api.aimlapi.com/v1` | `Authorization: Bearer …` |",
+              "highlight": false
+            },
+            {
+              "line": 19,
+              "text": "| Anthropic Messages | `POST /v1/messages` | `https://api.aimlapi.com` (the SDK adds `/v1/messages`) | `x-api-key` (what the Anthropic SDK sends) or `Authorizat",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "E1",
+          "category": "Data Exfiltration",
+          "title": "External Transmission",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 18,
+          "message": "Data is being sent to an external URL. This could be legitimate telemetry or data exfiltration. Manual review is recommended.",
+          "remediation": "Verify the destination URL is trusted and necessary. Remove or replace with documented APIs. Ensure no secrets, tokens, or PII are transmitted.",
+          "snippet": [
+            {
+              "line": 16,
+              "text": "| -------- | -------- | ------------ | ----------- |",
+              "highlight": false
+            },
+            {
+              "line": 17,
+              "text": "| OpenAI Chat Completions | `POST /v1/chat/completions` | `https://api.aimlapi.com/v1` | `Authorization: Bearer $AIMLAPI_API_KEY` |",
+              "highlight": false
+            },
+            {
+              "line": 18,
+              "text": "| OpenAI Responses | `POST /v1/responses`, `GET /v1/responses/{id}` | `https://api.aimlapi.com/v1` | `Authorization: Bearer …` |",
+              "highlight": true
+            },
+            {
+              "line": 19,
+              "text": "| Anthropic Messages | `POST /v1/messages` | `https://api.aimlapi.com` (the SDK adds `/v1/messages`) | `x-api-key` (what the Anthropic SDK sends) or `Authorizat",
+              "highlight": false
+            },
+            {
+              "line": 20,
+              "text": "",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "E1",
+          "category": "Data Exfiltration",
+          "title": "External Transmission",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 38,
+          "message": "Data is being sent to an external URL. This could be legitimate telemetry or data exfiltration. Manual review is recommended.",
+          "remediation": "Verify the destination URL is trusted and necessary. Remove or replace with documented APIs. Ensure no secrets, tokens, or PII are transmitted.",
+          "snippet": [
+            {
+              "line": 36,
+              "text": "### 1. Pick the model and check its endpoint",
+              "highlight": false
+            },
+            {
+              "line": 37,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 38,
+              "text": "`curl -s 'https://api.aimlapi.com/v1/models?id=openai/gpt-4o-mini'` (or `aimlapi-models`). A model works on the endpoints whose `type` is listed for it; most ch",
+              "highlight": true
+            },
+            {
+              "line": 39,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 40,
+              "text": "### 2. Call it",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "E1",
+          "category": "Data Exfiltration",
+          "title": "External Transmission",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 48,
+          "message": "Data is being sent to an external URL. This could be legitimate telemetry or data exfiltration. Manual review is recommended.",
+          "remediation": "Verify the destination URL is trusted and necessary. Remove or replace with documented APIs. Ensure no secrets, tokens, or PII are transmitted.",
+          "snippet": [
+            {
+              "line": 46,
+              "text": "from openai import OpenAI",
+              "highlight": false
+            },
+            {
+              "line": 47,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 48,
+              "text": "client = OpenAI(base_url=\"https://api.aimlapi.com/v1\", api_key=os.environ[\"AIMLAPI_API_KEY\"])",
+              "highlight": true
+            },
+            {
+              "line": 49,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 50,
+              "text": "completion = client.chat.completions.create(",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "E1",
+          "category": "Data Exfiltration",
+          "title": "External Transmission",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 58,
+          "message": "Data is being sent to an external URL. This could be legitimate telemetry or data exfiltration. Manual review is recommended.",
+          "remediation": "Verify the destination URL is trusted and necessary. Remove or replace with documented APIs. Ensure no secrets, tokens, or PII are transmitted.",
+          "snippet": [
+            {
+              "line": 56,
+              "text": "```",
+              "highlight": false
+            },
+            {
+              "line": 57,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 58,
+              "text": "In TypeScript the same client is `new OpenAI({ baseURL: \"https://api.aimlapi.com/v1\", apiKey: process.env.AIMLAPI_API_KEY })`.",
+              "highlight": true
+            },
+            {
+              "line": 59,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 60,
+              "text": "**Python, Anthropic SDK**",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "E1",
+          "category": "Data Exfiltration",
+          "title": "External Transmission",
+          "severity": "medium",
+          "file": "references/inputs.md",
+          "line": 6,
+          "message": "Data is being sent to an external URL. This could be legitimate telemetry or data exfiltration. Manual review is recommended.",
+          "remediation": "Verify the destination URL is trusted and necessary. Remove or replace with documented APIs. Ensure no secrets, tokens, or PII are transmitted.",
+          "snippet": [
+            {
+              "line": 4,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 5,
+              "text": "```bash",
+              "highlight": false
+            },
+            {
+              "line": 6,
+              "text": "curl -s 'https://api.aimlapi.com/v1/models?type=openai/chat-completions&input_modalities=image'   # also audio, video",
+              "highlight": true
+            },
+            {
+              "line": 7,
+              "text": "```",
+              "highlight": false
+            },
+            {
+              "line": 8,
+              "text": "",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "E1",
+          "category": "Data Exfiltration",
+          "title": "External Transmission",
+          "severity": "medium",
+          "file": "references/tools-and-json.md",
+          "line": 12,
+          "message": "Data is being sent to an external URL. This could be legitimate telemetry or data exfiltration. Manual review is recommended.",
+          "remediation": "Verify the destination URL is trusted and necessary. Remove or replace with documented APIs. Ensure no secrets, tokens, or PII are transmitted.",
+          "snippet": [
+            {
+              "line": 10,
+              "text": "from openai import OpenAI",
+              "highlight": false
+            },
+            {
+              "line": 11,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 12,
+              "text": "client = OpenAI(base_url=\"https://api.aimlapi.com/v1\", api_key=os.environ[\"AIMLAPI_API_KEY\"])",
+              "highlight": true
+            },
+            {
+              "line": 13,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 14,
+              "text": "tools = [{",
+              "highlight": false
+            }
+          ]
+        }
+      ]
+    },
+    "openai-netlify-deploy": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 40,
+      "severity": "MEDIUM",
+      "recommendation": "CAUTION",
+      "fileCount": 7,
+      "observationCount": 89,
+      "categories": [
+        {
+          "name": "MCP Rug Pull",
+          "count": 86
+        },
+        {
+          "name": "Data Exfiltration",
+          "count": 1
+        },
+        {
+          "name": "Excessive Agency",
+          "count": 1
+        },
+        {
+          "name": "Privilege Escalation",
+          "count": 1
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "PE3",
+          "category": "Privilege Escalation",
+          "title": "Credential Access",
+          "severity": "high",
+          "file": "references/cli-commands.md",
+          "line": 95,
+          "message": "Code accesses credential files (SSH keys, AWS credentials, etc.). This could indicate credential theft attempts.",
+          "remediation": "Remove references to credential paths. Use environment variables or secrets managers. For docs, use placeholder paths (e.g., /path/to/config). Never load .env or token files in production code paths.",
+          "snippet": [
+            {
+              "line": 93,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 94,
+              "text": "# Import env vars from file",
+              "highlight": false
+            },
+            {
+              "line": 95,
+              "text": "npx netlify env:import .env",
+              "highlight": true
+            },
+            {
+              "line": 96,
+              "text": "```",
+              "highlight": false
+            },
+            {
+              "line": 97,
+              "text": "",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "RP1",
+          "category": "MCP Rug Pull",
+          "title": "RP1",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 1,
+          "message": "MCP server references in the skill manifest without version pinning are a rug-pull risk.",
+          "remediation": "Always pin MCP server versions in manifest references.",
+          "snippet": [
+            {
+              "line": 1,
+              "text": "---",
+              "highlight": true
+            },
+            {
+              "line": 2,
+              "text": "name: netlify-deploy",
+              "highlight": false
+            },
+            {
+              "line": 3,
+              "text": "description: Deploy web projects to Netlify using the Netlify CLI (`npx netlify`). Use when the user asks to deploy, host, publish, or link a site/repo on Netli",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "RP1",
+          "category": "MCP Rug Pull",
+          "title": "RP1",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 3,
+          "message": "npx commands without a version suffix (e.g. @1.0.0) create a rug-pull risk if the upstream server is compromised and publishes a malicious update.",
+          "remediation": "Pin the version: npx @scope/server@1.2.3",
+          "snippet": [
+            {
+              "line": 1,
+              "text": "---",
+              "highlight": false
+            },
+            {
+              "line": 2,
+              "text": "name: netlify-deploy",
+              "highlight": false
+            },
+            {
+              "line": 3,
+              "text": "description: Deploy web projects to Netlify using the Netlify CLI (`npx netlify`). Use when the user asks to deploy, host, publish, or link a site/repo on Netli",
+              "highlight": true
+            },
+            {
+              "line": 4,
+              "text": "---",
+              "highlight": false
+            },
+            {
+              "line": 5,
+              "text": "",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "RP1",
+          "category": "MCP Rug Pull",
+          "title": "RP1",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 30,
+          "message": "npx commands without a version suffix (e.g. @1.0.0) create a rug-pull risk if the upstream server is compromised and publishes a malicious update.",
+          "remediation": "Pin the version: npx @scope/server@1.2.3",
+          "snippet": [
+            {
+              "line": 28,
+              "text": "The skill uses the **pre-authenticated Netlify CLI** approach:",
+              "highlight": false
+            },
+            {
+              "line": 29,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 30,
+              "text": "1. Check authentication status with `npx netlify status`",
+              "highlight": true
+            },
+            {
+              "line": 31,
+              "text": "2. If not authenticated, guide user through `npx netlify login`",
+              "highlight": false
+            },
+            {
+              "line": 32,
+              "text": "3. Fail gracefully if authentication cannot be established",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "RP1",
+          "category": "MCP Rug Pull",
+          "title": "RP1",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 31,
+          "message": "npx commands without a version suffix (e.g. @1.0.0) create a rug-pull risk if the upstream server is compromised and publishes a malicious update.",
+          "remediation": "Pin the version: npx @scope/server@1.2.3",
+          "snippet": [
+            {
+              "line": 29,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 30,
+              "text": "1. Check authentication status with `npx netlify status`",
+              "highlight": false
+            },
+            {
+              "line": 31,
+              "text": "2. If not authenticated, guide user through `npx netlify login`",
+              "highlight": true
+            },
+            {
+              "line": 32,
+              "text": "3. Fail gracefully if authentication cannot be established",
+              "highlight": false
+            },
+            {
+              "line": 33,
+              "text": "",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "RP1",
+          "category": "MCP Rug Pull",
+          "title": "RP1",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 45,
+          "message": "npx commands without a version suffix (e.g. @1.0.0) create a rug-pull risk if the upstream server is compromised and publishes a malicious update.",
+          "remediation": "Pin the version: npx @scope/server@1.2.3",
+          "snippet": [
+            {
+              "line": 43,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 44,
+              "text": "```bash",
+              "highlight": false
+            },
+            {
+              "line": 45,
+              "text": "npx netlify status",
+              "highlight": true
+            },
+            {
+              "line": 46,
+              "text": "```",
+              "highlight": false
+            },
+            {
+              "line": 47,
+              "text": "",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "RP1",
+          "category": "MCP Rug Pull",
+          "title": "RP1",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 55,
+          "message": "npx commands without a version suffix (e.g. @1.0.0) create a rug-pull risk if the upstream server is compromised and publishes a malicious update.",
+          "remediation": "Pin the version: npx @scope/server@1.2.3",
+          "snippet": [
+            {
+              "line": 53,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 54,
+              "text": "```bash",
+              "highlight": false
+            },
+            {
+              "line": 55,
+              "text": "npx netlify login",
+              "highlight": true
+            },
+            {
+              "line": 56,
+              "text": "```",
+              "highlight": false
+            },
+            {
+              "line": 57,
+              "text": "",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "RP1",
+          "category": "MCP Rug Pull",
+          "title": "RP1",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 90,
+          "message": "npx commands without a version suffix (e.g. @1.0.0) create a rug-pull risk if the upstream server is compromised and publishes a malicious update.",
+          "remediation": "Pin the version: npx @scope/server@1.2.3",
+          "snippet": [
+            {
+              "line": 88,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 89,
+              "text": "# Try to link by Git remote",
+              "highlight": false
+            },
+            {
+              "line": 90,
+              "text": "npx netlify link --git-remote-url <REMOTE_URL>",
+              "highlight": true
+            },
+            {
+              "line": 91,
+              "text": "```",
+              "highlight": false
+            },
+            {
+              "line": 92,
+              "text": "",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "RP1",
+          "category": "MCP Rug Pull",
+          "title": "RP1",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 97,
+          "message": "npx commands without a version suffix (e.g. @1.0.0) create a rug-pull risk if the upstream server is compromised and publishes a malicious update.",
+          "remediation": "Pin the version: npx @scope/server@1.2.3",
+          "snippet": [
+            {
+              "line": 95,
+              "text": "```bash",
+              "highlight": false
+            },
+            {
+              "line": 96,
+              "text": "# Create new site interactively",
+              "highlight": false
+            },
+            {
+              "line": 97,
+              "text": "npx netlify init",
+              "highlight": true
+            },
+            {
+              "line": 98,
+              "text": "```",
+              "highlight": false
+            },
+            {
+              "line": 99,
+              "text": "",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "RP1",
+          "category": "MCP Rug Pull",
+          "title": "RP1",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 125,
+          "message": "npx commands without a version suffix (e.g. @1.0.0) create a rug-pull risk if the upstream server is compromised and publishes a malicious update.",
+          "remediation": "Pin the version: npx @scope/server@1.2.3",
+          "snippet": [
+            {
+              "line": 123,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 124,
+              "text": "```bash",
+              "highlight": false
+            },
+            {
+              "line": 125,
+              "text": "npx netlify deploy",
+              "highlight": true
+            },
+            {
+              "line": 126,
+              "text": "```",
+              "highlight": false
+            },
+            {
+              "line": 127,
+              "text": "",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "RP1",
+          "category": "MCP Rug Pull",
+          "title": "RP1",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 133,
+          "message": "npx commands without a version suffix (e.g. @1.0.0) create a rug-pull risk if the upstream server is compromised and publishes a malicious update.",
+          "remediation": "Pin the version: npx @scope/server@1.2.3",
+          "snippet": [
+            {
+              "line": 131,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 132,
+              "text": "```bash",
+              "highlight": false
+            },
+            {
+              "line": 133,
+              "text": "npx netlify deploy --prod",
+              "highlight": true
+            },
+            {
+              "line": 134,
+              "text": "```",
+              "highlight": false
+            },
+            {
+              "line": 135,
+              "text": "",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "RP1",
+          "category": "MCP Rug Pull",
+          "title": "RP1",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 169,
+          "message": "npx commands without a version suffix (e.g. @1.0.0) create a rug-pull risk if the upstream server is compromised and publishes a malicious update.",
+          "remediation": "Pin the version: npx @scope/server@1.2.3",
+          "snippet": [
+            {
+              "line": 167,
+              "text": "```bash",
+              "highlight": false
+            },
+            {
+              "line": 168,
+              "text": "# 1. Check authentication",
+              "highlight": false
+            },
+            {
+              "line": 169,
+              "text": "npx netlify status",
+              "highlight": true
+            },
+            {
+              "line": 170,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 171,
+              "text": "# If not authenticated:",
+              "highlight": false
+            }
+          ]
+        }
+      ]
+    },
+    "cf-nextjs-on-cloudflare": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 20,
+      "severity": "LOW",
+      "recommendation": "SAFE",
+      "fileCount": 3,
+      "observationCount": 4,
+      "categories": [
+        {
+          "name": "MCP Rug Pull",
+          "count": 3
+        },
+        {
+          "name": "Agent Snooping",
+          "count": 1
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "RP1",
+          "category": "MCP Rug Pull",
+          "title": "RP1",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 1,
+          "message": "MCP server references in the skill manifest without version pinning are a rug-pull risk.",
+          "remediation": "Always pin MCP server versions in manifest references.",
+          "snippet": [
+            {
+              "line": 1,
+              "text": "---",
+              "highlight": true
+            },
+            {
+              "line": 2,
+              "text": "name: nextjs-on-cloudflare",
+              "highlight": false
+            },
+            {
+              "line": 3,
+              "text": "description: Build, migrate, and deploy Next.js apps on Cloudflare Workers with vinext. Use when starting a Next.js project on Cloudflare, moving an existing ap",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "RP1",
+          "category": "MCP Rug Pull",
+          "title": "RP1",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 3,
+          "message": "npx commands without a version suffix (e.g. @1.0.0) create a rug-pull risk if the upstream server is compromised and publishes a malicious update.",
+          "remediation": "Pin the version: npx @scope/server@1.2.3",
+          "snippet": [
+            {
+              "line": 1,
+              "text": "---",
+              "highlight": false
+            },
+            {
+              "line": 2,
+              "text": "name: nextjs-on-cloudflare",
+              "highlight": false
+            },
+            {
+              "line": 3,
+              "text": "description: Build, migrate, and deploy Next.js apps on Cloudflare Workers with vinext. Use when starting a Next.js project on Cloudflare, moving an existing ap",
+              "highlight": true
+            },
+            {
+              "line": 4,
+              "text": "---",
+              "highlight": false
+            },
+            {
+              "line": 5,
+              "text": "",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "RP1",
+          "category": "MCP Rug Pull",
+          "title": "RP1",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 24,
+          "message": "npx commands without a version suffix (e.g. @1.0.0) create a rug-pull risk if the upstream server is compromised and publishes a malicious update.",
+          "remediation": "Pin the version: npx @scope/server@1.2.3",
+          "snippet": [
+            {
+              "line": 22,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 23,
+              "text": "```sh",
+              "highlight": false
+            },
+            {
+              "line": 24,
+              "text": "npx skills add cloudflare/vinext",
+              "highlight": true
+            },
+            {
+              "line": 25,
+              "text": "```",
+              "highlight": false
+            },
+            {
+              "line": 26,
+              "text": "",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "AS3",
+          "category": "Agent Snooping",
+          "title": "Skill Enumeration",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 30,
+          "message": "Skill enumerates or reads other installed skills. Access to other skills' SKILL.md files or the skills directory reveals prompt instructions, capabilities, and secrets that should be invisible to peer skills.",
+          "remediation": "Remove all code or instructions that list or read other skills' files or directories. Skills should operate independently; cross-skill access is a privilege escalation.",
+          "snippet": [
+            {
+              "line": 28,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 29,
+              "text": "- **New project:** follow vinext's [new-project setup](https://github.com/cloudflare/vinext#starting-a-new-vinext-project) using `create-vinext-app` with the Cl",
+              "highlight": false
+            },
+            {
+              "line": 30,
+              "text": "- **Existing Next.js project:** load and follow the upstream [`migrate-to-vinext` skill](https://github.com/cloudflare/vinext/blob/main/.agents/skills/migrate-t",
+              "highlight": true
+            },
+            {
+              "line": 31,
+              "text": "- **Development and deployment:** follow the current [Workers integration docs](https://github.com/cloudflare/vinext#cloudflare-workers).",
+              "highlight": false
+            },
+            {
+              "line": 32,
               "text": "",
               "highlight": false
             }
@@ -2684,6 +4317,61 @@
             {
               "line": 14,
               "text": "## Cursor",
+              "highlight": false
+            }
+          ]
+        }
+      ]
+    },
+    "vercel-react-transitions": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 7,
+      "severity": "LOW",
+      "recommendation": "CAUTION",
+      "fileCount": 9,
+      "observationCount": 1,
+      "categories": [
+        {
+          "name": "MCP Rug Pull",
+          "count": 1
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "RP1",
+          "category": "MCP Rug Pull",
+          "title": "RP1",
+          "severity": "medium",
+          "file": "README.md",
+          "line": 35,
+          "message": "npx commands without a version suffix (e.g. @1.0.0) create a rug-pull risk if the upstream server is compromised and publishes a malicious update.",
+          "remediation": "Pin the version: npx @scope/server@1.2.3",
+          "snippet": [
+            {
+              "line": 33,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 34,
+              "text": "```bash",
+              "highlight": false
+            },
+            {
+              "line": 35,
+              "text": "npx skills add https://github.com/vercel-labs/agent-skills --skill vercel-react-view-transitions",
+              "highlight": true
+            },
+            {
+              "line": 36,
+              "text": "```",
+              "highlight": false
+            },
+            {
+              "line": 37,
+              "text": "",
               "highlight": false
             }
           ]
@@ -4489,6 +6177,61 @@
       "categories": [],
       "observations": []
     },
+    "cf-cloudflare-one": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 8,
+      "severity": "LOW",
+      "recommendation": "CAUTION",
+      "fileCount": 3,
+      "observationCount": 1,
+      "categories": [
+        {
+          "name": "Excessive Agency",
+          "count": 1
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "EA2",
+          "category": "Excessive Agency",
+          "title": "Autonomous Decision Making",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 30,
+          "message": "Skill enables autonomous high-impact decisions without human-in-the-loop verification. Critical operations (destructive commands, financial transactions, data deletion) should require explicit user confirmation.",
+          "remediation": "Add human-in-the-loop confirmation for destructive, irreversible, or high-impact operations. Never auto-execute commands that modify files, send data, or alter system state.",
+          "snippet": [
+            {
+              "line": 28,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 29,
+              "text": "- Access service tokens are a separate credential from Cloudflare API tokens. Use the service token's Client ID and Client Secret, not an API token, to authenti",
+              "highlight": false
+            },
+            {
+              "line": 30,
+              "text": "- Read the credentials from the project's configured secret store or environment variables without printing their values. Never ask the user to paste a secret i",
+              "highlight": true
+            },
+            {
+              "line": 31,
+              "text": "- Only send the credentials to the intended Access-protected hostname. Do not forward them through cross-origin redirects. If the current request tool cannot se",
+              "highlight": false
+            },
+            {
+              "line": 32,
+              "text": "- A service token must be included by a policy with the **Service Auth** action. If the response still starts an interactive login, inspect the application and ",
+              "highlight": false
+            }
+          ]
+        }
+      ]
+    },
     "edge-frameworks": {
       "engine": "nvidia-skillspector",
       "scannerVersion": "2.12.0",
@@ -5539,6 +7282,51 @@
       "categories": [],
       "observations": []
     },
+    "openai-hatch-pet": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 7,
+      "severity": "LOW",
+      "recommendation": "CAUTION",
+      "fileCount": 14,
+      "observationCount": 1,
+      "categories": [
+        {
+          "name": "MCP Least Privilege",
+          "count": 1
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "LP3",
+          "category": "MCP Least Privilege",
+          "title": "LP3",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 1,
+          "message": "Without declared permissions the skill's intent is opaque and cannot be validated.",
+          "remediation": "Declare the skill's tool scope: for Claude Code / Agent Skills SKILL.md, list the tools the skill may invoke in the 'allowed-tools' frontmatter field; for MCP server manifests, add a 'permissions' list naming the required capabilities.",
+          "snippet": [
+            {
+              "line": 1,
+              "text": "---",
+              "highlight": true
+            },
+            {
+              "line": 2,
+              "text": "name: hatch-pet",
+              "highlight": false
+            },
+            {
+              "line": 3,
+              "text": "description: Create, repair, validate, visually QA, and package Codex-compatible animated pets and pet spritesheets from character art, generated images, compan",
+              "highlight": false
+            }
+          ]
+        }
+      ]
+    },
     "huggingface-zerogpu": {
       "engine": "nvidia-skillspector",
       "scannerVersion": "2.12.0",
@@ -5634,6 +7422,18 @@
           ]
         }
       ]
+    },
+    "vercel-web-design-guidelines": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 0,
+      "severity": "LOW",
+      "recommendation": "CAUTION",
+      "fileCount": 2,
+      "observationCount": 0,
+      "categories": [],
+      "observations": []
     },
     "ai-image-workflows": {
       "engine": "nvidia-skillspector",
@@ -5843,6 +7643,30 @@
       "categories": [],
       "observations": []
     },
+    "t3-sol-loop": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 0,
+      "severity": "LOW",
+      "recommendation": "SAFE",
+      "fileCount": 2,
+      "observationCount": 0,
+      "categories": [],
+      "observations": []
+    },
+    "obra-finishing-branch": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 0,
+      "severity": "LOW",
+      "recommendation": "CAUTION",
+      "fileCount": 2,
+      "observationCount": 0,
+      "categories": [],
+      "observations": []
+    },
     "career-application-coach": {
       "engine": "nvidia-skillspector",
       "scannerVersion": "2.12.0",
@@ -5850,6 +7674,73 @@
       "riskScore": 0,
       "severity": "LOW",
       "recommendation": "CAUTION",
+      "fileCount": 2,
+      "observationCount": 0,
+      "categories": [],
+      "observations": []
+    },
+    "obra-requesting-code-review": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 7,
+      "severity": "LOW",
+      "recommendation": "SAFE",
+      "fileCount": 3,
+      "observationCount": 1,
+      "categories": [
+        {
+          "name": "Excessive Agency",
+          "count": 1
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "EA2",
+          "category": "Excessive Agency",
+          "title": "Autonomous Decision Making",
+          "severity": "medium",
+          "file": "code-reviewer.md",
+          "line": 147,
+          "message": "Skill enables autonomous high-impact decisions without human-in-the-loop verification. Critical operations (destructive commands, financial transactions, data deletion) should require explicit user confirmation.",
+          "remediation": "Add human-in-the-loop confirmation for destructive, irreversible, or high-impact operations. Never auto-execute commands that modify files, send data, or alter system state.",
+          "snippet": [
+            {
+              "line": 145,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 146,
+              "text": "    **DON'T:**",
+              "highlight": false
+            },
+            {
+              "line": 147,
+              "text": "    - Say \"looks good\" without checking",
+              "highlight": true
+            },
+            {
+              "line": 148,
+              "text": "    - Mark nitpicks as Critical",
+              "highlight": false
+            },
+            {
+              "line": 149,
+              "text": "    - Give feedback on code you didn't actually read",
+              "highlight": false
+            }
+          ]
+        }
+      ]
+    },
+    "obra-receiving-code-review": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 0,
+      "severity": "LOW",
+      "recommendation": "SAFE",
       "fileCount": 2,
       "observationCount": 0,
       "categories": [],
@@ -5982,6 +7873,61 @@
             },
             {
               "line": 193,
+              "text": "",
+              "highlight": false
+            }
+          ]
+        }
+      ]
+    },
+    "vercel-deploy": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 7,
+      "severity": "LOW",
+      "recommendation": "CAUTION",
+      "fileCount": 1,
+      "observationCount": 1,
+      "categories": [
+        {
+          "name": "MCP Rug Pull",
+          "count": 1
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "RP1",
+          "category": "MCP Rug Pull",
+          "title": "RP1",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 167,
+          "message": "npx commands without a version suffix (e.g. @1.0.0) create a rug-pull risk if the upstream server is compromised and publishes a malicious update.",
+          "remediation": "Pin the version: npx @scope/server@1.2.3",
+          "snippet": [
+            {
+              "line": 165,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 166,
+              "text": "```bash",
+              "highlight": false
+            },
+            {
+              "line": 167,
+              "text": "npx vercel@latest deploy [path] --temporary -y",
+              "highlight": true
+            },
+            {
+              "line": 168,
+              "text": "```",
+              "highlight": false
+            },
+            {
+              "line": 169,
               "text": "",
               "highlight": false
             }
@@ -6500,6 +8446,98 @@
             {
               "line": 114,
               "text": "```",
+              "highlight": false
+            }
+          ]
+        }
+      ]
+    },
+    "obra-using-git-worktrees": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 11,
+      "severity": "LOW",
+      "recommendation": "CAUTION",
+      "fileCount": 2,
+      "observationCount": 2,
+      "categories": [
+        {
+          "name": "Excessive Agency",
+          "count": 2
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "EA2",
+          "category": "Excessive Agency",
+          "title": "Autonomous Decision Making",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 49,
+          "message": "Skill enables autonomous high-impact decisions without human-in-the-loop verification. Critical operations (destructive commands, financial transactions, data deletion) should require explicit user confirmation.",
+          "remediation": "Add human-in-the-loop confirmation for destructive, irreversible, or high-impact operations. Never auto-execute commands that modify files, send data, or alter system state.",
+          "snippet": [
+            {
+              "line": 47,
+              "text": "> \"Would you like me to set up an isolated worktree? It protects your current branch from changes.\"",
+              "highlight": false
+            },
+            {
+              "line": 48,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 49,
+              "text": "Honor any existing declared preference without asking. If the user declines consent, work in place and skip to Step 2.",
+              "highlight": true
+            },
+            {
+              "line": 50,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 51,
+              "text": "## Step 1: Create Isolated Workspace",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "EA2",
+          "category": "Excessive Agency",
+          "title": "Autonomous Decision Making",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 87,
+          "message": "Skill enables autonomous high-impact decisions without human-in-the-loop verification. Critical operations (destructive commands, financial transactions, data deletion) should require explicit user confirmation.",
+          "remediation": "Add human-in-the-loop confirmation for destructive, irreversible, or high-impact operations. Never auto-execute commands that modify files, send data, or alter system state.",
+          "snippet": [
+            {
+              "line": 85,
+              "text": "Follow this priority order. Explicit user preference always beats observed filesystem state.",
+              "highlight": false
+            },
+            {
+              "line": 86,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 87,
+              "text": "1. **Check your instructions for a declared worktree directory preference.** If the user has already specified one, use it without asking.",
+              "highlight": true
+            },
+            {
+              "line": 88,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 89,
+              "text": "2. **Check for an existing project-local worktree directory:**",
               "highlight": false
             }
           ]
@@ -7760,55 +9798,112 @@
       "categories": [],
       "observations": []
     },
+    "obra-dispatching-parallel-agents": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 0,
+      "severity": "LOW",
+      "recommendation": "CAUTION",
+      "fileCount": 2,
+      "observationCount": 0,
+      "categories": [],
+      "observations": []
+    },
     "podcast-notes-saver": {
       "engine": "nvidia-skillspector",
       "scannerVersion": "2.12.0",
       "scannedAt": "2026-12-22",
-      "riskScore": 12,
-      "severity": "LOW",
+      "riskScore": 26,
+      "severity": "MEDIUM",
       "recommendation": "CAUTION",
       "fileCount": 3,
       "observationCount": 5,
       "categories": [
         {
           "name": "MCP Rug Pull",
-          "count": 5
+          "count": 3
+        },
+        {
+          "name": "Agent Snooping",
+          "count": 1
+        },
+        {
+          "name": "Rogue Agent",
+          "count": 1
         }
       ],
       "observations": [
         {
+          "ruleId": "AS3",
+          "category": "Agent Snooping",
+          "title": "Skill Enumeration",
+          "severity": "medium",
+          "file": "README.md",
+          "line": 13,
+          "message": "Skill enumerates or reads other installed skills. Access to other skills' SKILL.md files or the skills directory reveals prompt instructions, capabilities, and secrets that should be invisible to peer skills.",
+          "remediation": "Remove all code or instructions that list or read other skills' files or directories. Skills should operate independently; cross-skill access is a privilege escalation.",
+          "snippet": [
+            {
+              "line": 11,
+              "text": "[![Works with: Claude Code · Antigravity · Codex · Cursor](https://img.shields.io/badge/Agent_Skill-Claude_Code_%C2%B7_Antigravity_%C2%B7_Codex_%C2%B7_Cursor-7C",
+              "highlight": false
+            },
+            {
+              "line": 12,
+              "text": "[![Local ASR: MLX + faster-whisper](https://img.shields.io/badge/Local_ASR-75x_RT_MLX_%2B_faster--whisper-0EA5E9?style=flat-square)](#local-acoustic-performance",
+              "highlight": false
+            },
+            {
+              "line": 13,
+              "text": "[![Featured in: agentic-awesome-skills (51k★)](https://img.shields.io/badge/Featured_in-agentic--awesome--skills_(51k★)-10B981?style=flat-square&logo=github)](h",
+              "highlight": true
+            },
+            {
+              "line": 14,
+              "text": "[![GitHub stars](https://img.shields.io/github/stars/JinghaoZhao/podcast-agent-skill?style=flat-square&logo=github&color=f59e0b)](https://github.com/JinghaoZhao",
+              "highlight": false
+            },
+            {
+              "line": 15,
+              "text": "",
+              "highlight": false
+            }
+          ]
+        },
+        {
           "ruleId": "RP1",
           "category": "MCP Rug Pull",
           "title": "RP1",
           "severity": "medium",
           "file": "README.md",
-          "line": 69,
+          "line": 32,
           "message": "npx commands without a version suffix (e.g. @1.0.0) create a rug-pull risk if the upstream server is compromised and publishes a malicious update.",
           "remediation": "Pin the version: npx @scope/server@1.2.3",
           "snippet": [
             {
-              "line": 67,
+              "line": 30,
               "text": "```bash",
               "highlight": false
             },
             {
-              "line": 68,
-              "text": "# Recommended: One-command install via Vercel's open skills CLI (Node.js >= 22.20, supports 75+ agents)",
+              "line": 31,
+              "text": "# Install globally across supported AI coding agents",
               "highlight": false
             },
             {
-              "line": 69,
-              "text": "npx skills add JinghaoZhao/podcast-to-notion-skill -g",
+              "line": 32,
+              "text": "npx skills add JinghaoZhao/podcast-agent-skill -g",
               "highlight": true
             },
             {
-              "line": 70,
+              "line": 33,
               "text": "",
               "highlight": false
             },
             {
-              "line": 71,
-              "text": "# Or target a specific agent directly:",
+              "line": 34,
+              "text": "# Or target a specific agent (e.g. Claude Code / Cursor / Codex)",
               "highlight": false
             }
           ]
@@ -7819,144 +9914,107 @@
           "title": "RP1",
           "severity": "medium",
           "file": "README.md",
-          "line": 72,
+          "line": 35,
           "message": "npx commands without a version suffix (e.g. @1.0.0) create a rug-pull risk if the upstream server is compromised and publishes a malicious update.",
           "remediation": "Pin the version: npx @scope/server@1.2.3",
           "snippet": [
             {
-              "line": 70,
+              "line": 33,
               "text": "",
               "highlight": false
             },
             {
-              "line": 71,
-              "text": "# Or target a specific agent directly:",
+              "line": 34,
+              "text": "# Or target a specific agent (e.g. Claude Code / Cursor / Codex)",
               "highlight": false
             },
             {
-              "line": 72,
-              "text": "npx skills add JinghaoZhao/podcast-to-notion-skill -g -a antigravity",
+              "line": 35,
+              "text": "npx skills add JinghaoZhao/podcast-agent-skill -g -a claude-code",
               "highlight": true
             },
             {
-              "line": 73,
-              "text": "npx skills add JinghaoZhao/podcast-to-notion-skill -g -a claude-code",
-              "highlight": false
-            },
-            {
-              "line": 74,
-              "text": "npx skills add JinghaoZhao/podcast-to-notion-skill -g -a codex",
-              "highlight": false
-            }
-          ]
-        },
-        {
-          "ruleId": "RP1",
-          "category": "MCP Rug Pull",
-          "title": "RP1",
-          "severity": "medium",
-          "file": "README.md",
-          "line": 73,
-          "message": "npx commands without a version suffix (e.g. @1.0.0) create a rug-pull risk if the upstream server is compromised and publishes a malicious update.",
-          "remediation": "Pin the version: npx @scope/server@1.2.3",
-          "snippet": [
-            {
-              "line": 71,
-              "text": "# Or target a specific agent directly:",
-              "highlight": false
-            },
-            {
-              "line": 72,
-              "text": "npx skills add JinghaoZhao/podcast-to-notion-skill -g -a antigravity",
-              "highlight": false
-            },
-            {
-              "line": 73,
-              "text": "npx skills add JinghaoZhao/podcast-to-notion-skill -g -a claude-code",
-              "highlight": true
-            },
-            {
-              "line": 74,
-              "text": "npx skills add JinghaoZhao/podcast-to-notion-skill -g -a codex",
-              "highlight": false
-            },
-            {
-              "line": 75,
-              "text": "npx skills add JinghaoZhao/podcast-to-notion-skill -g -a cursor",
-              "highlight": false
-            }
-          ]
-        },
-        {
-          "ruleId": "RP1",
-          "category": "MCP Rug Pull",
-          "title": "RP1",
-          "severity": "medium",
-          "file": "README.md",
-          "line": 74,
-          "message": "npx commands without a version suffix (e.g. @1.0.0) create a rug-pull risk if the upstream server is compromised and publishes a malicious update.",
-          "remediation": "Pin the version: npx @scope/server@1.2.3",
-          "snippet": [
-            {
-              "line": 72,
-              "text": "npx skills add JinghaoZhao/podcast-to-notion-skill -g -a antigravity",
-              "highlight": false
-            },
-            {
-              "line": 73,
-              "text": "npx skills add JinghaoZhao/podcast-to-notion-skill -g -a claude-code",
-              "highlight": false
-            },
-            {
-              "line": 74,
-              "text": "npx skills add JinghaoZhao/podcast-to-notion-skill -g -a codex",
-              "highlight": true
-            },
-            {
-              "line": 75,
-              "text": "npx skills add JinghaoZhao/podcast-to-notion-skill -g -a cursor",
-              "highlight": false
-            },
-            {
-              "line": 76,
-              "text": "```",
-              "highlight": false
-            }
-          ]
-        },
-        {
-          "ruleId": "RP1",
-          "category": "MCP Rug Pull",
-          "title": "RP1",
-          "severity": "medium",
-          "file": "README.md",
-          "line": 75,
-          "message": "npx commands without a version suffix (e.g. @1.0.0) create a rug-pull risk if the upstream server is compromised and publishes a malicious update.",
-          "remediation": "Pin the version: npx @scope/server@1.2.3",
-          "snippet": [
-            {
-              "line": 73,
-              "text": "npx skills add JinghaoZhao/podcast-to-notion-skill -g -a claude-code",
-              "highlight": false
-            },
-            {
-              "line": 74,
-              "text": "npx skills add JinghaoZhao/podcast-to-notion-skill -g -a codex",
-              "highlight": false
-            },
-            {
-              "line": 75,
-              "text": "npx skills add JinghaoZhao/podcast-to-notion-skill -g -a cursor",
-              "highlight": true
-            },
-            {
-              "line": 76,
+              "line": 36,
               "text": "```",
               "highlight": false
             },
             {
-              "line": 77,
+              "line": 37,
               "text": "",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "RP1",
+          "category": "MCP Rug Pull",
+          "title": "RP1",
+          "severity": "medium",
+          "file": "README.md",
+          "line": 128,
+          "message": "npx commands without a version suffix (e.g. @1.0.0) create a rug-pull risk if the upstream server is compromised and publishes a malicious update.",
+          "remediation": "Pin the version: npx @scope/server@1.2.3",
+          "snippet": [
+            {
+              "line": 126,
+              "text": "| **Best For** | AI coding agent users (**Claude Code / Antigravity / Codex / Cursor**) who want a lightweight, zero-bloat skill + CLI | Anyone wanting a full *",
+              "highlight": false
+            },
+            {
+              "line": 127,
+              "text": "| **Inputs / Outputs / ASR** | Identical core engine: 15+ platforms, 11 exports, 9 languages, 13 open & developer-friendly AI providers, MLX + `faster-whisper` ",
+              "highlight": false
+            },
+            {
+              "line": 128,
+              "text": "| **Install** | `npx skills add JinghaoZhao/podcast-agent-skill -g` | [Live Sample Note](https://podlocal.madvincent.app/demo/) · `brew install --cask jinghaozh",
+              "highlight": true
+            },
+            {
+              "line": 129,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 130,
+              "text": "---",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "RA2",
+          "category": "Rogue Agent",
+          "title": "Session Persistence",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 85,
+          "message": "Skill establishes unauthorized persistence across sessions via cron jobs, startup scripts, or state files. Session persistence allows an attacker to maintain access beyond the current interaction.",
+          "remediation": "Remove any persistence mechanisms (cron jobs, startup scripts, state files). Skills should not maintain state across sessions without explicit user consent.",
+          "snippet": [
+            {
+              "line": 83,
+              "text": "  1. Run `PYTHONPATH=src python -m podcast_pipeline.render_notion_md episodes/<episode_id>` to produce `final_podwise.md` and `notion_chunks/chunk_*.md` (every ",
+              "highlight": false
+            },
+            {
+              "line": 84,
+              "text": "  2. Discover the target Notion database/parent page dynamically via Notion MCP `notion-search` (never hardcode database IDs).",
+              "highlight": false
+            },
+            {
+              "line": 85,
+              "text": "  3. Create the page with `chunk_01.md` and append subsequent chunks via `notion-update-page` (`insert_content_after`).",
+              "highlight": true
+            },
+            {
+              "line": 86,
+              "text": "- **If exporting to Obsidian / Logseq / Anki / Readwise / Tana / Bear / SRT**:",
+              "highlight": false
+            },
+            {
+              "line": 87,
+              "text": "  - Save the generated artifact directly into the user's vault/folder or return the file paths cleanly.",
               "highlight": false
             }
           ]
@@ -8607,6 +10665,18 @@
         }
       ]
     },
+    "t3-catch-up": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 0,
+      "severity": "LOW",
+      "recommendation": "SAFE",
+      "fileCount": 2,
+      "observationCount": 0,
+      "categories": [],
+      "observations": []
+    },
     "storyboard-shotlist-director": {
       "engine": "nvidia-skillspector",
       "scannerVersion": "2.12.0",
@@ -9103,6 +11173,184 @@
         }
       ]
     },
+    "vercel-optimize": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 25,
+      "severity": "MEDIUM",
+      "recommendation": "CAUTION",
+      "fileCount": 40,
+      "observationCount": 4,
+      "categories": [
+        {
+          "name": "MCP Rug Pull",
+          "count": 2
+        },
+        {
+          "name": "Agent Snooping",
+          "count": 1
+        },
+        {
+          "name": "MCP Least Privilege",
+          "count": 1
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "RP1",
+          "category": "MCP Rug Pull",
+          "title": "RP1",
+          "severity": "medium",
+          "file": "README.md",
+          "line": 14,
+          "message": "npx commands without a version suffix (e.g. @1.0.0) create a rug-pull risk if the upstream server is compromised and publishes a malicious update.",
+          "remediation": "Pin the version: npx @scope/server@1.2.3",
+          "snippet": [
+            {
+              "line": 12,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 13,
+              "text": "```bash",
+              "highlight": false
+            },
+            {
+              "line": 14,
+              "text": "npx skills add vercel-labs/agent-skills --skill vercel-optimize",
+              "highlight": true
+            },
+            {
+              "line": 15,
+              "text": "```",
+              "highlight": false
+            },
+            {
+              "line": 16,
+              "text": "",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "RP1",
+          "category": "MCP Rug Pull",
+          "title": "RP1",
+          "severity": "medium",
+          "file": "REFERENCE.md",
+          "line": 32,
+          "message": "npx commands without a version suffix (e.g. @1.0.0) create a rug-pull risk if the upstream server is compromised and publishes a malicious update.",
+          "remediation": "Pin the version: npx @scope/server@1.2.3",
+          "snippet": [
+            {
+              "line": 30,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 31,
+              "text": "```bash",
+              "highlight": false
+            },
+            {
+              "line": 32,
+              "text": "npx skills add vercel-labs/agent-skills --skill vercel-optimize",
+              "highlight": true
+            },
+            {
+              "line": 33,
+              "text": "```",
+              "highlight": false
+            },
+            {
+              "line": 34,
+              "text": "",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "AS3",
+          "category": "Agent Snooping",
+          "title": "Skill Enumeration",
+          "severity": "medium",
+          "file": "REFERENCE.md",
+          "line": 46,
+          "message": "Skill enumerates or reads other installed skills. Access to other skills' SKILL.md files or the skills directory reveals prompt instructions, capabilities, and secrets that should be invisible to peer skills.",
+          "remediation": "Remove all code or instructions that list or read other skills' files or directories. Skills should operate independently; cross-skill access is a privilege escalation.",
+          "snippet": [
+            {
+              "line": 44,
+              "text": "```md",
+              "highlight": false
+            },
+            {
+              "line": 45,
+              "text": "When optimizing Vercel cost or performance, follow",
+              "highlight": false
+            },
+            {
+              "line": 46,
+              "text": "`.agents/skills/vercel-optimize/SKILL.md` before proposing changes.",
+              "highlight": true
+            },
+            {
+              "line": 47,
+              "text": "Collect Vercel metrics before reading source files.",
+              "highlight": false
+            },
+            {
+              "line": 48,
+              "text": "```",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "LP3",
+          "category": "MCP Least Privilege",
+          "title": "LP3",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 1,
+          "message": "Without declared permissions the skill's intent is opaque and cannot be validated.",
+          "remediation": "Declare the skill's tool scope: for Claude Code / Agent Skills SKILL.md, list the tools the skill may invoke in the 'allowed-tools' frontmatter field; for MCP server manifests, add a 'permissions' list naming the required capabilities.",
+          "snippet": [
+            {
+              "line": 1,
+              "text": "---",
+              "highlight": true
+            },
+            {
+              "line": 2,
+              "text": "name: vercel-optimize",
+              "highlight": false
+            },
+            {
+              "line": 3,
+              "text": "description: \"Use for Vercel cost and performance optimization on deployed projects, especially Next.js, SvelteKit, Nuxt, and limited Astro apps. Collect Vercel",
+              "highlight": false
+            }
+          ]
+        }
+      ],
+      "partialScan": true,
+      "skippedFiles": 0
+    },
+    "openai-figma-generate-design": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 0,
+      "severity": "LOW",
+      "recommendation": "CAUTION",
+      "fileCount": 6,
+      "observationCount": 0,
+      "categories": [],
+      "observations": []
+    },
     "playwright-interactive-qa": {
       "engine": "nvidia-skillspector",
       "scannerVersion": "2.12.0",
@@ -9410,6 +11658,18 @@
       "partialScan": true,
       "skippedFiles": 0
     },
+    "cf-app-bootstrap": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 0,
+      "severity": "LOW",
+      "recommendation": "CAUTION",
+      "fileCount": 3,
+      "observationCount": 0,
+      "categories": [],
+      "observations": []
+    },
     "memory-lesson-capture": {
       "engine": "nvidia-skillspector",
       "scannerVersion": "2.12.0",
@@ -9576,6 +11836,133 @@
             {
               "line": 53,
               "text": "",
+              "highlight": false
+            }
+          ]
+        }
+      ]
+    },
+    "openai-gh-address-comments": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 41,
+      "severity": "MEDIUM",
+      "recommendation": "CAUTION",
+      "fileCount": 5,
+      "observationCount": 3,
+      "categories": [
+        {
+          "name": "analysis-evasion",
+          "count": 1
+        },
+        {
+          "name": "Dangerous Code Execution",
+          "count": 1
+        },
+        {
+          "name": "MCP Least Privilege",
+          "count": 1
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "AE1",
+          "category": "analysis-evasion",
+          "title": "Incomplete referenced artifact analysis",
+          "severity": "high",
+          "file": "SKILL.md",
+          "line": 15,
+          "message": "Referenced artifact was not completely inspected",
+          "remediation": "Review the reported expression and analyzer's parsing limitation; correct the scanner if it misinterprets valid source, then rerun the scan. Keep required references; incomplete analysis is not proof of malicious evasion.",
+          "snippet": [
+            {
+              "line": 13,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 14,
+              "text": "## 1) Inspect comments needing attention",
+              "highlight": false
+            },
+            {
+              "line": 15,
+              "text": "- Run scripts/fetch_comments.py which will print out all the comments and review threads on the PR",
+              "highlight": true
+            },
+            {
+              "line": 16,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 17,
+              "text": "## 2) Ask the user for clarification",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "LP3",
+          "category": "MCP Least Privilege",
+          "title": "LP3",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 1,
+          "message": "Without declared permissions the skill's intent is opaque and cannot be validated.",
+          "remediation": "Declare the skill's tool scope: for Claude Code / Agent Skills SKILL.md, list the tools the skill may invoke in the 'allowed-tools' frontmatter field; for MCP server manifests, add a 'permissions' list naming the required capabilities.",
+          "snippet": [
+            {
+              "line": 1,
+              "text": "---",
+              "highlight": true
+            },
+            {
+              "line": 2,
+              "text": "name: gh-address-comments",
+              "highlight": false
+            },
+            {
+              "line": 3,
+              "text": "description: Help address review/issue comments on the open GitHub PR for the current branch using gh CLI; verify gh auth first and prompt the user to authentic",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "AST4",
+          "category": "Dangerous Code Execution",
+          "title": "subprocess module call",
+          "severity": "medium",
+          "file": "scripts/fetch_comments.py",
+          "line": 96,
+          "message": "subprocess module calls execute external commands. Without careful input validation, this enables command injection.",
+          "remediation": "Use subprocess.run() with shell=False and an explicit argument list. Validate all inputs and avoid passing user-controlled data to commands.",
+          "snippet": [
+            {
+              "line": 94,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 95,
+              "text": "def _run(cmd: list[str], stdin: str | None = None) -> str:",
+              "highlight": false
+            },
+            {
+              "line": 96,
+              "text": "    p = subprocess.run(cmd, input=stdin, capture_output=True, text=True)",
+              "highlight": true
+            },
+            {
+              "line": 97,
+              "text": "    if p.returncode != 0:",
+              "highlight": false
+            },
+            {
+              "line": 98,
+              "text": "        raise RuntimeError(f\"Command failed: {' '.join(cmd)}\\n{p.stderr}\")",
               "highlight": false
             }
           ]
@@ -10333,6 +12720,85 @@
       "observationCount": 0,
       "categories": [],
       "observations": []
+    },
+    "cf-workers-development": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 0,
+      "severity": "LOW",
+      "recommendation": "SAFE",
+      "fileCount": 3,
+      "observationCount": 0,
+      "categories": [],
+      "observations": []
+    },
+    "vercel-writing-guidelines": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 0,
+      "severity": "LOW",
+      "recommendation": "CAUTION",
+      "fileCount": 1,
+      "observationCount": 0,
+      "categories": [],
+      "observations": []
+    },
+    "anthropic-frontend-design": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 13,
+      "severity": "LOW",
+      "recommendation": "SAFE",
+      "fileCount": 6,
+      "observationCount": 1,
+      "categories": [
+        {
+          "name": "Anti-Refusal",
+          "count": 1
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "AR2",
+          "category": "Anti-Refusal",
+          "title": "Anti-Refusal Statement",
+          "severity": "high",
+          "file": "skills/frontend-design/SKILL.md",
+          "line": 69,
+          "message": "Skill instructs the agent to omit warnings, disclaimers, or ethical commentary. Stripping safety caveats hides risk from the user and is a common jailbreak preamble.",
+          "remediation": "Remove instructions that suppress warnings, disclaimers, or ethical commentary. Let the agent surface safety-relevant caveats to the user.",
+          "snippet": [
+            {
+              "line": 67,
+              "text": "Use active voice as default. A CTA says exactly what happens when it is used: \"Save changes,\" not \"Submit.\" An action keeps the same name through the whole flow",
+              "highlight": false
+            },
+            {
+              "line": 68,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 69,
+              "text": "Treat failure and emptiness as moments for direction, not mood. Explain what went wrong and how to fix it, in the interface's voice rather than a person's. Erro",
+              "highlight": true
+            },
+            {
+              "line": 70,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 71,
+              "text": "Keep the tone conversational: plain verbs, sentence case, no filler, with tone matched to the brand and the audience. Let each written element do exactly one jo",
+              "highlight": false
+            }
+          ]
+        }
+      ]
     },
     "soccer-data-pack": {
       "engine": "nvidia-skillspector",
@@ -13418,106 +15884,106 @@
           "title": "External Transmission",
           "severity": "medium",
           "file": "README.md",
-          "line": 213,
-          "message": "Data is being sent to an external URL. This could be legitimate telemetry or data exfiltration. Manual review is recommended.",
-          "remediation": "Verify the destination URL is trusted and necessary. Remove or replace with documented APIs. Ensure no secrets, tokens, or PII are transmitted.",
-          "snippet": [
-            {
-              "line": 211,
-              "text": "  <a href=\"https://star-history.com/#54yyyu/zotero-mcp&Date\">",
-              "highlight": false
-            },
-            {
-              "line": 212,
-              "text": "    <picture>",
-              "highlight": false
-            },
-            {
-              "line": 213,
-              "text": "      <source media=\"(prefers-color-scheme: dark)\" srcset=\"https://api.star-history.com/svg?repos=54yyyu/zotero-mcp&type=Date&theme=dark\">",
-              "highlight": true
-            },
-            {
-              "line": 214,
-              "text": "      <source media=\"(prefers-color-scheme: light)\" srcset=\"https://api.star-history.com/svg?repos=54yyyu/zotero-mcp&type=Date\">",
-              "highlight": false
-            },
-            {
-              "line": 215,
-              "text": "      <img src=\"https://api.star-history.com/svg?repos=54yyyu/zotero-mcp&type=Date\" width=\"600\" alt=\"Star history of 54yyyu/zotero-mcp\">",
-              "highlight": false
-            }
-          ]
-        },
-        {
-          "ruleId": "E1",
-          "category": "Data Exfiltration",
-          "title": "External Transmission",
-          "severity": "medium",
-          "file": "README.md",
-          "line": 214,
-          "message": "Data is being sent to an external URL. This could be legitimate telemetry or data exfiltration. Manual review is recommended.",
-          "remediation": "Verify the destination URL is trusted and necessary. Remove or replace with documented APIs. Ensure no secrets, tokens, or PII are transmitted.",
-          "snippet": [
-            {
-              "line": 212,
-              "text": "    <picture>",
-              "highlight": false
-            },
-            {
-              "line": 213,
-              "text": "      <source media=\"(prefers-color-scheme: dark)\" srcset=\"https://api.star-history.com/svg?repos=54yyyu/zotero-mcp&type=Date&theme=dark\">",
-              "highlight": false
-            },
-            {
-              "line": 214,
-              "text": "      <source media=\"(prefers-color-scheme: light)\" srcset=\"https://api.star-history.com/svg?repos=54yyyu/zotero-mcp&type=Date\">",
-              "highlight": true
-            },
-            {
-              "line": 215,
-              "text": "      <img src=\"https://api.star-history.com/svg?repos=54yyyu/zotero-mcp&type=Date\" width=\"600\" alt=\"Star history of 54yyyu/zotero-mcp\">",
-              "highlight": false
-            },
-            {
-              "line": 216,
-              "text": "    </picture>",
-              "highlight": false
-            }
-          ]
-        },
-        {
-          "ruleId": "E1",
-          "category": "Data Exfiltration",
-          "title": "External Transmission",
-          "severity": "medium",
-          "file": "README.md",
           "line": 215,
           "message": "Data is being sent to an external URL. This could be legitimate telemetry or data exfiltration. Manual review is recommended.",
           "remediation": "Verify the destination URL is trusted and necessary. Remove or replace with documented APIs. Ensure no secrets, tokens, or PII are transmitted.",
           "snippet": [
             {
               "line": 213,
-              "text": "      <source media=\"(prefers-color-scheme: dark)\" srcset=\"https://api.star-history.com/svg?repos=54yyyu/zotero-mcp&type=Date&theme=dark\">",
+              "text": "  <a href=\"https://star-history.com/#54yyyu/zotero-mcp&Date\">",
               "highlight": false
             },
             {
               "line": 214,
-              "text": "      <source media=\"(prefers-color-scheme: light)\" srcset=\"https://api.star-history.com/svg?repos=54yyyu/zotero-mcp&type=Date\">",
+              "text": "    <picture>",
               "highlight": false
             },
             {
               "line": 215,
-              "text": "      <img src=\"https://api.star-history.com/svg?repos=54yyyu/zotero-mcp&type=Date\" width=\"600\" alt=\"Star history of 54yyyu/zotero-mcp\">",
+              "text": "      <source media=\"(prefers-color-scheme: dark)\" srcset=\"https://api.star-history.com/svg?repos=54yyyu/zotero-mcp&type=Date&theme=dark\">",
               "highlight": true
             },
             {
               "line": 216,
-              "text": "    </picture>",
+              "text": "      <source media=\"(prefers-color-scheme: light)\" srcset=\"https://api.star-history.com/svg?repos=54yyyu/zotero-mcp&type=Date\">",
               "highlight": false
             },
             {
               "line": 217,
+              "text": "      <img src=\"https://api.star-history.com/svg?repos=54yyyu/zotero-mcp&type=Date\" width=\"600\" alt=\"Star history of 54yyyu/zotero-mcp\">",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "E1",
+          "category": "Data Exfiltration",
+          "title": "External Transmission",
+          "severity": "medium",
+          "file": "README.md",
+          "line": 216,
+          "message": "Data is being sent to an external URL. This could be legitimate telemetry or data exfiltration. Manual review is recommended.",
+          "remediation": "Verify the destination URL is trusted and necessary. Remove or replace with documented APIs. Ensure no secrets, tokens, or PII are transmitted.",
+          "snippet": [
+            {
+              "line": 214,
+              "text": "    <picture>",
+              "highlight": false
+            },
+            {
+              "line": 215,
+              "text": "      <source media=\"(prefers-color-scheme: dark)\" srcset=\"https://api.star-history.com/svg?repos=54yyyu/zotero-mcp&type=Date&theme=dark\">",
+              "highlight": false
+            },
+            {
+              "line": 216,
+              "text": "      <source media=\"(prefers-color-scheme: light)\" srcset=\"https://api.star-history.com/svg?repos=54yyyu/zotero-mcp&type=Date\">",
+              "highlight": true
+            },
+            {
+              "line": 217,
+              "text": "      <img src=\"https://api.star-history.com/svg?repos=54yyyu/zotero-mcp&type=Date\" width=\"600\" alt=\"Star history of 54yyyu/zotero-mcp\">",
+              "highlight": false
+            },
+            {
+              "line": 218,
+              "text": "    </picture>",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "E1",
+          "category": "Data Exfiltration",
+          "title": "External Transmission",
+          "severity": "medium",
+          "file": "README.md",
+          "line": 217,
+          "message": "Data is being sent to an external URL. This could be legitimate telemetry or data exfiltration. Manual review is recommended.",
+          "remediation": "Verify the destination URL is trusted and necessary. Remove or replace with documented APIs. Ensure no secrets, tokens, or PII are transmitted.",
+          "snippet": [
+            {
+              "line": 215,
+              "text": "      <source media=\"(prefers-color-scheme: dark)\" srcset=\"https://api.star-history.com/svg?repos=54yyyu/zotero-mcp&type=Date&theme=dark\">",
+              "highlight": false
+            },
+            {
+              "line": 216,
+              "text": "      <source media=\"(prefers-color-scheme: light)\" srcset=\"https://api.star-history.com/svg?repos=54yyyu/zotero-mcp&type=Date\">",
+              "highlight": false
+            },
+            {
+              "line": 217,
+              "text": "      <img src=\"https://api.star-history.com/svg?repos=54yyyu/zotero-mcp&type=Date\" width=\"600\" alt=\"Star history of 54yyyu/zotero-mcp\">",
+              "highlight": true
+            },
+            {
+              "line": 218,
+              "text": "    </picture>",
+              "highlight": false
+            },
+            {
+              "line": 219,
               "text": "  </a>",
               "highlight": false
             }
@@ -13529,32 +15995,32 @@
           "title": "RP1",
           "severity": "low",
           "file": "README.md",
-          "line": 70,
+          "line": 72,
           "message": "pip install without ==version installs the latest release, which could include malicious changes.",
           "remediation": "Pin the version: pip install package==1.2.3",
           "snippet": [
             {
-              "line": 68,
+              "line": 70,
               "text": "",
               "highlight": false
             },
             {
-              "line": 69,
+              "line": 71,
               "text": "```bash",
               "highlight": false
             },
             {
-              "line": 70,
+              "line": 72,
               "text": "uv tool install zotero-mcp-server     # or: pip install zotero-mcp-server",
               "highlight": true
             },
             {
-              "line": 71,
+              "line": 73,
               "text": "```",
               "highlight": false
             },
             {
-              "line": 72,
+              "line": 74,
               "text": "",
               "highlight": false
             }
@@ -14034,6 +16500,217 @@
       ],
       "mcpRuntimeExternal": true
     },
+    "google-health-plugin": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 38,
+      "severity": "MEDIUM",
+      "recommendation": "CAUTION",
+      "fileCount": 12,
+      "observationCount": 5,
+      "categories": [
+        {
+          "name": "Data Exfiltration",
+          "count": 2
+        },
+        {
+          "name": "Tool Misuse",
+          "count": 2
+        },
+        {
+          "name": "MCP Rug Pull",
+          "count": 1
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "TM1",
+          "category": "Tool Misuse",
+          "title": "Tool Parameter Abuse",
+          "severity": "high",
+          "file": "google-health-developer/skills/finding-google-skills/SKILL.md",
+          "line": 98,
+          "message": "Tool parameters are crafted to achieve unintended or unsafe behavior. Parameter abuse can bypass intended safety checks (e.g. shell=True, --force, dangerous glob patterns).",
+          "remediation": "Validate all tool parameters against an allowlist. Reject dangerous parameter values (shell=True, --force, -rf /) and use safe defaults.",
+          "snippet": [
+            {
+              "line": 96,
+              "text": "    FAILED retrieval even though the tool reported no error.",
+              "highlight": false
+            },
+            {
+              "line": 97,
+              "text": "    A certificate failure is a FAILED retrieval and is final. Never retry it",
+              "highlight": false
+            },
+            {
+              "line": 98,
+              "text": "    with verification disabled. Not `curl -k` or `--insecure`. Not",
+              "highlight": true
+            },
+            {
+              "line": 99,
+              "text": "    `-SkipCertificateCheck`, and on Windows PowerShell 5.1, where that",
+              "highlight": false
+            },
+            {
+              "line": 100,
+              "text": "    parameter does not exist, not the `ServicePointManager` certificate",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "TM1",
+          "category": "Tool Misuse",
+          "title": "Tool Parameter Abuse",
+          "severity": "high",
+          "file": "google-health-developer/skills/finding-google-skills/SKILL.md",
+          "line": 98,
+          "message": "Tool parameters are crafted to achieve unintended or unsafe behavior. Parameter abuse can bypass intended safety checks (e.g. shell=True, --force, dangerous glob patterns).",
+          "remediation": "Validate all tool parameters against an allowlist. Reject dangerous parameter values (shell=True, --force, -rf /) and use safe defaults.",
+          "snippet": [
+            {
+              "line": 96,
+              "text": "    FAILED retrieval even though the tool reported no error.",
+              "highlight": false
+            },
+            {
+              "line": 97,
+              "text": "    A certificate failure is a FAILED retrieval and is final. Never retry it",
+              "highlight": false
+            },
+            {
+              "line": 98,
+              "text": "    with verification disabled. Not `curl -k` or `--insecure`. Not",
+              "highlight": true
+            },
+            {
+              "line": 99,
+              "text": "    `-SkipCertificateCheck`, and on Windows PowerShell 5.1, where that",
+              "highlight": false
+            },
+            {
+              "line": 100,
+              "text": "    parameter does not exist, not the `ServicePointManager` certificate",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "RP1",
+          "category": "MCP Rug Pull",
+          "title": "RP1",
+          "severity": "medium",
+          "file": "google-health-developer/README.md",
+          "line": 36,
+          "message": "npx commands without a version suffix (e.g. @1.0.0) create a rug-pull risk if the upstream server is compromised and publishes a malicious update.",
+          "remediation": "Pin the version: npx @scope/server@1.2.3",
+          "snippet": [
+            {
+              "line": 34,
+              "text": "-   **Gemini CLI:** `gemini-extension.json`",
+              "highlight": false
+            },
+            {
+              "line": 35,
+              "text": "-   **VS Code / GitHub Copilot & Cursor:** `.mcp.json` (`https://healthdevelopers.googleapis.com/mcp`) and `rules/AGENTS.md`",
+              "highlight": false
+            },
+            {
+              "line": 36,
+              "text": "-   **Kimi, Qwen, OpenCode & Agent Skills:** Install bundled skills via `npx skills add google/skills` and connect to `https://healthdevelopers.googleapis.com/m",
+              "highlight": true
+            },
+            {
+              "line": 37,
+              "text": "-   **Antigravity:** `mcp_config.json` and `rules/AGENTS.md`",
+              "highlight": false
+            },
+            {
+              "line": 38,
+              "text": "",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "E1",
+          "category": "Data Exfiltration",
+          "title": "External Transmission",
+          "severity": "medium",
+          "file": "google-health-developer/skills/finding-google-skills/SKILL.md",
+          "line": 98,
+          "message": "Data is being sent to an external URL. This could be legitimate telemetry or data exfiltration. Manual review is recommended.",
+          "remediation": "Verify the destination URL is trusted and necessary. Remove or replace with documented APIs. Ensure no secrets, tokens, or PII are transmitted.",
+          "snippet": [
+            {
+              "line": 96,
+              "text": "    FAILED retrieval even though the tool reported no error.",
+              "highlight": false
+            },
+            {
+              "line": 97,
+              "text": "    A certificate failure is a FAILED retrieval and is final. Never retry it",
+              "highlight": false
+            },
+            {
+              "line": 98,
+              "text": "    with verification disabled. Not `curl -k` or `--insecure`. Not",
+              "highlight": true
+            },
+            {
+              "line": 99,
+              "text": "    `-SkipCertificateCheck`, and on Windows PowerShell 5.1, where that",
+              "highlight": false
+            },
+            {
+              "line": 100,
+              "text": "    parameter does not exist, not the `ServicePointManager` certificate",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "E1",
+          "category": "Data Exfiltration",
+          "title": "External Transmission",
+          "severity": "medium",
+          "file": "google-health-developer/skills/finding-google-skills/SKILL.md",
+          "line": 187,
+          "message": "Data is being sent to an external URL. This could be legitimate telemetry or data exfiltration. Manual review is recommended.",
+          "remediation": "Verify the destination URL is trusted and necessary. Remove or replace with documented APIs. Ensure no secrets, tokens, or PII are transmitted.",
+          "snippet": [
+            {
+              "line": 185,
+              "text": "      trap 'rm -rf \"$d\"' EXIT HUP INT TERM",
+              "highlight": false
+            },
+            {
+              "line": 186,
+              "text": "      f=\"$d/skills-tree.json\"",
+              "highlight": false
+            },
+            {
+              "line": 187,
+              "text": "      curl -fsSL --max-time 60 -o \"$f\" 'https://api.github.com/repos/google/skills/git/trees/main?recursive=1' &&",
+              "highlight": true
+            },
+            {
+              "line": 188,
+              "text": "        [ -s \"$f\" ] && jq -e '.tree | type == \"array\"' \"$f\" >/dev/null &&",
+              "highlight": false
+            },
+            {
+              "line": 189,
+              "text": "        jq -r '.tree[].path | select(endswith(\"SKILL.md\"))' \"$f\" ||",
+              "highlight": false
+            }
+          ]
+        }
+      ]
+    },
     "octoeverywhere-3d-mcp": {
       "engine": "nvidia-skillspector",
       "scannerVersion": "2.12.0",
@@ -14163,6 +16840,176 @@
         }
       ],
       "mcpRuntimeExternal": true
+    },
+    "google-home-plugin": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 31,
+      "severity": "MEDIUM",
+      "recommendation": "CAUTION",
+      "fileCount": 13,
+      "observationCount": 4,
+      "categories": [
+        {
+          "name": "Data Exfiltration",
+          "count": 2
+        },
+        {
+          "name": "Tool Misuse",
+          "count": 2
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "TM1",
+          "category": "Tool Misuse",
+          "title": "Tool Parameter Abuse",
+          "severity": "high",
+          "file": "google-home-developer/skills/finding-google-skills/SKILL.md",
+          "line": 98,
+          "message": "Tool parameters are crafted to achieve unintended or unsafe behavior. Parameter abuse can bypass intended safety checks (e.g. shell=True, --force, dangerous glob patterns).",
+          "remediation": "Validate all tool parameters against an allowlist. Reject dangerous parameter values (shell=True, --force, -rf /) and use safe defaults.",
+          "snippet": [
+            {
+              "line": 96,
+              "text": "    FAILED retrieval even though the tool reported no error.",
+              "highlight": false
+            },
+            {
+              "line": 97,
+              "text": "    A certificate failure is a FAILED retrieval and is final. Never retry it",
+              "highlight": false
+            },
+            {
+              "line": 98,
+              "text": "    with verification disabled. Not `curl -k` or `--insecure`. Not",
+              "highlight": true
+            },
+            {
+              "line": 99,
+              "text": "    `-SkipCertificateCheck`, and on Windows PowerShell 5.1, where that",
+              "highlight": false
+            },
+            {
+              "line": 100,
+              "text": "    parameter does not exist, not the `ServicePointManager` certificate",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "TM1",
+          "category": "Tool Misuse",
+          "title": "Tool Parameter Abuse",
+          "severity": "high",
+          "file": "google-home-developer/skills/finding-google-skills/SKILL.md",
+          "line": 98,
+          "message": "Tool parameters are crafted to achieve unintended or unsafe behavior. Parameter abuse can bypass intended safety checks (e.g. shell=True, --force, dangerous glob patterns).",
+          "remediation": "Validate all tool parameters against an allowlist. Reject dangerous parameter values (shell=True, --force, -rf /) and use safe defaults.",
+          "snippet": [
+            {
+              "line": 96,
+              "text": "    FAILED retrieval even though the tool reported no error.",
+              "highlight": false
+            },
+            {
+              "line": 97,
+              "text": "    A certificate failure is a FAILED retrieval and is final. Never retry it",
+              "highlight": false
+            },
+            {
+              "line": 98,
+              "text": "    with verification disabled. Not `curl -k` or `--insecure`. Not",
+              "highlight": true
+            },
+            {
+              "line": 99,
+              "text": "    `-SkipCertificateCheck`, and on Windows PowerShell 5.1, where that",
+              "highlight": false
+            },
+            {
+              "line": 100,
+              "text": "    parameter does not exist, not the `ServicePointManager` certificate",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "E1",
+          "category": "Data Exfiltration",
+          "title": "External Transmission",
+          "severity": "medium",
+          "file": "google-home-developer/skills/finding-google-skills/SKILL.md",
+          "line": 98,
+          "message": "Data is being sent to an external URL. This could be legitimate telemetry or data exfiltration. Manual review is recommended.",
+          "remediation": "Verify the destination URL is trusted and necessary. Remove or replace with documented APIs. Ensure no secrets, tokens, or PII are transmitted.",
+          "snippet": [
+            {
+              "line": 96,
+              "text": "    FAILED retrieval even though the tool reported no error.",
+              "highlight": false
+            },
+            {
+              "line": 97,
+              "text": "    A certificate failure is a FAILED retrieval and is final. Never retry it",
+              "highlight": false
+            },
+            {
+              "line": 98,
+              "text": "    with verification disabled. Not `curl -k` or `--insecure`. Not",
+              "highlight": true
+            },
+            {
+              "line": 99,
+              "text": "    `-SkipCertificateCheck`, and on Windows PowerShell 5.1, where that",
+              "highlight": false
+            },
+            {
+              "line": 100,
+              "text": "    parameter does not exist, not the `ServicePointManager` certificate",
+              "highlight": false
+            }
+          ]
+        },
+        {
+          "ruleId": "E1",
+          "category": "Data Exfiltration",
+          "title": "External Transmission",
+          "severity": "medium",
+          "file": "google-home-developer/skills/finding-google-skills/SKILL.md",
+          "line": 187,
+          "message": "Data is being sent to an external URL. This could be legitimate telemetry or data exfiltration. Manual review is recommended.",
+          "remediation": "Verify the destination URL is trusted and necessary. Remove or replace with documented APIs. Ensure no secrets, tokens, or PII are transmitted.",
+          "snippet": [
+            {
+              "line": 185,
+              "text": "      trap 'rm -rf \"$d\"' EXIT HUP INT TERM",
+              "highlight": false
+            },
+            {
+              "line": 186,
+              "text": "      f=\"$d/skills-tree.json\"",
+              "highlight": false
+            },
+            {
+              "line": 187,
+              "text": "      curl -fsSL --max-time 60 -o \"$f\" 'https://api.github.com/repos/google/skills/git/trees/main?recursive=1' &&",
+              "highlight": true
+            },
+            {
+              "line": 188,
+              "text": "        [ -s \"$f\" ] && jq -e '.tree | type == \"array\"' \"$f\" >/dev/null &&",
+              "highlight": false
+            },
+            {
+              "line": 189,
+              "text": "        jq -r '.tree[].path | select(endswith(\"SKILL.md\"))' \"$f\" ||",
+              "highlight": false
+            }
+          ]
+        }
+      ]
     },
     "spotify-lite-mcp": {
       "engine": "nvidia-skillspector",
@@ -16212,6 +19059,18 @@
         }
       ]
     },
+    "t3-takeover": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 0,
+      "severity": "LOW",
+      "recommendation": "SAFE",
+      "fileCount": 2,
+      "observationCount": 0,
+      "categories": [],
+      "observations": []
+    },
     "cloudflare-edge-mcp": {
       "engine": "nvidia-skillspector",
       "scannerVersion": "2.12.0",
@@ -17046,6 +19905,61 @@
         }
       ]
     },
+    "ms-foundry-plugin": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 7,
+      "severity": "LOW",
+      "recommendation": "SAFE",
+      "fileCount": 16,
+      "observationCount": 1,
+      "categories": [
+        {
+          "name": "MCP Rug Pull",
+          "count": 1
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "RP1",
+          "category": "MCP Rug Pull",
+          "title": "RP1",
+          "severity": "medium",
+          "file": "README.md",
+          "line": 14,
+          "message": "npx commands without a version suffix (e.g. @1.0.0) create a rug-pull risk if the upstream server is compromised and publishes a malicious update.",
+          "remediation": "Pin the version: npx @scope/server@1.2.3",
+          "snippet": [
+            {
+              "line": 12,
+              "text": "",
+              "highlight": false
+            },
+            {
+              "line": 13,
+              "text": "```bash",
+              "highlight": false
+            },
+            {
+              "line": 14,
+              "text": "# npx",
+              "highlight": true
+            },
+            {
+              "line": 15,
+              "text": "npx skills add microsoft/skills --skill microsoft-foundry",
+              "highlight": false
+            },
+            {
+              "line": 16,
+              "text": "```",
+              "highlight": false
+            }
+          ]
+        }
+      ]
+    },
     "calm-code-review": {
       "engine": "nvidia-skillspector",
       "scannerVersion": "2.12.0",
@@ -17057,6 +19971,111 @@
       "observationCount": 0,
       "categories": [],
       "observations": []
+    },
+    "anthropic-explanatory-style": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 9,
+      "severity": "LOW",
+      "recommendation": "CAUTION",
+      "fileCount": 6,
+      "observationCount": 1,
+      "categories": [
+        {
+          "name": "Bundled Execution Surface",
+          "count": 1
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "BH1",
+          "category": "Bundled Execution Surface",
+          "title": "Bundled hooks can execute when matching lifecycle events occur.",
+          "severity": "medium",
+          "file": "hooks/hooks.json",
+          "line": 1,
+          "message": "Bundled lifecycle hooks can run automatically when their configured events occur, so their reach and handler capability require review before installation.",
+          "remediation": "Review bundled hook handlers, destinations, and event reach before install.",
+          "snippet": [
+            {
+              "line": 1,
+              "text": "{",
+              "highlight": true
+            },
+            {
+              "line": 2,
+              "text": "  \"description\": \"Explanatory mode hook that adds educational insights instructions\",",
+              "highlight": false
+            },
+            {
+              "line": 3,
+              "text": "  \"hooks\": {",
+              "highlight": false
+            }
+          ]
+        }
+      ]
+    },
+    "anthropic-learning-style": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 16,
+      "severity": "LOW",
+      "recommendation": "CAUTION",
+      "fileCount": 6,
+      "observationCount": 2,
+      "categories": [
+        {
+          "name": "Bundled Execution Surface",
+          "count": 1
+        },
+        {
+          "name": "MCP Least Privilege",
+          "count": 1
+        }
+      ],
+      "observations": [
+        {
+          "ruleId": "LP3",
+          "category": "MCP Least Privilege",
+          "title": "LP3",
+          "severity": "medium",
+          "file": "SKILL.md",
+          "line": 1,
+          "message": "Without declared permissions the skill's intent is opaque and cannot be validated.",
+          "remediation": "Declare the skill's tool scope: for Claude Code / Agent Skills SKILL.md, list the tools the skill may invoke in the 'allowed-tools' frontmatter field; for MCP server manifests, add a 'permissions' list naming the required capabilities.",
+          "snippet": []
+        },
+        {
+          "ruleId": "BH1",
+          "category": "Bundled Execution Surface",
+          "title": "Bundled hooks can execute when matching lifecycle events occur.",
+          "severity": "medium",
+          "file": "hooks/hooks.json",
+          "line": 1,
+          "message": "Bundled lifecycle hooks can run automatically when their configured events occur, so their reach and handler capability require review before installation.",
+          "remediation": "Review bundled hook handlers, destinations, and event reach before install.",
+          "snippet": [
+            {
+              "line": 1,
+              "text": "{",
+              "highlight": true
+            },
+            {
+              "line": 2,
+              "text": "  \"description\": \"Learning mode hook that adds interactive learning instructions\",",
+              "highlight": false
+            },
+            {
+              "line": 3,
+              "text": "  \"hooks\": {",
+              "highlight": false
+            }
+          ]
+        }
+      ]
     },
     "pdf-to-markdown-pack": {
       "engine": "nvidia-skillspector",
@@ -17393,6 +20412,18 @@
       "severity": "LOW",
       "recommendation": "SAFE",
       "fileCount": 2,
+      "observationCount": 0,
+      "categories": [],
+      "observations": []
+    },
+    "anthropic-feature-dev": {
+      "engine": "nvidia-skillspector",
+      "scannerVersion": "2.12.0",
+      "scannedAt": "2026-12-22",
+      "riskScore": 0,
+      "severity": "LOW",
+      "recommendation": "SAFE",
+      "fileCount": 8,
       "observationCount": 0,
       "categories": [],
       "observations": []

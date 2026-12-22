@@ -1,0 +1,46 @@
+{
+  "id": "aimlapi-chat",
+  "type": "skill",
+  "source": {
+    "repo": "aimlapi/skills",
+    "path": "skills/aimlapi-chat",
+    "commit": "3832f84cb30d6f79980a9538d170c0b70f76a31c",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Multi-Model Chat API",
+    "category": "engineering",
+    "tags": [
+      "llm",
+      "chat",
+      "api",
+      "streaming"
+    ],
+    "tagline": "Switch smoothly between leading chat models through one unified API.",
+    "plainSummary": "Official AI/ML API guide for streaming completions, structured outputs, and model fallbacks cleanly.",
+    "highlights": [
+      "Unified API",
+      "Model switching",
+      "Streaming"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "4177b0fff6830bfeb3292351e2efa18e9fcd576c3f27b958e982b63ea3951afc",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 8,
+    "securityVerdict": "pass",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

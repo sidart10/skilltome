@@ -1,0 +1,46 @@
+{
+  "id": "aimlapi-errors",
+  "type": "skill",
+  "source": {
+    "repo": "aimlapi/skills",
+    "path": "skills/aimlapi-errors",
+    "commit": "3832f84cb30d6f79980a9538d170c0b70f76a31c",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "API Error Recovery Guide",
+    "category": "engineering",
+    "tags": [
+      "errors",
+      "retries",
+      "resilience",
+      "api"
+    ],
+    "tagline": "Handle rate limits, timeouts, and transient AI API failures gracefully.",
+    "plainSummary": "Builds resilient fallbacks, exponential backoff, and clear user-facing messages when providers hiccup.",
+    "highlights": [
+      "Rate-limit safe",
+      "Clean fallbacks",
+      "Clear UX"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "e4cf9f1a53b24e344540bcf8bb996a3717459dc127a970a080507afcfe817c91",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 48,
+    "securityVerdict": "reviewed",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

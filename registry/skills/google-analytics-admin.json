@@ -1,0 +1,46 @@
+{
+  "id": "google-analytics-admin",
+  "type": "skill",
+  "source": {
+    "repo": "google/skills",
+    "path": "skills/analytics/google-analytics-admin-api-basics",
+    "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Google Analytics Admin API",
+    "category": "product",
+    "tags": [
+      "analytics",
+      "google",
+      "setup",
+      "events"
+    ],
+    "tagline": "Inspect and configure GA4 properties, streams, and custom events safely.",
+    "plainSummary": "Official Google skill helping product teams manage analytics properties and event definitions programmatically.",
+    "highlights": [
+      "Property setup",
+      "Custom events",
+      "Safe config"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "40246b57c6adf6ed9cf391949debd70c051126bbcec5c11a7293587fafcaa0e8",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

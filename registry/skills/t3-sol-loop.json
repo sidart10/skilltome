@@ -1,0 +1,46 @@
+{
+  "id": "t3-sol-loop",
+  "type": "skill",
+  "source": {
+    "repo": "t3dotgg/tstack",
+    "path": "skills/sol-loop",
+    "commit": "b4260d887cf22bd26617cdf86847138577d46414",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Autonomous Fix Loop",
+    "category": "agent-teams",
+    "tags": [
+      "agents",
+      "loops",
+      "verification",
+      "workflow"
+    ],
+    "tagline": "Iterate systematically until checks pass without drifting out of scope.",
+    "plainSummary": "Structured agent loop emphasizing clear goals, repeated verification, and stopping cleanly on blockers.",
+    "highlights": [
+      "Goal focused",
+      "Auto verify",
+      "Safe stops"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "6fd74ea39ab675e1d4fc72802c003d999b6d4c5adfb5f3fecc79b2a8f15163eb",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

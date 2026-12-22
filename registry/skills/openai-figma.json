@@ -1,0 +1,46 @@
+{
+  "id": "openai-figma",
+  "type": "skill",
+  "source": {
+    "repo": "openai/skills",
+    "path": "skills/.curated/figma",
+    "commit": "49f948faa9258a0c61caceaf225e179651397431",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Figma Workflow Companion",
+    "category": "design",
+    "tags": [
+      "figma",
+      "design",
+      "handoff",
+      "tokens"
+    ],
+    "tagline": "Read Figma frames, variables, and components cleanly during UI work.",
+    "plainSummary": "Official OpenAI curated skill streamlining design inspection, token extraction, and accurate code handoff from Figma.",
+    "highlights": [
+      "Frame inspection",
+      "Token aware",
+      "Clean handoff"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "352199dbf3a51db5eddbefbbde4e9ab0ecb2eada04be7e4caf48d9dae4ad2a8a",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 33,
+    "securityVerdict": "reviewed",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

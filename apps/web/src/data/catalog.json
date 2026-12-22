@@ -1,7 +1,53 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-12-22T05:14:11.926Z",
+  "generatedAt": "2026-12-22T06:16:44.034Z",
   "items": [
+    {
+      "id": "aimlapi-models",
+      "type": "skill",
+      "source": {
+        "repo": "aimlapi/skills",
+        "path": "skills/aimlapi-models",
+        "commit": "3832f84cb30d6f79980a9538d170c0b70f76a31c",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "AI Model Selector",
+        "category": "research",
+        "tags": [
+          "models",
+          "comparison",
+          "pricing",
+          "benchmarks"
+        ],
+        "tagline": "Compare open and frontier AI models by capability, speed, and cost.",
+        "plainSummary": "Helps developers pick the right model family for text, image, audio, or reasoning tasks without overpaying.",
+        "highlights": [
+          "Cost aware",
+          "Model match",
+          "Fast lookup"
+        ],
+        "artifactSeed": "translucent-hex-prism"
+      },
+      "audit": {
+        "contentHash": "6691ff1af9cd3858d9aba1b9d44fad006c79dda49ff3e4a8cffb728575f4b867",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 14,
+        "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
     {
       "id": "ms-podcast-generation",
       "type": "skill",
@@ -33,6 +79,52 @@
         "contentHash": "9b0133be9974458216050985e35fa44300ef94bd9f2b3e2cd744d277de329486",
         "rubricVersion": "1.0",
         "skillspectorRisk": 25,
+        "securityVerdict": "reviewed",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "aimlapi-errors",
+      "type": "skill",
+      "source": {
+        "repo": "aimlapi/skills",
+        "path": "skills/aimlapi-errors",
+        "commit": "3832f84cb30d6f79980a9538d170c0b70f76a31c",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "API Error Recovery Guide",
+        "category": "engineering",
+        "tags": [
+          "errors",
+          "retries",
+          "resilience",
+          "api"
+        ],
+        "tagline": "Handle rate limits, timeouts, and transient AI API failures gracefully.",
+        "plainSummary": "Builds resilient fallbacks, exponential backoff, and clear user-facing messages when providers hiccup.",
+        "highlights": [
+          "Rate-limit safe",
+          "Clean fallbacks",
+          "Clear UX"
+        ],
+        "artifactSeed": "faceted-crystal-cube"
+      },
+      "audit": {
+        "contentHash": "e4cf9f1a53b24e344540bcf8bb996a3717459dc127a970a080507afcfe817c91",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 48,
         "securityVerdict": "reviewed",
         "craftScore": 95,
         "tier": "featured",
@@ -286,7 +378,7 @@
       "source": {
         "repo": "inhotel-io/govisit-toolkit",
         "path": "skills/govisit-get-category-overview",
-        "commit": "1163389de25f46366231f1b23e0f26b1b51f18a5",
+        "commit": "324fe6eeb940fcc4bd91bc4f8d0991ca2bb542cb",
         "license": "MIT"
       },
       "storefront": {
@@ -312,6 +404,52 @@
         "rubricVersion": "1.0",
         "skillspectorRisk": 12,
         "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "openai-cli-creator",
+      "type": "skill",
+      "source": {
+        "repo": "openai/skills",
+        "path": "skills/.curated/cli-creator",
+        "commit": "49f948faa9258a0c61caceaf225e179651397431",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "CLI Tool Designer",
+        "category": "engineering",
+        "tags": [
+          "cli",
+          "developer-tools",
+          "command-line",
+          "design"
+        ],
+        "tagline": "Design ergonomic, scriptable CLI tools with clear help and exit codes.",
+        "plainSummary": "Official OpenAI curated skill covering flags, JSON outputs, safe defaults, error messages, and cross-platform behavior.",
+        "highlights": [
+          "Ergonomic flags",
+          "JSON mode",
+          "Clear errors"
+        ],
+        "artifactSeed": "translucent-hex-prism"
+      },
+      "audit": {
+        "contentHash": "f66940c7fd95eae0178adf6663bc745fb8c4b973ccdce736aaef232eefe14c1e",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 27,
+        "securityVerdict": "reviewed",
         "craftScore": 95,
         "tier": "featured",
         "harnessCompat": {
@@ -355,6 +493,98 @@
       },
       "audit": {
         "contentHash": "fe3faaa9962bae5b2ed709c4650328393feb69a8a76930b4437fac010d70af2c",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "cf-cli",
+      "type": "skill",
+      "source": {
+        "repo": "cloudflare/skills",
+        "path": "skills/cf-cli",
+        "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Cloudflare CLI Helper",
+        "category": "automation",
+        "tags": [
+          "cloudflare",
+          "cli",
+          "wrangler",
+          "automation"
+        ],
+        "tagline": "Automate Cloudflare DNS, Workers, Pages, and resources cleanly via CLI.",
+        "plainSummary": "Official guidance for safe Wrangler and API commands with clear checks before changing production settings.",
+        "highlights": [
+          "Safe commands",
+          "DNS & Pages",
+          "Script friendly"
+        ],
+        "artifactSeed": "translucent-hex-prism"
+      },
+      "audit": {
+        "contentHash": "47a29c4e890d6dc841aad150c5966c53a138b1b70a7cedc28ad5af0faea17144",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 22,
+        "securityVerdict": "reviewed",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "cf-sandbox-stable",
+      "type": "skill",
+      "source": {
+        "repo": "cloudflare/skills",
+        "path": "skills/sandbox-stable",
+        "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Cloudflare Sandboxes",
+        "category": "cloud-data",
+        "tags": [
+          "cloudflare",
+          "sandbox",
+          "containers",
+          "isolation"
+        ],
+        "tagline": "Run untrusted code and agent tasks safely in isolated edge sandboxes.",
+        "plainSummary": "Official guide for provisioning ephemeral containers, file ops, and command timeouts securely.",
+        "highlights": [
+          "Isolated runs",
+          "Timeouts",
+          "Agent safe"
+        ],
+        "artifactSeed": "frosted-orb-ring"
+      },
+      "audit": {
+        "contentHash": "a94de10d468296526b4d712cd4100ca7941a456c00f93bd0fbf05e096371d87e",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -511,6 +741,190 @@
       }
     },
     {
+      "id": "cf-gateway-workers",
+      "type": "skill",
+      "source": {
+        "repo": "cloudflare/skills",
+        "path": "skills/gateway-workers",
+        "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Edge Gateway Workers",
+        "category": "cloud-data",
+        "tags": [
+          "cloudflare",
+          "gateway",
+          "routing",
+          "edge"
+        ],
+        "tagline": "Compose API gateways, proxies, and smart routing at the Cloudflare edge.",
+        "plainSummary": "Official patterns for auth enforcement, rate limits, caching, and multi-backend routing in Workers.",
+        "highlights": [
+          "Edge routing",
+          "Proxy patterns",
+          "Low latency"
+        ],
+        "artifactSeed": "layered-glass-planes"
+      },
+      "audit": {
+        "contentHash": "f46a7e5cebc9fb0a6d8f04b3221bba90c53e160942ca61521971ab38762dc7dd",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 7,
+        "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "openai-figma-code-connect",
+      "type": "skill",
+      "source": {
+        "repo": "openai/skills",
+        "path": "skills/.curated/figma-code-connect-components",
+        "commit": "49f948faa9258a0c61caceaf225e179651397431",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Figma Code Connect",
+        "category": "design",
+        "tags": [
+          "figma",
+          "components",
+          "code-connect",
+          "design-system"
+        ],
+        "tagline": "Map real codebase components back to their Figma counterparts cleanly.",
+        "plainSummary": "Official OpenAI curated skill keeping design specs and production React components linked and accurate.",
+        "highlights": [
+          "Design-code sync",
+          "Prop mapping",
+          "System parity"
+        ],
+        "artifactSeed": "frosted-orb-ring"
+      },
+      "audit": {
+        "contentHash": "1b0c16c21f7e785b6cff2ecc7486b88209b3af6a96b8a989f9103d73b253e108",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "openai-figma",
+      "type": "skill",
+      "source": {
+        "repo": "openai/skills",
+        "path": "skills/.curated/figma",
+        "commit": "49f948faa9258a0c61caceaf225e179651397431",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Figma Workflow Companion",
+        "category": "design",
+        "tags": [
+          "figma",
+          "design",
+          "handoff",
+          "tokens"
+        ],
+        "tagline": "Read Figma frames, variables, and components cleanly during UI work.",
+        "plainSummary": "Official OpenAI curated skill streamlining design inspection, token extraction, and accurate code handoff from Figma.",
+        "highlights": [
+          "Frame inspection",
+          "Token aware",
+          "Clean handoff"
+        ],
+        "artifactSeed": "concentric-halo-disc"
+      },
+      "audit": {
+        "contentHash": "352199dbf3a51db5eddbefbbde4e9ab0ecb2eada04be7e4caf48d9dae4ad2a8a",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 33,
+        "securityVerdict": "reviewed",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "cf-flow-protection",
+      "type": "skill",
+      "source": {
+        "repo": "cloudflare/skills",
+        "path": "skills/programmable-flow-protection",
+        "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Flow & Abuse Protection",
+        "category": "security",
+        "tags": [
+          "cloudflare",
+          "security",
+          "rate-limit",
+          "abuse"
+        ],
+        "tagline": "Protect logins, forms, and APIs against automated abuse and scraping.",
+        "plainSummary": "Official Cloudflare skill for layering rate limits, bot signals, and adaptive flow protection cleanly.",
+        "highlights": [
+          "Bot defense",
+          "API limits",
+          "Safe forms"
+        ],
+        "artifactSeed": "faceted-crystal-cube"
+      },
+      "audit": {
+        "contentHash": "cc032d8814d598abbb692c6ae916f2c2750483e780b34db3331e90fcc7bbdbcc",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
       "id": "ms-frontend-design-review",
       "type": "skill",
       "source": {
@@ -634,6 +1048,98 @@
         "rubricVersion": "1.0",
         "skillspectorRisk": 8,
         "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "google-analytics-admin",
+      "type": "skill",
+      "source": {
+        "repo": "google/skills",
+        "path": "skills/analytics/google-analytics-admin-api-basics",
+        "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Google Analytics Admin API",
+        "category": "product",
+        "tags": [
+          "analytics",
+          "google",
+          "setup",
+          "events"
+        ],
+        "tagline": "Inspect and configure GA4 properties, streams, and custom events safely.",
+        "plainSummary": "Official Google skill helping product teams manage analytics properties and event definitions programmatically.",
+        "highlights": [
+          "Property setup",
+          "Custom events",
+          "Safe config"
+        ],
+        "artifactSeed": "faceted-crystal-cube"
+      },
+      "audit": {
+        "contentHash": "40246b57c6adf6ed9cf391949debd70c051126bbcec5c11a7293587fafcaa0e8",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "google-analytics-data",
+      "type": "skill",
+      "source": {
+        "repo": "google/skills",
+        "path": "skills/analytics/google-analytics-data-api-basics",
+        "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Google Analytics Data API",
+        "category": "product",
+        "tags": [
+          "analytics",
+          "google",
+          "metrics",
+          "reporting"
+        ],
+        "tagline": "Query GA4 traffic, conversions, and cohort reports accurately via API.",
+        "plainSummary": "Official Google skill covering dimensions, metrics, date filters, and reliable reporting queries for GA4.",
+        "highlights": [
+          "GA4 reports",
+          "Metrics & funnels",
+          "Clean filters"
+        ],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "d59a6570e5a2d3c4e909e9548ae0ee4eb91f8f85e7bf562208bb9b06a41ab3e2",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 25,
+        "securityVerdict": "reviewed",
         "craftScore": 95,
         "tier": "featured",
         "harnessCompat": {
@@ -837,6 +1343,190 @@
       }
     },
     {
+      "id": "hf-trackio",
+      "type": "skill",
+      "source": {
+        "repo": "huggingface/skills",
+        "path": "skills/huggingface-trackio",
+        "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "ML Experiment Tracker",
+        "category": "research",
+        "tags": [
+          "huggingface",
+          "experiments",
+          "metrics",
+          "training"
+        ],
+        "tagline": "Track training runs, loss curves, and evaluation metrics with Trackio.",
+        "plainSummary": "Official Hugging Face skill for lightweight local and cloud experiment logging with clean comparisons.",
+        "highlights": [
+          "Run tracking",
+          "Metric charts",
+          "Lightweight"
+        ],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "2bee3b3bd19235c41b00b9cf3edcbb96aaf6ee5d58e1b87022cf7384c6fcb936",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "aimlapi-chat",
+      "type": "skill",
+      "source": {
+        "repo": "aimlapi/skills",
+        "path": "skills/aimlapi-chat",
+        "commit": "3832f84cb30d6f79980a9538d170c0b70f76a31c",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Multi-Model Chat API",
+        "category": "engineering",
+        "tags": [
+          "llm",
+          "chat",
+          "api",
+          "streaming"
+        ],
+        "tagline": "Switch smoothly between leading chat models through one unified API.",
+        "plainSummary": "Official AI/ML API guide for streaming completions, structured outputs, and model fallbacks cleanly.",
+        "highlights": [
+          "Unified API",
+          "Model switching",
+          "Streaming"
+        ],
+        "artifactSeed": "frosted-orb-ring"
+      },
+      "audit": {
+        "contentHash": "4177b0fff6830bfeb3292351e2efa18e9fcd576c3f27b958e982b63ea3951afc",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 8,
+        "securityVerdict": "pass",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "openai-netlify-deploy",
+      "type": "skill",
+      "source": {
+        "repo": "openai/skills",
+        "path": "skills/.curated/netlify-deploy",
+        "commit": "49f948faa9258a0c61caceaf225e179651397431",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Netlify Deploy Guide",
+        "category": "cloud-data",
+        "tags": [
+          "netlify",
+          "deploy",
+          "hosting",
+          "web"
+        ],
+        "tagline": "Ship static and full-stack web projects cleanly with Netlify.",
+        "plainSummary": "Official OpenAI curated workflow for preview deploys, redirects, env setup, and build diagnostics on Netlify.",
+        "highlights": [
+          "Preview URLs",
+          "Build checks",
+          "Fast deploys"
+        ],
+        "artifactSeed": "faceted-crystal-cube"
+      },
+      "audit": {
+        "contentHash": "a963a777a647f9f7b1727295827eb4d97b56a7b4459b8271e67384e8c4939728",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 40,
+        "securityVerdict": "reviewed",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "cf-nextjs-on-cloudflare",
+      "type": "skill",
+      "source": {
+        "repo": "cloudflare/skills",
+        "path": "skills/nextjs-on-cloudflare",
+        "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Next.js on Cloudflare",
+        "category": "engineering",
+        "tags": [
+          "cloudflare",
+          "nextjs",
+          "workers",
+          "hosting"
+        ],
+        "tagline": "Deploy and optimize modern Next.js apps natively on Cloudflare Workers.",
+        "plainSummary": "Official Cloudflare guide covering OpenNext adapters, caching rules, edge bindings, and runtime compatibility.",
+        "highlights": [
+          "OpenNext setup",
+          "Smart caching",
+          "Edge runtime"
+        ],
+        "artifactSeed": "concentric-halo-disc"
+      },
+      "audit": {
+        "contentHash": "9f2ed245058ad8b2d7c37b19f9d590a306c1e08ea45c76405da0022304bc2447",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 20,
+        "securityVerdict": "reviewed",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
       "id": "nimply-product-growth",
       "type": "skill",
       "source": {
@@ -1008,6 +1698,52 @@
         "rubricVersion": "1.0",
         "skillspectorRisk": 24,
         "securityVerdict": "reviewed",
+        "craftScore": 95,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "vercel-react-transitions",
+      "type": "skill",
+      "source": {
+        "repo": "vercel-labs/agent-skills",
+        "path": "skills/react-view-transitions",
+        "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "React View Transitions",
+        "category": "design",
+        "tags": [
+          "react",
+          "motion",
+          "transitions",
+          "design"
+        ],
+        "tagline": "Add smooth, native View Transitions animations to React interfaces.",
+        "plainSummary": "Official Vercel Labs guide for tasteful route and state choreography using React View Transitions cleanly.",
+        "highlights": [
+          "Smooth motion",
+          "Native APIs",
+          "60fps polish"
+        ],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "caf4204520d1a3845b35134d5b5f8373fc47cabbb54939ebb31ff7e6b77d6315",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 7,
+        "securityVerdict": "pass",
         "craftScore": 95,
         "tier": "featured",
         "harnessCompat": {
@@ -1581,6 +2317,52 @@
       }
     },
     {
+      "id": "cf-cloudflare-one",
+      "type": "skill",
+      "source": {
+        "repo": "cloudflare/skills",
+        "path": "skills/cloudflare-one",
+        "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Cloudflare One Zero Trust",
+        "category": "security",
+        "tags": [
+          "cloudflare",
+          "zero-trust",
+          "security",
+          "access"
+        ],
+        "tagline": "Configure Zero Trust access policies, tunnels, and app protection cleanly.",
+        "plainSummary": "Official Cloudflare skill guiding identity-aware access, Tunnel setup, and secure internal app exposure.",
+        "highlights": [
+          "Zero Trust",
+          "Access policies",
+          "Secure tunnels"
+        ],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "6b76a76a23294f42906b230958b596faf0053a62516bdefc0d95caa3d67e2489",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 8,
+        "securityVerdict": "pass",
+        "craftScore": 93,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
       "id": "edge-frameworks",
       "type": "skill",
       "source": {
@@ -2045,6 +2827,52 @@
       }
     },
     {
+      "id": "openai-hatch-pet",
+      "type": "skill",
+      "source": {
+        "repo": "openai/skills",
+        "path": "skills/.curated/hatch-pet",
+        "commit": "49f948faa9258a0c61caceaf225e179651397431",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Terminal Companion Creator",
+        "category": "everyday",
+        "tags": [
+          "fun",
+          "creative",
+          "companion",
+          "everyday"
+        ],
+        "tagline": "Create a playful, stateful companion workflow inside your workspace.",
+        "plainSummary": "Official OpenAI curated skill demonstrating lighthearted state persistence and expressive ASCII personality design.",
+        "highlights": [
+          "Playful UX",
+          "Persistent state",
+          "Creative demo"
+        ],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "1bd8f99a3cbc32281cc1f7b8fecfecbf35dc03a213dac58e3ba9288087a63eac",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 7,
+        "securityVerdict": "pass",
+        "craftScore": 93,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
       "id": "huggingface-zerogpu",
       "type": "skill",
       "source": {
@@ -2085,6 +2913,52 @@
           "opencode": "native",
           "gemini-cli": "native",
           "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "vercel-web-design-guidelines",
+      "type": "skill",
+      "source": {
+        "repo": "vercel-labs/agent-skills",
+        "path": "skills/web-design-guidelines",
+        "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Web Design Guidelines",
+        "category": "design",
+        "tags": [
+          "design",
+          "interface",
+          "accessibility",
+          "quality"
+        ],
+        "tagline": "Audit web UI polish, spacing, contrast, motion, and accessibility details.",
+        "plainSummary": "Official Vercel Labs quality bar covering typography, focus states, forms, dark mode, and crisp interaction craft.",
+        "highlights": [
+          "Craft checklist",
+          "A11y polish",
+          "Form UX"
+        ],
+        "artifactSeed": "layered-glass-planes"
+      },
+      "audit": {
+        "contentHash": "a5e86f233e099c8264f47e831103076ce52f3210e4e3517cc962551d7b54f8e2",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 92,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "adapted",
+          "cursor": "native",
+          "opencode": "adapted",
+          "gemini-cli": "native",
+          "copilot-cli": "adapted",
           "grokbot": "native",
           "antigravity": "native"
         }
@@ -2275,6 +3149,98 @@
       }
     },
     {
+      "id": "t3-sol-loop",
+      "type": "skill",
+      "source": {
+        "repo": "t3dotgg/tstack",
+        "path": "skills/sol-loop",
+        "commit": "b4260d887cf22bd26617cdf86847138577d46414",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Autonomous Fix Loop",
+        "category": "agent-teams",
+        "tags": [
+          "agents",
+          "loops",
+          "verification",
+          "workflow"
+        ],
+        "tagline": "Iterate systematically until checks pass without drifting out of scope.",
+        "plainSummary": "Structured agent loop emphasizing clear goals, repeated verification, and stopping cleanly on blockers.",
+        "highlights": [
+          "Goal focused",
+          "Auto verify",
+          "Safe stops"
+        ],
+        "artifactSeed": "frosted-orb-ring"
+      },
+      "audit": {
+        "contentHash": "6fd74ea39ab675e1d4fc72802c003d999b6d4c5adfb5f3fecc79b2a8f15163eb",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "obra-finishing-branch",
+      "type": "skill",
+      "source": {
+        "repo": "obra/superpowers",
+        "path": "skills/finishing-a-development-branch",
+        "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Branch Wrap-Up Assistant",
+        "category": "automation",
+        "tags": [
+          "git",
+          "merge",
+          "cleanup",
+          "workflow"
+        ],
+        "tagline": "Run final checks and cleanly merge, open a PR, or archive a finished branch.",
+        "plainSummary": "Structured end-of-branch checklist ensuring tests pass and worktrees stay clean before finishing a task.",
+        "highlights": [
+          "Test gate",
+          "Clean options",
+          "Tidy cleanup"
+        ],
+        "artifactSeed": "translucent-hex-prism"
+      },
+      "audit": {
+        "contentHash": "4c889bb0a69a899d27fd3764bd0665aee922d484ff8ca20c4ada0749e8941a8f",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
       "id": "career-application-coach",
       "type": "skill",
       "source": {
@@ -2304,6 +3270,98 @@
       },
       "audit": {
         "contentHash": "6b77b1de26ff8a29bb310ddefbb27cf2d8b96794d2dc32d2f12d27ec9b7a03ee",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "obra-requesting-code-review",
+      "type": "skill",
+      "source": {
+        "repo": "obra/superpowers",
+        "path": "skills/requesting-code-review",
+        "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Code Review Requester",
+        "category": "engineering",
+        "tags": [
+          "code-review",
+          "quality",
+          "workflow",
+          "git"
+        ],
+        "tagline": "Package clean diffs and focused context before requesting a review.",
+        "plainSummary": "Helps engineers catch bugs early by framing scope, verification evidence, and open risks clearly for reviewers.",
+        "highlights": [
+          "Clean context",
+          "Evidence attached",
+          "Faster merges"
+        ],
+        "artifactSeed": "layered-glass-planes"
+      },
+      "audit": {
+        "contentHash": "bac8fe73450c01213f90e56443b77f6de181ba01fb4f56d63cd3ccf5db71d9dc",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 7,
+        "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "obra-receiving-code-review",
+      "type": "skill",
+      "source": {
+        "repo": "obra/superpowers",
+        "path": "skills/receiving-code-review",
+        "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Code Review Responder",
+        "category": "engineering",
+        "tags": [
+          "code-review",
+          "feedback",
+          "rigor",
+          "workflow"
+        ],
+        "tagline": "Evaluate review comments rigorously and push back when evidence warrants.",
+        "plainSummary": "Replaces blind agreement with technical verification so every accepted fix genuinely improves the code.",
+        "highlights": [
+          "Verify first",
+          "Clear tradeoffs",
+          "No blind edits"
+        ],
+        "artifactSeed": "frosted-orb-ring"
+      },
+      "audit": {
+        "contentHash": "b6793ace15cbb1485d59100794fd00d8431ecb8033ad7277c7e0bf5f979ba9d2",
         "rubricVersion": "1.0",
         "skillspectorRisk": 0,
         "securityVerdict": "pass",
@@ -2507,6 +3565,52 @@
       }
     },
     {
+      "id": "vercel-deploy",
+      "type": "skill",
+      "source": {
+        "repo": "vercel-labs/agent-skills",
+        "path": "skills/deploy-to-vercel",
+        "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Deploy to Vercel",
+        "category": "automation",
+        "tags": [
+          "vercel",
+          "deploy",
+          "previews",
+          "web"
+        ],
+        "tagline": "Ship web projects and preview links to Vercel smoothly from chat.",
+        "plainSummary": "Official Vercel Labs skill handling build checks, preview URLs, environment hints, and clean deploy summaries.",
+        "highlights": [
+          "Instant previews",
+          "Build checks",
+          "Fast shipping"
+        ],
+        "artifactSeed": "concentric-halo-disc"
+      },
+      "audit": {
+        "contentHash": "cb09992f5cc351f6e0e0639df7c137308b47d9347fcfe76a358f66a2eb8f4a54",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 7,
+        "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
       "id": "figma-to-interface",
       "type": "skill",
       "source": {
@@ -2584,6 +3688,52 @@
         "contentHash": "b74213387433355d09a14b3ffa13a1ec7ddc626032be9614f97f266963493633",
         "rubricVersion": "1.0",
         "skillspectorRisk": 12,
+        "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "obra-using-git-worktrees",
+      "type": "skill",
+      "source": {
+        "repo": "obra/superpowers",
+        "path": "skills/using-git-worktrees",
+        "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Git Worktree Isolator",
+        "category": "automation",
+        "tags": [
+          "git",
+          "worktrees",
+          "isolation",
+          "workflow"
+        ],
+        "tagline": "Spin up clean isolated git worktrees for parallel features and reviews.",
+        "plainSummary": "Prevents branch clashes and dirty workspaces when running multiple coding threads or experiments side by side.",
+        "highlights": [
+          "Clean branches",
+          "Parallel safe",
+          "Fast setup"
+        ],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "6554e25f8d02b8ca1ea7eacc06e67fa2dfa75830f0bde469dbc41fbb82b6ce90",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 11,
         "securityVerdict": "pass",
         "craftScore": 91,
         "tier": "featured",
@@ -2975,7 +4125,7 @@
       "source": {
         "repo": "rohitg00/agentmemory",
         "path": "plugin/skills/memory-discipline",
-        "commit": "1432d20f65b7fda0bb07beec444be77e2fa44fdc",
+        "commit": "e70910adbd24a89224a608656c26039522fcadb1",
         "license": "Apache-2.0"
       },
       "storefront": {
@@ -3296,12 +4446,58 @@
       }
     },
     {
+      "id": "obra-dispatching-parallel-agents",
+      "type": "skill",
+      "source": {
+        "repo": "obra/superpowers",
+        "path": "skills/dispatching-parallel-agents",
+        "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Parallel Agent Dispatcher",
+        "category": "agent-teams",
+        "tags": [
+          "agents",
+          "parallel",
+          "orchestration",
+          "workflow"
+        ],
+        "tagline": "Split independent tasks across parallel agents cleanly without collisions.",
+        "plainSummary": "Obra Superpowers playbook for isolating work slices, writing sharp briefs, and integrating parallel results safely.",
+        "highlights": [
+          "Parallel slices",
+          "Zero collisions",
+          "Sharp briefs"
+        ],
+        "artifactSeed": "faceted-crystal-cube"
+      },
+      "audit": {
+        "contentHash": "cbbb4473714c2979b940a20bdeaf7e6b3426785d23b46884e94ab39ede9a7a0d",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
       "id": "podcast-notes-saver",
       "type": "skill",
       "source": {
         "repo": "JinghaoZhao/podcast-to-notion-skill",
         "path": "",
-        "commit": "d8eb9076eb99eddfd27463801e64aee2387dcdb9",
+        "commit": "ea4a43676c6ba3f96c30ad58575ed298ad7b4548",
         "license": "MIT"
       },
       "storefront": {
@@ -3324,10 +4520,10 @@
         "artifactSeed": "concentric-halo-disc"
       },
       "audit": {
-        "contentHash": "4138cf1686cf36b7e25300ffc71c3f5a45ab6119e762afccfe0fb92423a04e07",
+        "contentHash": "acd7f0da268c135a65a1b8f04696b8bac28968590d1dfdfdf0c1968eaf2b95a0",
         "rubricVersion": "1.0",
-        "skillspectorRisk": 12,
-        "securityVerdict": "pass",
+        "skillspectorRisk": 26,
+        "securityVerdict": "reviewed",
         "craftScore": 91,
         "tier": "featured",
         "harnessCompat": {
@@ -3605,6 +4801,52 @@
         "rubricVersion": "1.0",
         "skillspectorRisk": 30,
         "securityVerdict": "reviewed",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "t3-catch-up",
+      "type": "skill",
+      "source": {
+        "repo": "t3dotgg/tstack",
+        "path": "skills/catch-up",
+        "commit": "b4260d887cf22bd26617cdf86847138577d46414",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Session Catch-Up Brief",
+        "category": "everyday",
+        "tags": [
+          "summary",
+          "handoff",
+          "context",
+          "everyday"
+        ],
+        "tagline": "Get oriented quickly on active branch status, changes, and open tasks.",
+        "plainSummary": "Lightweight workflow summarizing recent commits, diffs, and next steps so you pick up momentum fast.",
+        "highlights": [
+          "Fast recap",
+          "Branch context",
+          "Clear next step"
+        ],
+        "artifactSeed": "layered-glass-planes"
+      },
+      "audit": {
+        "contentHash": "3cec9ef04f28c357e37e0c9af8390a8d379730bd6e1780a6252aff47d9dcea33",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
         "craftScore": 91,
         "tier": "featured",
         "harnessCompat": {
@@ -4083,6 +5325,98 @@
       }
     },
     {
+      "id": "vercel-optimize",
+      "type": "skill",
+      "source": {
+        "repo": "vercel-labs/agent-skills",
+        "path": "skills/vercel-optimize",
+        "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Vercel Speed Optimizer",
+        "category": "engineering",
+        "tags": [
+          "vercel",
+          "performance",
+          "caching",
+          "nextjs"
+        ],
+        "tagline": "Spot bundle bloat, slow renders, and caching wins on Vercel apps.",
+        "plainSummary": "Official Vercel Labs checklist cutting latency, cold starts, and unnecessary compute spend across deployments.",
+        "highlights": [
+          "Faster pages",
+          "Cache wins",
+          "Lower spend"
+        ],
+        "artifactSeed": "faceted-crystal-cube"
+      },
+      "audit": {
+        "contentHash": "6d8a51637ba8dcbc0b17e99997cea766c81b1736346b51b28a29373556fe9e90",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 25,
+        "securityVerdict": "reviewed",
+        "craftScore": 91,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "openai-figma-generate-design",
+      "type": "skill",
+      "source": {
+        "repo": "openai/skills",
+        "path": "skills/.curated/figma-generate-design",
+        "commit": "49f948faa9258a0c61caceaf225e179651397431",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Figma Design Generator",
+        "category": "design",
+        "tags": [
+          "figma",
+          "design",
+          "screens",
+          "layouts"
+        ],
+        "tagline": "Build structured screens and layout drafts directly inside Figma files.",
+        "plainSummary": "Official OpenAI curated skill turning clear UI briefs into organized Figma frames using reusable styles and components.",
+        "highlights": [
+          "Screen drafts",
+          "Auto layout",
+          "Component reuse"
+        ],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "75b293cc4bb3961c6b85edd8acbc8fe1a22594d06ac15d9049c9d4da71cfa59f",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 90,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
       "id": "playwright-interactive-qa",
       "type": "skill",
       "source": {
@@ -4222,12 +5556,58 @@
       }
     },
     {
+      "id": "cf-app-bootstrap",
+      "type": "skill",
+      "source": {
+        "repo": "cloudflare/skills",
+        "path": "skills/cloudflare-app-bootstrap",
+        "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Cloudflare App Bootstrap",
+        "category": "cloud-data",
+        "tags": [
+          "cloudflare",
+          "starter",
+          "workers",
+          "pages"
+        ],
+        "tagline": "Scaffold a new full-stack app cleanly on Cloudflare Workers and Pages.",
+        "plainSummary": "Official Cloudflare starter guide setting up bindings, local dev, types, and deploy config right the first time.",
+        "highlights": [
+          "Fast scaffold",
+          "Typed bindings",
+          "Deploy ready"
+        ],
+        "artifactSeed": "frosted-orb-ring"
+      },
+      "audit": {
+        "contentHash": "404ffa67d2a79dee82779df15a01ed28726bbb519a9fc2b00cbd9f22a421d5f7",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 89,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
       "id": "memory-lesson-capture",
       "type": "skill",
       "source": {
         "repo": "rohitg00/agentmemory",
         "path": "plugin/skills/lesson",
-        "commit": "1432d20f65b7fda0bb07beec444be77e2fa44fdc",
+        "commit": "e70910adbd24a89224a608656c26039522fcadb1",
         "license": "Apache-2.0"
       },
       "storefront": {
@@ -4273,7 +5653,7 @@
       "source": {
         "repo": "rohitg00/agentmemory",
         "path": "plugin/skills/recall",
-        "commit": "1432d20f65b7fda0bb07beec444be77e2fa44fdc",
+        "commit": "e70910adbd24a89224a608656c26039522fcadb1",
         "license": "Apache-2.0"
       },
       "storefront": {
@@ -4308,6 +5688,52 @@
           "opencode": "adapted",
           "gemini-cli": "native",
           "copilot-cli": "adapted",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "openai-gh-address-comments",
+      "type": "skill",
+      "source": {
+        "repo": "openai/skills",
+        "path": "skills/.curated/gh-address-comments",
+        "commit": "49f948faa9258a0c61caceaf225e179651397431",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "PR Review Comment Fixer",
+        "category": "automation",
+        "tags": [
+          "github",
+          "pull-requests",
+          "review",
+          "automation"
+        ],
+        "tagline": "Pull open PR review threads and resolve requested edits cleanly.",
+        "plainSummary": "Official OpenAI curated skill helping contributors triage reviewer feedback, apply fixes, and track replies systematically.",
+        "highlights": [
+          "Thread triage",
+          "Focused fixes",
+          "Clean follow-up"
+        ],
+        "artifactSeed": "frosted-orb-ring"
+      },
+      "audit": {
+        "contentHash": "db681bff8659f40337977655f4dcf3ae8d175d8b612a66574e70f0c96a25f999",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 41,
+        "securityVerdict": "reviewed",
+        "craftScore": 89,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
           "grokbot": "native",
           "antigravity": "native"
         }
@@ -4365,7 +5791,7 @@
       "source": {
         "repo": "rohitg00/agentmemory",
         "path": "plugin/skills/handoff",
-        "commit": "1432d20f65b7fda0bb07beec444be77e2fa44fdc",
+        "commit": "e70910adbd24a89224a608656c26039522fcadb1",
         "license": "Apache-2.0"
       },
       "storefront": {
@@ -4411,7 +5837,7 @@
       "source": {
         "repo": "rohitg00/agentmemory",
         "path": "plugin/skills/remember",
-        "commit": "1432d20f65b7fda0bb07beec444be77e2fa44fdc",
+        "commit": "e70910adbd24a89224a608656c26039522fcadb1",
         "license": "Apache-2.0"
       },
       "storefront": {
@@ -4457,7 +5883,7 @@
       "source": {
         "repo": "google-labs-code/stitch-skills",
         "path": "plugins/stitch-utilities",
-        "commit": "10b1e077b1f59054af29a3bce87988741f4784e3",
+        "commit": "5f0a59a4b58fd4e1eac60b95447bfb8005412902",
         "license": "Apache-2.0"
       },
       "storefront": {
@@ -4551,7 +5977,7 @@
       "source": {
         "repo": "rohitg00/agentmemory",
         "path": "plugin/skills/recap",
-        "commit": "1432d20f65b7fda0bb07beec444be77e2fa44fdc",
+        "commit": "e70910adbd24a89224a608656c26039522fcadb1",
         "license": "Apache-2.0"
       },
       "storefront": {
@@ -5065,7 +6491,7 @@
       "source": {
         "repo": "broomva/skills",
         "path": "skills/strategy/strategy-critique",
-        "commit": "e3130c6ce73b78babe516746959d59aedcfb0a67",
+        "commit": "a687a2f026937adc64f6b87d4a07b762f95e9a59",
         "license": "MIT"
       },
       "storefront": {
@@ -5146,6 +6572,144 @@
           "codex": "native",
           "cursor": "adapted",
           "opencode": "native",
+          "gemini-cli": "adapted",
+          "copilot-cli": "native",
+          "grokbot": "adapted",
+          "antigravity": "adapted"
+        }
+      }
+    },
+    {
+      "id": "cf-workers-development",
+      "type": "skill",
+      "source": {
+        "repo": "cloudflare/skills",
+        "path": "skills/workers-development",
+        "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Workers Dev Workflow",
+        "category": "engineering",
+        "tags": [
+          "cloudflare",
+          "workers",
+          "testing",
+          "wrangler"
+        ],
+        "tagline": "Build, test locally, and debug Cloudflare Workers with confidence.",
+        "plainSummary": "Official developer workflow for Miniflare/Vitest testing, local D1/R2 emulation, and tail debugging.",
+        "highlights": [
+          "Local testing",
+          "Log tailing",
+          "Fast loops"
+        ],
+        "artifactSeed": "faceted-crystal-cube"
+      },
+      "audit": {
+        "contentHash": "cf788a8b6c6fa60eb7a8bfb763169fd3949fa306c6bb092a549d23d2f33959a9",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 88,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "vercel-writing-guidelines",
+      "type": "skill",
+      "source": {
+        "repo": "vercel-labs/agent-skills",
+        "path": "skills/writing-guidelines",
+        "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Crisp Technical Writing",
+        "category": "writing",
+        "tags": [
+          "writing",
+          "docs",
+          "clarity",
+          "editing"
+        ],
+        "tagline": "Edit docs, product copy, and guides so they stay clear and scannable.",
+        "plainSummary": "Official Vercel Labs style guide removing filler words, tightening headings, and keeping explanations direct.",
+        "highlights": [
+          "Zero fluff",
+          "Scannable copy",
+          "Clear voice"
+        ],
+        "artifactSeed": "frosted-orb-ring"
+      },
+      "audit": {
+        "contentHash": "0de61e3f0f17e4a740a802bffdf7843d32db49fbb9b9e1ba54aebc2a6e3a4b07",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 87,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "anthropic-frontend-design",
+      "type": "plugin",
+      "source": {
+        "repo": "anthropics/claude-plugins-official",
+        "path": "plugins/frontend-design",
+        "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Frontend Design Studio",
+        "category": "design",
+        "tags": [
+          "design",
+          "frontend",
+          "typography",
+          "layout"
+        ],
+        "tagline": "Create distinctive, intentional web interfaces instead of generic templates.",
+        "plainSummary": "Official Anthropic design plugin focused on hierarchy, expressive typography, cohesive color systems, and polish.",
+        "highlights": [
+          "Visual craft",
+          "Strong typography",
+          "Anti-slop UI"
+        ],
+        "artifactSeed": "frosted-orb-ring"
+      },
+      "audit": {
+        "contentHash": "324f057f7e14d242ab69aecc87eae0238650b62a7985b1841b9cb714228ecf24",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 13,
+        "securityVerdict": "pass",
+        "craftScore": 87,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "adapted",
+          "opencode": "adapted",
           "gemini-cli": "adapted",
           "copilot-cli": "native",
           "grokbot": "adapted",
@@ -5943,7 +7507,7 @@
       "source": {
         "repo": "supabase-community/supabase-mcp",
         "path": "",
-        "commit": "33e00c9091d9bb9228b8769f13f3742f874ecd43",
+        "commit": "1beabb59014afd61cd0449cbb7061856577311c5",
         "license": "Apache-2.0"
       },
       "storefront": {
@@ -5990,7 +7554,7 @@
       "source": {
         "repo": "upstash/context7",
         "path": "",
-        "commit": "c06841ef69327d3007203e249266ce7597d96f79",
+        "commit": "40454194c400cbd1b67711362ba0e756ce74aae4",
         "license": "MIT"
       },
       "storefront": {
@@ -6013,7 +7577,7 @@
         "artifactSeed": "frosted-orb-ring"
       },
       "audit": {
-        "contentHash": "d675d8ef71ca64e58a08d6a86ec9ef98a3977ca9a9b657eaf457a707d3362cf7",
+        "contentHash": "0262a8fc3257a542d9b89b6ddaf9481bc5156dac9af000043163f926ca7c7869",
         "rubricVersion": "1.0",
         "skillspectorRisk": 43,
         "securityVerdict": "reviewed",
@@ -6083,7 +7647,7 @@
       "source": {
         "repo": "54yyyu/zotero-mcp",
         "path": "",
-        "commit": "9c67ea98631ccecb9090d048a8f91cbb1d6382b6",
+        "commit": "896282dfdf8bf8b5e8b3921f278ee7ba68edfc1c",
         "license": "MIT"
       },
       "storefront": {
@@ -6105,7 +7669,7 @@
         "artifactSeed": "faceted-crystal-cube"
       },
       "audit": {
-        "contentHash": "9831d9ebff1e3b11cf1e1161650fbf341d9a0216fe4a32eec3d02fb9e41d58aa",
+        "contentHash": "7749a42d603afe4b953c9f54df9fa8456f5fb2c81f792b2e060d88e74cd9cf6b",
         "rubricVersion": "1.0",
         "skillspectorRisk": 11,
         "securityVerdict": "pass",
@@ -6170,6 +7734,52 @@
       }
     },
     {
+      "id": "google-health-plugin",
+      "type": "plugin",
+      "source": {
+        "repo": "google/skills",
+        "path": "plugins/health",
+        "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Health Data App Pack",
+        "category": "everyday",
+        "tags": [
+          "health",
+          "fitness",
+          "google",
+          "wellness"
+        ],
+        "tagline": "Connect wellness and activity insights safely using Google health APIs.",
+        "plainSummary": "Official Google plugin guiding consent-first health data reads, privacy hygiene, and clean summaries.",
+        "highlights": [
+          "Consent first",
+          "Activity metrics",
+          "Privacy safe"
+        ],
+        "artifactSeed": "faceted-crystal-cube"
+      },
+      "audit": {
+        "contentHash": "9731062b74b271d0b21f55b30b7260df3cad580f8367bd1dc7bcef92bd650a1c",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 38,
+        "securityVerdict": "reviewed",
+        "craftScore": 85,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "adapted",
+          "codex": "adapted",
+          "cursor": "adapted",
+          "opencode": "adapted",
+          "gemini-cli": "adapted",
+          "copilot-cli": "adapted",
+          "grokbot": "adapted",
+          "antigravity": "adapted"
+        }
+      }
+    },
+    {
       "id": "octoeverywhere-3d-mcp",
       "type": "mcp",
       "source": {
@@ -6212,6 +7822,52 @@
           "copilot-cli": "native",
           "grokbot": "native",
           "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "google-home-plugin",
+      "type": "plugin",
+      "source": {
+        "repo": "google/skills",
+        "path": "plugins/home",
+        "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Smart Home Assistant Pack",
+        "category": "everyday",
+        "tags": [
+          "smart-home",
+          "google",
+          "automation",
+          "everyday"
+        ],
+        "tagline": "Build helpful smart home automations and device workflows with Google Home.",
+        "plainSummary": "Official Google plugin covering room states, device traits, and reliable household automation routines.",
+        "highlights": [
+          "Home routines",
+          "Device control",
+          "Everyday helper"
+        ],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "dc759f6b9f1bfb2b08bf56c06633dc6862355caa0c8a947865c0f27c93ba3d00",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 31,
+        "securityVerdict": "reviewed",
+        "craftScore": 85,
+        "tier": "featured",
+        "harnessCompat": {
+          "claude-code": "adapted",
+          "codex": "adapted",
+          "cursor": "adapted",
+          "opencode": "adapted",
+          "gemini-cli": "adapted",
+          "copilot-cli": "adapted",
+          "grokbot": "adapted",
+          "antigravity": "adapted"
         }
       }
     },
@@ -6539,6 +8195,52 @@
       }
     },
     {
+      "id": "t3-takeover",
+      "type": "skill",
+      "source": {
+        "repo": "t3dotgg/tstack",
+        "path": "skills/takeover",
+        "commit": "b4260d887cf22bd26617cdf86847138577d46414",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Thread Takeover Handoff",
+        "category": "automation",
+        "tags": [
+          "handoff",
+          "continuity",
+          "workflow",
+          "context"
+        ],
+        "tagline": "Take over an in-progress engineering task cleanly from another session.",
+        "plainSummary": "Checks git state, existing work, and remaining goals before making a single edit during agent handoffs.",
+        "highlights": [
+          "Clean handoff",
+          "State checks",
+          "Zero clobber"
+        ],
+        "artifactSeed": "translucent-hex-prism"
+      },
+      "audit": {
+        "contentHash": "9ce3ba8fdb13011f6aa9f836d5289566ef801cfd50b1c7d9c956ea5fd33a35d8",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 82,
+        "tier": "listed",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "native",
+          "opencode": "native",
+          "gemini-cli": "native",
+          "copilot-cli": "native",
+          "grokbot": "native",
+          "antigravity": "native"
+        }
+      }
+    },
+    {
       "id": "cloudflare-edge-mcp",
       "type": "mcp",
       "source": {
@@ -6725,6 +8427,52 @@
       }
     },
     {
+      "id": "ms-foundry-plugin",
+      "type": "plugin",
+      "source": {
+        "repo": "microsoft/skills",
+        "path": ".github/plugins/microsoft-foundry",
+        "commit": "a50fc3f32c922763fef923d8ce4623fd5badbf73",
+        "license": "MIT"
+      },
+      "storefront": {
+        "displayName": "Azure AI Foundry Pack",
+        "category": "agent-teams",
+        "tags": [
+          "microsoft",
+          "azure",
+          "foundry",
+          "agents"
+        ],
+        "tagline": "Design, evaluate, and deploy multi-model AI agents in Azure Foundry.",
+        "plainSummary": "Official Microsoft plugin guiding model deployment, agent orchestration, evaluation, and observability.",
+        "highlights": [
+          "Model catalog",
+          "Agent evals",
+          "Cloud scale"
+        ],
+        "artifactSeed": "frosted-orb-ring"
+      },
+      "audit": {
+        "contentHash": "cbbf9c483b4c8980c0e3796aaa138ad055bd17559ed831eaeab86285288e7f18",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 7,
+        "securityVerdict": "pass",
+        "craftScore": 76,
+        "tier": "listed",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "unsupported",
+          "opencode": "adapted",
+          "gemini-cli": "unsupported",
+          "copilot-cli": "native",
+          "grokbot": "unsupported",
+          "antigravity": "unsupported"
+        }
+      }
+    },
+    {
       "id": "calm-code-review",
       "type": "plugin",
       "source": {
@@ -6762,6 +8510,98 @@
         "harnessCompat": {
           "claude-code": "native",
           "codex": "adapted",
+          "cursor": "unsupported",
+          "opencode": "adapted",
+          "gemini-cli": "unsupported",
+          "copilot-cli": "native",
+          "grokbot": "unsupported",
+          "antigravity": "unsupported"
+        }
+      }
+    },
+    {
+      "id": "anthropic-explanatory-style",
+      "type": "plugin",
+      "source": {
+        "repo": "anthropics/claude-plugins-official",
+        "path": "plugins/explanatory-output-style",
+        "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Explanatory Tutor Style",
+        "category": "writing",
+        "tags": [
+          "learning",
+          "teaching",
+          "explanations",
+          "writing"
+        ],
+        "tagline": "Add clear educational context explaining why implementation choices matter.",
+        "plainSummary": "Official Anthropic output style plugin that weaves brief engineering insights right alongside working answers.",
+        "highlights": [
+          "Plain reasoning",
+          "Design insights",
+          "Easy learning"
+        ],
+        "artifactSeed": "sculpted-wave-ribbon"
+      },
+      "audit": {
+        "contentHash": "c07ba7202842dc18dc6d116263ea1eb0c8602922df1855961b5739bd73b7bed7",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 9,
+        "securityVerdict": "pass",
+        "craftScore": 76,
+        "tier": "listed",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
+          "cursor": "unsupported",
+          "opencode": "adapted",
+          "gemini-cli": "unsupported",
+          "copilot-cli": "native",
+          "grokbot": "unsupported",
+          "antigravity": "unsupported"
+        }
+      }
+    },
+    {
+      "id": "anthropic-learning-style",
+      "type": "plugin",
+      "source": {
+        "repo": "anthropics/claude-plugins-official",
+        "path": "plugins/learning-output-style",
+        "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Interactive Learning Mode",
+        "category": "everyday",
+        "tags": [
+          "learning",
+          "coaching",
+          "practice",
+          "everyday"
+        ],
+        "tagline": "Turn coding sessions into hands-on coaching with small guided exercises.",
+        "plainSummary": "Official Anthropic plugin that pauses at meaningful moments so you write key pieces and truly understand the result.",
+        "highlights": [
+          "Hands-on steps",
+          "Active recall",
+          "Guided pace"
+        ],
+        "artifactSeed": "faceted-crystal-cube"
+      },
+      "audit": {
+        "contentHash": "bf5ae5396b3e4b2efc93e21fe71bf7cf6561d404e15af900e9fbd92d8751c1d3",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 16,
+        "securityVerdict": "reviewed",
+        "craftScore": 76,
+        "tier": "listed",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "native",
           "cursor": "unsupported",
           "opencode": "adapted",
           "gemini-cli": "unsupported",
@@ -6998,6 +8838,52 @@
           "copilot-cli": "native",
           "grokbot": "native",
           "antigravity": "native"
+        }
+      }
+    },
+    {
+      "id": "anthropic-feature-dev",
+      "type": "plugin",
+      "source": {
+        "repo": "anthropics/claude-plugins-official",
+        "path": "plugins/feature-dev",
+        "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+        "license": "Apache-2.0"
+      },
+      "storefront": {
+        "displayName": "Feature Dev Workflow",
+        "category": "engineering",
+        "tags": [
+          "features",
+          "architecture",
+          "planning",
+          "workflow"
+        ],
+        "tagline": "Move from idea to reviewed feature using codebase exploration and architecture steps.",
+        "plainSummary": "Official Anthropic plugin guiding discovery, interface design, clean implementation, and focused review before merging.",
+        "highlights": [
+          "Code discovery",
+          "Clear design",
+          "Guided review"
+        ],
+        "artifactSeed": "layered-glass-planes"
+      },
+      "audit": {
+        "contentHash": "4783681e30db359b84d3eaa2a4f516e9a878fbb7b057f20d7cab8bd8c7d28e1f",
+        "rubricVersion": "1.0",
+        "skillspectorRisk": 0,
+        "securityVerdict": "pass",
+        "craftScore": 72,
+        "tier": "listed",
+        "harnessCompat": {
+          "claude-code": "native",
+          "codex": "adapted",
+          "cursor": "unsupported",
+          "opencode": "adapted",
+          "gemini-cli": "unsupported",
+          "copilot-cli": "native",
+          "grokbot": "unsupported",
+          "antigravity": "unsupported"
         }
       }
     },

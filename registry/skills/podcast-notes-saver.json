@@ -4,7 +4,7 @@
   "source": {
     "repo": "JinghaoZhao/podcast-to-notion-skill",
     "path": "",
-    "commit": "d8eb9076eb99eddfd27463801e64aee2387dcdb9",
+    "commit": "ea4a43676c6ba3f96c30ad58575ed298ad7b4548",
     "license": "MIT"
   },
   "storefront": {
@@ -27,10 +27,10 @@
     "artifactSeed": "concentric-halo-disc"
   },
   "audit": {
-    "contentHash": "4138cf1686cf36b7e25300ffc71c3f5a45ab6119e762afccfe0fb92423a04e07",
+    "contentHash": "acd7f0da268c135a65a1b8f04696b8bac28968590d1dfdfdf0c1968eaf2b95a0",
     "rubricVersion": "1.0",
-    "skillspectorRisk": 12,
-    "securityVerdict": "pass",
+    "skillspectorRisk": 26,
+    "securityVerdict": "reviewed",
     "craftScore": 91,
     "tier": "featured",
     "harnessCompat": {

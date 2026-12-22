@@ -1,0 +1,46 @@
+{
+  "id": "cf-app-bootstrap",
+  "type": "skill",
+  "source": {
+    "repo": "cloudflare/skills",
+    "path": "skills/cloudflare-app-bootstrap",
+    "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Cloudflare App Bootstrap",
+    "category": "cloud-data",
+    "tags": [
+      "cloudflare",
+      "starter",
+      "workers",
+      "pages"
+    ],
+    "tagline": "Scaffold a new full-stack app cleanly on Cloudflare Workers and Pages.",
+    "plainSummary": "Official Cloudflare starter guide setting up bindings, local dev, types, and deploy config right the first time.",
+    "highlights": [
+      "Fast scaffold",
+      "Typed bindings",
+      "Deploy ready"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "404ffa67d2a79dee82779df15a01ed28726bbb519a9fc2b00cbd9f22a421d5f7",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 89,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

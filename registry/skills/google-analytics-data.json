@@ -1,0 +1,46 @@
+{
+  "id": "google-analytics-data",
+  "type": "skill",
+  "source": {
+    "repo": "google/skills",
+    "path": "skills/analytics/google-analytics-data-api-basics",
+    "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Google Analytics Data API",
+    "category": "product",
+    "tags": [
+      "analytics",
+      "google",
+      "metrics",
+      "reporting"
+    ],
+    "tagline": "Query GA4 traffic, conversions, and cohort reports accurately via API.",
+    "plainSummary": "Official Google skill covering dimensions, metrics, date filters, and reliable reporting queries for GA4.",
+    "highlights": [
+      "GA4 reports",
+      "Metrics & funnels",
+      "Clean filters"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "d59a6570e5a2d3c4e909e9548ae0ee4eb91f8f85e7bf562208bb9b06a41ab3e2",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 25,
+    "securityVerdict": "reviewed",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

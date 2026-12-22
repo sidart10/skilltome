@@ -1,0 +1,46 @@
+{
+  "id": "anthropic-feature-dev",
+  "type": "plugin",
+  "source": {
+    "repo": "anthropics/claude-plugins-official",
+    "path": "plugins/feature-dev",
+    "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Feature Dev Workflow",
+    "category": "engineering",
+    "tags": [
+      "features",
+      "architecture",
+      "planning",
+      "workflow"
+    ],
+    "tagline": "Move from idea to reviewed feature using codebase exploration and architecture steps.",
+    "plainSummary": "Official Anthropic plugin guiding discovery, interface design, clean implementation, and focused review before merging.",
+    "highlights": [
+      "Code discovery",
+      "Clear design",
+      "Guided review"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "4783681e30db359b84d3eaa2a4f516e9a878fbb7b057f20d7cab8bd8c7d28e1f",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 72,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "adapted",
+      "cursor": "unsupported",
+      "opencode": "adapted",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "native",
+      "grokbot": "unsupported",
+      "antigravity": "unsupported"
+    }
+  }
+}

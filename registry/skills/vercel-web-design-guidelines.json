@@ -1,0 +1,46 @@
+{
+  "id": "vercel-web-design-guidelines",
+  "type": "skill",
+  "source": {
+    "repo": "vercel-labs/agent-skills",
+    "path": "skills/web-design-guidelines",
+    "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Web Design Guidelines",
+    "category": "design",
+    "tags": [
+      "design",
+      "interface",
+      "accessibility",
+      "quality"
+    ],
+    "tagline": "Audit web UI polish, spacing, contrast, motion, and accessibility details.",
+    "plainSummary": "Official Vercel Labs quality bar covering typography, focus states, forms, dark mode, and crisp interaction craft.",
+    "highlights": [
+      "Craft checklist",
+      "A11y polish",
+      "Form UX"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "a5e86f233e099c8264f47e831103076ce52f3210e4e3517cc962551d7b54f8e2",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 92,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "adapted",
+      "cursor": "native",
+      "opencode": "adapted",
+      "gemini-cli": "native",
+      "copilot-cli": "adapted",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

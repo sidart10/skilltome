@@ -1,0 +1,46 @@
+{
+  "id": "vercel-optimize",
+  "type": "skill",
+  "source": {
+    "repo": "vercel-labs/agent-skills",
+    "path": "skills/vercel-optimize",
+    "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Vercel Speed Optimizer",
+    "category": "engineering",
+    "tags": [
+      "vercel",
+      "performance",
+      "caching",
+      "nextjs"
+    ],
+    "tagline": "Spot bundle bloat, slow renders, and caching wins on Vercel apps.",
+    "plainSummary": "Official Vercel Labs checklist cutting latency, cold starts, and unnecessary compute spend across deployments.",
+    "highlights": [
+      "Faster pages",
+      "Cache wins",
+      "Lower spend"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "6d8a51637ba8dcbc0b17e99997cea766c81b1736346b51b28a29373556fe9e90",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 25,
+    "securityVerdict": "reviewed",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

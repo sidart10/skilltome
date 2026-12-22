@@ -1,0 +1,46 @@
+{
+  "id": "obra-finishing-branch",
+  "type": "skill",
+  "source": {
+    "repo": "obra/superpowers",
+    "path": "skills/finishing-a-development-branch",
+    "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Branch Wrap-Up Assistant",
+    "category": "automation",
+    "tags": [
+      "git",
+      "merge",
+      "cleanup",
+      "workflow"
+    ],
+    "tagline": "Run final checks and cleanly merge, open a PR, or archive a finished branch.",
+    "plainSummary": "Structured end-of-branch checklist ensuring tests pass and worktrees stay clean before finishing a task.",
+    "highlights": [
+      "Test gate",
+      "Clean options",
+      "Tidy cleanup"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "4c889bb0a69a899d27fd3764bd0665aee922d484ff8ca20c4ada0749e8941a8f",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

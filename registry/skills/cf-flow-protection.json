@@ -1,0 +1,46 @@
+{
+  "id": "cf-flow-protection",
+  "type": "skill",
+  "source": {
+    "repo": "cloudflare/skills",
+    "path": "skills/programmable-flow-protection",
+    "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Flow & Abuse Protection",
+    "category": "security",
+    "tags": [
+      "cloudflare",
+      "security",
+      "rate-limit",
+      "abuse"
+    ],
+    "tagline": "Protect logins, forms, and APIs against automated abuse and scraping.",
+    "plainSummary": "Official Cloudflare skill for layering rate limits, bot signals, and adaptive flow protection cleanly.",
+    "highlights": [
+      "Bot defense",
+      "API limits",
+      "Safe forms"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "cc032d8814d598abbb692c6ae916f2c2750483e780b34db3331e90fcc7bbdbcc",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "id": "vercel-react-transitions",
+  "type": "skill",
+  "source": {
+    "repo": "vercel-labs/agent-skills",
+    "path": "skills/react-view-transitions",
+    "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "React View Transitions",
+    "category": "design",
+    "tags": [
+      "react",
+      "motion",
+      "transitions",
+      "design"
+    ],
+    "tagline": "Add smooth, native View Transitions animations to React interfaces.",
+    "plainSummary": "Official Vercel Labs guide for tasteful route and state choreography using React View Transitions cleanly.",
+    "highlights": [
+      "Smooth motion",
+      "Native APIs",
+      "60fps polish"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "caf4204520d1a3845b35134d5b5f8373fc47cabbb54939ebb31ff7e6b77d6315",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 7,
+    "securityVerdict": "pass",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

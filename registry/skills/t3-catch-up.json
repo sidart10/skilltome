@@ -1,0 +1,46 @@
+{
+  "id": "t3-catch-up",
+  "type": "skill",
+  "source": {
+    "repo": "t3dotgg/tstack",
+    "path": "skills/catch-up",
+    "commit": "b4260d887cf22bd26617cdf86847138577d46414",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Session Catch-Up Brief",
+    "category": "everyday",
+    "tags": [
+      "summary",
+      "handoff",
+      "context",
+      "everyday"
+    ],
+    "tagline": "Get oriented quickly on active branch status, changes, and open tasks.",
+    "plainSummary": "Lightweight workflow summarizing recent commits, diffs, and next steps so you pick up momentum fast.",
+    "highlights": [
+      "Fast recap",
+      "Branch context",
+      "Clear next step"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "3cec9ef04f28c357e37e0c9af8390a8d379730bd6e1780a6252aff47d9dcea33",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

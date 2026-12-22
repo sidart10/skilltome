@@ -1,0 +1,46 @@
+{
+  "id": "t3-takeover",
+  "type": "skill",
+  "source": {
+    "repo": "t3dotgg/tstack",
+    "path": "skills/takeover",
+    "commit": "b4260d887cf22bd26617cdf86847138577d46414",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Thread Takeover Handoff",
+    "category": "automation",
+    "tags": [
+      "handoff",
+      "continuity",
+      "workflow",
+      "context"
+    ],
+    "tagline": "Take over an in-progress engineering task cleanly from another session.",
+    "plainSummary": "Checks git state, existing work, and remaining goals before making a single edit during agent handoffs.",
+    "highlights": [
+      "Clean handoff",
+      "State checks",
+      "Zero clobber"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "9ce3ba8fdb13011f6aa9f836d5289566ef801cfd50b1c7d9c956ea5fd33a35d8",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 82,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

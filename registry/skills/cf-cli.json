@@ -1,0 +1,46 @@
+{
+  "id": "cf-cli",
+  "type": "skill",
+  "source": {
+    "repo": "cloudflare/skills",
+    "path": "skills/cf-cli",
+    "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Cloudflare CLI Helper",
+    "category": "automation",
+    "tags": [
+      "cloudflare",
+      "cli",
+      "wrangler",
+      "automation"
+    ],
+    "tagline": "Automate Cloudflare DNS, Workers, Pages, and resources cleanly via CLI.",
+    "plainSummary": "Official guidance for safe Wrangler and API commands with clear checks before changing production settings.",
+    "highlights": [
+      "Safe commands",
+      "DNS & Pages",
+      "Script friendly"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "47a29c4e890d6dc841aad150c5966c53a138b1b70a7cedc28ad5af0faea17144",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 22,
+    "securityVerdict": "reviewed",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "id": "aimlapi-models",
+  "type": "skill",
+  "source": {
+    "repo": "aimlapi/skills",
+    "path": "skills/aimlapi-models",
+    "commit": "3832f84cb30d6f79980a9538d170c0b70f76a31c",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "AI Model Selector",
+    "category": "research",
+    "tags": [
+      "models",
+      "comparison",
+      "pricing",
+      "benchmarks"
+    ],
+    "tagline": "Compare open and frontier AI models by capability, speed, and cost.",
+    "plainSummary": "Helps developers pick the right model family for text, image, audio, or reasoning tasks without overpaying.",
+    "highlights": [
+      "Cost aware",
+      "Model match",
+      "Fast lookup"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "6691ff1af9cd3858d9aba1b9d44fad006c79dda49ff3e4a8cffb728575f4b867",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 14,
+    "securityVerdict": "pass",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "id": "openai-cli-creator",
+  "type": "skill",
+  "source": {
+    "repo": "openai/skills",
+    "path": "skills/.curated/cli-creator",
+    "commit": "49f948faa9258a0c61caceaf225e179651397431",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "CLI Tool Designer",
+    "category": "engineering",
+    "tags": [
+      "cli",
+      "developer-tools",
+      "command-line",
+      "design"
+    ],
+    "tagline": "Design ergonomic, scriptable CLI tools with clear help and exit codes.",
+    "plainSummary": "Official OpenAI curated skill covering flags, JSON outputs, safe defaults, error messages, and cross-platform behavior.",
+    "highlights": [
+      "Ergonomic flags",
+      "JSON mode",
+      "Clear errors"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "f66940c7fd95eae0178adf6663bc745fb8c4b973ccdce736aaef232eefe14c1e",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 27,
+    "securityVerdict": "reviewed",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "id": "obra-dispatching-parallel-agents",
+  "type": "skill",
+  "source": {
+    "repo": "obra/superpowers",
+    "path": "skills/dispatching-parallel-agents",
+    "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Parallel Agent Dispatcher",
+    "category": "agent-teams",
+    "tags": [
+      "agents",
+      "parallel",
+      "orchestration",
+      "workflow"
+    ],
+    "tagline": "Split independent tasks across parallel agents cleanly without collisions.",
+    "plainSummary": "Obra Superpowers playbook for isolating work slices, writing sharp briefs, and integrating parallel results safely.",
+    "highlights": [
+      "Parallel slices",
+      "Zero collisions",
+      "Sharp briefs"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "cbbb4473714c2979b940a20bdeaf7e6b3426785d23b46884e94ab39ede9a7a0d",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

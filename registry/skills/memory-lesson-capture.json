@@ -4,7 +4,7 @@
   "source": {
     "repo": "rohitg00/agentmemory",
     "path": "plugin/skills/lesson",
-    "commit": "1432d20f65b7fda0bb07beec444be77e2fa44fdc",
+    "commit": "e70910adbd24a89224a608656c26039522fcadb1",
     "license": "Apache-2.0"
   },
   "storefront": {

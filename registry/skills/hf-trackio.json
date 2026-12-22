@@ -1,0 +1,46 @@
+{
+  "id": "hf-trackio",
+  "type": "skill",
+  "source": {
+    "repo": "huggingface/skills",
+    "path": "skills/huggingface-trackio",
+    "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "ML Experiment Tracker",
+    "category": "research",
+    "tags": [
+      "huggingface",
+      "experiments",
+      "metrics",
+      "training"
+    ],
+    "tagline": "Track training runs, loss curves, and evaluation metrics with Trackio.",
+    "plainSummary": "Official Hugging Face skill for lightweight local and cloud experiment logging with clean comparisons.",
+    "highlights": [
+      "Run tracking",
+      "Metric charts",
+      "Lightweight"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "2bee3b3bd19235c41b00b9cf3edcbb96aaf6ee5d58e1b87022cf7384c6fcb936",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

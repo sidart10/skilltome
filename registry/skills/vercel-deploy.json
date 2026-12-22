@@ -1,0 +1,46 @@
+{
+  "id": "vercel-deploy",
+  "type": "skill",
+  "source": {
+    "repo": "vercel-labs/agent-skills",
+    "path": "skills/deploy-to-vercel",
+    "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Deploy to Vercel",
+    "category": "automation",
+    "tags": [
+      "vercel",
+      "deploy",
+      "previews",
+      "web"
+    ],
+    "tagline": "Ship web projects and preview links to Vercel smoothly from chat.",
+    "plainSummary": "Official Vercel Labs skill handling build checks, preview URLs, environment hints, and clean deploy summaries.",
+    "highlights": [
+      "Instant previews",
+      "Build checks",
+      "Fast shipping"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "cb09992f5cc351f6e0e0639df7c137308b47d9347fcfe76a358f66a2eb8f4a54",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 7,
+    "securityVerdict": "pass",
+    "craftScore": 91,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

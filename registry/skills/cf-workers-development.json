@@ -1,0 +1,46 @@
+{
+  "id": "cf-workers-development",
+  "type": "skill",
+  "source": {
+    "repo": "cloudflare/skills",
+    "path": "skills/workers-development",
+    "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Workers Dev Workflow",
+    "category": "engineering",
+    "tags": [
+      "cloudflare",
+      "workers",
+      "testing",
+      "wrangler"
+    ],
+    "tagline": "Build, test locally, and debug Cloudflare Workers with confidence.",
+    "plainSummary": "Official developer workflow for Miniflare/Vitest testing, local D1/R2 emulation, and tail debugging.",
+    "highlights": [
+      "Local testing",
+      "Log tailing",
+      "Fast loops"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "cf788a8b6c6fa60eb7a8bfb763169fd3949fa306c6bb092a549d23d2f33959a9",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 88,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

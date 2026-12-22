@@ -1,0 +1,46 @@
+{
+  "id": "cf-nextjs-on-cloudflare",
+  "type": "skill",
+  "source": {
+    "repo": "cloudflare/skills",
+    "path": "skills/nextjs-on-cloudflare",
+    "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Next.js on Cloudflare",
+    "category": "engineering",
+    "tags": [
+      "cloudflare",
+      "nextjs",
+      "workers",
+      "hosting"
+    ],
+    "tagline": "Deploy and optimize modern Next.js apps natively on Cloudflare Workers.",
+    "plainSummary": "Official Cloudflare guide covering OpenNext adapters, caching rules, edge bindings, and runtime compatibility.",
+    "highlights": [
+      "OpenNext setup",
+      "Smart caching",
+      "Edge runtime"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "9f2ed245058ad8b2d7c37b19f9d590a306c1e08ea45c76405da0022304bc2447",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 20,
+    "securityVerdict": "reviewed",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

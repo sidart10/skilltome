@@ -1,0 +1,46 @@
+{
+  "id": "google-health-plugin",
+  "type": "plugin",
+  "source": {
+    "repo": "google/skills",
+    "path": "plugins/health",
+    "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Health Data App Pack",
+    "category": "everyday",
+    "tags": [
+      "health",
+      "fitness",
+      "google",
+      "wellness"
+    ],
+    "tagline": "Connect wellness and activity insights safely using Google health APIs.",
+    "plainSummary": "Official Google plugin guiding consent-first health data reads, privacy hygiene, and clean summaries.",
+    "highlights": [
+      "Consent first",
+      "Activity metrics",
+      "Privacy safe"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "9731062b74b271d0b21f55b30b7260df3cad580f8367bd1dc7bcef92bd650a1c",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 38,
+    "securityVerdict": "reviewed",
+    "craftScore": 85,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "adapted",
+      "codex": "adapted",
+      "cursor": "adapted",
+      "opencode": "adapted",
+      "gemini-cli": "adapted",
+      "copilot-cli": "adapted",
+      "grokbot": "adapted",
+      "antigravity": "adapted"
+    }
+  }
+}

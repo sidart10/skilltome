@@ -4,7 +4,7 @@
   "source": {
     "repo": "supabase-community/supabase-mcp",
     "path": "",
-    "commit": "33e00c9091d9bb9228b8769f13f3742f874ecd43",
+    "commit": "1beabb59014afd61cd0449cbb7061856577311c5",
     "license": "Apache-2.0"
   },
   "storefront": {

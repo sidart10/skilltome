@@ -1,0 +1,46 @@
+{
+  "id": "anthropic-learning-style",
+  "type": "plugin",
+  "source": {
+    "repo": "anthropics/claude-plugins-official",
+    "path": "plugins/learning-output-style",
+    "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Interactive Learning Mode",
+    "category": "everyday",
+    "tags": [
+      "learning",
+      "coaching",
+      "practice",
+      "everyday"
+    ],
+    "tagline": "Turn coding sessions into hands-on coaching with small guided exercises.",
+    "plainSummary": "Official Anthropic plugin that pauses at meaningful moments so you write key pieces and truly understand the result.",
+    "highlights": [
+      "Hands-on steps",
+      "Active recall",
+      "Guided pace"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "bf5ae5396b3e4b2efc93e21fe71bf7cf6561d404e15af900e9fbd92d8751c1d3",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 16,
+    "securityVerdict": "reviewed",
+    "craftScore": 76,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "unsupported",
+      "opencode": "adapted",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "native",
+      "grokbot": "unsupported",
+      "antigravity": "unsupported"
+    }
+  }
+}

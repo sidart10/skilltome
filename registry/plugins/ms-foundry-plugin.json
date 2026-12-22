@@ -1,0 +1,46 @@
+{
+  "id": "ms-foundry-plugin",
+  "type": "plugin",
+  "source": {
+    "repo": "microsoft/skills",
+    "path": ".github/plugins/microsoft-foundry",
+    "commit": "a50fc3f32c922763fef923d8ce4623fd5badbf73",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Azure AI Foundry Pack",
+    "category": "agent-teams",
+    "tags": [
+      "microsoft",
+      "azure",
+      "foundry",
+      "agents"
+    ],
+    "tagline": "Design, evaluate, and deploy multi-model AI agents in Azure Foundry.",
+    "plainSummary": "Official Microsoft plugin guiding model deployment, agent orchestration, evaluation, and observability.",
+    "highlights": [
+      "Model catalog",
+      "Agent evals",
+      "Cloud scale"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "cbbf9c483b4c8980c0e3796aaa138ad055bd17559ed831eaeab86285288e7f18",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 7,
+    "securityVerdict": "pass",
+    "craftScore": 76,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "unsupported",
+      "opencode": "adapted",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "native",
+      "grokbot": "unsupported",
+      "antigravity": "unsupported"
+    }
+  }
+}

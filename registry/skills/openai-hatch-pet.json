@@ -1,0 +1,46 @@
+{
+  "id": "openai-hatch-pet",
+  "type": "skill",
+  "source": {
+    "repo": "openai/skills",
+    "path": "skills/.curated/hatch-pet",
+    "commit": "49f948faa9258a0c61caceaf225e179651397431",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Terminal Companion Creator",
+    "category": "everyday",
+    "tags": [
+      "fun",
+      "creative",
+      "companion",
+      "everyday"
+    ],
+    "tagline": "Create a playful, stateful companion workflow inside your workspace.",
+    "plainSummary": "Official OpenAI curated skill demonstrating lighthearted state persistence and expressive ASCII personality design.",
+    "highlights": [
+      "Playful UX",
+      "Persistent state",
+      "Creative demo"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "1bd8f99a3cbc32281cc1f7b8fecfecbf35dc03a213dac58e3ba9288087a63eac",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 7,
+    "securityVerdict": "pass",
+    "craftScore": 93,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

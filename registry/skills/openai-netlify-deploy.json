@@ -1,0 +1,46 @@
+{
+  "id": "openai-netlify-deploy",
+  "type": "skill",
+  "source": {
+    "repo": "openai/skills",
+    "path": "skills/.curated/netlify-deploy",
+    "commit": "49f948faa9258a0c61caceaf225e179651397431",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Netlify Deploy Guide",
+    "category": "cloud-data",
+    "tags": [
+      "netlify",
+      "deploy",
+      "hosting",
+      "web"
+    ],
+    "tagline": "Ship static and full-stack web projects cleanly with Netlify.",
+    "plainSummary": "Official OpenAI curated workflow for preview deploys, redirects, env setup, and build diagnostics on Netlify.",
+    "highlights": [
+      "Preview URLs",
+      "Build checks",
+      "Fast deploys"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "a963a777a647f9f7b1727295827eb4d97b56a7b4459b8271e67384e8c4939728",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 40,
+    "securityVerdict": "reviewed",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

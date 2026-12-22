@@ -1,0 +1,46 @@
+{
+  "id": "cf-sandbox-stable",
+  "type": "skill",
+  "source": {
+    "repo": "cloudflare/skills",
+    "path": "skills/sandbox-stable",
+    "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Cloudflare Sandboxes",
+    "category": "cloud-data",
+    "tags": [
+      "cloudflare",
+      "sandbox",
+      "containers",
+      "isolation"
+    ],
+    "tagline": "Run untrusted code and agent tasks safely in isolated edge sandboxes.",
+    "plainSummary": "Official guide for provisioning ephemeral containers, file ops, and command timeouts securely.",
+    "highlights": [
+      "Isolated runs",
+      "Timeouts",
+      "Agent safe"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "a94de10d468296526b4d712cd4100ca7941a456c00f93bd0fbf05e096371d87e",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 95,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

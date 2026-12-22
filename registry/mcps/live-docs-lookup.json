@@ -4,7 +4,7 @@
   "source": {
     "repo": "upstash/context7",
     "path": "",
-    "commit": "c06841ef69327d3007203e249266ce7597d96f79",
+    "commit": "40454194c400cbd1b67711362ba0e756ce74aae4",
     "license": "MIT"
   },
   "storefront": {
@@ -27,7 +27,7 @@
     "artifactSeed": "frosted-orb-ring"
   },
   "audit": {
-    "contentHash": "d675d8ef71ca64e58a08d6a86ec9ef98a3977ca9a9b657eaf457a707d3362cf7",
+    "contentHash": "0262a8fc3257a542d9b89b6ddaf9481bc5156dac9af000043163f926ca7c7869",
     "rubricVersion": "1.0",
     "skillspectorRisk": 43,
     "securityVerdict": "reviewed",

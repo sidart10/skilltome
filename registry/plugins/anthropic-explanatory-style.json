@@ -1,0 +1,46 @@
+{
+  "id": "anthropic-explanatory-style",
+  "type": "plugin",
+  "source": {
+    "repo": "anthropics/claude-plugins-official",
+    "path": "plugins/explanatory-output-style",
+    "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Explanatory Tutor Style",
+    "category": "writing",
+    "tags": [
+      "learning",
+      "teaching",
+      "explanations",
+      "writing"
+    ],
+    "tagline": "Add clear educational context explaining why implementation choices matter.",
+    "plainSummary": "Official Anthropic output style plugin that weaves brief engineering insights right alongside working answers.",
+    "highlights": [
+      "Plain reasoning",
+      "Design insights",
+      "Easy learning"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "c07ba7202842dc18dc6d116263ea1eb0c8602922df1855961b5739bd73b7bed7",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 9,
+    "securityVerdict": "pass",
+    "craftScore": 76,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "unsupported",
+      "opencode": "adapted",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "native",
+      "grokbot": "unsupported",
+      "antigravity": "unsupported"
+    }
+  }
+}

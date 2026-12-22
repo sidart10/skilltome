@@ -1,0 +1,46 @@
+{
+  "id": "openai-figma-generate-design",
+  "type": "skill",
+  "source": {
+    "repo": "openai/skills",
+    "path": "skills/.curated/figma-generate-design",
+    "commit": "49f948faa9258a0c61caceaf225e179651397431",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Figma Design Generator",
+    "category": "design",
+    "tags": [
+      "figma",
+      "design",
+      "screens",
+      "layouts"
+    ],
+    "tagline": "Build structured screens and layout drafts directly inside Figma files.",
+    "plainSummary": "Official OpenAI curated skill turning clear UI briefs into organized Figma frames using reusable styles and components.",
+    "highlights": [
+      "Screen drafts",
+      "Auto layout",
+      "Component reuse"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "75b293cc4bb3961c6b85edd8acbc8fe1a22594d06ac15d9049c9d4da71cfa59f",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 90,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "grokbot": "native",
+      "antigravity": "native"
+    }
+  }
+}

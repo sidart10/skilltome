@@ -1,0 +1,46 @@
+{
+  "id": "google-home-plugin",
+  "type": "plugin",
+  "source": {
+    "repo": "google/skills",
+    "path": "plugins/home",
+    "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Smart Home Assistant Pack",
+    "category": "everyday",
+    "tags": [
+      "smart-home",
+      "google",
+      "automation",
+      "everyday"
+    ],
+    "tagline": "Build helpful smart home automations and device workflows with Google Home.",
+    "plainSummary": "Official Google plugin covering room states, device traits, and reliable household automation routines.",
+    "highlights": [
+      "Home routines",
+      "Device control",
+      "Everyday helper"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "dc759f6b9f1bfb2b08bf56c06633dc6862355caa0c8a947865c0f27c93ba3d00",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 31,
+    "securityVerdict": "reviewed",
+    "craftScore": 85,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "adapted",
+      "codex": "adapted",
+      "cursor": "adapted",
+      "opencode": "adapted",
+      "gemini-cli": "adapted",
+      "copilot-cli": "adapted",
+      "grokbot": "adapted",
+      "antigravity": "adapted"
+    }
+  }
+}

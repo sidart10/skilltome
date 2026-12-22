@@ -4,7 +4,7 @@
   "source": {
     "repo": "54yyyu/zotero-mcp",
     "path": "",
-    "commit": "9c67ea98631ccecb9090d048a8f91cbb1d6382b6",
+    "commit": "896282dfdf8bf8b5e8b3921f278ee7ba68edfc1c",
     "license": "MIT"
   },
   "storefront": {
@@ -26,7 +26,7 @@
     "artifactSeed": "faceted-crystal-cube"
   },
   "audit": {
-    "contentHash": "9831d9ebff1e3b11cf1e1161650fbf341d9a0216fe4a32eec3d02fb9e41d58aa",
+    "contentHash": "7749a42d603afe4b953c9f54df9fa8456f5fb2c81f792b2e060d88e74cd9cf6b",
     "rubricVersion": "1.0",
     "skillspectorRisk": 11,
     "securityVerdict": "pass",
