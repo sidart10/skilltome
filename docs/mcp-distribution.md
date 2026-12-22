@@ -28,5 +28,19 @@ A client is marked **Verified** only after a live happy path has been executed a
 |---|---|---|---|
 | Public website (`/setup`) | Live | 2026-12-21 | Updated with `/mcp`, `/mcp/personal`, Codex TOML, and all 7 tools |
 | npm package (`skilltome`) | `0.1.1` published (`latest`) | 2026-12-21 | Standalone unscoped CLI live with Wave A/B hardening & Starter Kits (`bin: src/cli.js`) |
-| Official MCP Registry | Not submitted | — | Submit after owner OAuth client proof & explicit go |
+| Official MCP Registry | Ready (`server.json` at repo root; awaiting explicit publish go) | 2026-12-22 | GitHub Release `v0.1.1` live; run `mcp-publisher` below on owner `"send it"` |
 | Glama / Smithery / Claude / ChatGPT directories | Not submitted | — | Submit after owner live OAuth verification & explicit go |
+
+## Official MCP Registry Submission Runbook
+
+Root [`server.json`](../server.json) conforms to `2025-12-11/server.schema.json` (`io.github.sidart10/skilltome`, version `0.1.1`, both Streamable HTTP remotes `/mcp` and `/mcp/personal`, GitHub repo ID `1504940743`).
+
+When ready to publish:
+
+```bash
+brew install mcp-publisher
+mcp-publisher login github
+mcp-publisher publish
+```
+
+*(Optionally run `mcp-publisher validate` first if upgrading the schema or bumping `version` in `server.json`.)*

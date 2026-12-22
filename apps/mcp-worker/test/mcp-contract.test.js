@@ -243,4 +243,44 @@ describe('@skilltome/mcp-worker — MCP tool schema, description & handler contr
     );
     assert.equal(extraArg.rpc.error?.code, -32602);
   });
+
+  it('publishes a valid Official MCP Registry server.json conforming to 2025-12-11 schema', () => {
+    const serverJson = JSON.parse(
+      fs.readFileSync(new URL('../../../server.json', import.meta.url), 'utf8')
+    );
+    const cliPkg = JSON.parse(
+      fs.readFileSync(new URL('../../../packages/cli/package.json', import.meta.url), 'utf8')
+    );
+
+    assert.equal(
+      serverJson.$schema,
+      'https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json'
+    );
+    assert.equal(serverJson.name, 'io.github.sidart10/skilltome');
+    assert.match(serverJson.name, /^[a-zA-Z0-9.-]+\/[a-zA-Z0-9._-]+$/);
+    assert.ok(
+      typeof serverJson.description === 'string' &&
+        serverJson.description.length >= 1 &&
+        serverJson.description.length <= 100
+    );
+    assert.doesNotMatch(serverJson.description, /\b(?:124|156|197|210|212)\b/);
+    assert.equal(serverJson.version, cliPkg.version);
+    assert.deepEqual(serverJson.repository, {
+      url: 'https://github.com/sidart10/skilltome',
+      source: 'github',
+      id: '1504940743',
+      subfolder: 'apps/mcp-worker',
+    });
+
+    const remoteUrls = (serverJson.remotes || []).map((r) => `${r.type}:${r.url}`);
+    assert.ok(remoteUrls.includes('streamable-http:https://mcp.skilltome.xyz/mcp'));
+    assert.ok(remoteUrls.includes('streamable-http:https://mcp.skilltome.xyz/mcp/personal'));
+
+    const allowedMimes = new Set(['image/png', 'image/jpeg', 'image/jpg', 'image/svg+xml', 'image/webp']);
+    assert.ok(Array.isArray(serverJson.icons) && serverJson.icons.length >= 1);
+    for (const icon of serverJson.icons) {
+      assert.match(icon.src, /^https:\/\/skilltome\.xyz\//);
+      assert.ok(allowedMimes.has(icon.mimeType), `Invalid icon mimeType: ${icon.mimeType}`);
+    }
+  });
 });

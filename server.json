@@ -1,0 +1,38 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.sidart10/skilltome",
+  "title": "Skilltome",
+  "description": "Browse, compare, and sync open-source AI agent skills, MCP servers, plugins, and Starter Kits.",
+  "version": "0.1.1",
+  "websiteUrl": "https://skilltome.xyz",
+  "repository": {
+    "url": "https://github.com/sidart10/skilltome",
+    "source": "github",
+    "id": "1504940743",
+    "subfolder": "apps/mcp-worker"
+  },
+  "icons": [
+    {
+      "src": "https://skilltome.xyz/apple-touch-icon.png",
+      "mimeType": "image/png",
+      "sizes": ["180x180"],
+      "theme": "light"
+    },
+    {
+      "src": "https://skilltome.xyz/favicon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": ["any"],
+      "theme": "light"
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.skilltome.xyz/mcp"
+    },
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.skilltome.xyz/mcp/personal"
+    }
+  ]
+}
