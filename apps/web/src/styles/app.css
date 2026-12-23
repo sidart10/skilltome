@@ -3202,3 +3202,18 @@ body {
     right: auto;
   }
 }
+
+.fm-gallery,
+.fm-results-meta,
+.fm-type-tabs,
+.fm-glass-filter-row {
+  transition: opacity var(--fm-dur-fast) var(--fm-ease-out);
+}
+
+html[data-pending-app] .fm-gallery,
+html[data-pending-app] .fm-results-meta,
+html[data-pending-app] .fm-type-tabs,
+html[data-pending-app] .fm-glass-filter-row {
+  opacity: 0;
+  pointer-events: none;
+}

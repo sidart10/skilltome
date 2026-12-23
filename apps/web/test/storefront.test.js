@@ -603,6 +603,8 @@ describe('@skilltome/web storefront contracts', () => {
     assert.match(gallerySrc, /availableTypeTabs/);
     assert.match(gallerySrc, /parseAppQueryParam/);
     assert.equal(gallerySrc.includes('Open /grokbot'), false);
+    assert.match(gallerySrc, /removeAttribute\('data-pending-app'\)/);
+    assert.match(gallerySrc, /!catalogLoaded\s*&&\s*!indexFailed\s*\?/);
     assert.match(gallerySrc, /KitLifecycleBadge/);
     assert.match(modalSrc, /Details &amp; source/);
     assert.match(modalSrc, /formatCompatPills/);

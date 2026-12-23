@@ -324,6 +324,18 @@ export default function SkilltomeGallery({
     };
   }, [itemsProp, indexUrl]);
 
+  // Clear pending ?app= fade once the full catalog loads, fails, or default Claude renders
+  useEffect(() => {
+    try {
+      const hasAppParam = Boolean(new URLSearchParams(window.location.search).get('app'));
+      if (catalogLoaded || indexFailed || (!hasAppParam && selectedApp === 'Claude')) {
+        document.documentElement.removeAttribute('data-pending-app');
+      }
+    } catch {
+      document.documentElement.removeAttribute('data-pending-app');
+    }
+  }, [catalogLoaded, indexFailed, selectedApp]);
+
   // Reset pagination whenever filters/search/sort/app change
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
@@ -1091,25 +1103,33 @@ export default function SkilltomeGallery({
       ) : (
         <main className="fm-gallery" aria-label="Verified abilities gallery">
           {visibleItems.length === 0 ? (
-            <div className="fm-empty">
-              <p className="fm-item-title">
-                No abilities match {query ? `“${query}”` : 'these filters'} for{' '}
-                {appDisplayLabel(selectedApp)} yet.
-              </p>
-              <p className="fm-item-tagline" style={{ marginTop: 'var(--fm-space-2)' }}>
-                Try another keyword, switch AI apps, or reset filters.
-              </p>
-              {hasActiveFilters && (
-                <button
-                  type="button"
-                  className="fm-btn-glass"
-                  style={{ marginTop: 'var(--fm-space-4)' }}
-                  onClick={resetFilters}
-                >
-                  Show all for {appDisplayLabel(selectedApp)}
-                </button>
-              )}
-            </div>
+            !catalogLoaded && !indexFailed ? (
+              <div className="fm-empty" role="status" aria-live="polite">
+                <p className="fm-item-title">
+                  Loading abilities for {appDisplayLabel(selectedApp)}…
+                </p>
+              </div>
+            ) : (
+              <div className="fm-empty">
+                <p className="fm-item-title">
+                  No abilities match {query ? `“${query}”` : 'these filters'} for{' '}
+                  {appDisplayLabel(selectedApp)} yet.
+                </p>
+                <p className="fm-item-tagline" style={{ marginTop: 'var(--fm-space-2)' }}>
+                  Try another keyword, switch AI apps, or reset filters.
+                </p>
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    className="fm-btn-glass"
+                    style={{ marginTop: 'var(--fm-space-4)' }}
+                    onClick={resetFilters}
+                  >
+                    Show all for {appDisplayLabel(selectedApp)}
+                  </button>
+                )}
+              </div>
+            )
           ) : (
             visibleItems.map((item) => (
               <AbilityCard
