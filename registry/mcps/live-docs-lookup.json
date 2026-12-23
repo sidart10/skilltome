@@ -8,7 +8,7 @@
     "remoteUrl": "https://mcp.context7.com/mcp",
     "authMode": "none",
     "repo": "upstash/context7",
-    "commit": "6b5d6f7d4a6bcd51302874a6072824dce5c290d6",
+    "commit": "58bb4de44aec073579d43dbc54b71dc652155c15",
     "license": "MIT"
   },
   "storefront": {
