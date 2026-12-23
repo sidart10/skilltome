@@ -13,11 +13,28 @@ function isPlainObject(val) {
 /**
  * Formats a server entry into the harness's native MCP schema.
  * OpenCode uses `{ type: 'local'|'remote', command: [...], environment: {...} }`;
+ * VS Code / Copilot uses `{ type: 'http', url, headers? }` or `{ type: 'stdio', command, args?, env? }`;
  * Codex and Grok Build CLI use TOML `[mcp_servers.<name>]`; Antigravity uses
  * `{ serverUrl }` for remote MCPs; Claude / Cursor / Gemini use `{ command, args, env }` or `{ url }`.
  */
 function formatServerForHarness(harnessId, serverConfig) {
   const harness = HARNESSES[harnessId];
+  if (harnessId === 'copilot') {
+    if (serverConfig.url) {
+      return {
+        type: 'http',
+        url: serverConfig.url,
+        ...(serverConfig.headers ? { headers: { ...serverConfig.headers } } : {}),
+      };
+    }
+    return {
+      type: 'stdio',
+      command: serverConfig.command,
+      ...(serverConfig.args ? { args: [...serverConfig.args] } : {}),
+      ...(serverConfig.env ? { env: { ...serverConfig.env } } : {}),
+    };
+  }
+
   if (harnessId === 'opencode') {
     if (serverConfig.url) {
       return {

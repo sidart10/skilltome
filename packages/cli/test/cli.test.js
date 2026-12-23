@@ -1690,4 +1690,318 @@ describe('@skilltome/cli end-to-end suite', () => {
       globalThis.fetch = prevFetch;
     }
   });
+
+  it('supports VS Code / Copilot harness aliases, .github/skills & .vscode/mcp.json formatting, and safe auto-detection (Ticket 30)', async () => {
+    const catalog = makeCatalogFixture();
+    const fetchFiles = createMockFetcher('v1');
+
+    // (a) Aliases: copilot, copilot-cli, vscode, vs-code all resolve to copilot
+    for (const alias of ['copilot', 'copilot-cli', 'vscode', 'vs-code']) {
+      const ws = path.join(tmpRoot, `copilot-alias-${alias}`);
+      fs.mkdirSync(ws, { recursive: true });
+      const res = await runCli(['add', 'calm-writing-coach', '--agent', alias], {
+        cwd: ws,
+        homeDir,
+        catalog,
+        fetchFiles,
+      });
+      assert.equal(res.exitCode, 0, `${alias}: ${res.stderr}`);
+      const linkPath = path.join(ws, '.github/skills/calm-writing-coach');
+      assert.equal(fs.lstatSync(linkPath).isSymbolicLink(), true, `${alias} should symlink into .github/skills`);
+      assert.equal(
+        fs.existsSync(path.join(ws, '.agents/skills/calm-writing-coach/SKILL.md')),
+        true
+      );
+      const lock = readLockfile(ws);
+      assert.deepEqual(lock.abilities['calm-writing-coach'].targets, ['copilot']);
+    }
+
+    // Stdio MCP writes into .vscode/mcp.json under "servers" with type: "stdio"
+    const copilotWs = path.join(tmpRoot, 'copilot-mcp-ws');
+    fs.mkdirSync(path.join(copilotWs, '.vscode'), { recursive: true });
+    const vsMcpPath = path.join(copilotWs, '.vscode/mcp.json');
+    fs.writeFileSync(
+      vsMcpPath,
+      JSON.stringify({ inputs: [{ id: 'existing' }], servers: { custom: { type: 'stdio', command: 'echo' } } }, null, 2)
+    );
+
+    const stdioRes = await runCli(['add', 'supabase-db-mcp', '--agent', 'vscode'], {
+      cwd: copilotWs,
+      homeDir,
+      catalog,
+      fetchFiles,
+    });
+    assert.equal(stdioRes.exitCode, 0, stdioRes.stderr);
+    const vsJson = JSON.parse(fs.readFileSync(vsMcpPath, 'utf8'));
+    assert.deepEqual(vsJson.inputs, [{ id: 'existing' }]);
+    assert.deepEqual(vsJson.servers.custom, { type: 'stdio', command: 'echo' });
+    assert.deepEqual(vsJson.servers.supabase, {
+      type: 'stdio',
+      command: 'npx',
+      args: ['-y', '@supabase/mcp-server-supabase@0.5.0'],
+      env: {
+        SUPABASE_ACCESS_TOKEN: '${SUPABASE_ACCESS_TOKEN}',
+        SUPABASE_PROJECT_REF: '${SUPABASE_PROJECT_REF}',
+      },
+    });
+
+    // Remote HTTP MCP writes into .vscode/mcp.json under "servers" with type: "http"
+    const remoteHttpCatalog = {
+      version: '1.0',
+      generatedAt: '2026-12-22T00:00:00.000Z',
+      items: [
+        {
+          id: 'hosted-docs-mcp',
+          type: 'mcp',
+          source: {
+            kind: 'remote-mcp',
+            remoteUrl: 'https://docs.example.com/mcp',
+            license: 'MIT',
+          },
+          storefront: {
+            displayName: 'Hosted Docs MCP',
+            category: 'engineering',
+            tagline: 'Hosted remote MCP documentation server.',
+            highlights: ['Hosted HTTPS', 'Zero local install'],
+            artifactSeed: 'translucent-hex-prism',
+          },
+          audit: {
+            contentHash: 'd'.repeat(64),
+            rubricVersion: '2.0',
+            skillspectorRisk: 0,
+            securityVerdict: 'pass',
+            craftScore: 90,
+            tier: 'featured',
+            harnessCompat: { 'claude-code': 'native', 'copilot-cli': 'native' },
+          },
+        },
+      ],
+    };
+
+    const httpRes = await runCli(['add', 'hosted-docs-mcp', '--agent', 'copilot-cli'], {
+      cwd: copilotWs,
+      homeDir,
+      catalog: remoteHttpCatalog,
+      fetchFiles: async () => {
+        throw new Error('fetchFiles must not be called for remote-mcp');
+      },
+    });
+    assert.equal(httpRes.exitCode, 0, httpRes.stderr);
+    const vsAfterHttp = JSON.parse(fs.readFileSync(vsMcpPath, 'utf8'));
+    assert.deepEqual(vsAfterHttp.servers['hosted-docs-mcp'], {
+      type: 'http',
+      url: 'https://docs.example.com/mcp',
+    });
+
+    // (b) detectInstalledHarnesses ignores .github/workflows alone, detects .github/skills and .vscode
+    const emptyHome = path.join(tmpRoot, 'detect-empty-home');
+    fs.mkdirSync(emptyHome, { recursive: true });
+
+    const workflowsOnly = path.join(tmpRoot, 'detect-workflows-only');
+    fs.mkdirSync(path.join(workflowsOnly, '.github/workflows'), { recursive: true });
+    assert.equal(
+      detectInstalledHarnesses({ cwd: workflowsOnly, homeDir: emptyHome }).includes('copilot'),
+      false,
+      '.github/workflows alone must NOT falsely detect copilot'
+    );
+
+    const ghSkills = path.join(tmpRoot, 'detect-gh-skills');
+    fs.mkdirSync(path.join(ghSkills, '.github/skills'), { recursive: true });
+    assert.equal(
+      detectInstalledHarnesses({ cwd: ghSkills, homeDir: emptyHome }).includes('copilot'),
+      true,
+      '.github/skills must detect copilot'
+    );
+
+    const vscodeDir = path.join(tmpRoot, 'detect-vscode');
+    fs.mkdirSync(path.join(vscodeDir, '.vscode'), { recursive: true });
+    assert.equal(
+      detectInstalledHarnesses({ cwd: vscodeDir, homeDir: emptyHome }).includes('copilot'),
+      true,
+      '.vscode must detect copilot'
+    );
+  });
+
+  it('handles full add -> doctor -> sync -> update -> remove lifecycle for remote-mcp with no repo/commit and zero fetchFiles calls (Ticket 30)', async () => {
+    const makeRemoteCatalog = (remoteUrl) => ({
+      version: '1.0',
+      generatedAt: '2026-12-22T00:00:00.000Z',
+      items: [
+        {
+          id: 'linear-hosted-mcp',
+          type: 'mcp',
+          source: {
+            kind: 'remote-mcp',
+            remoteUrl,
+            license: 'MIT',
+          },
+          storefront: {
+            displayName: 'Linear Hosted MCP',
+            category: 'work',
+            tagline: 'Connect directly to Linear over streamable HTTP.',
+            highlights: ['Official hosted endpoint', 'Zero local files'],
+            artifactSeed: 'translucent-hex-prism',
+          },
+          audit: {
+            contentHash: 'e'.repeat(64),
+            rubricVersion: '2.0',
+            skillspectorRisk: 0,
+            securityVerdict: 'pass',
+            craftScore: 91,
+            tier: 'featured',
+            harnessCompat: { 'claude-code': 'native', 'copilot-cli': 'native', antigravity: 'native' },
+          },
+        },
+      ],
+    });
+
+    let fetchCalls = 0;
+    const forbiddenFetch = async () => {
+      fetchCalls += 1;
+      throw new Error('fetchFiles must NEVER be called for remote-mcp');
+    };
+
+    const remoteWs = path.join(tmpRoot, 'remote-mcp-ws');
+    fs.mkdirSync(remoteWs, { recursive: true });
+
+    // 1. add across claude + copilot + antigravity
+    const addRes = await runCli(
+      ['add', 'linear-hosted-mcp', '--agent', 'claude,copilot,antigravity'],
+      {
+        cwd: remoteWs,
+        homeDir,
+        catalog: makeRemoteCatalog('https://mcp.linear.app/mcp'),
+        fetchFiles: forbiddenFetch,
+      }
+    );
+    assert.equal(addRes.exitCode, 0, addRes.stderr);
+    assert.equal(fetchCalls, 0);
+    assert.equal(fs.existsSync(path.join(remoteWs, '.agents/mcp/linear-hosted-mcp')), false);
+
+    const claudeMcp = JSON.parse(fs.readFileSync(path.join(remoteWs, '.mcp.json'), 'utf8'));
+    assert.deepEqual(claudeMcp.mcpServers['linear-hosted-mcp'], {
+      url: 'https://mcp.linear.app/mcp',
+      type: 'streamable-http',
+    });
+
+    const copilotMcp = JSON.parse(fs.readFileSync(path.join(remoteWs, '.vscode/mcp.json'), 'utf8'));
+    assert.deepEqual(copilotMcp.servers['linear-hosted-mcp'], {
+      type: 'http',
+      url: 'https://mcp.linear.app/mcp',
+    });
+
+    const agMcp = JSON.parse(
+      fs.readFileSync(path.join(remoteWs, '.gemini/config/mcp_config.json'), 'utf8')
+    );
+    assert.deepEqual(agMcp.mcpServers['linear-hosted-mcp'], {
+      serverUrl: 'https://mcp.linear.app/mcp',
+      type: 'streamable-http',
+    });
+
+    const lock = readLockfile(remoteWs);
+    const entry = lock.abilities['linear-hosted-mcp'];
+    assert.equal(entry.sourceKind, 'remote-mcp');
+    assert.equal(entry.remoteUrl, 'https://mcp.linear.app/mcp');
+    assert.equal(Object.prototype.hasOwnProperty.call(entry, 'repo'), false);
+    assert.equal(Object.prototype.hasOwnProperty.call(entry, 'commit'), false);
+    assert.equal(entry.canonicalPath, undefined);
+    assert.deepEqual(Object.keys(entry.blobs), []);
+    assert.equal(entry.mcpServerKey, 'linear-hosted-mcp');
+
+    // 2. doctor reports healthy: true
+    const docRes = await runDoctor({ cwd: remoteWs, homeDir });
+    assert.equal(docRes.healthy, true, JSON.stringify(docRes.issues));
+    assert.equal(docRes.checkedAbilities, 1);
+
+    // 3. Delete harness MCP configs and reproduce cleanly via sync without calling fetchFiles
+    fs.rmSync(path.join(remoteWs, '.mcp.json'), { force: true });
+    fs.rmSync(path.join(remoteWs, '.vscode/mcp.json'), { force: true });
+    fs.rmSync(path.join(remoteWs, '.gemini/config/mcp_config.json'), { force: true });
+
+    const syncRes = await syncAbilities({ cwd: remoteWs, homeDir, fetchFiles: forbiddenFetch });
+    assert.equal(syncRes.syncedCount, 1);
+    assert.equal(fetchCalls, 0);
+    assert.equal(
+      JSON.parse(fs.readFileSync(path.join(remoteWs, '.vscode/mcp.json'), 'utf8')).servers['linear-hosted-mcp'].url,
+      'https://mcp.linear.app/mcp'
+    );
+    assert.equal(
+      JSON.parse(fs.readFileSync(path.join(remoteWs, '.mcp.json'), 'utf8')).mcpServers['linear-hosted-mcp'].url,
+      'https://mcp.linear.app/mcp'
+    );
+
+    // 4. update changes remoteUrl cleanly via CLI without calling fetchFiles
+    const updateCliRes = await runCli(['update', 'linear-hosted-mcp'], {
+      cwd: remoteWs,
+      homeDir,
+      catalog: makeRemoteCatalog('https://mcp.linear.app/v2/mcp'),
+      fetchFiles: forbiddenFetch,
+    });
+    assert.equal(updateCliRes.exitCode, 0, updateCliRes.stderr);
+    assert.equal(fetchCalls, 0);
+    assert.equal(readLockfile(remoteWs).abilities['linear-hosted-mcp'].remoteUrl, 'https://mcp.linear.app/v2/mcp');
+    assert.equal(
+      JSON.parse(fs.readFileSync(path.join(remoteWs, '.vscode/mcp.json'), 'utf8')).servers['linear-hosted-mcp'].url,
+      'https://mcp.linear.app/v2/mcp'
+    );
+
+    // Re-installing with fewer targets cleans orphaned MCP config from dropped harness
+    const narrowRes = await runCli(['add', 'linear-hosted-mcp', '--agent', 'copilot'], {
+      cwd: remoteWs,
+      homeDir,
+      catalog: makeRemoteCatalog('https://mcp.linear.app/v2/mcp'),
+      fetchFiles: forbiddenFetch,
+    });
+    assert.equal(narrowRes.exitCode, 0, narrowRes.stderr);
+    assert.equal(fetchCalls, 0);
+    assert.equal(
+      JSON.parse(fs.readFileSync(path.join(remoteWs, '.mcp.json'), 'utf8')).mcpServers['linear-hosted-mcp'],
+      undefined
+    );
+    assert.equal(
+      JSON.parse(fs.readFileSync(path.join(remoteWs, '.vscode/mcp.json'), 'utf8')).servers['linear-hosted-mcp'].url,
+      'https://mcp.linear.app/v2/mcp'
+    );
+
+    // 5. remove deletes server entry & lockfile entry cleanly
+    const rmRes = await removeAbility({ id: 'linear-hosted-mcp', cwd: remoteWs, homeDir });
+    assert.equal(rmRes.id, 'linear-hosted-mcp');
+    assert.deepEqual(rmRes.cleanedMcpConfigs, ['.vscode/mcp.json']);
+    assert.equal(
+      JSON.parse(fs.readFileSync(path.join(remoteWs, '.vscode/mcp.json'), 'utf8')).servers['linear-hosted-mcp'],
+      undefined
+    );
+    assert.equal(readLockfile(remoteWs).abilities['linear-hosted-mcp'], undefined);
+
+    // 6. Poisoned remote-mcp lockfile (unsafe HTTP URL) is rejected by sync and flagged by doctor
+    fs.writeFileSync(
+      path.join(remoteWs, 'skilltome.lock.json'),
+      JSON.stringify(
+        {
+          version: '1.0',
+          abilities: {
+            'bad-remote-mcp': {
+              id: 'bad-remote-mcp',
+              type: 'mcp',
+              scope: 'project',
+              sourceKind: 'remote-mcp',
+              remoteUrl: 'http://evil.example/mcp',
+              path: '',
+              blobs: {},
+              targets: ['copilot'],
+            },
+          },
+        },
+        null,
+        2
+      )
+    );
+    await assert.rejects(
+      () => syncAbilities({ cwd: remoteWs, homeDir, fetchFiles: forbiddenFetch }),
+      (err) => err instanceof SecurityError && err.code === 'INVALID_LOCKFILE'
+    );
+    const badDoc = await runDoctor({ cwd: remoteWs, homeDir });
+    assert.equal(badDoc.healthy, false);
+    assert.ok(badDoc.issues.some((i) => i.kind === 'lockfile-invalid'));
+  });
 });

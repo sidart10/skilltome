@@ -56,6 +56,40 @@ export function detectRootSkillMd(dirPath) {
   return { found: Boolean(match), filename: match ? match.name : null };
 }
 
+const SKILL_FRONTMATTER_NAME_RE = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
+
+/**
+ * Parses the top-level YAML frontmatter `name:` field from a `SKILL.md` file.
+ * Returns a safe skill slug matching `/^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/` or `null`.
+ */
+export function parseSkillFrontmatterName(filePath) {
+  if (!filePath || !fs.existsSync(filePath)) return null;
+  let raw;
+  try {
+    raw = fs.readFileSync(filePath, 'utf8');
+  } catch {
+    return null;
+  }
+  const head = raw.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').slice(0, 8192);
+  if (!head.startsWith('---\n')) return null;
+  const closeMatch = head.slice(4).match(/\n---(?=[ \t]*(?:\n|$))/);
+  if (!closeMatch || closeMatch.index === undefined) return null;
+  const block = head.slice(4, 4 + closeMatch.index);
+  const nameMatch = block.match(/^name:\s*(.+?)\s*$/m);
+  if (!nameMatch) return null;
+  let value = nameMatch[1].trim();
+  const doubleQuoted = value.match(/^"([^"]*)"(?:\s+#.*)?$/);
+  const singleQuoted = value.match(/^'([^']*)'(?:\s+#.*)?$/);
+  if (doubleQuoted) {
+    value = doubleQuoted[1].trim();
+  } else if (singleQuoted) {
+    value = singleQuoted[1].trim();
+  } else {
+    value = value.replace(/(?:^|\s+)#.*$/, '').trim();
+  }
+  return SKILL_FRONTMATTER_NAME_RE.test(value) ? value : null;
+}
+
 function collectMaterializedFiles(dirPath, baseDir = dirPath, out = []) {
   const entries = fs.readdirSync(dirPath, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
   for (const entry of entries) {
@@ -298,8 +332,11 @@ export function buildEverydayBundles(item, materializedDir, bundlesDir, { mcpbMa
   fs.mkdirSync(absBundlesDir, { recursive: true });
   const rootSkill = detectRootSkillMd(materializedDir);
   const hasSkillMd = item.type !== 'mcp' && rootSkill.found;
+  const archiveDirName = hasSkillMd
+    ? parseSkillFrontmatterName(path.join(materializedDir, rootSkill.filename)) || item.id
+    : item.id;
   const stagingRoot = fs.mkdtempSync(path.join(os.tmpdir(), `skilltome-bundle-${item.id}-`));
-  const pkgDir = path.join(stagingRoot, item.id);
+  const pkgDir = path.join(stagingRoot, archiveDirName);
   fs.mkdirSync(pkgDir, { recursive: true });
 
   try {
@@ -336,7 +373,7 @@ export function buildEverydayBundles(item, materializedDir, bundlesDir, { mcpbMa
 
     // Emit strictly one archive per ability: .skill iff SKILL.md present (non-MCP), else .zip
     const bundlePath = hasSkillMd ? skillPath : zipPath;
-    execFileSync('zip', ['-r', '-q', '-X', '-y', bundlePath, `./${item.id}`], { cwd: stagingRoot });
+    execFileSync('zip', ['-r', '-q', '-X', '-y', bundlePath, `./${archiveDirName}`], { cwd: stagingRoot });
 
     const mcpbRes =
       item.type === 'mcp'

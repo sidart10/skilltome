@@ -110,6 +110,21 @@ export const HARNESSES = Object.freeze({
     nativeHooks: false,
     nativePlugins: false,
   },
+  copilot: {
+    id: 'copilot',
+    compatKey: 'copilot-cli',
+    label: 'VS Code / Copilot',
+    detectDir: '.github/skills',
+    extraDetectDirs: ['.vscode'],
+    skillsDir: '.github/skills',
+    mcpConfigProject: '.vscode/mcp.json',
+    mcpConfigUser: '.vscode/mcp.json',
+    mcpRootKey: 'servers',
+    pluginsDir: null,
+    agentsDir: '.github/agents',
+    nativeHooks: false,
+    nativePlugins: false,
+  },
 });
 
 export const HARNESS_NAMES = Object.freeze(Object.keys(HARNESSES));
@@ -125,6 +140,10 @@ const AGENT_ALIASES = Object.freeze({
   'grok-build': 'grok-build',
   grok: 'grok-build',
   antigravity: 'antigravity',
+  copilot: 'copilot',
+  'copilot-cli': 'copilot',
+  vscode: 'copilot',
+  'vs-code': 'copilot',
 });
 
 /**

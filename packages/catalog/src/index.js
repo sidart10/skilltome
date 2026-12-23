@@ -1,6 +1,7 @@
 export {
   loadRegistryManifests,
   detectRootSkillMd,
+  parseSkillFrontmatterName,
   buildMcpbManifest,
   buildMcpbBundle,
   buildInstallReadme,
