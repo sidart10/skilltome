@@ -6,6 +6,7 @@ import {
   LIFECYCLE_STATES,
   extractReachableManifests,
   isSafeRelativePath,
+  parseSafeHttpsUrl,
   validateRequiresGraph,
 } from '@skilltome/schema';
 import { computeGitBlobSha } from '@skilltome/inspector';
@@ -77,6 +78,43 @@ function validateLockEntryScopeAndTargets(entry, fallbackScope) {
 function validateLockEntryProvenance(entry) {
   if (!COMPONENT_TYPES.includes(entry?.type)) {
     throw new SecurityError('INVALID_LOCKFILE', `Invalid component type "${String(entry?.type)}" for "${entry?.id}".`);
+  }
+  if (entry?.sourceKind === 'remote-mcp') {
+    if (entry.type !== 'mcp') {
+      throw new SecurityError(
+        'INVALID_LOCKFILE',
+        `Remote MCP sourceKind is only valid for type "mcp" (got "${String(entry.type)}") for "${entry?.id}".`
+      );
+    }
+    if (!parseSafeHttpsUrl(entry.remoteUrl)) {
+      throw new SecurityError(
+        'INVALID_LOCKFILE',
+        `Invalid remoteUrl "${String(entry.remoteUrl)}" in lockfile for "${entry?.id}".`
+      );
+    }
+    if (entry.repo !== undefined && (typeof entry.repo !== 'string' || !GITHUB_REPO_RE.test(entry.repo))) {
+      throw new SecurityError('INVALID_LOCKFILE', `Invalid repo "${String(entry.repo)}" in lockfile for "${entry?.id}".`);
+    }
+    if (
+      entry.commit !== undefined &&
+      (typeof entry.commit !== 'string' || !SHA40_RE.test(entry.commit) || entry.commit === PLACEHOLDER_SHA40)
+    ) {
+      throw new SecurityError('INVALID_LOCKFILE', `Invalid commit SHA "${String(entry.commit)}" in lockfile for "${entry?.id}".`);
+    }
+    if (!isSafeRelativePath(entry?.path ?? '')) {
+      throw new SecurityError('INVALID_LOCKFILE', `Unsafe path "${String(entry?.path)}" in lockfile for "${entry?.id}".`);
+    }
+    if (entry.blobs !== undefined) {
+      if (!entry.blobs || typeof entry.blobs !== 'object' || Array.isArray(entry.blobs)) {
+        throw new SecurityError('INVALID_LOCKFILE', `Invalid blobs map in lockfile for "${entry?.id}".`);
+      }
+      for (const [rel, sha] of Object.entries(entry.blobs)) {
+        if (!isSafeRelativePath(rel) || typeof sha !== 'string' || !SHA40_RE.test(sha)) {
+          throw new SecurityError('INVALID_LOCKFILE', `Invalid blob entry "${rel}" in lockfile for "${entry?.id}".`);
+        }
+      }
+    }
+    return;
   }
   if (typeof entry?.repo !== 'string' || !GITHUB_REPO_RE.test(entry.repo)) {
     throw new SecurityError('INVALID_LOCKFILE', `Invalid repo "${String(entry?.repo)}" in lockfile for "${entry?.id}".`);
@@ -280,6 +318,101 @@ async function installSingleAbility({
       'HOSTED_MARKETPLACE_LISTING',
       `"${item.id}" is a hosted first-party marketplace listing (${item.source.vendor || 'vendor'}) with no local files to install. Open ${listingUrl} to add it directly in its native app.`
     );
+  }
+
+  if (item.type === 'mcp' && item.source?.kind === 'remote-mcp') {
+    const spec = extractMcpServerSpec(item, []);
+    if (!spec) {
+      throw new Error(
+        `Remote MCP ability "${item.id}" does not define a valid safe HTTPS remoteUrl.`
+      );
+    }
+
+    // Preflight ALL harness MCP configs BEFORE mutating disk
+    for (const harnessId of targets) {
+      preflightHarnessMcpConfig({
+        scopeRoot,
+        scope,
+        harnessId,
+        serverKey: spec.serverKey,
+        ownedServerKey: previousEntry?.mcpServerKey ?? null,
+        force,
+      });
+    }
+
+    const mcpConfigs = [];
+    const mcpPreviews = [];
+    const mcpServerKey = spec.serverKey;
+    const requiredEnv = spec.requiredEnv;
+
+    for (const harnessId of targets) {
+      const mergeResult = mergeHarnessMcpConfig({
+        scopeRoot,
+        scope,
+        harnessId,
+        serverKey: spec.serverKey,
+        serverConfig: spec.serverConfig,
+        ownedServerKey: previousEntry?.mcpServerKey ?? null,
+        force,
+        dryRun,
+      });
+      mcpConfigs.push(mergeResult.relConfigPath);
+      mcpPreviews.push(mergeResult);
+    }
+
+    // Clean up orphaned MCP configs if re-installed with fewer targets
+    if (!dryRun && previousEntry && previousEntry.mcpServerKey && Array.isArray(previousEntry.mcpConfigs)) {
+      for (const oldTarget of previousEntry.targets || []) {
+        if (!targets.includes(oldTarget) && Object.prototype.hasOwnProperty.call(HARNESSES, oldTarget)) {
+          const relCfg = getHarnessMcpConfigRelPath(oldTarget, previousEntry.scope || scope);
+          if (previousEntry.mcpConfigs.includes(relCfg)) {
+            try {
+              removeHarnessMcpConfig({
+                scopeRoot,
+                relConfigPath: relCfg,
+                harnessId: oldTarget,
+                serverKey: previousEntry.mcpServerKey,
+              });
+            } catch {}
+          }
+        }
+      }
+    }
+
+    const sortedMcpConfigs = [...mcpConfigs].sort();
+    const lockEntry = {
+      id: item.id,
+      type: item.type,
+      scope,
+      sourceKind: 'remote-mcp',
+      remoteUrl: spec.serverConfig.url,
+      ...(item.source.repo !== undefined ? { repo: item.source.repo } : {}),
+      path: item.source.path ?? '',
+      ...(item.source.commit !== undefined ? { commit: item.source.commit } : {}),
+      ...(item.source.license !== undefined ? { license: item.source.license } : {}),
+      blobs: {},
+      targets: [...targets].sort(),
+      ...(sortedMcpConfigs.length > 0 ? { mcpConfigs: sortedMcpConfigs } : {}),
+      ...(mcpServerKey ? { mcpServerKey } : {}),
+      ...(requiredEnv.length > 0 ? { requiredEnv } : {}),
+    };
+
+    return {
+      id: item.id,
+      type: item.type,
+      dryRun,
+      targets,
+      canonicalPath: null,
+      bridges: [],
+      nativePaths: [],
+      mcpConfigs: sortedMcpConfigs,
+      mcpPreviews,
+      mcpServerKey,
+      requiredEnv,
+      skippedHooks: [],
+      warnings: [],
+      lockEntry,
+    };
   }
 
   const fetched = await fetchFiles(item);
@@ -754,17 +887,31 @@ export async function syncAbilities({
       );
     }
     validateLockEntryProvenance(entry);
-    const syntheticItem = {
-      id: entry.id,
-      type: entry.type,
-      source: {
-        repo: entry.repo,
-        path: entry.path,
-        commit: entry.commit,
-        license: entry.license,
-        ...(Array.isArray(entry.include) && entry.include.length > 0 ? { include: entry.include } : {}),
-      },
-    };
+    const syntheticItem =
+      entry.sourceKind === 'remote-mcp'
+        ? {
+            id: entry.id,
+            type: entry.type,
+            source: {
+              kind: 'remote-mcp',
+              remoteUrl: entry.remoteUrl,
+              ...(entry.license !== undefined ? { license: entry.license } : {}),
+              ...(entry.repo !== undefined ? { repo: entry.repo } : {}),
+              ...(entry.commit !== undefined ? { commit: entry.commit } : {}),
+              ...(entry.path ? { path: entry.path } : {}),
+            },
+          }
+        : {
+            id: entry.id,
+            type: entry.type,
+            source: {
+              repo: entry.repo,
+              path: entry.path,
+              commit: entry.commit,
+              license: entry.license,
+              ...(Array.isArray(entry.include) && entry.include.length > 0 ? { include: entry.include } : {}),
+            },
+          };
     const res = await installSingleAbility({
       item: syntheticItem,
       scopeRoot,
@@ -898,6 +1045,7 @@ export async function updateAbilities({
 
     const changed =
       existing.commit !== res.lockEntry.commit ||
+      existing.remoteUrl !== res.lockEntry.remoteUrl ||
       JSON.stringify(existing.blobs) !== JSON.stringify(res.lockEntry.blobs);
 
     lock.abilities[targetId] = res.lockEntry;
@@ -906,8 +1054,10 @@ export async function updateAbilities({
     }
     updated.push({
       id: targetId,
-      previousCommit: existing.commit,
-      currentCommit: res.lockEntry.commit,
+      previousCommit: existing.commit ?? (existing.sourceKind === 'remote-mcp' ? 'remote' : ''),
+      currentCommit: res.lockEntry.commit ?? (res.lockEntry.sourceKind === 'remote-mcp' ? 'remote' : ''),
+      ...(existing.remoteUrl !== undefined ? { previousRemoteUrl: existing.remoteUrl } : {}),
+      ...(res.lockEntry.remoteUrl !== undefined ? { currentRemoteUrl: res.lockEntry.remoteUrl } : {}),
       changed,
       dryRun,
     });
@@ -1094,6 +1244,16 @@ export async function runDoctor({
         warnings.push(
           `WARN drift-hold: "${entry.id}" is held at its last clean pinned SHA${lc.reason ? ` (${lc.reason})` : ''}.`
         );
+      }
+
+      if (entry.sourceKind === 'remote-mcp') {
+        if (entry.type !== 'mcp' || !parseSafeHttpsUrl(entry.remoteUrl)) {
+          issues.push({
+            kind: 'lockfile-invalid',
+            ability: entry.id,
+            message: `Invalid remote-mcp entry "${entry.id}" in skilltome.lock.json (unsafe or missing remoteUrl).`,
+          });
+        }
       }
 
       const verifyRoots = [];

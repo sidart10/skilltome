@@ -19,6 +19,7 @@ import {
   compileCatalogShard,
   loadRegistryManifests,
   mergeCatalogShards,
+  parseSkillFrontmatterName,
   writeSplitSecurityReports,
 } from '../src/index.js';
 import { selectManifestBlobs } from '../src/fetch-upstream.js';
@@ -159,10 +160,10 @@ describe('@skilltome/catalog curated seed & compiler', () => {
       assert.equal(fs.existsSync(path.join(outDir, 'sample-ability.zip')), false);
 
       const listing = execFileSync('unzip', ['-l', skillPath], { encoding: 'utf8' });
-      assert.match(listing, /sample-ability\/SKILL\.md/);
-      assert.match(listing, /sample-ability\/LICENSE/);
-      assert.match(listing, /sample-ability\/README-INSTALL\.txt/);
-      assert.match(listing, /sample-ability\/skilltome-manifest\.json/);
+      assert.match(listing, /sample\/SKILL\.md/);
+      assert.match(listing, /sample\/LICENSE/);
+      assert.match(listing, /sample\/README-INSTALL\.txt/);
+      assert.match(listing, /sample\/skilltome-manifest\.json/);
 
       // Without SKILL.md, emit ONLY .zip (zero broken .skill downloads)
       const noSkillDir = path.join(tmp, 'no-skill-src');
@@ -1645,11 +1646,11 @@ export function ok() { return true; }
         'stdio-helper-mcp.zip',
       ]);
 
-      // Verify SKILL.md casing normalized inside .skill archive
+      // Verify SKILL.md casing normalized inside .skill archive (root dir aligned to frontmatter name)
       const skillListing = execFileSync('unzip', ['-l', path.join(bundlesDir, 'lower-skill-fixture.skill')], {
         encoding: 'utf8',
       });
-      assert.match(skillListing, /lower-skill-fixture\/SKILL\.md/);
+      assert.match(skillListing, /lower-skill\/SKILL\.md/);
 
       // Verify short docs output & pruning
       assert.deepEqual(fs.readdirSync(shortDocsDir).sort(), ['lower-skill-fixture.md']);
@@ -2141,6 +2142,101 @@ export function ok() { return true; }
         reuseCommittedAudit: true,
       });
       assert.equal(calls, 1, 'Expected drifted rubricVersion to invalidate reuse');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('aligns .skill archive root folder with SKILL.md frontmatter name and falls back cleanly on unsafe/missing name (Ticket 30)', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-frontmatter-bundle-'));
+    try {
+      const outDir = path.join(tmp, 'bundles');
+      const baseManifest = {
+        type: 'skill',
+        source: {
+          repo: 'example/academy-skills',
+          path: 'skills/academy-guide',
+          commit: 'a'.repeat(40),
+          license: 'MIT',
+        },
+        storefront: {
+          displayName: 'Academy Learning Guide',
+          category: 'learning',
+          tagline: 'Structured study workflows for mastering new topics.',
+          plainSummary: 'Turns dense material into clear exercises and checkpoints.',
+          highlights: ['Step-by-step drills', 'Self-check prompts'],
+          artifactSeed: 'layered-glass-planes',
+        },
+      };
+
+      // (a) academy-learning-guide with frontmatter name: academy-guide zips under academy-guide/SKILL.md
+      const academyDir = path.join(tmp, 'mat-academy');
+      fs.mkdirSync(academyDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(academyDir, 'SKILL.md'),
+        '\uFEFF---\r\nname: academy-guide # inline comment\r\ndescription: Structured learning helper.\r\n---\r\n\r\n# Academy Guide\n',
+        'utf8'
+      );
+      fs.writeFileSync(path.join(academyDir, 'LICENSE'), 'MIT License\n', 'utf8');
+
+      assert.equal(parseSkillFrontmatterName(path.join(academyDir, 'SKILL.md')), 'academy-guide');
+
+      const academyItem = { ...baseManifest, id: 'academy-learning-guide' };
+      const builtAcademy = buildEverydayBundles(academyItem, academyDir, outDir);
+      assert.equal(builtAcademy.hasSkillMd, true);
+      assert.equal(path.basename(builtAcademy.skillPath), 'academy-learning-guide.skill');
+
+      const academyListing = execFileSync('unzip', ['-Z1', builtAcademy.skillPath], { encoding: 'utf8' });
+      assert.match(academyListing, /^academy-guide\/SKILL\.md$/m);
+      assert.match(academyListing, /^academy-guide\/LICENSE$/m);
+      assert.match(academyListing, /^academy-guide\/README-INSTALL\.txt$/m);
+      assert.match(academyListing, /^academy-guide\/skilltome-manifest\.json$/m);
+      assert.doesNotMatch(academyListing, /^academy-learning-guide\//m);
+
+      // Quoted frontmatter names (double & single quotes) are stripped cleanly
+      const quotedFile = path.join(tmp, 'quoted.md');
+      fs.writeFileSync(quotedFile, '---\nname: "quoted-skill-name"\n---\n# Body\n', 'utf8');
+      assert.equal(parseSkillFrontmatterName(quotedFile), 'quoted-skill-name');
+      fs.writeFileSync(quotedFile, "---\nname: 'single-quoted-name'\n---\n# Body\n", 'utf8');
+      assert.equal(parseSkillFrontmatterName(quotedFile), 'single-quoted-name');
+
+      // (b) Unsafe frontmatter name (../evil) falls back cleanly to item.id
+      const unsafeDir = path.join(tmp, 'mat-unsafe');
+      fs.mkdirSync(unsafeDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(unsafeDir, 'SKILL.md'),
+        '---\nname: ../evil\ndescription: Unsafe name test.\n---\n\n# Unsafe\n',
+        'utf8'
+      );
+      assert.equal(parseSkillFrontmatterName(path.join(unsafeDir, 'SKILL.md')), null);
+
+      const unsafeItem = { ...baseManifest, id: 'fallback-unsafe-skill' };
+      const builtUnsafe = buildEverydayBundles(unsafeItem, unsafeDir, outDir);
+      assert.equal(path.basename(builtUnsafe.skillPath), 'fallback-unsafe-skill.skill');
+      const unsafeListing = execFileSync('unzip', ['-Z1', builtUnsafe.skillPath], { encoding: 'utf8' });
+      assert.match(unsafeListing, /^fallback-unsafe-skill\/SKILL\.md$/m);
+      assert.doesNotMatch(unsafeListing, /evil/);
+
+      // Missing frontmatter name falls back cleanly to item.id
+      const missingDir = path.join(tmp, 'mat-missing');
+      fs.mkdirSync(missingDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(missingDir, 'SKILL.md'),
+        '# No Frontmatter Skill\n\nPlain markdown without YAML header.\n',
+        'utf8'
+      );
+      assert.equal(parseSkillFrontmatterName(path.join(missingDir, 'SKILL.md')), null);
+
+      const missingItem = { ...baseManifest, id: 'fallback-missing-name' };
+      const builtMissing = buildEverydayBundles(missingItem, missingDir, outDir);
+      assert.equal(path.basename(builtMissing.skillPath), 'fallback-missing-name.skill');
+      const missingListing = execFileSync('unzip', ['-Z1', builtMissing.skillPath], { encoding: 'utf8' });
+      assert.match(missingListing, /^fallback-missing-name\/SKILL\.md$/m);
+
+      // Unclosed frontmatter beyond 8,192 chars returns null
+      const hugeFile = path.join(tmp, 'huge.md');
+      fs.writeFileSync(hugeFile, `---\nname: valid-name\n${'a'.repeat(8500)}\n---\n`, 'utf8');
+      assert.equal(parseSkillFrontmatterName(hugeFile), null);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
