@@ -8,15 +8,38 @@ const HEALTH_URL = 'https://mcp.skilltome.xyz/health';
 const CLIENTS = [
   {
     id: 'claude',
-    label: 'Claude Desktop / Code',
-    path: '~/Library/Application Support/Claude/claude_desktop_config.json (or .mcp.json)',
+    label: 'Claude Desktop / Claude.ai',
+    path: 'Settings → Connectors (or claude_desktop_config.json via mcp-remote)',
     snippet: JSON.stringify(
       {
         mcpServers: {
           skilltome: {
+            command: 'npx',
+            args: ['-y', 'mcp-remote', MCP_URL],
+          },
+          'skilltome-personal': {
+            command: 'npx',
+            args: ['-y', 'mcp-remote', PERSONAL_MCP_URL],
+          },
+        },
+      },
+      null,
+      2
+    ),
+  },
+  {
+    id: 'claude-code',
+    label: 'Claude Code',
+    path: '.mcp.json (or: claude mcp add --transport http skilltome https://mcp.skilltome.xyz/mcp)',
+    snippet: JSON.stringify(
+      {
+        mcpServers: {
+          skilltome: {
+            type: 'http',
             url: MCP_URL,
           },
           'skilltome-personal': {
+            type: 'http',
             url: PERSONAL_MCP_URL,
           },
         },
@@ -244,7 +267,7 @@ export default function SetupGuide() {
               aria-pressed={activeClient === c.id}
               onClick={() => setActiveClient(c.id)}
             >
-              <PlatformLogo platform={c.id} size={15} />
+              <PlatformLogo platform={c.id === 'claude-code' ? 'claude' : c.id} size={15} />
               <span>{c.label}</span>
             </button>
           ))}

@@ -312,7 +312,11 @@ export default function AbilityModal({
             >
               <span>{isHostedOnly ? 'Hosting' : 'Security scan'}</span>
               {!isHostedOnly && report && (
-                <span className="fm-tab-badge">{report.observationCount}</span>
+                <span className="fm-tab-badge">
+                  {report.observationCount === 0
+                    ? 'Clean'
+                    : `${report.observationCount} ${report.observationCount === 1 ? 'flag' : 'flags'}`}
+                </span>
               )}
             </button>
             <button

@@ -31,6 +31,8 @@ async function check(label, fn) {
 console.log(`Skilltome Smoke Test — Web: ${webUrl}${mcpUrl ? ` | MCP: ${mcpUrl}` : ''}`);
 
 let firstId = null;
+let firstSkillId = null;
+let hasAiBatchJobsGuide = false;
 
 const t = () => AbortSignal.timeout(15_000);
 
@@ -56,7 +58,13 @@ await check('GET /setup, /trust, /submit, /kits, /grokbot (redirect), and /links
   assert.equal(kitsRes.status, 200);
   assert.equal(grokRes.status, 200);
   assert.equal(linksRes.status, 200);
-  assert.match(await trustRes.text(), /SkillSpector/i);
+  const trustHtml = await trustRes.text();
+  assert.match(trustHtml, /SkillSpector/i);
+  assert.match(trustHtml, /Live Scan Example:/);
+  assert.equal(trustHtml.includes('0 Clean (0%)'), false, '/trust must not report 0 Clean (0%)');
+  assert.equal(trustHtml.includes('0 Reviewed (max 0/100)'), false, '/trust must not report 0 Reviewed (max 0/100)');
+  assert.equal(trustHtml.includes('20 Rejected'), false, '/trust must not hardcode 20 Rejected');
+  assert.equal(trustHtml.includes('20 quarantined'), false, '/trust must not hardcode 20 quarantined');
   assert.match(await submitRes.text(), /Submit/i);
   assert.match(await kitsRes.text(), /Indie Founder Kit/i);
   assert.match(await grokRes.text(), /url=\/\?app=grokbot/i);
@@ -93,6 +101,11 @@ await check('GET /api/v1/catalog.json validates strictly against @skilltome/sche
   const cats = new Set(json.items.map((i) => i.storefront.category));
   assert.ok(cats.size >= 12, `Expected >=12 categories, got ${cats.size}`);
   firstId = json.items[0].id;
+  const preferredSkill =
+    json.items.find((i) => i.id === 'academy-learning-guide' && i.install?.hasSkillMd === true) ??
+    json.items.find((i) => i.type === 'skill' && i.install?.hasSkillMd === true);
+  firstSkillId = preferredSkill?.id ?? null;
+  hasAiBatchJobsGuide = json.items.some((i) => i.id === 'ai-batch-jobs-guide');
 });
 
 await check('GET /s/<id> returns 200 raw text/plain Markdown', async () => {
@@ -105,13 +118,21 @@ await check('GET /s/<id> returns 200 raw text/plain Markdown', async () => {
   assert.equal(/^\s*(?:<!doctype html|<html)/i.test(body), false, `/s/${firstId} must not serve HTML`);
 });
 
-await check('GET /api/v1/abilities/<id>.json returns 200 detail payload', async () => {
-  assert.ok(firstId, 'No ability id available from catalog.json');
-  const res = await fetch(`${webUrl}/api/v1/abilities/${firstId}.json`, { signal: t() });
+await check('GET /api/v1/abilities/<id>.json returns 200 detail payload with live securityReport', async () => {
+  assert.ok(firstSkillId, 'No .skill ability id available from catalog.json');
+  const res = await fetch(`${webUrl}/api/v1/abilities/${firstSkillId}.json`, { signal: t() });
   assert.equal(res.status, 200);
   const json = await res.json();
-  assert.equal(json.ability?.id, firstId);
-  assert.equal(json.downloads?.skill, `/bundles/${firstId}.skill`);
+  assert.equal(json.ability?.id, firstSkillId);
+  assert.equal(json.downloads?.skill, `/bundles/${firstSkillId}.skill`);
+  assert.ok(json.securityReport !== null && typeof json.securityReport === 'object', `Expected non-null securityReport for ${firstSkillId}`);
+  if (hasAiBatchJobsGuide) {
+    const batchRes = await fetch(`${webUrl}/api/v1/abilities/ai-batch-jobs-guide.json`, { signal: t() });
+    assert.equal(batchRes.status, 200);
+    const batchJson = await batchRes.json();
+    assert.ok(batchJson.securityReport?.riskScore > 0, 'Expected ai-batch-jobs-guide securityReport.riskScore > 0');
+    assert.ok(batchJson.securityReport?.observationCount > 0, 'Expected ai-batch-jobs-guide securityReport.observationCount > 0');
+  }
 });
 
 await check('GET /llms.txt and /llms-full.txt return 200 agent feeds', async () => {
@@ -126,8 +147,8 @@ await check('GET /llms.txt and /llms-full.txt return 200 agent feeds', async () 
 });
 
 await check('GET /bundles/<id>.skill returns non-empty ZIP archive', async () => {
-  assert.ok(firstId, 'No ability id available');
-  const res = await fetch(`${webUrl}/bundles/${firstId}.skill`, { signal: t() });
+  assert.ok(firstSkillId, 'No .skill ability id available');
+  const res = await fetch(`${webUrl}/bundles/${firstSkillId}.skill`, { signal: t() });
   assert.equal(res.status, 200);
   const buf = Buffer.from(await res.arrayBuffer());
   assert.ok(buf.length > 200, `Expected non-empty bundle, got ${buf.length} bytes`);
@@ -270,7 +291,7 @@ if (mcpUrl) {
       assert.ok(tool.outputSchema?.type === 'object');
     }
 
-    if (firstId) {
+    if (firstSkillId) {
       const loadRes = await fetch(`${mcpUrl}/mcp`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -278,16 +299,22 @@ if (mcpUrl) {
           jsonrpc: '2.0',
           id: 4,
           method: 'tools/call',
-          params: { name: 'load_ability', arguments: { id: firstId } },
+          params: { name: 'load_ability', arguments: { id: firstSkillId } },
         }),
         signal: t(),
       });
       assert.equal(loadRes.status, 200);
       const loadJson = await loadRes.json();
       assert.equal(loadJson.result?.isError, undefined, `load_ability failed: ${JSON.stringify(loadJson)}`);
+      const loadedText = loadJson.result?.content?.[0]?.text || '';
       assert.ok(
-        (loadJson.result?.content?.[0]?.text || '').trim().length > 20,
+        loadedText.trim().length > 20,
         'Expected non-empty Markdown payload from load_ability'
+      );
+      assert.equal(
+        loadedText.includes('Read the full verified documentation at:'),
+        false,
+        `load_ability(${firstSkillId}) returned fallback stub instead of verbatim SKILL.md`
       );
     }
   });

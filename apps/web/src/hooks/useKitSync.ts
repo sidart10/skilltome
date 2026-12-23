@@ -253,6 +253,8 @@ export function useKitSync({
           );
           onNotify('Could not sync Kit');
         });
+      } else if (adding) {
+        onNotify('Saved on this device', 'Sign in on Account to sync across MCP apps');
       }
     },
     [onNotify, onRecordKitAdd]

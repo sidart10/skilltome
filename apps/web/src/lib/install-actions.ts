@@ -395,7 +395,7 @@ export function nativeConfigMeta(app: AiApp): { configFile: string; skillsDir: s
     case 'VS Code':
       return {
         configFile: '.vscode/mcp.json',
-        skillsDir: '.github/copilot-instructions.md',
+        skillsDir: '.github/skills/',
       };
     default:
       return {
