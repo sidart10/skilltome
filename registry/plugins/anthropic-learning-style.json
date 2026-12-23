@@ -7,6 +7,11 @@
     "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
     "license": "Apache-2.0"
   },
+  "install": {
+    "marketplaceIds": {
+      "claude-official": "learning-output-style"
+    }
+  },
   "storefront": {
     "displayName": "Interactive Learning Mode",
     "category": "everyday",

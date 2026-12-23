@@ -1,0 +1,57 @@
+{
+  "id": "chatgpt-figma-plugin",
+  "type": "plugin",
+  "source": {
+    "kind": "marketplace-listing",
+    "vendor": "OpenAI",
+    "marketplace": "openai-curated",
+    "listingUrl": "https://chatgpt.com/plugins/connector_68df038e0ba48191908c8434991bbac2?open_in_app"
+  },
+  "install": {
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "chatgpt": "connector_68df038e0ba48191908c8434991bbac2",
+      "codex": "figma",
+      "codex-marketplace": "openai-curated"
+    }
+  },
+  "storefront": {
+    "displayName": "Figma Design Plugin",
+    "category": "design",
+    "tags": [
+      "chatgpt",
+      "codex",
+      "plugin",
+      "figma"
+    ],
+    "tagline": "Pull live Figma frames, tokens, and component context into your workflow.",
+    "plainSummary": "Official OpenAI curated listing opening Figma directly inside ChatGPT and Codex with zero local files.",
+    "highlights": [
+      "Figma",
+      "Official OpenAI",
+      "Direct Add"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "sourceScanned": false,
+    "craftScore": 79,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "native",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "native",
+      "antigravity": "unsupported",
+      "grok-bot": "unsupported",
+      "grok-build": "unsupported"
+    }
+  }
+}

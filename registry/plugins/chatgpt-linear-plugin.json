@@ -1,0 +1,57 @@
+{
+  "id": "chatgpt-linear-plugin",
+  "type": "plugin",
+  "source": {
+    "kind": "marketplace-listing",
+    "vendor": "OpenAI",
+    "marketplace": "openai-curated",
+    "listingUrl": "https://chatgpt.com/plugins/asdk_app_69a089a326dc8191b32a3f2553f5be2c?open_in_app"
+  },
+  "install": {
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "chatgpt": "asdk_app_69a089a326dc8191b32a3f2553f5be2c",
+      "codex": "linear",
+      "codex-marketplace": "openai-curated"
+    }
+  },
+  "storefront": {
+    "displayName": "Linear for ChatGPT & Codex",
+    "category": "product",
+    "tags": [
+      "chatgpt",
+      "codex",
+      "plugin",
+      "linear"
+    ],
+    "tagline": "Track issues, triage bugs, and summarize Linear sprints from chat.",
+    "plainSummary": "Official OpenAI curated listing connecting Linear directly inside ChatGPT and Codex with no local install.",
+    "highlights": [
+      "Linear",
+      "Official OpenAI",
+      "Direct Add"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "sourceScanned": false,
+    "craftScore": 79,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "native",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "native",
+      "antigravity": "unsupported",
+      "grok-bot": "unsupported",
+      "grok-build": "unsupported"
+    }
+  }
+}

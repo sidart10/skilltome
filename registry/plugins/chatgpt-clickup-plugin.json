@@ -1,0 +1,57 @@
+{
+  "id": "chatgpt-clickup-plugin",
+  "type": "plugin",
+  "source": {
+    "kind": "marketplace-listing",
+    "vendor": "OpenAI",
+    "marketplace": "openai-curated",
+    "listingUrl": "https://chatgpt.com/plugins/asdk_app_69431e6d26b88191b4029488aeb42f5b?open_in_app"
+  },
+  "install": {
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "chatgpt": "asdk_app_69431e6d26b88191b4029488aeb42f5b",
+      "codex": "clickup",
+      "codex-marketplace": "openai-curated"
+    }
+  },
+  "storefront": {
+    "displayName": "ClickUp Tasks Plugin",
+    "category": "product",
+    "tags": [
+      "chatgpt",
+      "codex",
+      "plugin",
+      "clickup"
+    ],
+    "tagline": "Browse ClickUp tasks, update statuses, and organize project lists.",
+    "plainSummary": "Official OpenAI curated listing connecting ClickUp workspaces directly inside ChatGPT and Codex.",
+    "highlights": [
+      "ClickUp",
+      "Official OpenAI",
+      "Direct Add"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "sourceScanned": false,
+    "craftScore": 79,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "native",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "native",
+      "antigravity": "unsupported",
+      "grok-bot": "unsupported",
+      "grok-build": "unsupported"
+    }
+  }
+}

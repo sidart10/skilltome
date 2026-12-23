@@ -249,6 +249,15 @@ export function creatorLabelFromRepo(repo?: string): string {
     cobusgreyling: 'Cobus Greyling',
     sidart10: 'Skilltome Originals',
     'skilltome-community': 'Skilltome Curated',
+    getsentry: 'Sentry',
+    mongodb: 'MongoDB',
+    axiomhq: 'Axiom',
+    'tavily-ai': 'Tavily',
+    railwayapp: 'Railway',
+    'datadog-labs': 'Datadog',
+    googlechrome: 'Google Chrome',
+    chromedevtools: 'Chrome DevTools',
+    expo: 'Expo',
   };
   return labels[rawOwner.toLowerCase()] ?? rawOwner;
 }
@@ -295,6 +304,9 @@ export function marketplaceHostBadgeLabel(
   const mp = item.source?.marketplace?.trim();
   if (mp === 'grok-marketplace' || (vendor && vendor.toLowerCase() === 'xai')) {
     return 'Hosted on Grok Marketplace (xAI)';
+  }
+  if (mp === 'openai-curated') {
+    return 'Official OpenAI Plugin';
   }
   return `Hosted on ${vendor || 'Official'} Marketplace`;
 }

@@ -1,0 +1,54 @@
+{
+  "id": "hyperframes-plugin",
+  "type": "plugin",
+  "source": {
+    "repo": "openai/plugins",
+    "path": "plugins/hyperframes",
+    "commit": "7c2121373f1000ac735b246de91e5301d6f8a565",
+    "license": "Apache-2.0"
+  },
+  "install": {
+    "marketplaceIds": {
+      "codex": "hyperframes",
+      "codex-marketplace": "openai-curated"
+    },
+    "hasSkillMd": false
+  },
+  "storefront": {
+    "displayName": "HyperFrames Motion Plugin",
+    "category": "video-film",
+    "tags": [
+      "motion",
+      "video",
+      "codex"
+    ],
+    "tagline": "Build crisp animated motion graphics and video scenes with HyperFrames.",
+    "plainSummary": "Official Apache-2.0 HyperFrames plugin from openai/plugins for authoring HTML-based motion compositions with one-tap Codex install.",
+    "highlights": [
+      "HyperFrames",
+      "Codex",
+      "Apache-2.0"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "230f54ca91f7d5513ddf3279e307f04ff7c8a8713f6aac5d1e049e81fa6ec532",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 49,
+    "securityVerdict": "reviewed",
+    "craftScore": 87,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "adapted",
+      "opencode": "adapted",
+      "gemini-cli": "adapted",
+      "copilot-cli": "adapted",
+      "chatgpt": "unsupported",
+      "antigravity": "adapted",
+      "grok-bot": "unsupported",
+      "grok-build": "adapted"
+    }
+  }
+}

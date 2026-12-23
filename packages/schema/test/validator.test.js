@@ -13,6 +13,7 @@ import {
   SOURCE_KINDS,
   STARTER_KITS,
   canonicalKey,
+  evaluateHarnessCompat,
   extractMcpServerSpec,
   getRegistrySubdirForType,
   getStarterKitBySlug,
@@ -853,5 +854,37 @@ describe('@skilltome/schema v2 verification helpers (Ticket 19)', () => {
       }).valid,
       false
     );
+  });
+
+  it('recognizes .codex-plugin, .antigravity-plugin, and .agy-plugin manifests in harness compatibility', () => {
+    const basePlugin = {
+      id: 'multi-host-plugin',
+      type: 'plugin',
+      source: { repo: 'example/plugin', path: '', commit: 'a'.repeat(40), license: 'MIT' },
+      install: { marketplaceIds: {} },
+    };
+    const codexOnly = evaluateHarnessCompat(basePlugin, [
+      { path: '.codex-plugin/plugin.json', text: '{}' },
+      { path: 'skills/demo/SKILL.md', text: '# Demo' },
+    ]);
+    assert.equal(codexOnly.codex, 'native');
+    assert.equal(codexOnly.antigravity, 'adapted');
+    assert.equal(codexOnly['claude-code'], 'adapted');
+
+    const agPlugin = evaluateHarnessCompat(basePlugin, [
+      { path: '.antigravity-plugin/plugin.json', text: '{}' },
+      { path: '.claude-plugin/plugin.json', text: '{}' },
+      { path: '.codex-plugin/plugin.json', text: '{}' },
+      { path: 'skills/demo/SKILL.md', text: '# Demo' },
+    ]);
+    assert.equal(agPlugin.antigravity, 'native');
+    assert.equal(agPlugin.codex, 'native');
+    assert.equal(agPlugin['claude-code'], 'native');
+
+    const agyPlugin = evaluateHarnessCompat(basePlugin, [
+      { path: '.agy-plugin/plugin.json', text: '{}' },
+    ]);
+    assert.equal(agyPlugin.antigravity, 'native');
+    assert.equal(agyPlugin['claude-code'], 'unsupported');
   });
 });

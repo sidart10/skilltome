@@ -44,5 +44,8 @@
       "grok-bot": "unsupported",
       "grok-build": "unsupported"
     }
+  },
+  "install": {
+    "hasSkillMd": false
   }
 }

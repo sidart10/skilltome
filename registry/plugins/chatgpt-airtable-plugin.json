@@ -1,0 +1,57 @@
+{
+  "id": "chatgpt-airtable-plugin",
+  "type": "plugin",
+  "source": {
+    "kind": "marketplace-listing",
+    "vendor": "OpenAI",
+    "marketplace": "openai-curated",
+    "listingUrl": "https://chatgpt.com/plugins/asdk_app_693ca6ce2db08191bb52d66743c65184?open_in_app"
+  },
+  "install": {
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "chatgpt": "asdk_app_693ca6ce2db08191bb52d66743c65184",
+      "codex": "airtable",
+      "codex-marketplace": "openai-curated"
+    }
+  },
+  "storefront": {
+    "displayName": "Airtable Bases Plugin",
+    "category": "cloud-data",
+    "tags": [
+      "chatgpt",
+      "codex",
+      "plugin",
+      "airtable"
+    ],
+    "tagline": "Query Airtable bases, filter records, and summarize project tables.",
+    "plainSummary": "Official OpenAI curated listing bringing Airtable data directly into ChatGPT and Codex.",
+    "highlights": [
+      "Airtable",
+      "Official OpenAI",
+      "Direct Add"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "sourceScanned": false,
+    "craftScore": 79,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "native",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "native",
+      "antigravity": "unsupported",
+      "grok-bot": "unsupported",
+      "grok-build": "unsupported"
+    }
+  }
+}

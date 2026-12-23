@@ -1,0 +1,57 @@
+{
+  "id": "chatgpt-granola-plugin",
+  "type": "plugin",
+  "source": {
+    "kind": "marketplace-listing",
+    "vendor": "OpenAI",
+    "marketplace": "openai-curated",
+    "listingUrl": "https://chatgpt.com/plugins/asdk_app_697761cab6f48191b5ed345919a3ce8b?open_in_app"
+  },
+  "install": {
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "chatgpt": "asdk_app_697761cab6f48191b5ed345919a3ce8b",
+      "codex": "granola",
+      "codex-marketplace": "openai-curated"
+    }
+  },
+  "storefront": {
+    "displayName": "Granola Meeting Notes",
+    "category": "writing",
+    "tags": [
+      "chatgpt",
+      "codex",
+      "plugin",
+      "granola"
+    ],
+    "tagline": "Turn Granola meeting transcripts into clear summaries and action lists.",
+    "plainSummary": "Official OpenAI curated listing connecting Granola notes straight into ChatGPT and Codex.",
+    "highlights": [
+      "Granola",
+      "Official OpenAI",
+      "Direct Add"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "sourceScanned": false,
+    "craftScore": 79,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "native",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "native",
+      "antigravity": "unsupported",
+      "grok-bot": "unsupported",
+      "grok-build": "unsupported"
+    }
+  }
+}

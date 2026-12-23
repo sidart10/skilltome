@@ -1,0 +1,57 @@
+{
+  "id": "stripe-mcp",
+  "type": "mcp",
+  "source": {
+    "kind": "remote-mcp",
+    "vendor": "Stripe",
+    "namespace": "com.stripe/mcp",
+    "remoteUrl": "https://mcp.stripe.com",
+    "authMode": "oauth2"
+  },
+  "install": {
+    "remoteUrl": "https://mcp.stripe.com",
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "mcp-registry": "com.stripe/mcp"
+    }
+  },
+  "storefront": {
+    "displayName": "Stripe Connector",
+    "category": "cloud-data",
+    "tags": [
+      "mcp",
+      "connector",
+      "remote",
+      "stripe"
+    ],
+    "tagline": "Inspect customers, invoices, payments, and Stripe docs over HTTPS.",
+    "plainSummary": "Vendor-hosted remote MCP connector from Stripe with OAuth 2.1 access and zero local installs.",
+    "highlights": [
+      "Stripe",
+      "Remote HTTPS",
+      "OAuth 2.1"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "reviewed",
+    "sourceScanned": false,
+    "craftScore": 82,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "chatgpt": "native",
+      "antigravity": "native",
+      "grok-bot": "native",
+      "grok-build": "native"
+    }
+  }
+}

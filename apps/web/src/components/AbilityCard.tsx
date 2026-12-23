@@ -30,7 +30,9 @@ export function AbilityCard({ item, selectedApp, isOpen, compatState, onOpen }: 
   const hostedBadge = remoteBadge ?? listingBadge;
   const primaryAction = getPrimaryAction(item, selectedApp);
   const hasDirectLaunch = Boolean(
-    (primaryAction.kind === 'external-link' || primaryAction.kind === 'deeplink') &&
+    (primaryAction.kind === 'external-link' ||
+      primaryAction.kind === 'deeplink' ||
+      primaryAction.kind === 'download') &&
       primaryAction.href &&
       isSafeActionHref(primaryAction.href)
   );
@@ -80,6 +82,7 @@ export function AbilityCard({ item, selectedApp, isOpen, compatState, onOpen }: 
           {hasDirectLaunch && primaryAction.href ? (
             <a
               href={primaryAction.href}
+              download={primaryAction.kind === 'download' ? true : undefined}
               target={primaryAction.kind === 'external-link' ? '_blank' : undefined}
               rel={primaryAction.kind === 'external-link' ? 'noopener noreferrer' : undefined}
               className="fm-btn-action"
@@ -96,7 +99,9 @@ export function AbilityCard({ item, selectedApp, isOpen, compatState, onOpen }: 
                 onOpen(item);
               }}
             >
-              Open
+              {primaryAction.kind === 'open-sheet' && primaryAction.label === 'Connect'
+                ? 'Connect'
+                : 'Open'}
             </button>
           )}
           {(remote || hostedListing) && hostedBadge ? (

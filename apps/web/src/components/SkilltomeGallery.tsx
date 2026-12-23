@@ -76,7 +76,7 @@ const TYPE_TAB_DEFS: Array<{ id: 'all' | CatalogItemType; label: string }> = [
   { id: 'skill', label: 'Skills' },
   { id: 'agent', label: 'Agents' },
   { id: 'plugin', label: 'Plugins' },
-  { id: 'mcp', label: 'MCPs' },
+  { id: 'mcp', label: 'Connectors (MCP)' },
   { id: 'routine', label: 'Routines' },
   { id: 'team', label: 'Teams' },
 ];
@@ -117,6 +117,15 @@ const OFFICIAL_CREATORS = new Set([
   'obra',
   'xai-org',
   'sidart10',
+  'getsentry',
+  'mongodb',
+  'axiomhq',
+  'tavily-ai',
+  'railwayapp',
+  'datadog-labs',
+  'googlechrome',
+  'chromedevtools',
+  'expo',
 ]);
 
 function isOfficialCreator(repo?: string): boolean {
@@ -136,7 +145,7 @@ function portabilityScore(item: CatalogItem): number {
 function directLaunchRank(item: CatalogItem, app: AiApp): number {
   const action = getPrimaryAction(item, app);
   const hasDirect =
-    (action.kind === 'external-link' || action.kind === 'deeplink') &&
+    (action.kind === 'external-link' || action.kind === 'deeplink' || action.kind === 'download') &&
     Boolean(action.href && isSafeActionHref(action.href));
   return hasDirect ? 0 : 1;
 }
@@ -447,13 +456,7 @@ export default function SkilltomeGallery({
     return TYPE_TAB_DEFS.filter((tab) => tab.id === 'all' || (counts[tab.id] ?? 0) > 0).map(
       (tab) => {
         const label =
-          selectedApp === 'Grokbot'
-            ? tab.id === 'agent'
-              ? 'Bots & Agents'
-              : tab.id === 'mcp'
-                ? 'Connectors (MCP)'
-                : tab.label
-            : tab.label;
+          selectedApp === 'Grokbot' && tab.id === 'agent' ? 'Bots & Agents' : tab.label;
         return {
           ...tab,
           label,

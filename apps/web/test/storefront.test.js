@@ -882,4 +882,41 @@ describe('@skilltome/web storefront contracts', () => {
     assert.ok(setupSrc.includes("'Copied config'"), "Expected 'Copied config' feedback in SetupGuide.tsx");
     assert.equal(setupSrc.includes('Copied JSON config'), false, "Found stale 'Copied JSON config' in SetupGuide.tsx");
   });
+
+  it('delivers verified plugins, remote MCP connectors, universal Connectors (MCP) tab, and direct card CTAs across all 7 apps', () => {
+    const catalog = JSON.parse(fs.readFileSync(path.join(webRoot, 'src/data/catalog.json'), 'utf8'));
+    const items = catalog.items;
+    const isCompat = (item, key) => ['native', 'adapted'].includes(item.audit?.harnessCompat?.[key]);
+    const isRemote = (item) =>
+      item.type === 'mcp' && Boolean(item.source?.remoteUrl || item.install?.remoteUrl);
+
+    assert.ok(items.filter((i) => isCompat(i, 'chatgpt') && i.install?.marketplaceIds?.chatgpt).length >= 12);
+    assert.ok(items.filter((i) => isCompat(i, 'chatgpt') && isRemote(i)).length >= 20);
+    assert.ok(items.filter((i) => isCompat(i, 'codex') && i.install?.marketplaceIds?.codex).length >= 20);
+    assert.ok(
+      items.filter((i) => isCompat(i, 'grok-build') && i.type === 'plugin' && i.install?.marketplaceIds?.['grok-marketplace']).length >= 5
+    );
+    assert.ok(items.filter((i) => isCompat(i, 'grok-build') && isRemote(i)).length >= 20);
+    assert.ok(
+      items.filter((i) => isCompat(i, 'copilot-cli') && i.type === 'mcp' && (i.install?.marketplaceIds?.['mcp-registry'] || isRemote(i))).length >= 20
+    );
+    assert.ok(items.filter((i) => isCompat(i, 'claude-code') && i.install?.marketplaceIds?.['claude-official']).length >= 10);
+    assert.ok(items.filter((i) => isCompat(i, 'claude-code') && i.type === 'mcp').length >= 20);
+    assert.ok(items.filter((i) => i.audit?.harnessCompat?.antigravity === 'native' && i.type === 'plugin').length >= 4);
+    assert.ok(items.filter((i) => isCompat(i, 'antigravity') && i.type === 'mcp').length >= 20);
+    assert.ok(
+      items.filter((i) => isCompat(i, 'grok-bot') && (i.install?.marketplaceIds?.['grok-bot'] || i.install?.marketplaceIds?.['grok-bot-template'])).length >= 16
+    );
+    assert.ok(items.filter((i) => isCompat(i, 'grok-bot') && isRemote(i)).length >= 20);
+
+    const gallerySrc = fs.readFileSync(path.join(webRoot, 'src/components/SkilltomeGallery.tsx'), 'utf8');
+    const cardSrc = fs.readFileSync(path.join(webRoot, 'src/components/AbilityCard.tsx'), 'utf8');
+    const actionsSrc = fs.readFileSync(path.join(webRoot, 'src/lib/install-actions.ts'), 'utf8');
+    assert.match(gallerySrc, /\{\s*id:\s*'mcp',\s*label:\s*'Connectors \(MCP\)'\s*\}/);
+    assert.match(cardSrc, /primaryAction\.kind === 'download'/);
+    assert.match(cardSrc, /primaryAction\.label === 'Connect'/);
+    assert.ok(actionsSrc.includes('Official OpenAI Plugin'));
+    assert.equal(/>\s*Copy(\s+URL|\s+CLI)?\s*</i.test(cardSrc), false);
+    assert.equal(/#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(/.test(cardSrc), false);
+  });
 });

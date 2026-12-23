@@ -1,0 +1,57 @@
+{
+  "id": "atlassian-mcp",
+  "type": "mcp",
+  "source": {
+    "kind": "remote-mcp",
+    "vendor": "Atlassian",
+    "namespace": "com.atlassian/atlassian-mcp-server",
+    "remoteUrl": "https://mcp.atlassian.com/v1/mcp",
+    "authMode": "bearer"
+  },
+  "install": {
+    "remoteUrl": "https://mcp.atlassian.com/v1/mcp",
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "mcp-registry": "com.atlassian/atlassian-mcp-server"
+    }
+  },
+  "storefront": {
+    "displayName": "Atlassian Connector",
+    "category": "product",
+    "tags": [
+      "mcp",
+      "connector",
+      "remote",
+      "atlassian"
+    ],
+    "tagline": "Access Jira issues and Confluence pages securely over remote HTTPS.",
+    "plainSummary": "Vendor-hosted remote MCP connector for Atlassian Cloud with permission-aware access to Jira and Confluence.",
+    "highlights": [
+      "Atlassian",
+      "Remote HTTPS",
+      "Bearer auth"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "reviewed",
+    "sourceScanned": false,
+    "craftScore": 82,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "chatgpt": "native",
+      "antigravity": "native",
+      "grok-bot": "native",
+      "grok-build": "native"
+    }
+  }
+}

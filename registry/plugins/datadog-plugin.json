@@ -1,0 +1,57 @@
+{
+  "id": "datadog-plugin",
+  "type": "plugin",
+  "source": {
+    "repo": "datadog-labs/grok-plugin",
+    "path": "",
+    "commit": "083b4783095520f562534956578c8826613292a9",
+    "license": "Apache-2.0"
+  },
+  "install": {
+    "marketplaceIds": {
+      "grok-marketplace": "datadog/datadog",
+      "chatgpt": "asdk_app_69e8c7f174a08191a28b6da96c8062c4",
+      "codex": "datadog",
+      "codex-marketplace": "openai-curated"
+    },
+    "hasSkillMd": false
+  },
+  "storefront": {
+    "displayName": "Datadog Observability Plugin",
+    "category": "cloud-data",
+    "tags": [
+      "datadog",
+      "monitoring",
+      "chatgpt",
+      "grok"
+    ],
+    "tagline": "Query Datadog logs, monitors, traces, and dashboards from your AI app.",
+    "plainSummary": "Official Apache-2.0 Datadog plugin linking Grok Marketplace, ChatGPT, and Codex for incident response and monitoring.",
+    "highlights": [
+      "Datadog",
+      "ChatGPT, Codex & Grok",
+      "Apache-2.0"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "325ff5dec7252cd678c72f6e277e0ac41f8edbaf3d0b9115b144a0124955f91f",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 74,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "native",
+      "antigravity": "unsupported",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}

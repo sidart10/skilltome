@@ -1,0 +1,57 @@
+{
+  "id": "chatgpt-slack-plugin",
+  "type": "plugin",
+  "source": {
+    "kind": "marketplace-listing",
+    "vendor": "OpenAI",
+    "marketplace": "openai-curated",
+    "listingUrl": "https://chatgpt.com/plugins/asdk_app_69a1d78e929881919bba0dbda1f6436d?open_in_app"
+  },
+  "install": {
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "chatgpt": "asdk_app_69a1d78e929881919bba0dbda1f6436d",
+      "codex": "slack",
+      "codex-marketplace": "openai-curated"
+    }
+  },
+  "storefront": {
+    "displayName": "Slack for ChatGPT & Codex",
+    "category": "everyday",
+    "tags": [
+      "chatgpt",
+      "codex",
+      "plugin",
+      "slack"
+    ],
+    "tagline": "Search Slack channels, catch up on threads, and draft replies quickly.",
+    "plainSummary": "Official OpenAI curated listing opening Slack straight inside ChatGPT and Codex without manual setup.",
+    "highlights": [
+      "Slack",
+      "Official OpenAI",
+      "Direct Add"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "sourceScanned": false,
+    "craftScore": 79,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "native",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "native",
+      "antigravity": "unsupported",
+      "grok-bot": "unsupported",
+      "grok-build": "unsupported"
+    }
+  }
+}

@@ -59,13 +59,17 @@ describe('@skilltome/catalog curated seed & compiler', () => {
     for (const { filePath, manifest } of entries) {
       const check = validateManifest(manifest);
       assert.equal(check.valid, true, `${filePath} invalid: ${check.errors.join('; ')}`);
-      const isMarketplace = manifest.source?.kind === 'marketplace-listing';
-      if (!isMarketplace) {
+      const isPointerOnly =
+        manifest.source?.kind === 'marketplace-listing' ||
+        manifest.source?.kind === 'remote-mcp';
+      if (!isPointerOnly || manifest.source?.license !== undefined) {
         assert.equal(
           isAllowedLicense(manifest.source.license),
           true,
           `${manifest.id} has disallowed license ${manifest.source.license}`
         );
+      }
+      if (!isPointerOnly || manifest.source?.repo !== undefined) {
         assert.equal(
           isBlockedProprietarySource(manifest.source.repo, manifest.source.path),
           false,

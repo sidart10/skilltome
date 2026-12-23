@@ -1,0 +1,57 @@
+{
+  "id": "chatgpt-google-calendar-plugin",
+  "type": "plugin",
+  "source": {
+    "kind": "marketplace-listing",
+    "vendor": "OpenAI",
+    "marketplace": "openai-curated",
+    "listingUrl": "https://chatgpt.com/plugins/connector_947e0d954944416db111db556030eea6?open_in_app"
+  },
+  "install": {
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "chatgpt": "connector_947e0d954944416db111db556030eea6",
+      "codex": "google-calendar",
+      "codex-marketplace": "openai-curated"
+    }
+  },
+  "storefront": {
+    "displayName": "Google Calendar Plugin",
+    "category": "everyday",
+    "tags": [
+      "chatgpt",
+      "codex",
+      "plugin",
+      "google-calendar"
+    ],
+    "tagline": "Check schedules, compare availability, and prep for upcoming meetings.",
+    "plainSummary": "Official OpenAI curated listing connecting Google Calendar directly inside ChatGPT and Codex.",
+    "highlights": [
+      "Google Calendar",
+      "Official OpenAI",
+      "Direct Add"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "sourceScanned": false,
+    "craftScore": 79,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "native",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "native",
+      "antigravity": "unsupported",
+      "grok-bot": "unsupported",
+      "grok-build": "unsupported"
+    }
+  }
+}

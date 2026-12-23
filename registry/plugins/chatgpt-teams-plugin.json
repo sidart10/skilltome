@@ -1,0 +1,57 @@
+{
+  "id": "chatgpt-teams-plugin",
+  "type": "plugin",
+  "source": {
+    "kind": "marketplace-listing",
+    "vendor": "OpenAI",
+    "marketplace": "openai-curated",
+    "listingUrl": "https://chatgpt.com/plugins/connector_246af0940da3457da0e751171dc1ce60?open_in_app"
+  },
+  "install": {
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "chatgpt": "connector_246af0940da3457da0e751171dc1ce60",
+      "codex": "teams",
+      "codex-marketplace": "openai-curated"
+    }
+  },
+  "storefront": {
+    "displayName": "Microsoft Teams Plugin",
+    "category": "everyday",
+    "tags": [
+      "chatgpt",
+      "codex",
+      "plugin",
+      "teams"
+    ],
+    "tagline": "Catch up on Teams messages and find shared project updates quickly.",
+    "plainSummary": "Official OpenAI curated listing connecting Microsoft Teams directly inside ChatGPT and Codex.",
+    "highlights": [
+      "Teams",
+      "Official OpenAI",
+      "Direct Add"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "sourceScanned": false,
+    "craftScore": 79,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "native",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "native",
+      "antigravity": "unsupported",
+      "grok-bot": "unsupported",
+      "grok-build": "unsupported"
+    }
+  }
+}

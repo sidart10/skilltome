@@ -1,0 +1,57 @@
+{
+  "id": "chatgpt-dropbox-plugin",
+  "type": "plugin",
+  "source": {
+    "kind": "marketplace-listing",
+    "vendor": "OpenAI",
+    "marketplace": "openai-curated",
+    "listingUrl": "https://chatgpt.com/plugins/asdk_app_69b31dc2110c8191b8b47dc98fe5a052?open_in_app"
+  },
+  "install": {
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "chatgpt": "asdk_app_69b31dc2110c8191b8b47dc98fe5a052",
+      "codex": "dropbox",
+      "codex-marketplace": "openai-curated"
+    }
+  },
+  "storefront": {
+    "displayName": "Dropbox Files Plugin",
+    "category": "research",
+    "tags": [
+      "chatgpt",
+      "codex",
+      "plugin",
+      "dropbox"
+    ],
+    "tagline": "Locate and summarize files across your Dropbox folders from chat.",
+    "plainSummary": "Official OpenAI curated listing linking Dropbox directly inside ChatGPT and Codex.",
+    "highlights": [
+      "Dropbox",
+      "Official OpenAI",
+      "Direct Add"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "sourceScanned": false,
+    "craftScore": 79,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "native",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "native",
+      "antigravity": "unsupported",
+      "grok-bot": "unsupported",
+      "grok-build": "unsupported"
+    }
+  }
+}

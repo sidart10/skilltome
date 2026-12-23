@@ -1,0 +1,54 @@
+{
+  "id": "chrome-devtools-plugin",
+  "type": "plugin",
+  "source": {
+    "repo": "ChromeDevTools/chrome-devtools-mcp",
+    "path": "",
+    "commit": "9d8807965bf75af31355836283684672de97c3c8",
+    "license": "BSD-3-Clause"
+  },
+  "install": {
+    "marketplaceIds": {
+      "claude-official": "chrome-devtools-mcp"
+    },
+    "hasSkillMd": false
+  },
+  "storefront": {
+    "displayName": "Chrome DevTools Plugin",
+    "category": "engineering",
+    "tags": [
+      "chrome",
+      "browser",
+      "debugging",
+      "claude"
+    ],
+    "tagline": "Inspect live pages, console logs, network calls, and performance traces.",
+    "plainSummary": "Official BSD-3-Clause Chrome DevTools plugin with Claude, Codex, and Cursor plugin manifests for browser debugging workflows.",
+    "highlights": [
+      "Chrome DevTools",
+      "Cross-platform",
+      "BSD-3-Clause"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "34503e45fca234633c2da5fd54a77133af94b01899be3a8e52395686c963ab0c",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 39,
+    "securityVerdict": "reviewed",
+    "craftScore": 76,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "unsupported",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}

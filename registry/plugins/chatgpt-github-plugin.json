@@ -1,0 +1,57 @@
+{
+  "id": "chatgpt-github-plugin",
+  "type": "plugin",
+  "source": {
+    "kind": "marketplace-listing",
+    "vendor": "OpenAI",
+    "marketplace": "openai-curated",
+    "listingUrl": "https://chatgpt.com/plugins/connector_76869538009648d5b282a4bb21c3d157?open_in_app"
+  },
+  "install": {
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "chatgpt": "connector_76869538009648d5b282a4bb21c3d157",
+      "codex": "github",
+      "codex-marketplace": "openai-curated"
+    }
+  },
+  "storefront": {
+    "displayName": "GitHub for ChatGPT & Codex",
+    "category": "engineering",
+    "tags": [
+      "chatgpt",
+      "codex",
+      "plugin",
+      "github"
+    ],
+    "tagline": "Inspect pull requests, issues, and repository code directly in chat.",
+    "plainSummary": "Official OpenAI curated listing connecting GitHub repositories into ChatGPT and Codex in one tap.",
+    "highlights": [
+      "GitHub",
+      "Official OpenAI",
+      "Direct Add"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "sourceScanned": false,
+    "craftScore": 79,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "native",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "native",
+      "antigravity": "unsupported",
+      "grok-bot": "unsupported",
+      "grok-build": "unsupported"
+    }
+  }
+}

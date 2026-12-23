@@ -1,0 +1,57 @@
+{
+  "id": "chatgpt-outlook-plugin",
+  "type": "plugin",
+  "source": {
+    "kind": "marketplace-listing",
+    "vendor": "OpenAI",
+    "marketplace": "openai-curated",
+    "listingUrl": "https://chatgpt.com/plugins/connector_4aaab2856305417b993eca9a216aaf6e?open_in_app"
+  },
+  "install": {
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "chatgpt": "connector_4aaab2856305417b993eca9a216aaf6e",
+      "codex": "outlook-email",
+      "codex-marketplace": "openai-curated"
+    }
+  },
+  "storefront": {
+    "displayName": "Outlook Email Plugin",
+    "category": "everyday",
+    "tags": [
+      "chatgpt",
+      "codex",
+      "plugin",
+      "outlook-email"
+    ],
+    "tagline": "Search Outlook messages, digest long threads, and draft crisp replies.",
+    "plainSummary": "Official OpenAI curated listing connecting Outlook mail straight inside ChatGPT and Codex.",
+    "highlights": [
+      "Outlook",
+      "Official OpenAI",
+      "Direct Add"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "sourceScanned": false,
+    "craftScore": 79,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "native",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "native",
+      "antigravity": "unsupported",
+      "grok-bot": "unsupported",
+      "grok-build": "unsupported"
+    }
+  }
+}

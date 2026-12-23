@@ -1,0 +1,57 @@
+{
+  "id": "chatgpt-gmail-plugin",
+  "type": "plugin",
+  "source": {
+    "kind": "marketplace-listing",
+    "vendor": "OpenAI",
+    "marketplace": "openai-curated",
+    "listingUrl": "https://chatgpt.com/plugins/connector_2128aebfecb84f64a069897515042a44?open_in_app"
+  },
+  "install": {
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "chatgpt": "connector_2128aebfecb84f64a069897515042a44",
+      "codex": "gmail",
+      "codex-marketplace": "openai-curated"
+    }
+  },
+  "storefront": {
+    "displayName": "Gmail for ChatGPT & Codex",
+    "category": "everyday",
+    "tags": [
+      "chatgpt",
+      "codex",
+      "plugin",
+      "gmail"
+    ],
+    "tagline": "Find email threads, summarize long conversations, and draft calm replies.",
+    "plainSummary": "Official OpenAI curated listing connecting Gmail directly inside ChatGPT and Codex via OAuth.",
+    "highlights": [
+      "Gmail",
+      "Official OpenAI",
+      "Direct Add"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "sourceScanned": false,
+    "craftScore": 79,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "native",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "native",
+      "antigravity": "unsupported",
+      "grok-bot": "unsupported",
+      "grok-build": "unsupported"
+    }
+  }
+}

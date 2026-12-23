@@ -1,0 +1,52 @@
+{
+  "id": "axiom-plugin",
+  "type": "plugin",
+  "source": {
+    "repo": "axiomhq/skills",
+    "path": "",
+    "commit": "5aba6e001b3707a7d381e415acee482479bce17c",
+    "license": "MIT"
+  },
+  "install": {
+    "marketplaceIds": {},
+    "hasSkillMd": false
+  },
+  "storefront": {
+    "displayName": "Axiom Logs Plugin",
+    "category": "cloud-data",
+    "tags": [
+      "axiom",
+      "logs",
+      "observability",
+      "codex"
+    ],
+    "tagline": "Query Axiom datasets, trace incidents, and inspect structured logs.",
+    "plainSummary": "Official MIT Axiom plugin with Claude and Codex manifests for fast observability and log-analysis workflows.",
+    "highlights": [
+      "Axiom",
+      "Cross-platform",
+      "MIT open"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "bfaba82a08479fa12000eb08859e77d599acd7a60c59fd6549bde3e0eb0de315",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 7,
+    "securityVerdict": "pass",
+    "craftScore": 72,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "adapted",
+      "codex": "unsupported",
+      "cursor": "native",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "unsupported",
+      "antigravity": "unsupported",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}

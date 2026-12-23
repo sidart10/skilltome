@@ -150,9 +150,18 @@ function detectSignals(manifest, files) {
   const hasCursorPluginManifest = safeFiles.some((f) =>
     /\.cursor-plugin\/plugin\.json$/i.test(String(f?.path || ''))
   );
+  const hasCodexPluginManifest = safeFiles.some((f) =>
+    /\.codex-plugin\/plugin\.json$/i.test(String(f?.path || ''))
+  );
+  const hasAntigravityPluginManifest = safeFiles.some((f) =>
+    /\.(?:antigravity|agy)-plugin\/plugin\.json$/i.test(String(f?.path || ''))
+  );
   const hasUniversalPluginManifest = safeFiles.some((f) => {
     const p = String(f?.path || '');
-    return /(?:^|\/)plugin\.json$/i.test(p) && !/\.(?:claude|grok|cursor)-plugin\//i.test(p);
+    return (
+      /(?:^|\/)plugin\.json$/i.test(p) &&
+      !/\.(?:claude|grok|cursor|codex|antigravity|agy)-plugin\//i.test(p)
+    );
   });
   const hasSkillMd =
     safeFiles.length > 0
@@ -172,8 +181,10 @@ function detectSignals(manifest, files) {
       hasGrokPluginManifest ||
       hasCursorPluginManifest);
   const isChatGptPlugin = type === 'plugin' && Boolean(marketplaceIds.chatgpt);
-  const isCodexPlugin = type === 'plugin' && Boolean(marketplaceIds.codex);
-  const isAntigravityPlugin = type === 'plugin' && Boolean(marketplaceIds.antigravity);
+  const isCodexPlugin =
+    type === 'plugin' && (Boolean(marketplaceIds.codex) || hasCodexPluginManifest);
+  const isAntigravityPlugin =
+    type === 'plugin' && (Boolean(marketplaceIds.antigravity) || hasAntigravityPluginManifest);
 
   return {
     type,
@@ -184,6 +195,8 @@ function detectSignals(manifest, files) {
     hasClaudePluginManifest,
     hasGrokPluginManifest,
     hasCursorPluginManifest,
+    hasCodexPluginManifest,
+    hasAntigravityPluginManifest,
     hasUniversalPluginManifest,
     hasSkillMd,
     isGrokBotTemplate,
@@ -233,7 +246,12 @@ export function evaluateHarnessCompat(manifest, files = [], externalCompat = nul
   } else if (s.type === 'agent') {
     compat['claude-code'] = s.isGrokBotTemplate ? 'unsupported' : 'native';
   } else if (s.type === 'plugin') {
-    if (s.isGrokBuildPlugin && !s.hasClaudePluginManifest) {
+    if (s.hasClaudePluginManifest || s.marketplaceIds['claude-official']) {
+      compat['claude-code'] = 'native';
+    } else if (
+      (s.isGrokBuildPlugin || s.hasCodexPluginManifest || s.hasAntigravityPluginManifest) &&
+      !s.hasClaudePluginManifest
+    ) {
       compat['claude-code'] = s.hasSkillMd ? 'adapted' : 'unsupported';
     } else {
       compat['claude-code'] = 'native';

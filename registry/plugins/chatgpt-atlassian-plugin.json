@@ -1,0 +1,57 @@
+{
+  "id": "chatgpt-atlassian-plugin",
+  "type": "plugin",
+  "source": {
+    "kind": "marketplace-listing",
+    "vendor": "OpenAI",
+    "marketplace": "openai-curated",
+    "listingUrl": "https://chatgpt.com/plugins/connector_692de805e3ec8191834719067174a384?open_in_app"
+  },
+  "install": {
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "chatgpt": "connector_692de805e3ec8191834719067174a384",
+      "codex": "atlassian-rovo",
+      "codex-marketplace": "openai-curated"
+    }
+  },
+  "storefront": {
+    "displayName": "Atlassian Jira & Confluence",
+    "category": "product",
+    "tags": [
+      "chatgpt",
+      "codex",
+      "plugin",
+      "atlassian-rovo"
+    ],
+    "tagline": "Search Jira tickets and Confluence pages to plan sprints and specs.",
+    "plainSummary": "Official OpenAI curated listing connecting Atlassian Rovo straight inside ChatGPT and Codex.",
+    "highlights": [
+      "Atlassian",
+      "Official OpenAI",
+      "Direct Add"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "sourceScanned": false,
+    "craftScore": 79,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "native",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "native",
+      "antigravity": "unsupported",
+      "grok-bot": "unsupported",
+      "grok-build": "unsupported"
+    }
+  }
+}

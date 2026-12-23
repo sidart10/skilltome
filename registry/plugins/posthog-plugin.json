@@ -1,0 +1,56 @@
+{
+  "id": "posthog-plugin",
+  "type": "plugin",
+  "source": {
+    "repo": "openai/plugins",
+    "path": "plugins/posthog",
+    "commit": "7c2121373f1000ac735b246de91e5301d6f8a565",
+    "license": "MIT"
+  },
+  "install": {
+    "marketplaceIds": {
+      "chatgpt": "asdk_app_699caef2d680819188727b0ddbb349dd",
+      "codex": "posthog",
+      "codex-marketplace": "openai-curated"
+    },
+    "hasSkillMd": false
+  },
+  "storefront": {
+    "displayName": "PostHog Analytics Plugin",
+    "category": "product",
+    "tags": [
+      "posthog",
+      "analytics",
+      "chatgpt",
+      "codex"
+    ],
+    "tagline": "Explore product analytics, feature flags, experiments, and error tracking.",
+    "plainSummary": "Official MIT PostHog plugin from openai/plugins for querying insights, toggling feature flags, and checking experiments across ChatGPT and Codex.",
+    "highlights": [
+      "PostHog",
+      "ChatGPT & Codex",
+      "MIT open"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "1322026b1feaa7195ebf5f171b014ba6d4ac87bc433b18d6cf24f097dd404444",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 85,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "adapted",
+      "cursor": "adapted",
+      "opencode": "adapted",
+      "gemini-cli": "adapted",
+      "copilot-cli": "adapted",
+      "chatgpt": "native",
+      "antigravity": "adapted",
+      "grok-bot": "unsupported",
+      "grok-build": "adapted"
+    }
+  }
+}

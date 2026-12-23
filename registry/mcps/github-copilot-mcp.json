@@ -1,0 +1,54 @@
+{
+  "id": "github-copilot-mcp",
+  "type": "mcp",
+  "source": {
+    "kind": "remote-mcp",
+    "vendor": "GitHub",
+    "namespace": "com.githubcopilot.api/mcp",
+    "remoteUrl": "https://api.githubcopilot.com/mcp/",
+    "authMode": "oauth2"
+  },
+  "install": {
+    "remoteUrl": "https://api.githubcopilot.com/mcp/",
+    "hasSkillMd": false
+  },
+  "storefront": {
+    "displayName": "GitHub Connector",
+    "category": "engineering",
+    "tags": [
+      "mcp",
+      "connector",
+      "remote",
+      "github"
+    ],
+    "tagline": "Browse repositories, pull requests, issues, and Actions runs remotely.",
+    "plainSummary": "Official GitHub remote MCP connector over HTTPS with OAuth sign-in and native support across all seven AI apps.",
+    "highlights": [
+      "GitHub",
+      "Remote HTTPS",
+      "OAuth 2.1"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "reviewed",
+    "sourceScanned": false,
+    "craftScore": 81,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "chatgpt": "native",
+      "antigravity": "native",
+      "grok-bot": "native",
+      "grok-build": "native"
+    }
+  }
+}
