@@ -611,7 +611,7 @@ describe('@skilltome/web storefront contracts', () => {
     assert.match(headers, /^\/grokbot\/\*$/m);
     assert.match(gallerySrc, /id: 'new-rising', label: 'New & Rising'/);
     assert.match(gallerySrc, /SEARCH_DEBOUNCE_MS/);
-    assert.match(gallerySrc, /searchIndex/);
+    assert.match(gallerySrc, /searchAbilities/);
     assert.match(gallerySrc, /More apps/);
     assert.match(gallerySrc, /appCompatibleItems/);
     assert.match(gallerySrc, /availableTypeTabs/);

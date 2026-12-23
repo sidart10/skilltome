@@ -56,6 +56,34 @@ export function detectRootSkillMd(dirPath) {
   return { found: Boolean(match), filename: match ? match.name : null };
 }
 
+const INSTRUCTION_FILES_BY_TYPE = {
+  routine: ['routine.md'],
+  agent: ['agent.md', 'profile.md'],
+};
+
+/** Finds the root file holding an ability's instructions: `SKILL.md`, else the type's own convention. */
+export function detectInstructionFile(type, dirPath) {
+  const skill = detectRootSkillMd(dirPath);
+  if (skill.found) return skill.filename;
+  const names = INSTRUCTION_FILES_BY_TYPE[type];
+  if (!names || !dirPath || !fs.existsSync(dirPath)) return null;
+  const files = fs.readdirSync(dirPath, { withFileTypes: true }).filter((e) => e.isFile());
+  for (const name of names) {
+    const match = files.find((e) => e.name.toLowerCase() === name);
+    if (match) return match.name;
+  }
+  return null;
+}
+
+/** Reads the short doc published at `/s/<id>`, or `null` when there is no single instruction file. */
+export function readShortDoc(item, dirPath) {
+  if (item.source?.kind === 'marketplace-listing' || item.type === 'mcp') return null;
+  const filename = detectInstructionFile(item.type, dirPath);
+  if (!filename) return null;
+  const raw = fs.readFileSync(path.join(dirPath, filename), 'utf8').replace(/\r\n/g, '\n').trimEnd();
+  return `${raw}\n`;
+}
+
 const SKILL_FRONTMATTER_NAME_RE = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
 
 /**
@@ -806,7 +834,7 @@ export async function compileCatalog({
             ...(compiled.type === 'mcp' ? { mcpRuntimeExternal: true } : {}),
           };
         }
-        pendingWrites.push({ filePath, compiled, dirPath, rootSkill, mcpbManifest });
+        pendingWrites.push({ filePath, compiled, dirPath, mcpbManifest });
       } else if (result.decision === 'withhold') {
         withheld.push({ id: manifest.id, reason: result.reason, feedback: result.feedback });
       } else {
@@ -833,7 +861,7 @@ export async function compileCatalog({
     rejected,
     onBeforeWrite: () => {
       const expectedBundleFiles = new Set();
-      for (const { filePath, compiled, dirPath, rootSkill, mcpbManifest } of pendingWrites) {
+      for (const { filePath, compiled, dirPath, mcpbManifest } of pendingWrites) {
         if (writeAudits) {
           fs.writeFileSync(filePath, JSON.stringify(compiled, null, 2) + '\n', 'utf8');
         }
@@ -844,19 +872,8 @@ export async function compileCatalog({
             expectedBundleFiles.add(path.basename(built.mcpbPath));
           }
         }
-        if (
-          shortDocsDir &&
-          compiled.source?.kind !== 'marketplace-listing' &&
-          compiled.type !== 'mcp' &&
-          rootSkill?.found &&
-          rootSkill.filename
-        ) {
-          const rawContent = fs
-            .readFileSync(path.join(dirPath, rootSkill.filename), 'utf8')
-            .replace(/\r\n/g, '\n')
-            .trimEnd();
-          shortDocsMap.set(compiled.id, `${rawContent}\n`);
-        }
+        const shortDoc = shortDocsDir ? readShortDoc(compiled, dirPath) : null;
+        if (shortDoc !== null) shortDocsMap.set(compiled.id, shortDoc);
       }
       return { expectedBundleFiles };
     },

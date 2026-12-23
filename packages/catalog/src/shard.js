@@ -13,6 +13,7 @@ import {
   detectRootSkillMd,
   finalizeCompiledCatalog,
   loadRegistryManifests,
+  readShortDoc,
 } from './compile.js';
 import { materializeManifest } from './fetch-upstream.js';
 
@@ -158,14 +159,7 @@ export async function compileCatalogShard({
               }
             : null;
 
-        let shortDocContent = null;
-        if (!isMarketplaceListing && compiled.type !== 'mcp' && rootSkill?.found && rootSkill.filename) {
-          const rawContent = fs
-            .readFileSync(path.join(dirPath, rootSkill.filename), 'utf8')
-            .replace(/\r\n/g, '\n')
-            .trimEnd();
-          shortDocContent = `${rawContent}\n`;
-        }
+        const shortDocContent = readShortDoc(compiled, dirPath);
 
         const bundleFiles = [];
         if (bundlesDir && !isMarketplaceListing) {

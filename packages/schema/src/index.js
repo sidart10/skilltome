@@ -29,6 +29,8 @@ export {
   isAbilityCompatibleWithHarness,
 } from './harnesses.js';
 
+export { searchAbilities } from './search.js';
+
 export {
   STARTER_KITS,
   getStarterKitBySlug,

@@ -145,6 +145,8 @@ describe('@skilltome/mcp-worker — load_ability, D1 migration 0007 & 5-state li
     assert.equal(data.shortUrl, `https://skilltome.xyz/s/${target.id}`);
     assert.equal(data.content, '# Verbatim Test Skill\n\nFollow step 1 cleanly.\n');
     assert.equal(data.warning, null);
+    assert.equal(data.contentKind, 'instructions');
+    assert.equal(data.nextStep, null);
 
     // Authenticated /mcp/personal call works and logs tool_name without content or ability id
     const personalRes = await worker.fetch(
@@ -166,6 +168,9 @@ describe('@skilltome/mcp-worker — load_ability, D1 migration 0007 & 5-state li
     assert.equal(personalRes.status, 200);
     const personalJson = await personalRes.json();
     assert.match(personalJson.result.structuredContent.content, /^---\n/);
+    // Generated fallback is labeled as an overview and points at the install guide
+    assert.equal(personalJson.result.structuredContent.contentKind, 'overview');
+    assert.match(personalJson.result.structuredContent.nextStep, /get_install_guide/);
 
     assert.equal(db.mcpCallLogs.length, 2);
     assert.equal(db.mcpCallLogs[1].tool_name, 'load_ability');

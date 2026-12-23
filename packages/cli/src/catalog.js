@@ -1,7 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isBlockedProprietarySource, isSafeRelativePath, validateCatalogIndex } from '@skilltome/schema';
+import {
+  isBlockedProprietarySource,
+  isSafeRelativePath,
+  searchAbilities,
+  validateCatalogIndex,
+} from '@skilltome/schema';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_REMOTE_CATALOG_URL = 'https://skilltome.xyz/api/v1/catalog.json';
@@ -139,36 +144,16 @@ function resolveLocalMonorepoCatalog() {
  * @param {{ query?: string, category?: string, type?: string }} [filters]
  */
 export function searchCatalog(catalog, { query = '', category = '', type = '' } = {}) {
-  const q = String(query || '').trim().toLowerCase();
   const cat = String(category || '').trim().toLowerCase();
   const typ = String(type || '').trim().toLowerCase();
 
-  return (catalog.items || []).filter((item) => {
+  const candidates = (catalog.items || []).filter((item) => {
     if (cat && cat !== 'all' && item.storefront?.category?.toLowerCase() !== cat) {
       return false;
     }
-    if (typ && typ !== 'all' && item.type?.toLowerCase() !== typ) {
-      return false;
-    }
-    if (!q) return true;
-
-    const haystack = [
-      item.id,
-      item.type,
-      item.source?.repo,
-      item.storefront?.displayName,
-      item.storefront?.category,
-      item.storefront?.tagline,
-      item.storefront?.plainSummary || '',
-      ...(item.storefront?.highlights || []),
-      ...(item.storefront?.tags || []),
-    ]
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase();
-
-    return haystack.includes(q);
+    return !typ || typ === 'all' || item.type?.toLowerCase() === typ;
   });
+  return searchAbilities(candidates, query);
 }
 
 /**

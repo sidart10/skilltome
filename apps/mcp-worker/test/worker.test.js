@@ -153,6 +153,24 @@ describe('@skilltome/mcp-worker — MCP JSON-RPC 2.0 against compiled catalog.js
     }
   });
 
+  it('finds abilities from multi-word phrases on MCP search and REST search', async () => {
+    const { worker, env } = makeTestWorker();
+    const found = await rpcCall(worker, env, {
+      jsonrpc: '2.0',
+      id: 12,
+      method: 'tools/call',
+      params: { name: 'search_abilities', arguments: { query: 'pdf converter' } },
+    });
+    assert.equal(found.body.result.structuredContent.items[0]?.id, 'pdf-to-markdown-pack');
+
+    const rest = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/search?q=pdf%20converter'),
+      env
+    );
+    assert.equal(rest.status, 200);
+    assert.equal((await rest.json()).items[0]?.id, 'pdf-to-markdown-pack');
+  });
+
   it('inspects full verified metadata for an ability via inspect_ability', async () => {
     const { worker, env } = makeTestWorker();
     const target = catalog.items[0];

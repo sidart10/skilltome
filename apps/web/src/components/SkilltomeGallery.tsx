@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { searchAbilities } from '@skilltome/schema/search';
 import { type KitItemStatus } from '../lib/api';
 import {
   EXTRA_AI_APPS,
@@ -411,31 +412,6 @@ export default function SkilltomeGallery({
     };
   }, [kitInstallOpen]);
 
-  // Precompute lowercase search text once per catalog load
-  const searchIndex = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const item of items) {
-      map.set(
-        item.id,
-        [
-          item.id,
-          item.storefront.displayName,
-          item.storefront.tagline,
-          item.storefront.plainSummary ?? '',
-          ...item.storefront.highlights,
-          item.storefront.category,
-          ...(item.storefront.tags ?? []),
-          typeShortLabel(item.type),
-          creatorLabelFromRepo(item.source.repo),
-          remoteHostBadgeLabel(item) ?? '',
-        ]
-          .join(' ')
-          .toLowerCase()
-      );
-    }
-    return map;
-  }, [items]);
-
   const indexOrderMap = useMemo(() => {
     const map = new Map<string, number>();
     items.forEach((item, idx) => map.set(item.id, idx));
@@ -539,7 +515,7 @@ export default function SkilltomeGallery({
 
   const filteredItems = useMemo(() => {
     const q = debouncedQuery.trim().toLowerCase();
-    const list = appCompatibleItems.filter((item) => {
+    const candidates = appCompatibleItems.filter((item) => {
       if (selectedType !== 'all' && item.type !== selectedType) return false;
       if (selectedCategories.length > 0 && !selectedCategories.includes(item.storefront.category)) {
         return false;
@@ -550,8 +526,11 @@ export default function SkilltomeGallery({
       ) {
         return false;
       }
-      if (!q) return true;
-      return (searchIndex.get(item.id) ?? '').includes(q);
+      return true;
+    });
+    const list = searchAbilities(candidates, q, {
+      getExtraText: (item) =>
+        [typeShortLabel(item.type), creatorLabelFromRepo(item.source.repo), remoteHostBadgeLabel(item) ?? ''].join(' '),
     });
 
     const nativeFirst = (a: CatalogItem, b: CatalogItem) => {
@@ -596,6 +575,7 @@ export default function SkilltomeGallery({
           b.audit.craftScore - a.audit.craftScore
       );
     }
+    if (q) return list;
     return [...list].sort(
       (a, b) =>
         nativeFirst(a, b) ||
@@ -609,7 +589,6 @@ export default function SkilltomeGallery({
     selectedCreators,
     sortBy,
     debouncedQuery,
-    searchIndex,
     trendingMap,
     indexOrderMap,
   ]);

@@ -1,4 +1,4 @@
-import { COMPONENT_TYPES, getStarterKitBySlug } from '@skilltome/schema';
+import { COMPONENT_TYPES, getStarterKitBySlug, searchAbilities } from '@skilltome/schema';
 import {
   createAuth,
   getEnabledProviders,
@@ -1189,29 +1189,14 @@ export function createWorkerHandler(options = {}) {
 
           const catalog = await resolveCatalog(env);
           const activeCatalog = filterActiveCatalog(catalog, lifecycleMap);
-          const q = rawQuery.trim().slice(0, 200).toLowerCase();
           const cat = category.trim().toLowerCase();
           const plat = platform.trim().toLowerCase();
-          const matched = (activeCatalog.items || []).filter((item) => {
+          const candidates = (activeCatalog.items || []).filter((item) => {
             if (type && item.type !== type) return false;
             if (cat && String(item.storefront?.category || '').toLowerCase() !== cat) return false;
-            if (plat && !isCompatibleWithPlatform(item, plat)) return false;
-            if (!q) return true;
-            const hay = [
-              item.id,
-              item.type,
-              item.storefront?.displayName ?? '',
-              item.storefront?.category ?? '',
-              item.storefront?.tagline ?? '',
-              item.storefront?.plainSummary ?? '',
-              ...(item.storefront?.tags ?? []),
-              item.source?.repo ?? '',
-              item.source?.vendor ?? '',
-            ]
-              .join(' ')
-              .toLowerCase();
-            return hay.includes(q);
+            return !plat || isCompatibleWithPlatform(item, plat);
           });
+          const matched = searchAbilities(candidates, rawQuery.slice(0, 200));
           const sliced = matched.slice(offset, offset + limit);
           return jsonResponse(
             {

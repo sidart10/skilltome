@@ -23,11 +23,11 @@ OAuth 2.1 access tokens (`st_oauth_...`) are strictly refused on all REST `/api/
 
 | Tool | Auth / Scope | Read-Only | Destructive | Input Arguments | Notes |
 |---|---|---|---|---|---|
-| `search_abilities` | Public (`noauth`) | Yes | No | `query?`, `category?`, `type?`, `platform?`, `limit?` (1–50, default 10) | Filters combine with AND; source of `id` values |
+| `search_abilities` | Public (`noauth`) | Yes | No | `query?`, `category?`, `type?`, `platform?`, `limit?` (1–50, default 10) | Plain-language `query` matched per word, most relevant first (closest matches when nothing has every word); filters combine with AND; source of `id` values |
 | `inspect_ability` | Public (`noauth`) | Yes | No | `id` | Returns provenance, license, scores, compatibility, download URLs |
 | `list_categories` | Public (`noauth`) | Yes | No | `type?` | Live category slugs and counts |
 | `get_install_guide` | Public (`noauth`) | Yes | No | `id`, `platform?` (default `claude-code`) | Everyday, MCP, and CLI setup steps |
-| `load_ability` | Public (`noauth`) | Yes | No | `id` | Returns raw `SKILL.md`/routine/agent instructions from `/s/<id>`; refuses `quarantined`, `tombstoned`, and `removed` items |
+| `load_ability` | Public (`noauth`) | Yes | No | `id` | Returns raw `SKILL.md`/`ROUTINE.md`/`AGENT.md`/`PROFILE.md` instructions from `/s/<id>` with `contentKind: "instructions"`; abilities with no single instruction file return `contentKind: "overview"` plus a `nextStep` pointing at `get_install_guide`; refuses `quarantined`, `tombstoned`, and `removed` items |
 | `get_my_kit` | `kit:read` or `st_live_` | Yes | No | `platform?` | Preserves saved `abilityIds` with `itemStatuses`; appends empty-Kit guidance when empty |
 | `save_to_kit` | `kit:write` or `st_live_` | No | No | `id` | Idempotent add; rejects unknown ability ids |
 | `remove_from_kit` | `kit:write` or `st_live_` | No | Yes | `id` | Removes item from saved Kit |

@@ -7,6 +7,10 @@
   "main": "src/index.js",
   "exports": {
     ".": "./src/index.js",
+    "./search": {
+      "types": "./src/search.d.ts",
+      "default": "./src/search.js"
+    },
     "./fingerprints": "./src/fingerprints.js"
   },
   "scripts": {
