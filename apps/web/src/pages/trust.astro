@@ -102,8 +102,8 @@ const sampleSourceUrl = sampleItem?.source?.repo
         </div>
         <div class="fm-sub-card">
           <div class="fm-sheet-by">Blocked / Quarantined</div>
-          <div class="fm-item-title">20 Rejected</div>
-          <p class="fm-item-tagline">Removed automatically when SkillSpector flagged high/critical risk.</p>
+          <div class="fm-item-title">≥50 Risk Blocked</div>
+          <p class="fm-item-tagline">Candidates scoring 50+/100 or hitting a critical SkillSpector rule are blocked automatically before publication.</p>
         </div>
       </div>
 
@@ -123,7 +123,7 @@ const sampleSourceUrl = sampleItem?.source?.repo
           </span>
           <span class="fm-scan-legend-item">
             <span class="fm-scan-dot is-danger" aria-hidden="true" />
-            <span>Blocked (≥50 or critical): 20 quarantined</span>
+            <span>Blocked threshold: ≥50 risk or critical rule (excluded before publish)</span>
           </span>
         </div>
       </div>

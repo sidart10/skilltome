@@ -3,10 +3,30 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const BUNDLES_DIR = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '../../public/bundles'
-);
+export function resolveBundlesDir(): string {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const candidates = [
+    path.resolve(here, '../../public/bundles'),
+    path.resolve(process.cwd(), 'public/bundles'),
+    path.resolve(process.cwd(), 'apps/web/public/bundles'),
+  ];
+
+  let dir = here;
+  for (let i = 0; i < 6; i += 1) {
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+    candidates.push(path.join(dir, 'public/bundles'));
+  }
+
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate) && fs.statSync(candidate).isDirectory()) {
+      return candidate;
+    }
+  }
+
+  return candidates[0];
+}
 
 const cache = new Map<string, boolean>();
 
@@ -27,7 +47,7 @@ export function resolveBuildTimeHasSkillMd(item: {
   const cached = cache.get(item.id);
   if (cached !== undefined) return cached;
 
-  const skillPath = path.join(BUNDLES_DIR, `${item.id}.skill`);
+  const skillPath = path.join(resolveBundlesDir(), `${item.id}.skill`);
   let has = false;
   if (fs.existsSync(skillPath)) {
     try {

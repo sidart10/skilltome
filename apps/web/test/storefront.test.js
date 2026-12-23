@@ -608,4 +608,62 @@ describe('@skilltome/web storefront contracts', () => {
       }
     }
   });
+
+  it('resolves security reports at build time, renders truthful /trust counts, and uses clean scan UI badges (Ticket 28)', async () => {
+    const secMod = await import('../src/lib/security-reports.ts');
+    const summary = secMod.loadSecuritySummary();
+    assert.ok(summary.totalScanned > 0, `Expected totalScanned > 0, got ${summary.totalScanned}`);
+    assert.equal(summary.cleanCount + summary.observedCount, summary.totalScanned);
+
+    const cleanReport = secMod.loadSecurityReportById('academy-learning-guide');
+    assert.notEqual(cleanReport, null, 'Expected non-null security report for academy-learning-guide');
+
+    const observedReport = secMod.loadSecurityReportById('ai-batch-jobs-guide');
+    assert.notEqual(observedReport, null, 'Expected non-null security report for ai-batch-jobs-guide');
+    assert.ok(observedReport.riskScore > 0, `Expected ai-batch-jobs-guide riskScore > 0, got ${observedReport.riskScore}`);
+    assert.ok(
+      observedReport.observationCount > 0,
+      `Expected ai-batch-jobs-guide observationCount > 0, got ${observedReport.observationCount}`
+    );
+
+    const distDir = path.join(webRoot, 'dist');
+    if (fs.existsSync(path.join(distDir, 'index.html'))) {
+      for (const id of ['academy-learning-guide', 'ai-batch-jobs-guide']) {
+        const apiPath = path.join(distDir, `api/v1/abilities/${id}.json`);
+        assert.equal(fs.existsSync(apiPath), true, `Missing built API payload ${apiPath}`);
+        const payload = JSON.parse(fs.readFileSync(apiPath, 'utf8'));
+        assert.notEqual(payload.securityReport, null, `Expected non-null securityReport in dist API for ${id}`);
+      }
+
+      const trustHtml = fs.readFileSync(path.join(distDir, 'trust/index.html'), 'utf8');
+      assert.ok(trustHtml.includes('Live Scan Example:'), 'Expected Live Scan Example: in dist/trust/index.html');
+      assert.equal(trustHtml.includes('0 Clean (0%)'), false, 'dist/trust/index.html must not contain 0 Clean (0%)');
+      assert.equal(
+        trustHtml.includes('0 Reviewed (max 0/100)'),
+        false,
+        'dist/trust/index.html must not contain 0 Reviewed (max 0/100)'
+      );
+      assert.equal(trustHtml.includes('20 Rejected'), false, 'dist/trust/index.html must not contain 20 Rejected');
+      assert.equal(
+        trustHtml.includes('20 quarantined'),
+        false,
+        'dist/trust/index.html must not contain 20 quarantined'
+      );
+
+      const cleanAbilityHtml = fs.readFileSync(
+        path.join(distDir, 'ability/academy-learning-guide/index.html'),
+        'utf8'
+      );
+      assert.match(
+        cleanAbilityHtml,
+        /id="fm-tab-security"[\s\S]*?<span class="fm-tab-badge">Clean<\/span>/,
+        'Expected Clean badge on Security scan tab for academy-learning-guide'
+      );
+      assert.equal(
+        /id="fm-tab-security"[\s\S]*?<span class="fm-tab-badge">0<\/span>/.test(cleanAbilityHtml),
+        false,
+        'Security scan tab must not render bare >0< badge'
+      );
+    }
+  });
 });
