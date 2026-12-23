@@ -4,7 +4,7 @@
   "source": {
     "repo": "cloudflare/skills",
     "path": "",
-    "commit": "1f2cd0a19588e2c6197c91dd7c71729df1fb6156",
+    "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
     "license": "Apache-2.0"
   },
   "install": {

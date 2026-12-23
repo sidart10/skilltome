@@ -4,7 +4,7 @@
   "source": {
     "repo": "rohitg00/agentmemory",
     "path": "plugin/skills/memory-discipline",
-    "commit": "e70910adbd24a89224a608656c26039522fcadb1",
+    "commit": "2170d65a5bed0bd9b81fbb3dbe622b3b8ce55558",
     "license": "Apache-2.0"
   },
   "storefront": {

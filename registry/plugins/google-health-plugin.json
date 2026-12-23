@@ -4,7 +4,7 @@
   "source": {
     "repo": "google/skills",
     "path": "plugins/health",
-    "commit": "50f46fa074ee77168d1d3ea8b01bc859b33a95be",
+    "commit": "1e081a7ac3b3b7dcc75d368f6bdef2eb1ffebc89",
     "license": "Apache-2.0"
   },
   "storefront": {
