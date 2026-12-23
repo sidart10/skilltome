@@ -4,7 +4,7 @@
   "source": {
     "repo": "GoogleCloudPlatform/sre-plugin",
     "path": "",
-    "commit": "2dc59117a858c5e8f2dbda09eee7b1c38fed66c8",
+    "commit": "38e4854952bf5cdbd8aa3ea6494ce386105caafd",
     "license": "Apache-2.0"
   },
   "storefront": {

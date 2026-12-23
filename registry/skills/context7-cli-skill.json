@@ -4,7 +4,7 @@
   "source": {
     "repo": "upstash/context7",
     "path": "skills/context7-cli",
-    "commit": "40454194c400cbd1b67711362ba0e756ce74aae4",
+    "commit": "58bb4de44aec073579d43dbc54b71dc652155c15",
     "license": "MIT"
   },
   "storefront": {
