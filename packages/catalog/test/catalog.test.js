@@ -1107,6 +1107,7 @@ export function ok() { return true; }
     assert.match(discoverWf, /actions\/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9/);
     assert.match(discoverWf, /github\.run_id \}\}-\$\{\{ github\.run_attempt/);
     assert.match(discoverWf, /--budget-file \.cache\/spend-budget\.json/);
+    assert.match(discoverWf, /--reuse-committed-audits/);
     assert.match(discoverWf, /--auto-merge-d1-flag/);
     assert.match(discoverWf, /classifyTrustTier/);
     assert.match(discoverWf, /ops_alert:/);

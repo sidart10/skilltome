@@ -39,7 +39,7 @@ jobs:
       contents: read
       id-token: write
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     outputs:
       has_changes: ${{ steps.stage_bundle.outputs.has_changes }}
       dry_run: ${{ steps.stage_bundle.outputs.dry_run }}
@@ -128,7 +128,7 @@ jobs:
             if [ "$HALTED" = "true" ]; then
               echo "Skipping catalog compile because spend circuit breaker halted discovery."
             else
-              node packages/catalog/src/cli.js --no-bundles --require-external-cli --strict --budget-file .cache/spend-budget.json
+              node packages/catalog/src/cli.js --no-bundles --require-external-cli --reuse-committed-audits --strict --budget-file .cache/spend-budget.json
             fi
           fi
           if [ -f "$PR_BODY" ]; then
