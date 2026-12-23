@@ -4,7 +4,7 @@
   "source": {
     "repo": "xai-org/plugin-marketplace",
     "path": "external_plugins/videogen",
-    "commit": "8685721146e26189319a0237a1fc5cb11496393c",
+    "commit": "a3cbc8ee8416f1340dedfff2e4497be080ba70c2",
     "license": "MIT"
   },
   "storefront": {

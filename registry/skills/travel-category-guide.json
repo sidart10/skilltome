@@ -4,7 +4,7 @@
   "source": {
     "repo": "inhotel-io/govisit-toolkit",
     "path": "skills/govisit-get-category-overview",
-    "commit": "324fe6eeb940fcc4bd91bc4f8d0991ca2bb542cb",
+    "commit": "1c874cc1be51507487d40cabb0e0e719c5079c4a",
     "license": "MIT"
   },
   "storefront": {
