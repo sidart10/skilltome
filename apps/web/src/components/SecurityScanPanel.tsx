@@ -81,6 +81,10 @@ export function SecurityScanPanel({
   );
   const catLabel = report.categories.length === 1 ? 'category' : 'categories';
   const obsLabel = report.observationCount === 1 ? 'observation' : 'observations';
+  const displayRecommendation =
+    clampedScore === 0 && report.observationCount === 0 && !report.partialScan
+      ? 'PASS'
+      : report.recommendation;
 
   return (
     <section className={`fm-scan-card is-${tone}`} aria-label="NVIDIA SkillSpector security report">
@@ -132,7 +136,7 @@ export function SecurityScanPanel({
           </svg>
           <div className="fm-gauge-center">
             <span className="fm-gauge-num">{clampedScore}</span>
-            <span className="fm-gauge-sub">of 100</span>
+            <span className="fm-gauge-sub">{clampedScore === 0 ? 'Clean' : 'risk / 100'}</span>
           </div>
         </div>
 
@@ -247,7 +251,7 @@ export function SecurityScanPanel({
       {sourceUrl && (
         <div className="fm-scan-foot">
           <span className="fm-sheet-by">
-            Engine: {report.engine} · Recommendation: {report.recommendation}
+            Engine: {report.engine} · Recommendation: {displayRecommendation}
           </span>
           <a href={sourceUrl} target="_blank" rel="noreferrer" className="fm-link-subtle">
             View pinned source on GitHub ↗

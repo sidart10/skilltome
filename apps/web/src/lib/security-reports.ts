@@ -4,10 +4,41 @@ import { fileURLToPath } from 'node:url';
 import type { SecurityReport } from '../components/SecurityScanPanel';
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$/;
-const DATA_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../data');
-const SUMMARY_PATH = path.join(DATA_DIR, 'security-summary.json');
-const REPORTS_DIR = path.join(DATA_DIR, 'security-reports');
-const MONOLITHIC_PATH = path.join(DATA_DIR, 'security-reports.json');
+
+function hasSecurityArtifacts(dir: string): boolean {
+  return (
+    fs.existsSync(path.join(dir, 'security-summary.json')) ||
+    fs.existsSync(path.join(dir, 'security-reports.json')) ||
+    fs.existsSync(path.join(dir, 'security-reports'))
+  );
+}
+
+/**
+ * Resolves `apps/web/src/data` reliably across both source execution and Astro's
+ * bundled Vite `dist/chunks/` output.
+ */
+export function resolveDataDir(): string {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const candidates = [
+    path.resolve(here, '../data'),
+    path.resolve(process.cwd(), 'src/data'),
+    path.resolve(process.cwd(), 'apps/web/src/data'),
+  ];
+
+  let dir = here;
+  for (let i = 0; i < 6; i += 1) {
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+    candidates.push(path.join(dir, 'src/data'));
+  }
+
+  for (const candidate of candidates) {
+    if (hasSecurityArtifacts(candidate)) return candidate;
+  }
+
+  return candidates[0];
+}
 
 export interface SecuritySummary {
   generatedAt: string;
@@ -41,11 +72,12 @@ let cachedSummary: SecuritySummary | null = null;
 
 function readMonolithicFallback(): MonolithicSecurityData | null {
   if (cachedMonolithic !== undefined) return cachedMonolithic;
-  if (!fs.existsSync(MONOLITHIC_PATH)) {
+  const monolithicPath = path.join(resolveDataDir(), 'security-reports.json');
+  if (!fs.existsSync(monolithicPath)) {
     cachedMonolithic = null;
     return null;
   }
-  cachedMonolithic = JSON.parse(fs.readFileSync(MONOLITHIC_PATH, 'utf8')) as MonolithicSecurityData;
+  cachedMonolithic = JSON.parse(fs.readFileSync(monolithicPath, 'utf8')) as MonolithicSecurityData;
   return cachedMonolithic;
 }
 
@@ -56,8 +88,9 @@ function readMonolithicFallback(): MonolithicSecurityData | null {
  */
 export function loadSecuritySummary(): SecuritySummary {
   if (cachedSummary) return cachedSummary;
-  if (fs.existsSync(SUMMARY_PATH)) {
-    cachedSummary = JSON.parse(fs.readFileSync(SUMMARY_PATH, 'utf8')) as SecuritySummary;
+  const summaryPath = path.join(resolveDataDir(), 'security-summary.json');
+  if (fs.existsSync(summaryPath)) {
+    cachedSummary = JSON.parse(fs.readFileSync(summaryPath, 'utf8')) as SecuritySummary;
     return cachedSummary;
   }
 
@@ -104,8 +137,9 @@ export function loadSecuritySummary(): SecuritySummary {
  */
 export function loadSecurityReportById(id: string): SecurityReport | null {
   if (typeof id !== 'string' || !SLUG_RE.test(id)) return null;
-  if (fs.existsSync(REPORTS_DIR)) {
-    const filePath = path.join(REPORTS_DIR, `${id}.json`);
+  const reportsDir = path.join(resolveDataDir(), 'security-reports');
+  if (fs.existsSync(reportsDir)) {
+    const filePath = path.join(reportsDir, `${id}.json`);
     if (!fs.existsSync(filePath)) return null;
     return JSON.parse(fs.readFileSync(filePath, 'utf8')) as SecurityReport;
   }

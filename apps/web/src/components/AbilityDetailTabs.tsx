@@ -111,7 +111,11 @@ export function AbilityDetailTabs({
           onClick={() => setTab('security')}
         >
           <span>{isHostedOnly ? 'Hosting' : 'Security scan'}</span>
-          {!isHostedOnly && <span className="fm-tab-badge">{obsCount}</span>}
+          {!isHostedOnly && (
+            <span className="fm-tab-badge">
+              {obsCount === 0 ? 'Clean' : `${obsCount} ${obsCount === 1 ? 'flag' : 'flags'}`}
+            </span>
+          )}
         </button>
         <button
           id="fm-tab-compat"
