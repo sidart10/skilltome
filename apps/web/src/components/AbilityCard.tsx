@@ -1,10 +1,13 @@
 import React from 'react';
 import {
+  getPrimaryAction,
   isMarketplaceListing,
   isRemoteMcp,
+  isSafeActionHref,
   marketplaceHostBadgeLabel,
   remoteHostBadgeLabel,
   typeShortLabel,
+  type AiApp,
   type CatalogItem,
   type CompatState,
 } from '../lib/install-actions';
@@ -13,17 +16,24 @@ import { ArtifactIcon, stageGlowVar } from './ArtifactIcon';
 
 export interface AbilityCardProps {
   item: CatalogItem;
+  selectedApp: AiApp;
   isOpen: boolean;
   compatState: CompatState;
   onOpen: (item: CatalogItem) => void;
 }
 
-export function AbilityCard({ item, isOpen, compatState, onOpen }: AbilityCardProps) {
+export function AbilityCard({ item, selectedApp, isOpen, compatState, onOpen }: AbilityCardProps) {
   const remote = isRemoteMcp(item);
   const remoteBadge = remoteHostBadgeLabel(item);
   const hostedListing = isMarketplaceListing(item);
   const listingBadge = marketplaceHostBadgeLabel(item);
   const hostedBadge = remoteBadge ?? listingBadge;
+  const primaryAction = getPrimaryAction(item, selectedApp);
+  const hasDirectLaunch = Boolean(
+    (primaryAction.kind === 'external-link' || primaryAction.kind === 'deeplink') &&
+      primaryAction.href &&
+      isSafeActionHref(primaryAction.href)
+  );
 
   return (
     <article
@@ -67,16 +77,28 @@ export function AbilityCard({ item, isOpen, compatState, onOpen }: AbilityCardPr
 
       <div className="fm-plinth-foot">
         <div className="fm-card-meta">
-          <button
-            type="button"
-            className="fm-btn-action"
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpen(item);
-            }}
-          >
-            Open
-          </button>
+          {hasDirectLaunch && primaryAction.href ? (
+            <a
+              href={primaryAction.href}
+              target={primaryAction.kind === 'external-link' ? '_blank' : undefined}
+              rel={primaryAction.kind === 'external-link' ? 'noopener noreferrer' : undefined}
+              className="fm-btn-action"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {primaryAction.label}
+            </a>
+          ) : (
+            <button
+              type="button"
+              className="fm-btn-action"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpen(item);
+              }}
+            >
+              Open
+            </button>
+          )}
           {(remote || hostedListing) && hostedBadge ? (
             <span className="fm-remote-badge">{hostedBadge}</span>
           ) : (

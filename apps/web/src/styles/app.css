@@ -1057,7 +1057,8 @@ body {
 .fm-card-meta {
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex: 1 1 auto;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -2632,6 +2633,7 @@ body {
   line-height: 1;
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
   text-decoration: none;
   box-shadow: var(--fm-shadow-pill);
   transition: background var(--fm-dur-fast) var(--fm-ease-out),
@@ -2771,8 +2773,9 @@ body {
 }
 
 .fm-remote-badge {
-  display: inline-flex;
-  align-items: center;
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
   padding: 2px 7px;
   border-radius: var(--fm-radius-pill);
   background: var(--fm-glass-strong);
@@ -2791,6 +2794,8 @@ body {
   justify-content: space-between;
   gap: 14px;
   padding: 18px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .fm-clean-card.is-open {
@@ -3306,7 +3311,7 @@ body {
     font-size: var(--fm-text-xs);
   }
   .fm-gallery {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--fm-space-3);
   }
   .fm-detail-tabs {

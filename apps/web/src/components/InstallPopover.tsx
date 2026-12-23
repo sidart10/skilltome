@@ -5,8 +5,10 @@ import {
   SKILLTOME_MCP_URL,
   appDisplayLabel,
   appToCliTarget,
+  appToQueryParam,
   buildCliCommand,
   buildMcpSnippet,
+  getAppCompatState,
   getPrimaryAction,
   getRemoteMcpUrl,
   isMarketplaceListing,
@@ -14,6 +16,7 @@ import {
   isSafeActionHref,
   itemHasSkillMd,
   nativeConfigMeta,
+  typeShortLabel,
   type AiApp,
   type CatalogItem,
 } from '../lib/install-actions';
@@ -186,6 +189,21 @@ export function InstallPopover({
     !singleRemoteUrl &&
     !singleIsMarketplace &&
     !(primaryItem && primaryItem.type === 'mcp' && !singleMcpbHref);
+  const singleCompatState =
+    isSingle && primaryItem ? getAppCompatState(primaryItem, activeApp) : 'native';
+  const isUnsupportedOnApp = Boolean(
+    isSingle && primaryItem && singleCompatState === 'unsupported'
+  );
+  const showGrokBlueprintLink = Boolean(
+    isSingle &&
+      primaryItem &&
+      !isUnsupportedOnApp &&
+      activeApp === 'Grokbot' &&
+      !isVerifiedExternalLink &&
+      !singleRemoteUrl &&
+      !singleIsMarketplace &&
+      primaryItem.type !== 'mcp'
+  );
 
   async function handleShareAbility() {
     if (!primaryItem) return;
@@ -313,6 +331,20 @@ export function InstallPopover({
       };
     }
 
+    if (isUnsupportedOnApp) {
+      const kindWord = typeShortLabel(primaryItem.type).toLowerCase();
+      if (activeApp === 'Grokbot') {
+        return {
+          stepOne: `Grok Bot runs cloud Bots, Plugins, Remote MCP connectors, and Routines rather than standalone ${kindWord}s.`,
+          stepTwo: 'Browse Grokbot above to add official Bots & Plugins directly in one tap — no My Kit needed.',
+        };
+      }
+      return {
+        stepOne: `This ${kindWord} isn't built for ${activeLabel}.`,
+        stepTwo: `Switch to a supported platform tab above or browse ${activeLabel} abilities.`,
+      };
+    }
+
     if (activeApp === 'Grokbot') {
       if (isVerifiedExternalLink) {
         return {
@@ -321,8 +353,8 @@ export function InstallPopover({
         };
       }
       return {
-        stepOne: `Connect ${SKILLTOME_MCP_URL}/personal once in Grok Bot → Connect apps, then Save to My Kit.`,
-        stepTwo: 'Or open the short link below to share the raw instructions directly in Grok Bot.',
+        stepOne: 'Community MIT blueprint on GitHub (not listed on x.ai/bot). Tap "Open blueprint ↗" to view or paste into Grok Bot.',
+        stepTwo: `Or Save to My Kit to load via Skilltome personal MCP (${SKILLTOME_MCP_URL}/personal).`,
       };
     }
 
@@ -349,7 +381,9 @@ export function InstallPopover({
                 : `Add ${items.length} abilities to ${activeLabel}`)}
           </div>
           <div className="fm-sheet-by">
-            Tailored for {activeLabel} · Removable anytime
+            {isUnsupportedOnApp
+              ? `Not supported on ${activeLabel} · Switch apps above`
+              : `Tailored for ${activeLabel} · Removable anytime`}
           </div>
         </div>
 
@@ -428,7 +462,33 @@ export function InstallPopover({
       </div>
 
       <div className="fm-install-body">
-        {isSingle && primaryItem && singleAction ? (
+        {isSingle && primaryItem && isUnsupportedOnApp ? (
+          <div className="fm-sheet-actions">
+            <a
+              href={`/?app=${appToQueryParam(activeApp)}`}
+              className="fm-btn-primary"
+            >
+              {activeApp === 'Grokbot'
+                ? 'Browse Grokbot Bots & Plugins →'
+                : `Browse ${activeLabel} abilities →`}
+            </a>
+
+            <button
+              type="button"
+              className="fm-btn-glass"
+              onClick={handleShareAbility}
+            >
+              <ShareGlyph />
+              <span>
+                {shareState === 'shared'
+                  ? 'Shared ✓'
+                  : shareState === 'copied'
+                    ? 'Link ready ✓'
+                    : 'Share'}
+              </span>
+            </button>
+          </div>
+        ) : isSingle && primaryItem && singleAction ? (
           <div className="fm-sheet-actions">
             {isVerifiedExternalLink && singleAction.href && (
               <a
@@ -510,6 +570,17 @@ export function InstallPopover({
               </div>
             )}
 
+            {showGrokBlueprintLink && (
+              <a
+                href={`/s/${encodeURIComponent(primaryItem.id)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="fm-btn-primary"
+              >
+                Open blueprint ↗
+              </a>
+            )}
+
             {onToggleKit && !singleIsMarketplace && (
               <button
                 type="button"
@@ -519,6 +590,7 @@ export function InstallPopover({
                   !singleRemoteUrl &&
                   !claudePluginCmd &&
                   !showDevCliRow &&
+                  !showGrokBlueprintLink &&
                   !(primaryItem.type === 'mcp' && !singleMcpbHref)
                     ? 'fm-btn-primary'
                     : 'fm-btn-glass'
@@ -550,6 +622,7 @@ export function InstallPopover({
                   !singleRemoteUrl &&
                   !claudePluginCmd &&
                   !showDevCliRow &&
+                  !showGrokBlueprintLink &&
                   !(primaryItem.type === 'mcp' && !singleMcpbHref) &&
                   !onToggleKit;
                 const cls = archiveIsPrimary ? 'fm-btn-primary' : 'fm-btn-glass';
@@ -656,7 +729,8 @@ export function InstallPopover({
         </ol>
       </div>
 
-      <div className="fm-disclosure-block">
+      {!isUnsupportedOnApp && (
+        <div className="fm-disclosure-block">
         <button
           type="button"
           className="fm-disclosure-toggle"
@@ -734,7 +808,8 @@ export function InstallPopover({
             )}
           </div>
         )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

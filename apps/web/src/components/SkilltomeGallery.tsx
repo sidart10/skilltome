@@ -7,8 +7,10 @@ import {
   creatorKey,
   creatorLabelFromRepo,
   getAppCompatState,
+  getPrimaryAction,
   isMarketplaceListing,
   isRemoteMcp,
+  isSafeActionHref,
   parseAppQueryParam,
   remoteHostBadgeLabel,
   typeShortLabel,
@@ -129,6 +131,14 @@ function portabilityScore(item: CatalogItem): number {
     (sum, v) => sum + (v === 'native' ? 2 : v === 'adapted' ? 1 : 0),
     0
   );
+}
+
+function directLaunchRank(item: CatalogItem, app: AiApp): number {
+  const action = getPrimaryAction(item, app);
+  const hasDirect =
+    (action.kind === 'external-link' || action.kind === 'deeplink') &&
+    Boolean(action.href && isSafeActionHref(action.href));
+  return hasDirect ? 0 : 1;
 }
 
 export default function SkilltomeGallery({
@@ -435,12 +445,23 @@ export default function SkilltomeGallery({
       counts[item.type] = (counts[item.type] ?? 0) + 1;
     }
     return TYPE_TAB_DEFS.filter((tab) => tab.id === 'all' || (counts[tab.id] ?? 0) > 0).map(
-      (tab) => ({
-        ...tab,
-        count: counts[tab.id] ?? 0,
-      })
+      (tab) => {
+        const label =
+          selectedApp === 'Grokbot'
+            ? tab.id === 'agent'
+              ? 'Bots & Agents'
+              : tab.id === 'mcp'
+                ? 'Connectors (MCP)'
+                : tab.label
+            : tab.label;
+        return {
+          ...tab,
+          label,
+          count: counts[tab.id] ?? 0,
+        };
+      }
     );
-  }, [appCompatibleItems]);
+  }, [appCompatibleItems, selectedApp]);
 
   // Reset selectedType to 'all' if switching apps leaves current type empty
   useEffect(() => {
@@ -572,7 +593,11 @@ export default function SkilltomeGallery({
           b.audit.craftScore - a.audit.craftScore
       );
     }
-    return [...list].sort(nativeFirst);
+    return [...list].sort(
+      (a, b) =>
+        nativeFirst(a, b) ||
+        directLaunchRank(a, selectedApp) - directLaunchRank(b, selectedApp)
+    );
   }, [
     appCompatibleItems,
     selectedApp,
@@ -1068,6 +1093,12 @@ export default function SkilltomeGallery({
               {leaderboardItems.map((item, idx) => {
                 const usageCount = trendingMap[item.id] ?? 0;
                 const remoteBadge = remoteHostBadgeLabel(item);
+                const rowAction = getPrimaryAction(item, selectedApp);
+                const hasDirectLaunch = Boolean(
+                  (rowAction.kind === 'external-link' || rowAction.kind === 'deeplink') &&
+                    rowAction.href &&
+                    isSafeActionHref(rowAction.href)
+                );
                 return (
                   <li
                     key={item.id}
@@ -1110,16 +1141,28 @@ export default function SkilltomeGallery({
                       {usageCount >= MIN_POPULARITY_DISPLAY && (
                         <span className="fm-card-pop">{usageCount} uses</span>
                       )}
-                      <button
-                        type="button"
-                        className="fm-btn-action"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleOpenModal(item);
-                        }}
-                      >
-                        Open
-                      </button>
+                      {hasDirectLaunch && rowAction.href ? (
+                        <a
+                          href={rowAction.href}
+                          target={rowAction.kind === 'external-link' ? '_blank' : undefined}
+                          rel={rowAction.kind === 'external-link' ? 'noopener noreferrer' : undefined}
+                          className="fm-btn-action"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {rowAction.label}
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          className="fm-btn-action"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleOpenModal(item);
+                          }}
+                        >
+                          Open
+                        </button>
+                      )}
                     </div>
                   </li>
                 );
@@ -1160,6 +1203,7 @@ export default function SkilltomeGallery({
               <AbilityCard
                 key={item.id}
                 item={item}
+                selectedApp={selectedApp}
                 isOpen={activeItem?.id === item.id}
                 compatState={getAppCompatState(item, selectedApp)}
                 onOpen={handleOpenModal}

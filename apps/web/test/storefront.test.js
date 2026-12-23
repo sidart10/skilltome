@@ -840,5 +840,16 @@ describe('@skilltome/web storefront contracts', () => {
     assert.match(useKitSrc, /Saved to Cloud Kit/);
     assert.match(accountDashSrc, /skilltome-my-kit/);
     assert.match(accountDashSrc, /Share Kit/);
+
+    const cardSrc = fs.readFileSync(path.join(webRoot, 'src/components/AbilityCard.tsx'), 'utf8');
+    const gallerySrc = fs.readFileSync(path.join(webRoot, 'src/components/SkilltomeGallery.tsx'), 'utf8');
+    assert.match(cardSrc, /getPrimaryAction/);
+    assert.match(cardSrc, /stopPropagation/);
+    assert.match(gallerySrc, /directLaunchRank/);
+    assert.ok(gallerySrc.includes('Bots & Agents'), 'Expected Bots & Agents tab label for Grokbot');
+    assert.ok(gallerySrc.includes('Connectors (MCP)'), 'Expected Connectors (MCP) tab label for Grokbot');
+    assert.match(popoverSrc, /singleCompatState === 'unsupported'/);
+    assert.ok(popoverSrc.includes('Browse Grokbot Bots & Plugins →'));
+    assert.ok(popoverSrc.includes('Open blueprint ↗'));
   });
 });
