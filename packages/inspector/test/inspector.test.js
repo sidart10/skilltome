@@ -1648,4 +1648,47 @@ process.exit(2);
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it('scores a remote-mcp manifest deterministically without source files', async () => {
+    const manifest = {
+      id: 'acme-remote-docs',
+      type: 'mcp',
+      source: {
+        kind: 'remote-mcp',
+        vendor: 'Acme',
+        namespace: 'com.acme/mcp',
+        remoteUrl: 'https://mcp.acme.com/mcp',
+        authMode: 'none',
+      },
+      install: {
+        remoteUrl: 'https://mcp.acme.com/mcp',
+        hasSkillMd: false,
+        marketplaceIds: { 'mcp-registry': 'io.github.acme/docs' },
+      },
+      storefront: {
+        displayName: 'Acme Remote Docs',
+        category: 'research',
+        tags: ['documentation', 'mcp'],
+        tagline: 'Fetches current official Acme documentation directly into chat.',
+        plainSummary:
+          'Connects directly over Streamable HTTP MCP to pull version-accurate Acme guides and examples.',
+        highlights: ['Always current', 'Hosted HTTPS', 'Zero local setup'],
+        artifactSeed: 'frosted-orb-ring',
+      },
+    };
+
+    const judged = await defaultDeterministicJudge({
+      manifest,
+      files: [],
+      stage1: { remoteCheck: { valid: true } },
+    });
+
+    assert.ok(judged.craftScore >= 70, `Expected craftScore >= 70, got ${judged.craftScore}`);
+    assert.equal(judged.securityVerdict, 'reviewed');
+    assert.equal(judged.tier, 'listed');
+    assert.equal(judged.llmReviewed, false);
+    assert.equal(judged.autoMergeEligible, false);
+    assert.equal(judged.judgeMode, 'deterministic');
+    assert.equal(judged.model, 'deterministic');
+  });
 });

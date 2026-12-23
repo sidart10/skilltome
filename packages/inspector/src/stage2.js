@@ -223,6 +223,63 @@ export async function defaultDeterministicJudge({ manifest, files, stage1 }) {
     };
   }
 
+  if (manifest?.source?.kind === 'remote-mcp') {
+    const sf = manifest.storefront || {};
+    const tagline = String(sf.tagline || '').trim();
+    const summary = String(sf.plainSummary || '').trim();
+    const highlights = Array.isArray(sf.highlights) ? sf.highlights.slice(0, 4) : [];
+    const combinedCopy = `${tagline}\n${summary}`;
+    const slopHits = SLOP_PHRASES.filter((re) => re.test(combinedCopy)).length;
+    const baseScore =
+      74 +
+      (summary.length >= 60 ? 3 : 0) +
+      (highlights.length >= 3 ? 2 : 0) +
+      (stage1?.remoteCheck?.valid ? 2 : 0) +
+      (manifest.install?.marketplaceIds?.['mcp-registry'] ? 1 : 0) -
+      slopHits * 6;
+    const craftScore = Math.max(70, Math.min(82, baseScore));
+    const fallbackCategory =
+      typeof sf.category === 'string' && CATEGORY_SLUG_RE.test(sf.category)
+        ? sf.category
+        : 'automation';
+    return {
+      securityVerdict: 'reviewed',
+      securityNotes: [
+        'Pointer-only remote HTTPS MCP endpoint verified via live TLS/domain/handshake probe; external server runtime is not source-scanned.',
+      ],
+      craftScore,
+      rubric: {
+        specificity: Math.min(82, craftScore),
+        structure: 80,
+        portability: 95,
+        completeness: summary.length >= 60 ? 80 : 72,
+        provenance: stage1?.remoteCheck?.valid ? 88 : 74,
+      },
+      tier: 'listed',
+      feedback: [],
+      storefront: {
+        displayName:
+          sf.displayName ??
+          manifest.id
+            .split('-')
+            .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+            .join(' '),
+        category: fallbackCategory,
+        ...(Array.isArray(sf.tags) && sf.tags.length > 0 ? { tags: sf.tags } : {}),
+        ...(sf.experimental === true ? { experimental: true } : {}),
+        tagline: tagline || 'Hosted remote HTTPS MCP connector for AI apps.',
+        plainSummary:
+          summary || 'Connects directly over HTTPS to the vendor-hosted MCP server without local installs.',
+        highlights: highlights.length >= 2 ? highlights : ['Remote HTTPS', 'Cross-platform'],
+        artifactSeed: sf.artifactSeed ?? 'sculpted-wave-ribbon',
+      },
+      llmReviewed: false,
+      autoMergeEligible: false,
+      judgeMode: 'deterministic',
+      model: 'deterministic',
+    };
+  }
+
   const allText = files.map((f) => f.text).join('\n\n');
   const primaryMd =
     files.find((f) => /(^|\/)SKILL\.md$/i.test(f.path))?.text ??
