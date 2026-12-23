@@ -37,3 +37,14 @@ export {
   scoutSkillsMp,
   selectTierBBatch,
 } from './viral-scouts.js';
+export {
+  DEFAULT_MAX_SUBCOMPONENTS_PER_REPO,
+  MAX_SUBCOMPONENTS_PER_REPO_CAP,
+  expandRepoCandidate,
+  extractSubcomponentsFromTree,
+} from './tree-expander.js';
+export {
+  createFileQuotaStore,
+  createMarketplaceFetcher,
+  createViralScoutRunner,
+} from './scout-runner.js';
