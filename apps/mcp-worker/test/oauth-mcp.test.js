@@ -1202,4 +1202,96 @@ describe('@skilltome/mcp-worker — OAuth 2.1, Streamable HTTP & per-call logs',
     );
     assert.equal(exactPortTok.status, 200);
   });
+
+  it('fetches CIMD metadata with redirect: "manual", resolves 200 JSON, and rejects 302/opaqueredirect with body cancellation', async () => {
+    const db = createMemoryD1();
+    const okCimdId = 'https://good-cimd.example.org/oauth/client.json';
+    const redirCimdId = 'https://redir-cimd.example.org/oauth/client.json';
+    const opaqueCimdId = 'https://opaque-cimd.example.org/oauth/client.json';
+
+    const seenInits = [];
+    let redirBodyCancelled = false;
+    let opaqueBodyCancelled = false;
+
+    const { worker, env } = makeEnv(db, [ALICE], {
+      fetchImpl: async (reqUrl, init) => {
+        seenInits.push({ url: String(reqUrl), init });
+        if (String(reqUrl) === okCimdId) {
+          return new Response(
+            JSON.stringify({
+              client_id: okCimdId,
+              client_name: 'Manual Redirect CIMD Client',
+              redirect_uris: ['https://good-cimd.example.org/callback'],
+            }),
+            { status: 200, headers: { 'content-type': 'application/json' } }
+          );
+        }
+        if (String(reqUrl) === redirCimdId) {
+          const stream = new ReadableStream({
+            start(controller) {
+              controller.enqueue(new TextEncoder().encode('redirecting'));
+            },
+            cancel() {
+              redirBodyCancelled = true;
+            },
+          });
+          return new Response(stream, {
+            status: 302,
+            headers: { location: 'https://evil.example/client.json' },
+          });
+        }
+        if (String(reqUrl) === opaqueCimdId) {
+          return {
+            status: 0,
+            ok: false,
+            type: 'opaqueredirect',
+            headers: new Headers(),
+            body: {
+              cancel: async () => {
+                opaqueBodyCancelled = true;
+              },
+            },
+          };
+        }
+        return new Response('not found', { status: 404 });
+      },
+    });
+
+    const pkce = generatePkce();
+    const mkAuth = (cid, ruri) =>
+      `https://mcp.skilltome.xyz/oauth/authorize?response_type=code&client_id=${encodeURIComponent(cid)}&redirect_uri=${encodeURIComponent(ruri)}&code_challenge=${pkce.challenge}&code_challenge_method=S256`;
+
+    // 1. Valid 200 application/json CIMD resolves cleanly
+    const okRes = await worker.fetch(
+      new Request(mkAuth(okCimdId, 'https://good-cimd.example.org/callback')),
+      env
+    );
+    assert.equal(okRes.status, 302);
+    assert.ok(db.oauthClients.has(okCimdId));
+
+    // 2. 302 redirect is rejected cleanly and response body is cancelled
+    const redirRes = await worker.fetch(
+      new Request(mkAuth(redirCimdId, 'https://redir-cimd.example.org/callback')),
+      env
+    );
+    assert.equal(redirRes.status, 400);
+    assert.equal(redirBodyCancelled, true, '302 CIMD response body must be cancelled');
+    assert.equal(db.oauthClients.has(redirCimdId), false);
+
+    // 3. opaqueredirect is rejected cleanly and response body is cancelled
+    const opaqueRes = await worker.fetch(
+      new Request(mkAuth(opaqueCimdId, 'https://opaque-cimd.example.org/callback')),
+      env
+    );
+    assert.equal(opaqueRes.status, 400);
+    assert.equal(opaqueBodyCancelled, true, 'opaqueredirect CIMD response body must be cancelled');
+    assert.equal(db.oauthClients.has(opaqueCimdId), false);
+
+    // Every CIMD fetchImpl call must use redirect: 'manual' and never 'error'
+    assert.equal(seenInits.length, 3);
+    for (const call of seenInits) {
+      assert.equal(call.init.redirect, 'manual', `Expected manual redirect for ${call.url}`);
+      assert.notEqual(call.init.redirect, 'error');
+    }
+  });
 });

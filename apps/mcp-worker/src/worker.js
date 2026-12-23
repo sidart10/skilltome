@@ -456,10 +456,12 @@ export function createWorkerHandler(options = {}) {
       try {
         const res = await fetchFn(shortUrl, {
           headers: { accept: 'text/plain, text/markdown;q=0.9' },
-          redirect: 'error',
+          redirect: 'manual',
           signal: AbortSignal.timeout(SHORT_DOC_FETCH_TIMEOUT_MS),
         });
-        if (res && res.ok) {
+        if (res && ((res.status >= 300 && res.status < 400) || res.type === 'opaqueredirect')) {
+          await res.body?.cancel?.()?.catch?.(() => {});
+        } else if (res && res.ok) {
           const ctype = (res.headers?.get?.('content-type') || '').trim().toLowerCase();
           if (/^text\/(?:plain|markdown)(?:;|$)/i.test(ctype)) {
             const raw = await readTextWithLimit(res, SHORT_DOC_MAX_BYTES);

@@ -1457,7 +1457,9 @@ describe('@skilltome/mcp-worker — Wave 2 Better Auth, Cloud Kit, MCP tokens & 
     });
     const gbBot = gbBotRes.body.result.structuredContent;
     assert.equal(gbBot.everyday.downloadUrl, `https://skilltome.xyz/s/${target.id}`);
-    assert.ok(gbBot.everyday.steps.some((s) => s.includes('grokbot://app/v1/prompt?text=')));
+    assert.equal(JSON.stringify(gbBot).includes('grokbot://'), false);
+    assert.ok(gbBot.everyday.steps.some((s) => s.includes(`https://skilltome.xyz/s/${target.id}`)));
+    assert.ok(gbBot.everyday.steps.some((s) => s.includes('https://mcp.skilltome.xyz/mcp')));
     assert.equal(JSON.stringify(gbBot).includes('.grokbot'), false);
     assert.equal(gbBot.cli.command, `npx skilltome add ${target.id} --agent grok-build`);
 

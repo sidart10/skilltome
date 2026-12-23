@@ -532,4 +532,205 @@ describe('@skilltome/mcp-worker — load_ability, D1 migration 0007 & 5-state li
     assert.equal(doc2, nextBody);
     assert.equal(fetchCalls, 2, 'Second valid text/plain fetch must hit shortDocCache');
   });
+
+  it('uses redirect: "manual" in loadShortDocForAbility, returns verbatim 200 text/plain SKILL.md, and rejects 302/opaqueredirect with body cancellation', async () => {
+    const db = createMemoryD1();
+    const env = makeEnv(db);
+    const okItem = catalog.items[0];
+    const redirItem = catalog.items[1];
+    const opaqueItem = catalog.items[2];
+
+    const seenInits = [];
+    let redirBodyCancelled = false;
+    let opaqueBodyCancelled = false;
+    const verbatimSkill = '# Verbatim Upstream SKILL.md\n\nFollow these exact instructions.\n';
+
+    const worker = makeWorker(db, {
+      fetchImpl: async (url, init) => {
+        seenInits.push({ url: String(url), init });
+        if (String(url).endsWith(`/s/${okItem.id}`)) {
+          return new Response(verbatimSkill, {
+            status: 200,
+            headers: { 'content-type': 'text/plain; charset=utf-8' },
+          });
+        }
+        if (String(url).endsWith(`/s/${redirItem.id}`)) {
+          const stream = new ReadableStream({
+            start(controller) {
+              controller.enqueue(new TextEncoder().encode('redirecting...'));
+            },
+            cancel() {
+              redirBodyCancelled = true;
+            },
+          });
+          return new Response(stream, {
+            status: 302,
+            headers: { location: 'https://evil.example/hijack' },
+          });
+        }
+        if (String(url).endsWith(`/s/${opaqueItem.id}`)) {
+          return {
+            status: 0,
+            ok: false,
+            type: 'opaqueredirect',
+            headers: new Headers(),
+            body: {
+              cancel: async () => {
+                opaqueBodyCancelled = true;
+              },
+            },
+          };
+        }
+        return new Response('not found', { status: 404 });
+      },
+    });
+
+    // 1. 200 text/plain returns verbatim SKILL.md via load_ability and /s/:id
+    const okRpc = await rpc(worker, env, {
+      jsonrpc: '2.0',
+      id: 101,
+      method: 'tools/call',
+      params: { name: 'load_ability', arguments: { id: okItem.id } },
+    });
+    assert.equal(okRpc.res.status, 200);
+    assert.equal(okRpc.body.result.structuredContent.content, verbatimSkill);
+
+    // 2. 302 redirect is rejected, body is cancelled, and deterministic fallback is returned
+    const redirRpc = await rpc(worker, env, {
+      jsonrpc: '2.0',
+      id: 102,
+      method: 'tools/call',
+      params: { name: 'load_ability', arguments: { id: redirItem.id } },
+    });
+    assert.equal(redirRpc.res.status, 200);
+    assert.equal(redirBodyCancelled, true, '302 response body must be cancelled');
+    assert.match(redirRpc.body.result.structuredContent.content, /^---\n/);
+    assert.equal(
+      redirRpc.body.result.structuredContent.content.includes('redirecting...'),
+      false
+    );
+
+    // 3. opaqueredirect is rejected, body is cancelled, and deterministic fallback is returned
+    const opaqueRes = await worker.fetch(
+      new Request(`https://mcp.skilltome.xyz/s/${opaqueItem.id}`),
+      env
+    );
+    assert.equal(opaqueRes.status, 200);
+    assert.equal(opaqueBodyCancelled, true, 'opaqueredirect response body must be cancelled');
+    assert.match(await opaqueRes.text(), /^---\n/);
+
+    // Every fetchImpl call must use redirect: 'manual' and never 'error'
+    assert.equal(seenInits.length, 3);
+    for (const call of seenInits) {
+      assert.equal(call.init.redirect, 'manual', `Expected manual redirect for ${call.url}`);
+      assert.notEqual(call.init.redirect, 'error');
+    }
+  });
+
+  it('emits accurate get_install_guide guidance for Claude Desktop vs Claude Code, ChatGPT, Gemini Web, Grok Bot, and remote-mcp', async () => {
+    const db = createMemoryD1();
+    const env = makeEnv(db);
+    const worker = makeWorker(db);
+    const skillItem = catalog.items.find((i) => i.type === 'skill');
+    const remoteMcpItem = catalog.items.find(
+      (i) => i.type === 'mcp' && i.source?.kind === 'remote-mcp'
+    );
+    assert.ok(skillItem, 'Expected a skill item in catalog');
+    assert.ok(remoteMcpItem, 'Expected a remote-mcp item in catalog');
+
+    // Claude Desktop & Claude.ai: Settings -> Connectors + mcp-remote bridge (NO bare { url })
+    for (const plat of ['claude-desktop', 'claude-web']) {
+      const res = await rpc(worker, env, {
+        jsonrpc: '2.0',
+        id: `guide-${plat}`,
+        method: 'tools/call',
+        params: { name: 'get_install_guide', arguments: { id: skillItem.id, platform: plat } },
+      });
+      const guide = res.body.result.structuredContent;
+      assert.equal(guide.mcp.endpoint, 'https://mcp.skilltome.xyz/mcp');
+      assert.match(guide.mcp.summary, /Settings\s*→\s*Connectors/);
+      assert.match(guide.mcp.summary, /npx -y mcp-remote https:\/\/mcp\.skilltome\.xyz\/mcp/);
+      assert.equal(guide.mcp.configSnippet.mcpServers.skilltome.url, undefined);
+      assert.equal(guide.mcp.configSnippet.mcpServers.skilltome.command, 'npx');
+      assert.deepEqual(guide.mcp.configSnippet.mcpServers.skilltome.args, [
+        '-y',
+        'mcp-remote',
+        'https://mcp.skilltome.xyz/mcp',
+      ]);
+    }
+
+    // Claude Code: claude mcp add --transport http skilltome ... / .mcp.json
+    const ccRes = await rpc(worker, env, {
+      jsonrpc: '2.0',
+      id: 'guide-claude-code',
+      method: 'tools/call',
+      params: { name: 'get_install_guide', arguments: { id: skillItem.id, platform: 'claude-code' } },
+    });
+    const ccGuide = ccRes.body.result.structuredContent;
+    assert.equal(ccGuide.mcp.endpoint, 'https://mcp.skilltome.xyz/mcp');
+    assert.match(
+      ccGuide.mcp.summary,
+      /claude mcp add --transport http skilltome https:\/\/mcp\.skilltome\.xyz\/mcp/
+    );
+    assert.match(ccGuide.mcp.summary, /\.mcp\.json/);
+    assert.equal(ccGuide.mcp.configSnippet.mcpServers.skilltome.type, 'http');
+    assert.equal(ccGuide.mcp.configSnippet.mcpServers.skilltome.url, 'https://mcp.skilltome.xyz/mcp');
+
+    // ChatGPT: no "Copy for Custom GPT", includes shortUrl/pageUrl and Custom Connector guidance
+    const gptRes = await rpc(worker, env, {
+      jsonrpc: '2.0',
+      id: 'guide-chatgpt',
+      method: 'tools/call',
+      params: { name: 'get_install_guide', arguments: { id: skillItem.id, platform: 'chatgpt' } },
+    });
+    const gptGuide = gptRes.body.result.structuredContent;
+    assert.equal(JSON.stringify(gptGuide).includes('Copy for Custom GPT'), false);
+    assert.ok(gptGuide.everyday.steps.some((s) => s.includes(`https://skilltome.xyz/s/${skillItem.id}`)));
+    assert.ok(gptGuide.everyday.steps.some((s) => s.includes('https://mcp.skilltome.xyz/mcp')));
+
+    // Gemini Web: no "Copy for Gemini Gem", includes shortUrl/pageUrl
+    const gemRes = await rpc(worker, env, {
+      jsonrpc: '2.0',
+      id: 'guide-gemini-web',
+      method: 'tools/call',
+      params: { name: 'get_install_guide', arguments: { id: skillItem.id, platform: 'gemini-web' } },
+    });
+    const gemGuide = gemRes.body.result.structuredContent;
+    assert.equal(JSON.stringify(gemGuide).includes('Copy for Gemini Gem'), false);
+    assert.ok(gemGuide.everyday.steps.some((s) => s.includes(`https://skilltome.xyz/s/${skillItem.id}`)));
+
+    // Grok Bot: no grokbot:// deep link, points to shortUrl & Connect apps
+    const grokRes = await rpc(worker, env, {
+      jsonrpc: '2.0',
+      id: 'guide-grok-bot',
+      method: 'tools/call',
+      params: { name: 'get_install_guide', arguments: { id: skillItem.id, platform: 'grok-bot' } },
+    });
+    const grokGuide = grokRes.body.result.structuredContent;
+    assert.equal(JSON.stringify(grokGuide).includes('grokbot://'), false);
+    assert.ok(grokGuide.everyday.steps.some((s) => s.includes(`https://skilltome.xyz/s/${skillItem.id}`)));
+    assert.ok(grokGuide.everyday.steps.some((s) => s.includes('https://mcp.skilltome.xyz/mcp')));
+
+    // remote-mcp: never tells users to download a .zip bundle; points to remoteUrl and CLI command
+    for (const plat of ['claude-code', 'claude-desktop', 'codex', 'chatgpt', 'grok-bot']) {
+      const rmRes = await rpc(worker, env, {
+        jsonrpc: '2.0',
+        id: `guide-remote-${plat}`,
+        method: 'tools/call',
+        params: { name: 'get_install_guide', arguments: { id: remoteMcpItem.id, platform: plat } },
+      });
+      const rmGuide = rmRes.body.result.structuredContent;
+      const everydayText = JSON.stringify(rmGuide.everyday);
+      assert.equal(everydayText.includes('.zip'), false, `remote-mcp must not mention .zip on ${plat}`);
+      assert.equal(rmGuide.everyday.downloadUrl, remoteMcpItem.source.remoteUrl);
+      assert.ok(
+        rmGuide.everyday.steps.some((s) => s.includes(remoteMcpItem.source.remoteUrl)),
+        `remote-mcp steps must include remoteUrl on ${plat}`
+      );
+      assert.ok(
+        rmGuide.everyday.steps.some((s) => s.includes(rmGuide.cli.command)),
+        `remote-mcp steps must include CLI command on ${plat}`
+      );
+    }
+  });
 });

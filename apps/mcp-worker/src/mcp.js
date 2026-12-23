@@ -962,85 +962,126 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl, lifecycleMap
   const safeHarnessDir = Object.hasOwn(harnessDirs, normalizedPlatform)
     ? harnessDirs[normalizedPlatform]
     : 'your agent skills directory';
-  const grokBotDeepLink = `grokbot://app/v1/prompt?text=${encodeURIComponent(`Read and follow the instructions at ${urls.shortUrl}`)}`;
-  const everyday = isGrokBotSurface
+  const isRemoteMcp = item.type === 'mcp' && item.source?.kind === 'remote-mcp';
+  const remoteMcpUrl = isRemoteMcp
+    ? item.source?.remoteUrl || item.install?.remoteUrl || urls.pageUrl
+    : null;
+  const everyday = isRemoteMcp
     ? {
-        summary: `Use ${urls.shortUrl} directly in Grok Bot or connect ${mcpBase}/mcp in Connect apps.`,
-        downloadUrl: urls.shortUrl,
+        summary: `Connect this remote MCP server directly at ${remoteMcpUrl} or configure it with ${cliCommand}.`,
+        downloadUrl: remoteMcpUrl,
         storefrontUrl: urls.pageUrl,
-        steps: [
-          `Open ${grokBotDeepLink} to launch Grok Bot with the short instruction link prefilled.`,
-          `Or share ${urls.shortUrl} in a Grok Bot chat so it reads the raw instructions directly.`,
-          `To browse and sync your full Kit inside Grok Bot, add ${mcpBase}/mcp under Connect apps.`,
-        ],
+        steps: isClaudeGuiSurface
+          ? [
+              `Open Claude → Settings → Connectors and add the remote MCP URL ${remoteMcpUrl}.`,
+              `Or run ${cliCommand} to configure it in a local CLI harness.`,
+              `Open ${urls.pageUrl} to review authentication and tool details.`,
+            ]
+          : isGrokBotSurface
+            ? [
+                `Open Grok Bot → Connect apps and add the remote MCP URL ${remoteMcpUrl}.`,
+                `Or run ${cliCommand} to configure it locally in Grok Build CLI.`,
+                `Open ${urls.pageUrl} to review authentication and tool details.`,
+              ]
+            : normalizedPlatform === 'chatgpt'
+              ? [
+                  `Connect ${remoteMcpUrl} as a ChatGPT Custom Connector in Settings → Connectors.`,
+                  `Or run ${cliCommand} to configure it in a local CLI harness.`,
+                  `Open ${urls.pageUrl} to review authentication and tool details.`,
+                ]
+              : [
+                  `Connect directly to the remote MCP endpoint ${remoteMcpUrl} in your MCP client.`,
+                  `Or run ${cliCommand} to configure the server automatically.`,
+                  `Open ${urls.pageUrl} to inspect authentication details and restart your agent session.`,
+                ],
       }
-    : isClaudeGuiSurface
-      ? urls.mcpbUrl
-        ? {
-            summary: `Download the .mcpb Desktop Extension for 2-click install in Claude Desktop, or save it in My Kit.`,
-            downloadUrl: urls.mcpbUrl,
-            storefrontUrl: urls.pageUrl,
-            steps: [
-              `Download ${urls.mcpbUrl} (or open ${urls.pageUrl}).`,
-              'Double-click the .mcpb file to install it in Claude Desktop.',
-              'Fill in any required configuration values when prompted and enable the connector.',
-            ],
-          }
-        : urls.skillUrl
+    : isGrokBotSurface
+      ? {
+          summary: `Share ${urls.shortUrl} in a Grok Bot chat or connect ${mcpBase}/mcp in Connect apps.`,
+          downloadUrl: urls.shortUrl,
+          storefrontUrl: urls.pageUrl,
+          steps: [
+            `Share ${urls.shortUrl} in a Grok Bot chat so it reads the raw instructions directly.`,
+            `To browse and sync your full Kit inside Grok Bot, add ${mcpBase}/mcp under Connect apps.`,
+            `Open ${urls.pageUrl} for full verification details and compatibility notes.`,
+          ],
+        }
+      : isClaudeGuiSurface
+        ? urls.mcpbUrl
           ? {
-              summary: `Download the verified .skill bundle and drop it into ${normalizedPlatform} or save it in My Kit.`,
-              downloadUrl: urls.skillUrl,
+              summary: `Download the .mcpb Desktop Extension for 2-click install in Claude Desktop, or save it in My Kit.`,
+              downloadUrl: urls.mcpbUrl,
               storefrontUrl: urls.pageUrl,
               steps: [
-                `Download ${urls.skillUrl} (or open ${urls.pageUrl}).`,
-                'Open Claude → Settings → Capabilities → Skills.',
-                'Drop in the downloaded .skill file and start using it.',
+                `Download ${urls.mcpbUrl} (or open ${urls.pageUrl}).`,
+                'Double-click the .mcpb file to install it in Claude Desktop.',
+                'Fill in any required configuration values when prompted and enable the connector.',
               ],
             }
-          : {
-              summary: `Open the short instruction link ${urls.shortUrl} or download the .zip bundle from ${urls.pageUrl}.`,
-              downloadUrl: urls.shortUrl,
-              storefrontUrl: urls.pageUrl,
-              steps: [
-                `Open ${urls.shortUrl} to read or share the instructions directly.`,
-                `Or open ${urls.pageUrl} to download ${urls.bundleUrl} and connect it in your client.`,
-                'Follow the included README-INSTALL.txt guidance for setup.',
-              ],
-            }
-      : isPromptSurface
-        ? {
-            summary: `Copy the formatted instructions from ${urls.pageUrl} (or open ${urls.shortUrl}) into a ${normalizedPlatform === 'chatgpt' ? 'Custom GPT' : 'Gemini Gem'}.`,
-            downloadUrl: urls.shortUrl,
-            storefrontUrl: urls.pageUrl,
-            steps: [
-              `Open ${urls.pageUrl} and click "Copy for ${normalizedPlatform === 'chatgpt' ? 'Custom GPT' : 'Gemini Gem'}" (raw instructions: ${urls.shortUrl}).`,
-              normalizedPlatform === 'chatgpt'
-                ? 'Open ChatGPT → Explore GPTs → Create → Configure.'
-                : 'Open Gemini → Gem manager → New Gem.',
-              'Paste the copied instructions and save.',
-            ],
-          }
-        : item.type === 'mcp'
-          ? {
-              summary: `Configure this MCP server using ${cliCommand} or add it manually via the MCP config snippet below.`,
-              downloadUrl: urls.bundleUrl,
-              storefrontUrl: urls.pageUrl,
-              steps: [
-                `Run ${cliCommand} to install and merge the MCP config automatically.`,
-                `Or open ${urls.pageUrl} to inspect the upstream server configuration and download ${urls.bundleUrl}.`,
-                'Restart your agent session so it loads the new MCP tools.',
-              ],
-            }
-          : {
-              summary: `Download the verified ${urls.skillUrl ? '.skill' : '.zip'} bundle and extract it into ${safeHarnessDir} (or connect the hosted Skilltome MCP).`,
-              downloadUrl: urls.bundleUrl,
-              storefrontUrl: urls.pageUrl,
-              steps: [
-                `Download ${urls.bundleUrl} (or open ${urls.pageUrl}).`,
-                `Extract the archive into ${safeHarnessDir}.`,
-                'Start a new session and ask your agent to use the ability.',
-              ],
-            };
+          : urls.skillUrl
+            ? {
+                summary: `Download the verified .skill bundle and drop it into ${normalizedPlatform} or save it in My Kit.`,
+                downloadUrl: urls.skillUrl,
+                storefrontUrl: urls.pageUrl,
+                steps: [
+                  `Download ${urls.skillUrl} (or open ${urls.pageUrl}).`,
+                  'Open Claude → Settings → Capabilities → Skills.',
+                  'Drop in the downloaded .skill file and start using it.',
+                ],
+              }
+            : {
+                summary: `Open the short instruction link ${urls.shortUrl} or download the .zip bundle from ${urls.pageUrl}.`,
+                downloadUrl: urls.shortUrl,
+                storefrontUrl: urls.pageUrl,
+                steps: [
+                  `Open ${urls.shortUrl} to read or share the instructions directly.`,
+                  `Or open ${urls.pageUrl} to download ${urls.bundleUrl} and connect it in your client.`,
+                  'Follow the included README-INSTALL.txt guidance for setup.',
+                ],
+              }
+        : isPromptSurface
+          ? normalizedPlatform === 'chatgpt'
+            ? {
+                summary: `Open ${urls.shortUrl} (or ${urls.pageUrl}) to read and paste the instructions into a Custom GPT, or connect ${mcpBase}/mcp as a ChatGPT Custom Connector.`,
+                downloadUrl: urls.shortUrl,
+                storefrontUrl: urls.pageUrl,
+                steps: [
+                  `Open ${urls.shortUrl} (or ${urls.pageUrl}) to read and copy the ability instructions.`,
+                  'Open ChatGPT → Explore GPTs → Create → Configure, paste the instructions, and save.',
+                  `Or connect ${mcpBase}/mcp as a ChatGPT Custom Connector in Settings → Connectors to browse and load abilities directly in chat.`,
+                ],
+              }
+            : {
+                summary: `Open ${urls.shortUrl} (or ${urls.pageUrl}) to read and paste the instructions into a Gemini Gem.`,
+                downloadUrl: urls.shortUrl,
+                storefrontUrl: urls.pageUrl,
+                steps: [
+                  `Open ${urls.shortUrl} (or ${urls.pageUrl}) to read and copy the ability instructions.`,
+                  'Open Gemini → Gem manager → New Gem.',
+                  'Paste the instructions into the Gem and save.',
+                ],
+              }
+          : item.type === 'mcp'
+            ? {
+                summary: `Configure this MCP server using ${cliCommand} or add it manually via the MCP config snippet below.`,
+                downloadUrl: urls.bundleUrl,
+                storefrontUrl: urls.pageUrl,
+                steps: [
+                  `Run ${cliCommand} to install and merge the MCP config automatically.`,
+                  `Or open ${urls.pageUrl} to inspect the upstream server configuration and download ${urls.bundleUrl}.`,
+                  'Restart your agent session so it loads the new MCP tools.',
+                ],
+              }
+            : {
+                summary: `Download the verified ${urls.skillUrl ? '.skill' : '.zip'} bundle and extract it into ${safeHarnessDir} (or connect the hosted Skilltome MCP).`,
+                downloadUrl: urls.bundleUrl,
+                storefrontUrl: urls.pageUrl,
+                steps: [
+                  `Download ${urls.bundleUrl} (or open ${urls.pageUrl}).`,
+                  `Extract the archive into ${safeHarnessDir}.`,
+                  'Start a new session and ask your agent to use the ability.',
+                ],
+              };
 
   return {
     isError: false,
@@ -1054,31 +1095,57 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl, lifecycleMap
       everyday,
       mcp: {
         summary:
-          normalizedPlatform === 'codex'
-            ? 'Add the hosted Skilltome MCP server to .codex/config.toml so Codex can inspect and recommend abilities in chat.'
-            : normalizedPlatform === 'grok-build' || normalizedPlatform === 'grok'
-              ? 'Add the hosted Skilltome MCP server to .grok/config.toml so Grok Build CLI can inspect and recommend abilities.'
-              : normalizedPlatform === 'antigravity'
-                ? 'Add the hosted Skilltome MCP server to ~/.gemini/config/mcp_config.json using serverUrl.'
-                : 'Connect the hosted Skilltome MCP endpoint so your assistant can inspect and recommend abilities in chat.',
+          isClaudeGuiSurface
+            ? `Add ${mcpBase}/mcp in Claude Settings → Connectors (Claude.ai & Claude Desktop). Claude Desktop's claude_desktop_config.json does not accept bare HTTP "url" entries; if configuring that file manually, bridge via npx -y mcp-remote ${mcpBase}/mcp.`
+            : normalizedPlatform === 'claude-code'
+              ? `Run \`claude mcp add --transport http skilltome ${mcpBase}/mcp\` or add the hosted Skilltome MCP server to .mcp.json so Claude Code can inspect and recommend abilities in chat.`
+              : normalizedPlatform === 'codex'
+                ? 'Add the hosted Skilltome MCP server to .codex/config.toml so Codex can inspect and recommend abilities in chat.'
+                : normalizedPlatform === 'grok-build' || normalizedPlatform === 'grok'
+                  ? 'Add the hosted Skilltome MCP server to .grok/config.toml so Grok Build CLI can inspect and recommend abilities.'
+                  : normalizedPlatform === 'antigravity'
+                    ? 'Add the hosted Skilltome MCP server to ~/.gemini/config/mcp_config.json using serverUrl.'
+                    : normalizedPlatform === 'chatgpt'
+                      ? `Connect ${mcpBase}/mcp as a ChatGPT Custom Connector in Settings → Connectors so ChatGPT can inspect and recommend abilities in chat.`
+                      : 'Connect the hosted Skilltome MCP endpoint so your assistant can inspect and recommend abilities in chat.',
         endpoint: `${mcpBase}/mcp`,
-        configSnippet: isTomlMcpPlatform
-          ? { toml: `[mcp_servers.skilltome]\nurl = "${mcpBase}/mcp"` }
-          : normalizedPlatform === 'antigravity'
-            ? {
-                mcpServers: {
-                  skilltome: {
-                    serverUrl: `${mcpBase}/mcp`,
-                  },
+        configSnippet: isClaudeGuiSurface
+          ? {
+              connectorsUrl: `${mcpBase}/mcp`,
+              mcpServers: {
+                skilltome: {
+                  command: 'npx',
+                  args: ['-y', 'mcp-remote', `${mcpBase}/mcp`],
                 },
-              }
-            : {
+              },
+            }
+          : normalizedPlatform === 'claude-code'
+            ? {
+                command: `claude mcp add --transport http skilltome ${mcpBase}/mcp`,
                 mcpServers: {
                   skilltome: {
+                    type: 'http',
                     url: `${mcpBase}/mcp`,
                   },
                 },
-              },
+              }
+            : isTomlMcpPlatform
+              ? { toml: `[mcp_servers.skilltome]\nurl = "${mcpBase}/mcp"` }
+              : normalizedPlatform === 'antigravity'
+                ? {
+                    mcpServers: {
+                      skilltome: {
+                        serverUrl: `${mcpBase}/mcp`,
+                      },
+                    },
+                  }
+                : {
+                    mcpServers: {
+                      skilltome: {
+                        url: `${mcpBase}/mcp`,
+                      },
+                    },
+                  },
       },
       cli: {
         summary: isGrokBotSurface
