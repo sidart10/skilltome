@@ -455,6 +455,11 @@ describe('@skilltome/web storefront contracts', () => {
     // Zero-flicker + full-card click contracts
     const themeJs = fs.readFileSync(path.join(webRoot, 'public/theme.js'), 'utf8');
     assert.match(themeJs, /astro:before-swap/);
+    assert.match(themeJs, /toHexColor/);
+    assert.match(themeJs, /getImageData/);
+    assert.match(themeJs, /data-pending-app/);
+    const appCssSrc = fs.readFileSync(path.join(webRoot, 'src/styles/app.css'), 'utf8');
+    assert.match(appCssSrc, /html\[data-pending-app\]/);
     const layoutAstro = fs.readFileSync(path.join(webRoot, 'src/layouts/Layout.astro'), 'utf8');
     assert.match(layoutAstro, /transition:animate="none"/);
     const kitCss = fs.readFileSync(path.join(webRoot, '../../packages/design-kit/kit.css'), 'utf8');
@@ -716,11 +721,27 @@ describe('@skilltome/web storefront contracts', () => {
 
     const distDir = path.join(webRoot, 'dist');
     if (fs.existsSync(path.join(distDir, 'index.html'))) {
-      for (const id of ['academy-learning-guide', 'ai-batch-jobs-guide']) {
-        const apiPath = path.join(distDir, `api/v1/abilities/${id}.json`);
+      const catalog = JSON.parse(fs.readFileSync(path.join(webRoot, 'src/data/catalog.json'), 'utf8'));
+      const gitItems = catalog.items.filter((item) => (item.source?.kind ?? 'git') === 'git');
+      assert.ok(gitItems.length > 0, 'Expected git-backed items in catalog.json');
+      for (const item of gitItems) {
+        const apiPath = path.join(distDir, `api/v1/abilities/${item.id}.json`);
         assert.equal(fs.existsSync(apiPath), true, `Missing built API payload ${apiPath}`);
         const payload = JSON.parse(fs.readFileSync(apiPath, 'utf8'));
-        assert.notEqual(payload.securityReport, null, `Expected non-null securityReport in dist API for ${id}`);
+        const split = secMod.loadSecurityReportById(item.id);
+        assert.notEqual(payload.securityReport, null, `Expected non-null securityReport in dist API for ${item.id}`);
+        assert.notEqual(split, null, `Expected non-null split security report for ${item.id}`);
+        assert.equal(payload.securityReport.riskScore, split.riskScore, `riskScore mismatch for ${item.id}`);
+        assert.equal(
+          payload.securityReport.observationCount,
+          split.observationCount,
+          `observationCount mismatch for ${item.id}`
+        );
+        assert.equal(
+          payload.securityReport.scannerVersion,
+          split.scannerVersion,
+          `scannerVersion mismatch for ${item.id}`
+        );
       }
 
       const trustHtml = fs.readFileSync(path.join(distDir, 'trust/index.html'), 'utf8');

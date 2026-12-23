@@ -364,7 +364,7 @@ export default function AbilityModal({
                       <a
                         href={sourceUrl}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="fm-text-link"
                       >
                         {merged.source.repo}

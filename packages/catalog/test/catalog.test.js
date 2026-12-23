@@ -2241,4 +2241,53 @@ export function ok() { return true; }
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it('verifies every built .skill archive unpacks to a single top-level directory matching SKILL.md frontmatter name (Ticket 30)', () => {
+    const bundlesDir = path.join(appRoot, 'apps/web/public/bundles');
+    if (!fs.existsSync(bundlesDir)) return;
+    const skillFiles = fs
+      .readdirSync(bundlesDir)
+      .filter((f) => f.endsWith('.skill'))
+      .sort((a, b) => a.localeCompare(b));
+    if (skillFiles.length === 0) return;
+
+    const slugRe = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-skill-parity-'));
+    try {
+      for (const file of skillFiles) {
+        const archivePath = path.join(bundlesDir, file);
+        const listing = execFileSync('unzip', ['-Z1', archivePath], { encoding: 'utf8' })
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean);
+        const topDirs = Array.from(new Set(listing.map((entry) => entry.split('/')[0])));
+        assert.equal(
+          topDirs.length,
+          1,
+          `${file} must unpack to a single top-level directory, got: ${topDirs.join(', ')}`
+        );
+        const rootDir = topDirs[0];
+        assert.ok(
+          listing.includes(`${rootDir}/SKILL.md`),
+          `${file} missing ${rootDir}/SKILL.md`
+        );
+        const skillMdText = execFileSync('unzip', ['-p', archivePath, `${rootDir}/SKILL.md`], {
+          encoding: 'utf8',
+          maxBuffer: 1024 * 1024,
+        });
+        const tmpSkill = path.join(tmp, 'SKILL.md');
+        fs.writeFileSync(tmpSkill, skillMdText, 'utf8');
+        const fmName = parseSkillFrontmatterName(tmpSkill);
+        if (fmName && slugRe.test(fmName)) {
+          assert.equal(
+            rootDir,
+            fmName,
+            `${file} root dir "${rootDir}" does not match SKILL.md frontmatter name "${fmName}"`
+          );
+        }
+      }
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });

@@ -345,7 +345,7 @@ export default function SetupGuide() {
       <section className="fm-sheet fm-setup-card">
         <h2 className="fm-sheet-title">3. Multi-Agent CLI &amp; Lockfile (For Developers)</h2>
         <p className="fm-sheet-desc">
-          Install once into <code>.agents/skills/</code> and bridge into Claude Code, Antigravity, Codex, Grok Build (Cursor), OpenCode, and Gemini CLI with SHA-1 blob verification and <code>skilltome.lock.json</code>.
+          Install once into <code>.agents/skills/</code> and bridge into Claude Code, Antigravity, Codex, Grok Build (Cursor), VS Code / Copilot, OpenCode, and Gemini CLI with SHA-1 blob verification and <code>skilltome.lock.json</code>.
         </p>
         <div className="fm-cli-list">
           {CLI_COMMANDS.map((row) => (

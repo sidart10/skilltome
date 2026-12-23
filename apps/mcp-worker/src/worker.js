@@ -508,8 +508,13 @@ export function createWorkerHandler(options = {}) {
         try {
           const res = await fetchFn(cacheKey, {
             headers: { accept: 'application/json' },
+            redirect: 'manual',
             signal: AbortSignal.timeout(CATALOG_FETCH_TIMEOUT_MS),
           });
+          if (res && ((res.status >= 300 && res.status < 400) || res.type === 'opaqueredirect')) {
+            await res.body?.cancel?.()?.catch?.(() => {});
+            throw new Error(`Refused redirect when fetching catalog from ${cacheKey}: ${res.status}`);
+          }
           if (!res.ok) {
             throw new Error(`Failed to fetch catalog from ${cacheKey}: ${res.status}`);
           }
