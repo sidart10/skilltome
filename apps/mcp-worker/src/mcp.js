@@ -42,16 +42,18 @@ const DEFAULT_BASE_URL = 'https://skilltome.xyz';
 const PLATFORM_ALIASES = Object.freeze({
   claude: { compatKey: 'claude-code', cliAgent: 'claude', everyday: false },
   'claude-code': { compatKey: 'claude-code', cliAgent: 'claude', everyday: false },
-  'claude-desktop': { compatKey: null, cliAgent: 'claude', everyday: true },
-  'claude-web': { compatKey: null, cliAgent: 'claude', everyday: true },
+  'claude-desktop': { compatKey: 'claude-code', cliAgent: 'claude', everyday: true },
+  'claude-web': { compatKey: 'claude-code', cliAgent: 'claude', everyday: true },
   codex: { compatKey: 'codex', cliAgent: 'codex', everyday: false },
   cursor: { compatKey: 'grok-build', cliAgent: 'cursor', everyday: false },
   opencode: { compatKey: 'opencode', cliAgent: 'opencode', everyday: false },
   gemini: { compatKey: 'gemini-cli', cliAgent: 'gemini', everyday: false },
   'gemini-cli': { compatKey: 'gemini-cli', cliAgent: 'gemini', everyday: false },
   'gemini-web': { compatKey: null, cliAgent: 'auto', everyday: true },
-  copilot: { compatKey: 'copilot-cli', cliAgent: 'auto', everyday: false },
-  'copilot-cli': { compatKey: 'copilot-cli', cliAgent: 'auto', everyday: false },
+  copilot: { compatKey: 'copilot-cli', cliAgent: 'copilot', everyday: false },
+  'copilot-cli': { compatKey: 'copilot-cli', cliAgent: 'copilot', everyday: false },
+  vscode: { compatKey: 'copilot-cli', cliAgent: 'copilot', everyday: false },
+  'vs-code': { compatKey: 'copilot-cli', cliAgent: 'copilot', everyday: false },
   grokbot: { compatKey: 'grok-bot', cliAgent: 'grok-build', everyday: true },
   'grok-bot': { compatKey: 'grok-bot', cliAgent: 'grok-build', everyday: true },
   'grok-build': { compatKey: 'grok-build', cliAgent: 'grok-build', everyday: false },
@@ -213,7 +215,7 @@ export const MCP_TOOLS = Object.freeze([
         tagline: { type: 'string' },
         plainSummary: { type: 'string' },
         highlights: { type: 'array', items: { type: 'string' } },
-        license: { type: 'string' },
+        license: { type: ['string', 'null'] },
         pinnedSource: {
           type: 'object',
           properties: {
@@ -238,7 +240,7 @@ export const MCP_TOOLS = Object.freeze([
         downloadUrls: {
           type: 'object',
           properties: {
-            bundleUrl: { type: 'string' },
+            bundleUrl: { type: ['string', 'null'] },
             skillUrl: { type: ['string', 'null'] },
             zipUrl: { type: ['string', 'null'] },
             mcpbUrl: { type: ['string', 'null'] },
@@ -313,7 +315,7 @@ export const MCP_TOOLS = Object.freeze([
         type: { type: 'string' },
         platform: { type: 'string' },
         compatibilityStatus: { type: 'string' },
-        license: { type: 'string' },
+        license: { type: ['string', 'null'] },
         everyday: {
           type: 'object',
           properties: {
@@ -335,8 +337,8 @@ export const MCP_TOOLS = Object.freeze([
           type: 'object',
           properties: {
             summary: { type: 'string' },
-            command: { type: 'string' },
-            verifyCommand: { type: 'string' },
+            command: { type: ['string', 'null'] },
+            verifyCommand: { type: ['string', 'null'] },
           },
         },
       },
@@ -968,6 +970,10 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl, lifecycleMap
     opencode: '.opencode/skills/',
     gemini: '.gemini/skills/',
     'gemini-cli': '.gemini/skills/',
+    copilot: '.github/skills/',
+    'copilot-cli': '.github/skills/',
+    vscode: '.github/skills/',
+    'vs-code': '.github/skills/',
     'grok-build': '.grok/skills/',
     grok: '.grok/skills/',
     antigravity: '.agents/skills/',
@@ -982,7 +988,14 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl, lifecycleMap
     normalizedPlatform === 'grok' ||
     normalizedPlatform === 'cursor';
   const isVsCodeSurface =
-    normalizedPlatform === 'copilot-cli' || normalizedPlatform === 'vscode';
+    normalizedPlatform === 'copilot' ||
+    normalizedPlatform === 'copilot-cli' ||
+    normalizedPlatform === 'vscode' ||
+    normalizedPlatform === 'vs-code';
+  const isRemoteMcp = item.type === 'mcp' && item.source?.kind === 'remote-mcp';
+  const remoteMcpUrl = isRemoteMcp
+    ? item.source?.remoteUrl || item.install?.remoteUrl || urls.pageUrl
+    : null;
   const nativeMarketplaceUrl = isMarketplaceListing
     ? item.source.listingUrl
     : isGrokBotSurface && item.type === 'plugin' && mpIds['grok-bot']
@@ -991,19 +1004,19 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl, lifecycleMap
         ? `https://x.ai/bot/${encodeURIComponent(mpIds['grok-bot-template'])}`
         : normalizedPlatform === 'chatgpt' && mpIds.chatgpt
           ? `https://chatgpt.com/plugins/${encodeURIComponent(mpIds.chatgpt)}?open_in_app`
-          : isGrokBuildSurface && mpIds['grok-marketplace'] && mpIds['grok-marketplace'].includes('/')
-            ? `https://grok.com/marketplace/plugins/${mpIds['grok-marketplace'].split('/').map(encodeURIComponent).join('/')}`
-            : normalizedPlatform === 'codex' && mpIds.codex
-              ? `codex://plugins/install/${encodeURIComponent(mpIds.codex)}${mpIds['codex-marketplace'] ? `?marketplace=${encodeURIComponent(mpIds['codex-marketplace'])}` : ''}`
-              : normalizedPlatform === 'antigravity' && mpIds.antigravity
-                ? `antigravity://plugin/${encodeURIComponent(mpIds.antigravity)}${mpIds['antigravity-marketplace'] ? `?marketplace=${encodeURIComponent(mpIds['antigravity-marketplace'])}` : ''}`
-                : isVsCodeSurface && mpIds['mcp-registry']
-                  ? `https://vscode.dev/redirect?url=${encodeURIComponent(`vscode:mcp/by-name/${mpIds['mcp-registry']}`)}`
-                  : null;
-  const isRemoteMcp = item.type === 'mcp' && item.source?.kind === 'remote-mcp';
-  const remoteMcpUrl = isRemoteMcp
-    ? item.source?.remoteUrl || item.install?.remoteUrl || urls.pageUrl
-    : null;
+          : isGrokBuildSurface && isRemoteMcp && remoteMcpUrl && !mpIds['grok-marketplace']
+            ? `cursor://anysphere.cursor-deeplink/mcp/install?name=${encodeURIComponent(item.id)}&config=${encodeURIComponent(btoa(JSON.stringify({ url: remoteMcpUrl })))}`
+            : isGrokBuildSurface && mpIds['grok-marketplace'] && mpIds['grok-marketplace'].includes('/')
+              ? `https://grok.com/marketplace/plugins/${mpIds['grok-marketplace'].split('/').map(encodeURIComponent).join('/')}`
+              : normalizedPlatform === 'codex' && mpIds.codex
+                ? `codex://plugins/install/${encodeURIComponent(mpIds.codex)}${mpIds['codex-marketplace'] ? `?marketplace=${encodeURIComponent(mpIds['codex-marketplace'])}` : ''}`
+                : normalizedPlatform === 'antigravity' && mpIds.antigravity
+                  ? `antigravity://plugin/${encodeURIComponent(mpIds.antigravity)}${mpIds['antigravity-marketplace'] ? `?marketplace=${encodeURIComponent(mpIds['antigravity-marketplace'])}` : ''}`
+                  : isVsCodeSurface && mpIds['mcp-registry']
+                    ? `https://vscode.dev/redirect?url=${encodeURIComponent(`vscode:mcp/by-name/${mpIds['mcp-registry']}`)}`
+                    : isVsCodeSurface && isRemoteMcp && remoteMcpUrl
+                      ? `https://vscode.dev/redirect?url=${encodeURIComponent(`vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name: item.id, type: 'http', url: remoteMcpUrl }))}`)}`
+                      : null;
   const everyday = nativeMarketplaceUrl
     ? {
         summary: `Open ${nativeMarketplaceUrl} to add ${item.storefront.displayName} directly in its native marketplace.`,
@@ -1195,15 +1208,21 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl, lifecycleMap
                     },
                   },
       },
-      cli: {
-        summary: isGrokBotSurface
-          ? 'Grok Bot is cloud-only. To install locally into Grok Build CLI, run:'
-          : cliAgent === 'auto'
-            ? 'Install into your auto-detected harnesses using the Skilltome CLI.'
-            : `Install directly into ${cliAgent} using the Skilltome CLI.`,
-        command: cliCommand,
-        verifyCommand: 'npx skilltome doctor',
-      },
+      cli: isMarketplaceListing
+        ? {
+            summary: `Hosted on ${item.source?.vendor || 'the vendor'} Marketplace. No local CLI install is available; open ${item.source.listingUrl} directly.`,
+            command: null,
+            verifyCommand: null,
+          }
+        : {
+            summary: isGrokBotSurface
+              ? 'Grok Bot is cloud-only. To install locally into Grok Build CLI, run:'
+              : cliAgent === 'auto'
+                ? 'Install into your auto-detected harnesses using the Skilltome CLI.'
+                : `Install directly into ${cliAgent} using the Skilltome CLI.`,
+            command: cliCommand,
+            verifyCommand: 'npx skilltome doctor',
+          },
     },
   };
 }

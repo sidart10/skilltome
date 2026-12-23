@@ -784,6 +784,14 @@ export async function runDiscovery({
       }
       if (!hasTimeAndBudget()) break;
 
+      const mcMpIds =
+        mc?.marketplaceIds &&
+        typeof mc.marketplaceIds === 'object' &&
+        Object.keys(mc.marketplaceIds).length > 0
+          ? mc.marketplaceIds
+          : typeof mc?.namespace === 'string' && mc.namespace.trim()
+            ? { 'mcp-registry': mc.namespace.trim() }
+            : null;
       const candidate = {
         id: candidateSlug,
         type: 'mcp',
@@ -793,6 +801,7 @@ export async function runDiscovery({
           commit: head.sha,
           license: head.license,
         },
+        ...(mcMpIds ? { install: { marketplaceIds: mcMpIds } } : {}),
         storefront: {
           displayName: mc.displayName,
           category: mc.category || 'automation',
@@ -1017,6 +1026,11 @@ export async function runDiscovery({
         commit: effectiveCommit,
         license: effectiveLicense,
       },
+      ...(cand?.marketplaceIds &&
+      typeof cand.marketplaceIds === 'object' &&
+      Object.keys(cand.marketplaceIds).length > 0
+        ? { install: { marketplaceIds: cand.marketplaceIds } }
+        : {}),
       storefront: {
         displayName,
         category: cand?.category || 'everyday',

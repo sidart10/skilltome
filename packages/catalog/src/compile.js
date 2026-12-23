@@ -797,7 +797,10 @@ export async function compileCatalog({
           continue;
         }
         published.push(compiled);
-        if (result.securityReport) {
+        const isMetadataOnly =
+          compiled.source?.kind === 'marketplace-listing' ||
+          compiled.source?.kind === 'remote-mcp';
+        if (!isMetadataOnly && result.securityReport) {
           securityReportsMap[compiled.id] = {
             ...result.securityReport,
             ...(compiled.type === 'mcp' ? { mcpRuntimeExternal: true } : {}),

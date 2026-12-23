@@ -321,7 +321,9 @@ export async function inspectComponent({
     },
   };
 
-  const securityReport = buildSecurityReport(stage1.security, files, materializationMeta);
+  const securityReport = isMetadataOnlySource
+    ? null
+    : buildSecurityReport(stage1.security, files, materializationMeta);
 
   return {
     id: manifest.id,

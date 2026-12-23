@@ -9,11 +9,13 @@ const total = catalogData.items.length;
 const featured = catalogData.items.filter((i) => i.audit.tier === 'featured').length;
 const categories = new Set(catalogData.items.map((i) => i.storefront.category)).size;
 const securitySummary = loadSecuritySummary();
+const scannedCount = securitySummary.totalScanned;
+const hostedCount = Math.max(0, total - scannedCount);
 const cleanCount = securitySummary.cleanCount;
 const observedCount = securitySummary.observedCount;
 const maxRisk = securitySummary.maxRisk;
 const scannerVersion = securitySummary.scannerVersion;
-const cleanPct = total > 0 ? Math.round((cleanCount / total) * 100) : 100;
+const cleanPct = scannedCount > 0 ? Math.round((cleanCount / scannedCount) * 100) : 100;
 const observedPct = 100 - cleanPct;
 const topCategories = securitySummary.categoryTotals.slice(0, 6);
 
@@ -64,12 +66,12 @@ const sampleSourceUrl = sampleItem?.source?.repo
         <div class="fm-sub-card">
           <div class="fm-sheet-by">Total Verified</div>
           <div class="fm-item-title">{total} Abilities</div>
-          <p class="fm-item-tagline">{featured} Featured (85+ craft) across {categories} domains.</p>
+          <p class="fm-item-tagline">{featured} Featured (85+ craft) across {categories} domains ({scannedCount} source-scanned, {hostedCount} hosted pointers).</p>
         </div>
         <div class="fm-sub-card">
           <div class="fm-sheet-by">Clean Static Scans</div>
           <div class="fm-item-title">{cleanCount} Clean ({cleanPct}%)</div>
-          <p class="fm-item-tagline">Zero static findings across every scanned file.</p>
+          <p class="fm-item-tagline">Zero static findings across {scannedCount} source-scanned Git abilities.</p>
         </div>
         <div class="fm-sub-card">
           <div class="fm-sheet-by">Reviewed Observations</div>
@@ -103,6 +105,11 @@ const sampleSourceUrl = sampleItem?.source?.repo
             <span class="fm-scan-dot is-danger" aria-hidden="true" />
             <span>Blocked threshold: ≥50 risk or critical rule (excluded before publish)</span>
           </span>
+          {hostedCount > 0 && (
+            <span class="fm-scan-legend-item">
+              <span>Hosted pointers (metadata-verified, not source-scanned): {hostedCount}</span>
+            </span>
+          )}
         </div>
       </div>
 

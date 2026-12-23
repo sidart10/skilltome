@@ -68,12 +68,15 @@ describe('@skilltome/web storefront contracts', () => {
     assert.match(src, /AI_APPS\s*=\s*\[\s*'Claude',\s*'ChatGPT',\s*'Antigravity',\s*'Codex',\s*'Grokbot'\s*\]/);
   });
 
-  it('security-reports.json includes real NVIDIA SkillSpector reports for all compiled abilities', () => {
+  it('security-reports.json includes real NVIDIA SkillSpector reports for source-scanned Git abilities (excluding hosted pointers)', () => {
     const catalog = JSON.parse(fs.readFileSync(path.join(webRoot, 'src/data/catalog.json'), 'utf8'));
+    const gitItems = catalog.items.filter((i) => (i.source?.kind ?? 'git') === 'git');
     const secPath = path.join(webRoot, 'src/data/security-reports.json');
     assert.equal(fs.existsSync(secPath), true, 'Expected security-reports.json to be generated');
     const sec = JSON.parse(fs.readFileSync(secPath, 'utf8'));
-    assert.equal(sec.totalScanned, catalog.items.length);
+    assert.equal(sec.totalScanned, gitItems.length);
+    assert.equal(sec.reports['grok-bot-engineer'], undefined);
+    assert.equal(sec.reports['supabase-data-mcp'], undefined);
     assert.equal(sec.scannerVersion, '2.12.0');
     assert.ok(sec.maxRisk < 50);
   });
@@ -458,6 +461,16 @@ describe('@skilltome/web storefront contracts', () => {
     assert.match(themeJs, /toHexColor/);
     assert.match(themeJs, /getImageData/);
     assert.match(themeJs, /data-pending-app/);
+    const paramSetMatch = themeJs.match(/NON_CLAUDE_APP_PARAMS\s*=\s*new Set\(\[([\s\S]*?)\]\)/);
+    assert.ok(paramSetMatch, 'Expected NON_CLAUDE_APP_PARAMS Set in theme.js');
+    const themeAppParams = [...paramSetMatch[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    assert.ok(themeAppParams.includes('openai'), 'theme.js NON_CLAUDE_APP_PARAMS must include openai');
+    assert.ok(themeAppParams.includes('grokbuild'), 'theme.js NON_CLAUDE_APP_PARAMS must include grokbuild');
+    assert.equal(themeAppParams.includes('grok'), false, 'theme.js NON_CLAUDE_APP_PARAMS must omit invalid grok alias');
+    for (const slug of themeAppParams) {
+      const resolvedApp = actionsMod.parseAppQueryParam(slug);
+      assert.ok(resolvedApp && resolvedApp !== 'Claude', `theme.js slug "${slug}" must resolve to a non-Claude app, got ${resolvedApp}`);
+    }
     const appCssSrc = fs.readFileSync(path.join(webRoot, 'src/styles/app.css'), 'utf8');
     assert.match(appCssSrc, /html\[data-pending-app\]/);
     const layoutAstro = fs.readFileSync(path.join(webRoot, 'src/layouts/Layout.astro'), 'utf8');
@@ -604,7 +617,8 @@ describe('@skilltome/web storefront contracts', () => {
     assert.match(gallerySrc, /parseAppQueryParam/);
     assert.equal(gallerySrc.includes('Open /grokbot'), false);
     assert.match(gallerySrc, /removeAttribute\('data-pending-app'\)/);
-    assert.match(gallerySrc, /!catalogLoaded\s*&&\s*!indexFailed\s*\?/);
+    assert.match(gallerySrc, /isLoadingSelectedApp/);
+    assert.match(gallerySrc, /!catalogLoaded\s*&&\s*!indexFailed/);
     assert.match(gallerySrc, /KitLifecycleBadge/);
     assert.match(modalSrc, /Details &amp; source/);
     assert.match(modalSrc, /formatCompatPills/);
@@ -635,7 +649,8 @@ describe('@skilltome/web storefront contracts', () => {
     assert.equal(fs.existsSync(path.join(webRoot, 'src/data/security-summary.json')), true);
     const summary = JSON.parse(fs.readFileSync(path.join(webRoot, 'src/data/security-summary.json'), 'utf8'));
     const catalog = JSON.parse(fs.readFileSync(path.join(webRoot, 'src/data/catalog.json'), 'utf8'));
-    assert.equal(summary.totalScanned, catalog.items.length);
+    const gitCount = catalog.items.filter((i) => (i.source?.kind ?? 'git') === 'git').length;
+    assert.equal(summary.totalScanned, gitCount);
     assert.ok(fs.statSync(path.join(webRoot, 'src/data/security-summary.json')).size < 25_000);
 
     const headers = fs.readFileSync(path.join(webRoot, 'public/_headers'), 'utf8');
@@ -685,12 +700,16 @@ describe('@skilltome/web storefront contracts', () => {
         assert.equal(fs.existsSync(shardPath), true, `Missing built /llms-${shard}.txt`);
       }
 
-      // Regression: marketplace-listing items never emit 404 .zip links, false [Permissive], or License: undefined
+      // Regression: marketplace-listing items never emit 404 .zip links, false [Permissive], License: undefined, or synthetic securityReports
       const botJson = JSON.parse(fs.readFileSync(path.join(distDir, 'api/v1/abilities/grok-bot-engineer.json'), 'utf8'));
       assert.equal(botJson.downloads.zip, null);
       assert.equal(botJson.downloads.skill, null);
       assert.equal(botJson.links.upstream, 'https://x.ai/bot/SxqbG1NT5qEw7ggmHqQu_');
       assert.equal(botJson.ability.audit.sourceScanned, false);
+      assert.equal(botJson.securityReport, null);
+
+      const remoteMcpJson = JSON.parse(fs.readFileSync(path.join(distDir, 'api/v1/abilities/supabase-data-mcp.json'), 'utf8'));
+      assert.equal(remoteMcpJson.securityReport, null);
 
       for (const feedName of ['llms.txt', 'llms-agents.txt', 'llms-full.txt']) {
         const txt = fs.readFileSync(path.join(distDir, feedName), 'utf8');
@@ -777,4 +796,5 @@ describe('@skilltome/web storefront contracts', () => {
       );
     }
   });
+
 });

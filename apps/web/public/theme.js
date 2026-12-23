@@ -1,12 +1,13 @@
 (() => {
   const NON_CLAUDE_APP_PARAMS = new Set([
     'chatgpt',
+    'openai',
     'antigravity',
     'codex',
     'grokbot',
     'grok-bot',
     'grok-build',
-    'grok',
+    'grokbuild',
     'cursor',
     'vscode',
     'vs-code',

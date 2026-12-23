@@ -1761,6 +1761,41 @@ export function ok() { return true; }
         );
       }
 
+      // Add a pointer-only marketplace-listing agent to verify zero bundles & null securityReport in both paths
+      const agentsRegDir = path.join(tmp, 'registry/agents');
+      fs.mkdirSync(agentsRegDir, { recursive: true });
+      const mpId = 'hosted-demo-bot';
+      fs.writeFileSync(
+        path.join(agentsRegDir, `${mpId}.json`),
+        JSON.stringify({
+          id: mpId,
+          type: 'agent',
+          source: {
+            kind: 'marketplace-listing',
+            vendor: 'xAI',
+            marketplace: 'grok-marketplace',
+            listingUrl: 'https://x.ai/bot/SxqbG1NT5qEw7ggmHqQu_',
+          },
+          install: { hasSkillMd: false, marketplaceIds: { 'grok-bot-template': 'SxqbG1NT5qEw7ggmHqQu_' } },
+          storefront: {
+            displayName: 'Hosted Demo Bot',
+            category: 'engineering',
+            tagline: 'Pointer-only hosted bot fixture for shard parity.',
+            plainSummary: 'Ensures single-pass and sharded compilation emit zero bundles and zero fake static scans.',
+            highlights: ['Grok Marketplace', 'No local bundle'],
+            artifactSeed: 'frosted-orb-ring',
+          },
+        }, null, 2)
+      );
+      const mpHash = crypto.createHash('sha256').update('https://x.ai/bot/SxqbG1NT5qEw7ggmHqQu_').digest('hex').slice(0, 8);
+      const mpMatDir = path.join(cacheRoot, '_marketplace', `${mpId}_${mpHash}`);
+      fs.mkdirSync(mpMatDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(mpMatDir, '.skilltome-materialized.json'),
+        JSON.stringify({ kind: 'marketplace-listing', listingUrl: 'https://x.ai/bot/SxqbG1NT5qEw7ggmHqQu_' }),
+        'utf8'
+      );
+
       const fixedTs = '2026-12-22T12:00:00.000Z';
       const deterministicJudge = async ({ manifest }) => ({
         securityVerdict: 'pass',
@@ -1786,12 +1821,16 @@ export function ok() { return true; }
       fs.mkdirSync(path.join(mergedDir, 'security-reports'), { recursive: true });
       fs.writeFileSync(path.join(mergedDir, 'security-reports/stale-orphan.json'), '{}', 'utf8');
 
+      const singleBundlesDir = path.join(singleDir, 'bundles');
+      const mergedBundlesDir = path.join(mergedDir, 'bundles');
+
       await compileCatalog({
         registryDir: path.join(tmp, 'registry'),
         catalogOutPath: path.join(singleDir, 'catalog.json'),
         securityReportsOutPath: path.join(singleDir, 'security-reports.json'),
         securityReportsDir: path.join(singleDir, 'security-reports'),
         securitySummaryOutPath: path.join(singleDir, 'security-summary.json'),
+        bundlesDir: singleBundlesDir,
         shortDocsDir: path.join(singleDir, 'short-docs'),
         cacheRoot,
         inspectionCachePath: path.join(tmp, 'single-cache.json'),
@@ -1810,6 +1849,7 @@ export function ok() { return true; }
           totalShards: 4,
           shardOutPath: shardOut,
           registryDir: path.join(tmp, 'registry'),
+          bundlesDir: mergedBundlesDir,
           cacheRoot,
           inspectionCachePath: path.join(tmp, `shard-cache-${s}.json`),
           offline: true,
@@ -1825,6 +1865,7 @@ export function ok() { return true; }
         securityReportsOutPath: path.join(mergedDir, 'security-reports.json'),
         securityReportsDir: path.join(mergedDir, 'security-reports'),
         securitySummaryOutPath: path.join(mergedDir, 'security-summary.json'),
+        bundlesDir: mergedBundlesDir,
         shortDocsDir: path.join(mergedDir, 'short-docs'),
         generatedAt: fixedTs,
       });
@@ -1839,6 +1880,24 @@ export function ok() { return true; }
           `${file} differed between single-pass and 4-way shard+merge`
         );
       }
+
+      const singleBundles = fs.readdirSync(singleBundlesDir).sort();
+      const mergedBundles = fs.readdirSync(mergedBundlesDir).sort();
+      assert.deepEqual(singleBundles, mergedBundles);
+      assert.equal(
+        singleBundles.some((f) => f.startsWith(mpId)),
+        false,
+        `Single-pass must emit zero bundles for marketplace-listing ${mpId}`
+      );
+      assert.equal(
+        mergedBundles.some((f) => f.startsWith(mpId)),
+        false,
+        `Sharded build must emit zero bundles for marketplace-listing ${mpId}`
+      );
+
+      const singleSecJson = JSON.parse(fs.readFileSync(path.join(singleDir, 'security-reports.json'), 'utf8'));
+      assert.equal(singleSecJson.reports[mpId], undefined, 'marketplace-listing must not have a static security report');
+      assert.equal(singleSecJson.totalScanned, fixtureIds.length, 'totalScanned must count only source-scanned Git items');
 
       const singleReports = fs.readdirSync(path.join(singleDir, 'security-reports')).sort();
       const mergedReports = fs.readdirSync(path.join(mergedDir, 'security-reports')).sort();

@@ -151,6 +151,7 @@ export default function SkilltomeGallery({
   const items = catalogItems;
 
   const [selectedApp, setSelectedAppState] = useState<AiApp>('Claude');
+  const [appParamSynced, setAppParamSynced] = useState(false);
   const [selectedType, setSelectedType] = useState<'all' | CatalogItemType>('all');
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedCreators, setSelectedCreators] = useState<string[]>([]);
@@ -233,6 +234,7 @@ export default function SkilltomeGallery({
       const fromUrl = parseAppQueryParam(params.get('app'));
       if (fromUrl) setSelectedAppState(fromUrl);
     } catch {}
+    setAppParamSynced(true);
 
     const onToggleKitTray = () => setKitOpen((v) => !v);
     window.addEventListener('skilltome-toggle-kit-tray', onToggleKitTray);
@@ -324,17 +326,14 @@ export default function SkilltomeGallery({
     };
   }, [itemsProp, indexUrl]);
 
-  // Clear pending ?app= fade once the full catalog loads, fails, or default Claude renders
+  // Clear pre-hydration ?app= fade right after syncing ?app= so loading UI is visible during fetch
   useEffect(() => {
-    try {
-      const hasAppParam = Boolean(new URLSearchParams(window.location.search).get('app'));
-      if (catalogLoaded || indexFailed || (!hasAppParam && selectedApp === 'Claude')) {
+    if (appParamSynced || catalogLoaded || indexFailed) {
+      try {
         document.documentElement.removeAttribute('data-pending-app');
-      }
-    } catch {
-      document.documentElement.removeAttribute('data-pending-app');
+      } catch {}
     }
-  }, [catalogLoaded, indexFailed, selectedApp]);
+  }, [appParamSynced, catalogLoaded, indexFailed]);
 
   // Reset pagination whenever filters/search/sort/app change
   useEffect(() => {
@@ -651,6 +650,7 @@ export default function SkilltomeGallery({
     query.trim() !== '';
 
   const isExtraAppActive = (EXTRA_AI_APPS as readonly string[]).includes(selectedApp);
+  const isLoadingSelectedApp = !catalogLoaded && !indexFailed && selectedApp !== 'Claude';
   const displayTotalCount = catalogLoaded
     ? filteredItems.length
     : selectedApp === 'Claude' && !hasActiveFilters
@@ -971,12 +971,17 @@ export default function SkilltomeGallery({
 
       <div className="fm-results-meta">
         <span>
-          {viewMode === 'trending'
-            ? `Top ${leaderboardItems.length} of ${displayTotalCount}`
-            : `Showing ${visibleItems.length} of ${displayTotalCount}`}{' '}
-          {displayTotalCount === 1 ? 'ability' : 'abilities'}
-          {!catalogLoaded && !indexFailed && hasActiveFilters ? ' (loading full catalog…)' : ''} ·{' '}
-          {appDisplayLabel(selectedApp)}
+          {isLoadingSelectedApp
+            ? `Loading abilities… · ${appDisplayLabel(selectedApp)}`
+            : `${
+                viewMode === 'trending'
+                  ? `Top ${leaderboardItems.length} of ${displayTotalCount}`
+                  : `Showing ${visibleItems.length} of ${displayTotalCount}`
+              } ${displayTotalCount === 1 ? 'ability' : 'abilities'}${
+                !catalogLoaded && !indexFailed && hasActiveFilters
+                  ? ' (loading full catalog…)'
+                  : ''
+              } · ${appDisplayLabel(selectedApp)}`}
         </span>
         <div className="fm-results-actions">
           {hasActiveFilters &&
@@ -1102,34 +1107,32 @@ export default function SkilltomeGallery({
         </main>
       ) : (
         <main className="fm-gallery" aria-label="Verified abilities gallery">
-          {visibleItems.length === 0 ? (
-            !catalogLoaded && !indexFailed ? (
-              <div className="fm-empty" role="status" aria-live="polite">
-                <p className="fm-item-title">
-                  Loading abilities for {appDisplayLabel(selectedApp)}…
-                </p>
-              </div>
-            ) : (
-              <div className="fm-empty">
-                <p className="fm-item-title">
-                  No abilities match {query ? `“${query}”` : 'these filters'} for{' '}
-                  {appDisplayLabel(selectedApp)} yet.
-                </p>
-                <p className="fm-item-tagline" style={{ marginTop: 'var(--fm-space-2)' }}>
-                  Try another keyword, switch AI apps, or reset filters.
-                </p>
-                {hasActiveFilters && (
-                  <button
-                    type="button"
-                    className="fm-btn-glass"
-                    style={{ marginTop: 'var(--fm-space-4)' }}
-                    onClick={resetFilters}
-                  >
-                    Show all for {appDisplayLabel(selectedApp)}
-                  </button>
-                )}
-              </div>
-            )
+          {isLoadingSelectedApp || (visibleItems.length === 0 && !catalogLoaded && !indexFailed) ? (
+            <div className="fm-empty" role="status" aria-live="polite">
+              <p className="fm-item-title">
+                Loading abilities for {appDisplayLabel(selectedApp)}…
+              </p>
+            </div>
+          ) : visibleItems.length === 0 ? (
+            <div className="fm-empty">
+              <p className="fm-item-title">
+                No abilities match {query ? `“${query}”` : 'these filters'} for{' '}
+                {appDisplayLabel(selectedApp)} yet.
+              </p>
+              <p className="fm-item-tagline" style={{ marginTop: 'var(--fm-space-2)' }}>
+                Try another keyword, switch AI apps, or reset filters.
+              </p>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  className="fm-btn-glass"
+                  style={{ marginTop: 'var(--fm-space-4)' }}
+                  onClick={resetFilters}
+                >
+                  Show all for {appDisplayLabel(selectedApp)}
+                </button>
+              )}
+            </div>
           ) : (
             visibleItems.map((item) => (
               <AbilityCard

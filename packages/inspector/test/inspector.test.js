@@ -1643,6 +1643,7 @@ process.exit(2);
       });
       assert.equal(res.decision, 'publish');
       assert.equal(res.compiledManifest.audit.sourceScanned, false);
+      assert.equal(res.securityReport, null);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

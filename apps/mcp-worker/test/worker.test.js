@@ -245,7 +245,7 @@ describe('@skilltome/mcp-worker — MCP JSON-RPC 2.0 against compiled catalog.js
     });
     assert.equal(
       copilotRes.body.result.structuredContent.cli.command,
-      `npx skilltome add ${target.id}`
+      `npx skilltome add ${target.id} --agent copilot`
     );
 
     const antigravityRes = await rpcCall(worker, env, {
@@ -1652,6 +1652,8 @@ describe('@skilltome/mcp-worker — Wave 2 Better Auth, Cloud Kit, MCP tokens & 
     const mpGuide = mpGuideRes.rpc.result.structuredContent;
     assert.equal(mpGuide.everyday.downloadUrl, 'https://x.ai/bot/SxqbG1NT5qEw7ggmHqQu_');
     assert.equal(mpGuide.license, null);
+    assert.equal(mpGuide.cli.command, null);
+    assert.equal(mpGuide.cli.verifyCommand, null);
 
     const mpInspectRes = await handleMcpRequest(
       {
@@ -1665,5 +1667,94 @@ describe('@skilltome/mcp-worker — Wave 2 Better Auth, Cloud Kit, MCP tokens & 
     );
     assert.equal(mpInspectRes.rpc.result.structuredContent.downloadUrls.bundleUrl, null);
     assert.equal(mpInspectRes.rpc.result.structuredContent.downloadUrls.zipUrl, null);
+
+    // vscode alias + mcp-registry deeplink + --agent copilot
+    const remoteMcpCatalog = {
+      ...mpCatalog,
+      items: [
+        ...mpCatalog.items,
+        {
+          id: 'fixture-reg-mcp',
+          type: 'mcp',
+          source: { kind: 'remote-mcp', remoteUrl: 'https://mcp.example.com/mcp', vendor: 'Example', license: 'MIT' },
+          install: { hasSkillMd: false, remoteUrl: 'https://mcp.example.com/mcp', marketplaceIds: { 'mcp-registry': 'com.example/mcp' } },
+          storefront: {
+            displayName: 'Fixture Reg MCP',
+            category: 'engineering',
+            tagline: 'Remote MCP fixture with Official Registry ID.',
+            highlights: ['Hosted HTTPS', 'Registry ID'],
+            artifactSeed: 'translucent-hex-prism',
+          },
+          audit: {
+            contentHash: 'f'.repeat(64),
+            rubricVersion: '2.0',
+            skillspectorRisk: 0,
+            securityVerdict: 'pass',
+            sourceScanned: false,
+            craftScore: 80,
+            tier: 'listed',
+            harnessCompat: {
+              'claude-code': 'native',
+              codex: 'native',
+              cursor: 'native',
+              opencode: 'native',
+              'gemini-cli': 'native',
+              'copilot-cli': 'native',
+              chatgpt: 'native',
+              antigravity: 'native',
+              'grok-bot': 'native',
+              'grok-build': 'native',
+            },
+          },
+        },
+      ],
+    };
+    const vsCodeGuideRes = await handleMcpRequest(
+      {
+        jsonrpc: '2.0',
+        id: 'vscode-guide',
+        method: 'tools/call',
+        params: { name: 'get_install_guide', arguments: { id: 'fixture-reg-mcp', platform: 'vscode' } },
+      },
+      remoteMcpCatalog,
+      {}
+    );
+    const vsCodeGuide = vsCodeGuideRes.rpc.result.structuredContent;
+    assert.equal(
+      vsCodeGuide.everyday.downloadUrl,
+      'https://vscode.dev/redirect?url=vscode%3Amcp%2Fby-name%2Fcom.example%2Fmcp'
+    );
+    assert.equal(vsCodeGuide.cli.command, 'npx skilltome add fixture-reg-mcp --agent copilot');
+
+    // cursor / grok-build remote-mcp returns cursor:// deeplink
+    const cursorGuideRes = await handleMcpRequest(
+      {
+        jsonrpc: '2.0',
+        id: 'cursor-guide',
+        method: 'tools/call',
+        params: { name: 'get_install_guide', arguments: { id: 'fixture-reg-mcp', platform: 'cursor' } },
+      },
+      remoteMcpCatalog,
+      {}
+    );
+    assert.match(
+      cursorGuideRes.rpc.result.structuredContent.everyday.downloadUrl,
+      /^cursor:\/\/anysphere\.cursor-deeplink\/mcp\/install\?name=fixture-reg-mcp&config=/
+    );
+
+    // claude-desktop search_abilities excludes claude-code: unsupported Grok-only bot and includes Claude-compatible remote MCP
+    const claudeDesktopSearchRes = await handleMcpRequest(
+      {
+        jsonrpc: '2.0',
+        id: 'cd-search',
+        method: 'tools/call',
+        params: { name: 'search_abilities', arguments: { query: 'fixture', platform: 'claude-desktop', limit: 50 } },
+      },
+      remoteMcpCatalog,
+      {}
+    );
+    const cdIds = claudeDesktopSearchRes.rpc.result.structuredContent.items.map((i) => i.id);
+    assert.equal(cdIds.includes('fixture-grok-bot'), false, 'claude-desktop must exclude claude-code: unsupported Grok-only bot');
+    assert.equal(cdIds.includes('fixture-reg-mcp'), true, 'claude-desktop must include Claude-compatible remote MCP');
   });
 });

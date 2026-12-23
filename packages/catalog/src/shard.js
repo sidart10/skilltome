@@ -124,8 +124,13 @@ export async function compileCatalogShard({
           },
         };
         const baseOrigin = String(publicBaseUrl || DEFAULT_PUBLIC_BASE_URL).replace(/\/+$/, '');
-        const rootSkill = detectRootSkillMd(dirPath);
-        const hasSkillMd = compiled.type !== 'mcp' && rootSkill.found;
+        const isMarketplaceListing = compiled.source?.kind === 'marketplace-listing';
+        const isMetadataOnly =
+          isMarketplaceListing || compiled.source?.kind === 'remote-mcp';
+        const rootSkill = isMarketplaceListing
+          ? { found: false, filename: null }
+          : detectRootSkillMd(dirPath);
+        const hasSkillMd = !isMarketplaceListing && compiled.type !== 'mcp' && rootSkill.found;
         const mcpbManifest = compiled.type === 'mcp' ? buildMcpbManifest(compiled, dirPath) : null;
         const nextInstall = {
           ...(compiled.install || {}),
@@ -145,15 +150,16 @@ export async function compileCatalogShard({
           continue;
         }
 
-        const securityReport = result.securityReport
-          ? {
-              ...result.securityReport,
-              ...(compiled.type === 'mcp' ? { mcpRuntimeExternal: true } : {}),
-            }
-          : null;
+        const securityReport =
+          !isMetadataOnly && result.securityReport
+            ? {
+                ...result.securityReport,
+                ...(compiled.type === 'mcp' ? { mcpRuntimeExternal: true } : {}),
+              }
+            : null;
 
         let shortDocContent = null;
-        if (compiled.type !== 'mcp' && rootSkill?.found && rootSkill.filename) {
+        if (!isMarketplaceListing && compiled.type !== 'mcp' && rootSkill?.found && rootSkill.filename) {
           const rawContent = fs
             .readFileSync(path.join(dirPath, rootSkill.filename), 'utf8')
             .replace(/\r\n/g, '\n')
@@ -162,7 +168,7 @@ export async function compileCatalogShard({
         }
 
         const bundleFiles = [];
-        if (bundlesDir) {
+        if (bundlesDir && !isMarketplaceListing) {
           const built = buildEverydayBundles(compiled, dirPath, bundlesDir, { mcpbManifest });
           bundleFiles.push(path.basename(built.bundlePath));
           if (built.mcpbPath) bundleFiles.push(path.basename(built.mcpbPath));

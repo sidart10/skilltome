@@ -365,6 +365,10 @@ describe('Ticket 32 — End-to-end runDiscovery with tree expansion, Stage 1/2 i
             discoverySource: 'anthropics/claude-plugins-official',
             displayName: 'Mkt Official',
             tagline: 'Official verified marketplace plugin for everyday workflows.',
+            marketplaceIds: {
+              'grok-bot': '408',
+              'grok-marketplace': 'stripe/stripe',
+            },
           },
         ],
         skipped: [],
@@ -409,6 +413,10 @@ describe('Ticket 32 — End-to-end runDiscovery with tree expansion, Stage 1/2 i
 
       const byId = new Map(dryReport.additions.map((a) => [a.id, a]));
       assert.equal(byId.get('mkt-official').trustTier, 'A');
+      assert.deepEqual(byId.get('mkt-official').manifest.install?.marketplaceIds, {
+        'grok-bot': '408',
+        'grok-marketplace': 'stripe/stripe',
+      });
       assert.equal(byId.get('alpha-tool').trustTier, 'B');
       assert.equal(byId.get('alpha-tool').autoMergeEligible, false);
       assert.equal(byId.get('beta-tool').trustTier, 'B');
