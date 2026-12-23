@@ -40,7 +40,7 @@ await check('GET / returns 200 HTML storefront', async () => {
   const res = await fetch(`${webUrl}/`, { signal: t() });
   assert.equal(res.status, 200);
   const html = await res.text();
-  assert.match(html, /One click, any AI app/i);
+  assert.match(html, /Verified abilities for every AI app/i);
 });
 
 await check('GET /setup, /trust, /submit, /kits, /grokbot (redirect), and /links return 200 HTML pages', async () => {
