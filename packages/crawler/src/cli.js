@@ -4,7 +4,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SpendCircuitBreaker, resolveStage2Judge } from '@skilltome/inspector';
 import { evaluateAutoMergeGate } from './auto-merge-gate.js';
-import { formatDiscoveryPrBody, runDiscovery } from './crawler.js';
+import { createGitHubClient, formatDiscoveryPrBody, runDiscovery } from './crawler.js';
+import {
+  createFileQuotaStore,
+  createMarketplaceFetcher,
+  createViralScoutRunner,
+} from './scout-runner.js';
 
 const ALLOWED_MODES = new Set(['official-sync', 'viral-scout', 'deep-audit', 'all']);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -80,9 +85,20 @@ const sourcesConfig = JSON.parse(
   fs.readFileSync(path.join(__dirname, 'sources.json'), 'utf8')
 );
 
+const github = createGitHubClient();
+const marketplaceFetcher = createMarketplaceFetcher({ github });
+const viralScoutRunner = createViralScoutRunner({
+  github,
+  token: process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '',
+  quotaStore: createFileQuotaStore(path.join(appRoot, '.cache/skillsmp-quota.json')),
+});
+
 const report = await runDiscovery({
   registryDir: path.join(appRoot, 'registry'),
   sourcesConfig,
+  github,
+  marketplaceFetcher,
+  viralScoutRunner,
   cacheRoot: path.join(appRoot, '.cache/upstream'),
   inspectionCachePath: path.join(appRoot, '.cache/inspection-cache.json'),
   judge,
