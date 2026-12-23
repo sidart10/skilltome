@@ -8,7 +8,7 @@
     "remoteUrl": "https://openvfx.ai/mcp",
     "authMode": "none",
     "repo": "open-era/OpenVFX",
-    "commit": "ae97a265741873b7215229868efe1db046dc2871",
+    "commit": "b3b4c6e89460d474e54e082a221477ac33fc4c4e",
     "license": "Zlib"
   },
   "storefront": {
