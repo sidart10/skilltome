@@ -23,7 +23,7 @@
         colorCanvas.width = 1;
         colorCanvas.height = 1;
       }
-      const ctx = colorCanvas.getContext('2d');
+      const ctx = colorCanvas.getContext('2d', { willReadFrequently: true });
       if (!ctx) return cssColor;
       ctx.clearRect(0, 0, 1, 1);
       ctx.fillStyle = 'rgba(0, 0, 0, 0)';

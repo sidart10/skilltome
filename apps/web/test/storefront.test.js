@@ -24,6 +24,7 @@ describe('@skilltome/web storefront contracts', () => {
       'src/lib/catalog-index.ts',
       'src/lib/security-reports.ts',
       'src/lib/llms-feeds.ts',
+      'src/lib/share.ts',
       'src/components/AbilityCard.tsx',
       'src/components/AbilityModal.tsx',
       'src/components/ActionGlyphs.tsx',
@@ -825,5 +826,19 @@ describe('@skilltome/web storefront contracts', () => {
       popoverIdx !== -1 && logoStripIdx !== -1 && popoverIdx < logoStripIdx,
       'Expected <InstallPopover to appear before fm-logo-strip in AbilityDetailTabs.tsx'
     );
+    const shareSrc = fs.readFileSync(path.join(webRoot, 'src/lib/share.ts'), 'utf8');
+    const actionsSrc = fs.readFileSync(path.join(webRoot, 'src/lib/install-actions.ts'), 'utf8');
+    const useKitSrc = fs.readFileSync(path.join(webRoot, 'src/hooks/useKitSync.ts'), 'utf8');
+    const accountDashSrc = fs.readFileSync(path.join(webRoot, 'src/components/AccountDashboard.tsx'), 'utf8');
+    assert.match(glyphsSrc, /export function ShareGlyph\(/);
+    assert.match(shareSrc, /navigator\.share/);
+    assert.match(popoverSrc, /ShareGlyph/);
+    assert.equal(popoverSrc.includes('Local MCP config file: .mcp.json'), false);
+    assert.equal(/>\s*Copy(\s+URL|\s+CLI)?\s*</i.test(popoverSrc), false);
+    assert.match(actionsSrc, /case 'ChatGPT':[\s\S]*?Settings → Apps & Connectors/);
+    assert.match(tabsSrc, /<ActionToast/);
+    assert.match(useKitSrc, /Saved to Cloud Kit/);
+    assert.match(accountDashSrc, /skilltome-my-kit/);
+    assert.match(accountDashSrc, /Share Kit/);
   });
 });

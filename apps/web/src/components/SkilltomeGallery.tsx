@@ -17,6 +17,7 @@ import {
   type CatalogItemType,
 } from '../lib/install-actions';
 import { useKitSync } from '../hooks/useKitSync';
+import { shareLink } from '../lib/share';
 import AbilityCard from './AbilityCard';
 import AbilityModal from './AbilityModal';
 import ActionToast, { type ToastNotice } from './ActionToast';
@@ -676,22 +677,43 @@ export default function SkilltomeGallery({
     } catch {}
   }
 
-  function shareKitLink() {
-    if (cloudKit?.isPublic && cloudKit.shareUrl) {
-      flashCopy(cloudKit.shareUrl, 'Link ready');
-      notify('Cloud Kit link ready', '', cloudKit.shareUrl);
-      return;
+  async function shareKitLink() {
+    const url =
+      cloudKit?.isPublic && cloudKit.shareUrl
+        ? cloudKit.shareUrl
+        : (() => {
+            const next = new URL(window.location.href);
+            next.hash = kitIds.length ? `kit=${kitIds.join(',')}` : '';
+            return next.toString();
+          })();
+    const result = await shareLink({
+      title: 'My Skilltome Kit',
+      text: `A curated stack of ${kitIds.length} verified AI ${kitIds.length === 1 ? 'ability' : 'abilities'} on Skilltome.`,
+      url,
+    });
+    if (result === 'shared') {
+      setCopiedNotice('Shared ✓');
+      if (flashCopyTimerRef.current !== null) window.clearTimeout(flashCopyTimerRef.current);
+      flashCopyTimerRef.current = window.setTimeout(() => setCopiedNotice(''), 2000);
+      notify('Shared Kit', `${kitIds.length} ${kitIds.length === 1 ? 'ability' : 'abilities'}`);
+    } else if (result === 'copied') {
+      setCopiedNotice('Link ready ✓');
+      if (flashCopyTimerRef.current !== null) window.clearTimeout(flashCopyTimerRef.current);
+      flashCopyTimerRef.current = window.setTimeout(() => setCopiedNotice(''), 2000);
+      notify(
+        cloudKit?.isPublic && cloudKit.shareUrl ? 'Cloud Kit link ready' : 'Kit link ready',
+        'Paste anywhere to share this Kit',
+        url
+      );
+    } else if (result === 'unavailable') {
+      notify('Kit link', 'Open the link below to share', url);
     }
-    const url = new URL(window.location.href);
-    url.hash = kitIds.length ? `kit=${kitIds.join(',')}` : '';
-    flashCopy(url.toString(), 'Link ready');
-    notify('Kit link ready', '', url.toString());
   }
 
   return (
     <>
       <section className="fm-hero">
-        <h1 className="fm-h1">One click, any AI app.</h1>
+        <h1 className="fm-h1">Verified abilities for every AI app.</h1>
         <p className="fm-sub">
           Curated skills, agents, plugins, and MCP servers for everyday work. Switch apps to filter what truly works in each one.
         </p>
@@ -1167,6 +1189,7 @@ export default function SkilltomeGallery({
         onClose={handleCloseModal}
         onToggleKit={toggleInKit}
         onDownload={handleDownloadEvent}
+        onNotify={notify}
       />
 
       {kitInstallOpen && installableKitItems.length > 0 && (
@@ -1188,6 +1211,7 @@ export default function SkilltomeGallery({
               selectedApp={selectedApp}
               onSelectApp={handleSelectApp}
               onDownload={handleDownloadEvent}
+              onNotify={notify}
               onClose={() => setKitInstallOpen(false)}
               title={`Install My Kit (${installableKitItems.length}) for ${appDisplayLabel(selectedApp)}`}
             />

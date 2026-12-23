@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 export interface ToastNotice {
   message: string;
@@ -14,8 +15,13 @@ export default function ActionToast({
   onDismiss: () => void;
 }) {
   const [uriVisible, setUriVisible] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const onDismissRef = useRef(onDismiss);
   onDismissRef.current = onDismiss;
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     setUriVisible(false);
@@ -24,13 +30,13 @@ export default function ActionToast({
     return () => window.clearTimeout(id);
   }, [notice]);
 
-  if (!notice) return null;
+  if (!notice || !mounted) return null;
 
   const isCommand = Boolean(
     notice.uri && !notice.uri.includes('://') && !notice.uri.startsWith('/')
   );
 
-  return (
+  const toast = (
     <div className="fm-toast" role="status" aria-live="polite">
       <div className="fm-toast-top">
         <span className="fm-toast-title">
@@ -69,4 +75,6 @@ export default function ActionToast({
       {notice.uri && uriVisible && <div className="fm-toast-uri">{notice.uri}</div>}
     </div>
   );
+
+  return createPortal(toast, document.body);
 }

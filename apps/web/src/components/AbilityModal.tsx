@@ -28,6 +28,7 @@ export interface AbilityModalProps {
   onClose: () => void;
   onToggleKit: (id: string) => void;
   onDownload?: (id: string) => void;
+  onNotify?: (message: string, sub?: string, uri?: string) => void;
 }
 
 export default function AbilityModal({
@@ -38,6 +39,7 @@ export default function AbilityModal({
   onClose,
   onToggleKit,
   onDownload,
+  onNotify,
 }: AbilityModalProps) {
   const [tab, setTab] = useState<DetailTab>('details');
   const [detailAbility, setDetailAbility] = useState<CatalogItem | null>(null);
@@ -280,6 +282,7 @@ export default function AbilityModal({
             inKit={inKit}
             onToggleKit={onToggleKit}
             onDownload={onDownload}
+            onNotify={onNotify}
           />
 
           <div

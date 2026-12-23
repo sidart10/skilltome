@@ -246,6 +246,10 @@ export function useKitSync({
           setCloudKit(updated);
           setKitIds(updated.abilityIds);
           kitIdsRef.current = updated.abilityIds;
+          onNotify(
+            adding ? 'Saved to Cloud Kit' : 'Removed from Cloud Kit',
+            adding ? 'Available in connected Skilltome MCP apps' : undefined
+          );
         }).catch(() => {
           if (syncGenRef.current !== activeSyncGen || authUserRef.current?.id !== activeUser.id) return;
           setKitIds((prev) =>
@@ -255,6 +259,8 @@ export function useKitSync({
         });
       } else if (adding) {
         onNotify('Saved on this device', 'Sign in on Account to sync across MCP apps');
+      } else {
+        onNotify('Removed from My Kit');
       }
     },
     [onNotify, onRecordKitAdd]

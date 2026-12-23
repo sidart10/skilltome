@@ -3381,12 +3381,13 @@ body {
     white-space: nowrap;
   }
   .fm-install-body > .fm-sheet-actions > .fm-btn-primary {
-    flex: 1 1 auto;
-    min-height: 40px;
+    flex: 1 0 100%;
+    min-height: 42px;
   }
   .fm-install-body > .fm-sheet-actions > .fm-btn-glass {
+    flex: 1 1 120px;
     min-height: 40px;
-    padding: 0 14px;
+    padding: 0 12px;
   }
   .fm-search,
   .fm-submit-input,

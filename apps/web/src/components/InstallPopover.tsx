@@ -17,8 +17,9 @@ import {
   type AiApp,
   type CatalogItem,
 } from '../lib/install-actions';
+import { shareLink } from '../lib/share';
 import { buildShortAbilityUrl } from '../lib/short-doc';
-import { CheckGlyph, ClipboardGlyph, DownloadGlyph } from './ActionGlyphs';
+import { CheckGlyph, ClipboardGlyph, DownloadGlyph, ShareGlyph } from './ActionGlyphs';
 import { PlatformLogo } from './PlatformLogo';
 
 export const AI_APPS = ['Claude', 'ChatGPT', 'Antigravity', 'Codex', 'Grokbot'] as const;
@@ -53,6 +54,7 @@ export interface InstallPopoverProps {
   onDownload?: (id: string) => void;
   inKit?: boolean;
   onToggleKit?: (id: string) => void;
+  onNotify?: (message: string, sub?: string, uri?: string) => void;
   title?: string;
 }
 
@@ -64,14 +66,17 @@ export function InstallPopover({
   onDownload,
   inKit = false,
   onToggleKit,
+  onNotify,
   title,
 }: InstallPopoverProps) {
   const [localApp, setLocalApp] = useState<AiApp>(selectedApp);
   const [moreAppsOpen, setMoreAppsOpen] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string>('');
+  const [shareState, setShareState] = useState<'' | 'shared' | 'copied'>('');
   const [showMoreOptions, setShowMoreOptions] = useState(false);
   const moreAppsWrapRef = useRef<HTMLDivElement>(null);
   const copyTimerRef = useRef<number | null>(null);
+  const shareTimerRef = useRef<number | null>(null);
 
   const activeApp: AiApp = onSelectApp ? selectedApp : localApp;
   const activeLabel = appDisplayLabel(activeApp);
@@ -88,6 +93,7 @@ export function InstallPopover({
   useEffect(() => {
     return () => {
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      if (shareTimerRef.current !== null) window.clearTimeout(shareTimerRef.current);
     };
   }, []);
 
@@ -169,57 +175,167 @@ export function InstallPopover({
         singleAction.href &&
         isSafeActionHref(singleAction.href)
     );
-  const showGrokCliRow =
-    activeApp === 'Grok Build' &&
+  const isCliFirstApp =
+    activeApp === 'Antigravity' ||
+    activeApp === 'Codex' ||
+    activeApp === 'Grok Build' ||
+    activeApp === 'VS Code';
+  const showDevCliRow =
+    isCliFirstApp &&
     !isVerifiedExternalLink &&
     !singleRemoteUrl &&
     !singleIsMarketplace &&
     !(primaryItem && primaryItem.type === 'mcp' && !singleMcpbHref);
 
-  const stepOne = (() => {
-    if (singleIsMarketplace) {
-      return isVerifiedExternalLink
-        ? `Click "${singleAction?.label}" above to open the native marketplace dialog and add it.`
-        : `Switch to a supported platform tab above to open this listing in its native marketplace.`;
+  async function handleShareAbility() {
+    if (!primaryItem) return;
+    const origin =
+      typeof window !== 'undefined' &&
+      (window.location.protocol === 'https:' || window.location.protocol === 'http:') &&
+      (window.location.hostname === 'skilltome.xyz' || window.location.hostname.endsWith('.skilltome.xyz'))
+        ? window.location.origin
+        : 'https://skilltome.xyz';
+    const url = `${origin}/ability/${encodeURIComponent(primaryItem.id)}`;
+    const result = await shareLink({
+      title: primaryItem.storefront.displayName,
+      text: primaryItem.storefront.tagline,
+      url,
+    });
+    if (result === 'shared') {
+      setShareState('shared');
+      if (shareTimerRef.current !== null) window.clearTimeout(shareTimerRef.current);
+      shareTimerRef.current = window.setTimeout(() => setShareState(''), 1800);
+      onNotify?.('Shared ability', primaryItem.storefront.displayName);
+    } else if (result === 'copied') {
+      setShareState('copied');
+      if (shareTimerRef.current !== null) window.clearTimeout(shareTimerRef.current);
+      shareTimerRef.current = window.setTimeout(() => setShareState(''), 1800);
+      onNotify?.('Share link ready', 'Paste anywhere to share this ability', url);
+    } else if (result === 'unavailable') {
+      onNotify?.('Share link', 'Open CLI command & short link below to grab the URL', url);
     }
-    if (activeApp === 'Grokbot') {
-      if (singleRemoteUrl) return 'Open Grok Bot → Connect apps and paste the remote MCP endpoint above.';
-      if (isVerifiedExternalLink) return `Click "${singleAction?.label}" above to add this directly inside Grok Bot.`;
-      return 'Open official Grok Bot links above, or connect Skilltome personal MCP once to load saved items.';
-    }
-    if (activeApp === 'ChatGPT') {
-      if (isVerifiedExternalLink) return `Click "${singleAction?.label}" above to open it directly in ChatGPT.`;
-      if (singleRemoteUrl) return 'Add the remote MCP endpoint under ChatGPT Settings → Connectors.';
-      return 'Save to My Kit and connect your personal Skilltome MCP endpoint once for instant access.';
-    }
-    if (activeApp === 'Claude') {
-      if (singleMcpbHref) return 'Download the .mcpb bundle and double-click it to install in Claude Desktop.';
-      if (claudePluginCmd) return 'Run the official Claude Code plugin command above, or save it to My Kit.';
-      if (singleHasSkillMd) return 'Save to My Kit for Skilltome MCP, or drop the .skill file into Claude Skills.';
-      return 'Save to My Kit to load via Skilltome MCP, or download the archive below.';
-    }
-    if (activeApp === 'Grok Build') {
-      if (isVerifiedExternalLink) return `Use "${singleAction?.label}" above or install via CLI in CLI command & short link.`;
-      if (singleRemoteUrl) return 'Use the verified Grok Build (Cursor) link above or run grok mcp add.';
-      return `Run the CLI command above to install into ${nativeMeta.skillsDir} (shared with Cursor).`;
-    }
-    if (isVerifiedExternalLink) {
-      return `Click "${singleAction?.label}" above to open the native ${activeLabel} install dialog.`;
-    }
-    return `Local skills live in ${nativeMeta.skillsDir}. Save to My Kit for instant MCP access.`;
-  })();
+  }
 
-  const stepTwo = (() => {
+  const { stepOne, stepTwo } = ((): { stepOne: string; stepTwo: string } => {
+    if (!isSingle || !primaryItem) {
+      return {
+        stepOne: 'Download individual bundles or save the Kit to access via Skilltome MCP.',
+        stepTwo: 'Or run the CLI sync command below to install everything at once.',
+      };
+    }
+
     if (singleIsMarketplace) {
-      return 'Pointer-only listing hosted directly by the vendor. Nothing is downloaded locally.';
+      return {
+        stepOne: isVerifiedExternalLink
+          ? `Open "${singleAction?.label}" above to add it directly from the vendor's marketplace.`
+          : 'Switch to a supported platform tab above to open this listing in its native marketplace.',
+        stepTwo: 'Pointer-only listing hosted directly by the vendor — nothing is downloaded locally.',
+      };
     }
-    if (activeApp === 'Grokbot') {
-      return `Personal MCP endpoint: ${SKILLTOME_MCP_URL}/personal`;
+
+    if (primaryItem.type === 'mcp' && singleRemoteUrl) {
+      if (activeApp === 'Claude') {
+        return {
+          stepOne: 'Claude Desktop / Claude.ai: open Settings → Connectors and paste the HTTPS endpoint above.',
+          stepTwo: 'Claude Code CLI: run the CLI command below to write it into .mcp.json.',
+        };
+      }
+      if (activeApp === 'ChatGPT') {
+        return {
+          stepOne: 'Open ChatGPT → Settings → Apps & Connectors → Create and paste the HTTPS endpoint above.',
+          stepTwo: 'Runs remotely over HTTPS — no local files or terminal needed.',
+        };
+      }
+      if (activeApp === 'Grokbot') {
+        return {
+          stepOne: 'Open Grok Bot → Connect apps and paste the HTTPS endpoint above.',
+          stepTwo: 'Runs remotely in the cloud — no local install needed.',
+        };
+      }
+      return {
+        stepOne: isVerifiedExternalLink
+          ? `Tap "${singleAction?.label}" above or add the HTTPS endpoint to ${nativeMeta.configFile}.`
+          : `Paste the HTTPS endpoint above into ${nativeMeta.configFile}.`,
+        stepTwo: 'Or open CLI command & short link below to configure it automatically.',
+      };
     }
+
+    if (primaryItem.type === 'mcp' && !singleRemoteUrl) {
+      if (activeApp === 'Claude') {
+        return {
+          stepOne: singleMcpbHref
+            ? 'Download the .mcpb bundle above and double-click it to install in Claude Desktop.'
+            : 'Run the CLI command above for Claude Code (configures .mcp.json).',
+          stepTwo: 'Claude Desktop uses claude_desktop_config.json · Claude Code uses .mcp.json.',
+        };
+      }
+      if (activeApp === 'ChatGPT' || activeApp === 'Grokbot') {
+        return {
+          stepOne: 'Local MCP servers run on your computer — cloud chat apps only connect to remote HTTPS MCP endpoints.',
+          stepTwo: 'Run the CLI command above on your machine, or Save to My Kit to keep track of it.',
+        };
+      }
+      return {
+        stepOne: `Run the CLI command above to configure this server in ${nativeMeta.configFile}.`,
+        stepTwo: 'Verify your setup anytime with npx skilltome doctor.',
+      };
+    }
+
     if (activeApp === 'Claude') {
-      return `Local MCP config file: ${nativeMeta.configFile}.`;
+      if (claudePluginCmd) {
+        return {
+          stepOne: 'Claude Code: run the official plugin command above.',
+          stepTwo: 'Claude Desktop / Claude.ai: Save to My Kit and connect Skilltome MCP once in Settings → Connectors.',
+        };
+      }
+      if (singleHasSkillMd) {
+        return {
+          stepOne: 'Claude Desktop / Claude.ai: tap Download .skill and upload it in Settings → Capabilities → Skills (or Save to My Kit with Skilltome MCP).',
+          stepTwo: 'Claude Code CLI: open CLI command below to install into .agents/skills/ & .claude/skills/.',
+        };
+      }
+      return {
+        stepOne: 'Save to My Kit and connect Skilltome MCP once in Claude Settings → Connectors, or tap Download .zip.',
+        stepTwo: 'Claude Code CLI: open CLI command below to install locally.',
+      };
     }
-    return `MCP config file: ${nativeMeta.configFile}.`;
+
+    if (activeApp === 'ChatGPT') {
+      if (isVerifiedExternalLink) {
+        return {
+          stepOne: `Tap "${singleAction?.label}" above to open directly in ChatGPT.`,
+          stepTwo: 'Or Save to My Kit for instant access via your Skilltome connector.',
+        };
+      }
+      return {
+        stepOne: `Connect ${SKILLTOME_MCP_URL}/personal once in ChatGPT Settings → Apps & Connectors, then Save to My Kit.`,
+        stepTwo: 'Or open the short link below to paste the instructions directly into a ChatGPT chat or Custom GPT.',
+      };
+    }
+
+    if (activeApp === 'Grokbot') {
+      if (isVerifiedExternalLink) {
+        return {
+          stepOne: `Tap "${singleAction?.label}" above to add directly in Grok Bot.`,
+          stepTwo: `Or connect ${SKILLTOME_MCP_URL}/personal in Connect apps to load saved Kit items.`,
+        };
+      }
+      return {
+        stepOne: `Connect ${SKILLTOME_MCP_URL}/personal once in Grok Bot → Connect apps, then Save to My Kit.`,
+        stepTwo: 'Or open the short link below to share the raw instructions directly in Grok Bot.',
+      };
+    }
+
+    if (isVerifiedExternalLink) {
+      return {
+        stepOne: `Tap "${singleAction?.label}" above to open the native ${activeLabel} install dialog.`,
+        stepTwo: `Or install locally into ${nativeMeta.skillsDir} via CLI.`,
+      };
+    }
+    return {
+      stepOne: `Run the CLI command above to install into ${nativeMeta.skillsDir} (or Save to My Kit for Skilltome MCP).`,
+      stepTwo: 'Check installation and updates anytime with npx skilltome doctor.',
+    };
   })();
 
   return (
@@ -380,16 +496,16 @@ export function InstallPopover({
               </div>
             )}
 
-            {showGrokCliRow && (
+            {showDevCliRow && (
               <div className="fm-option-row" style={{ flex: '1 1 260px' }}>
                 <code>{cliCommand}</code>
                 <button
                   type="button"
                   className="fm-copy-icon-btn"
                   aria-label="Terminal command"
-                  onClick={() => writeClipboard(cliCommand, 'grok-cli-primary')}
+                  onClick={() => writeClipboard(cliCommand, 'dev-cli-primary')}
                 >
-                  {copiedKey === 'grok-cli-primary' ? <CheckGlyph /> : <ClipboardGlyph />}
+                  {copiedKey === 'dev-cli-primary' ? <CheckGlyph /> : <ClipboardGlyph />}
                 </button>
               </div>
             )}
@@ -402,7 +518,7 @@ export function InstallPopover({
                   singleAction.kind !== 'download' &&
                   !singleRemoteUrl &&
                   !claudePluginCmd &&
-                  !showGrokCliRow &&
+                  !showDevCliRow &&
                   !(primaryItem.type === 'mcp' && !singleMcpbHref)
                     ? 'fm-btn-primary'
                     : 'fm-btn-glass'
@@ -433,7 +549,7 @@ export function InstallPopover({
                   singleAction.kind !== 'download' &&
                   !singleRemoteUrl &&
                   !claudePluginCmd &&
-                  !showGrokCliRow &&
+                  !showDevCliRow &&
                   !(primaryItem.type === 'mcp' && !singleMcpbHref) &&
                   !onToggleKit;
                 const cls = archiveIsPrimary ? 'fm-btn-primary' : 'fm-btn-glass';
@@ -459,6 +575,21 @@ export function InstallPopover({
                   </a>
                 );
               })()}
+
+            <button
+              type="button"
+              className="fm-btn-glass"
+              onClick={handleShareAbility}
+            >
+              <ShareGlyph />
+              <span>
+                {shareState === 'shared'
+                  ? 'Shared ✓'
+                  : shareState === 'copied'
+                    ? 'Link ready ✓'
+                    : 'Share'}
+              </span>
+            </button>
           </div>
         ) : (
           <div className="fm-install-bundle-list">

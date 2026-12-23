@@ -24,10 +24,24 @@ import {
   type SubmissionRecord,
 } from '../lib/api';
 import { LEGAL_LAST_UPDATED_ISO } from '../lib/legal';
+import { shareLink } from '../lib/share';
 import { AuthModal } from './AccountControl';
+import { ShareGlyph } from './ActionGlyphs';
 import { KitLifecycleBadge } from './KitLifecycleBadge';
 
 const MCP_URL = 'https://mcp.skilltome.xyz/mcp';
+const LOCAL_KIT_KEY = 'skilltome-my-kit';
+
+function readLocalKitIds(): string[] {
+  try {
+    const raw = localStorage.getItem(LOCAL_KIT_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
 
 export default function AccountDashboard() {
   const [loading, setLoading] = useState(true);
@@ -48,7 +62,17 @@ export default function AccountDashboard() {
   const [copiedKey, setCopiedKey] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
   const [authTransientError, setAuthTransientError] = useState(false);
+  const [localKitIds, setLocalKitIds] = useState<string[]>([]);
+  const [localCatalogMap, setLocalCatalogMap] = useState<
+    Record<string, { displayName: string; tagline: string }>
+  >({});
+  const [localShareState, setLocalShareState] = useState<'' | 'shared' | 'copied'>('');
+  const [cloudShareState, setCloudShareState] = useState<'' | 'shared' | 'copied'>('');
   const hydrateGenRef = useRef(0);
+  const shareTimersRef = useRef<{ local: number | null; cloud: number | null }>({
+    local: null,
+    cloud: null,
+  });
 
   async function hydrate() {
     const gen = ++hydrateGenRef.current;
@@ -110,10 +134,93 @@ export default function AccountDashboard() {
 
   useEffect(() => {
     hydrate();
-    const handler = () => hydrate();
+    setLocalKitIds(readLocalKitIds());
+    const handler = () => {
+      setLocalKitIds(readLocalKitIds());
+      hydrate();
+    };
+    const onKitUpdated = () => setLocalKitIds(readLocalKitIds());
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === LOCAL_KIT_KEY) setLocalKitIds(readLocalKitIds());
+    };
     window.addEventListener('skilltome-auth-changed', handler);
-    return () => window.removeEventListener('skilltome-auth-changed', handler);
+    window.addEventListener('skilltome-kit-updated', onKitUpdated);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener('skilltome-auth-changed', handler);
+      window.removeEventListener('skilltome-kit-updated', onKitUpdated);
+      window.removeEventListener('storage', onStorage);
+      if (shareTimersRef.current.local !== null) window.clearTimeout(shareTimersRef.current.local);
+      if (shareTimersRef.current.cloud !== null) window.clearTimeout(shareTimersRef.current.cloud);
+    };
   }, []);
+
+  useEffect(() => {
+    if (user || localKitIds.length === 0 || Object.keys(localCatalogMap).length > 0) return;
+    let cancelled = false;
+    fetch('/api/v1/catalog-index.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data || !Array.isArray(data.items)) return;
+        const map: Record<string, { displayName: string; tagline: string }> = {};
+        for (const item of data.items) {
+          if (item && typeof item.id === 'string') {
+            map[item.id] = {
+              displayName: String(item.storefront?.displayName ?? item.id),
+              tagline: String(item.storefront?.tagline ?? ''),
+            };
+          }
+        }
+        setLocalCatalogMap(map);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [user, localKitIds.length, localCatalogMap]);
+
+  function handleRemoveLocalItem(id: string) {
+    const next = readLocalKitIds().filter((x) => x !== id);
+    try {
+      if (next.length === 0) localStorage.removeItem(LOCAL_KIT_KEY);
+      else localStorage.setItem(LOCAL_KIT_KEY, JSON.stringify(next));
+    } catch {}
+    setLocalKitIds(next);
+    window.dispatchEvent(new CustomEvent('skilltome-kit-updated', { detail: { count: next.length } }));
+  }
+
+  async function handleShareLocalKit() {
+    if (localKitIds.length === 0) return;
+    const url = `${window.location.origin}/#kit=${localKitIds.join(',')}`;
+    const result = await shareLink({
+      title: 'My Skilltome Kit',
+      text: `A curated stack of ${localKitIds.length} verified AI ${localKitIds.length === 1 ? 'ability' : 'abilities'} on Skilltome.`,
+      url,
+    });
+    if (result === 'shared' || result === 'copied') {
+      setLocalShareState(result);
+      if (shareTimersRef.current.local !== null) window.clearTimeout(shareTimersRef.current.local);
+      shareTimersRef.current.local = window.setTimeout(() => setLocalShareState(''), 1800);
+    }
+  }
+
+  async function handleShareCloudKit() {
+    if (!kit || kit.abilityIds.length === 0) return;
+    const url =
+      kit.isPublic && kit.shareUrl
+        ? kit.shareUrl
+        : `${window.location.origin}/#kit=${kit.abilityIds.join(',')}`;
+    const result = await shareLink({
+      title: kit.name || 'My Skilltome Kit',
+      text: `A curated stack of ${kit.abilityIds.length} verified AI ${kit.abilityIds.length === 1 ? 'ability' : 'abilities'} on Skilltome.`,
+      url,
+    });
+    if (result === 'shared' || result === 'copied') {
+      setCloudShareState(result);
+      if (shareTimersRef.current.cloud !== null) window.clearTimeout(shareTimersRef.current.cloud);
+      shareTimersRef.current.cloud = window.setTimeout(() => setCloudShareState(''), 1800);
+    }
+  }
 
   async function copy(text: string, key: string) {
     try {
@@ -277,38 +384,94 @@ export default function AccountDashboard() {
     );
   }
 
+  const localKitCard = localKitIds.length > 0 && (
+    <section className="fm-sheet fm-setup-card" aria-label="Saved on this device">
+      <div className="fm-sheet-top">
+        <div>
+          <h2 className="fm-sheet-title">Saved on this device ({localKitIds.length})</h2>
+          <div className="fm-sheet-by">
+            Stored locally in this browser. Sign in below to sync across devices and Skilltome MCP apps.
+          </div>
+        </div>
+        <div className="fm-sheet-actions">
+          <button type="button" className="fm-btn-glass" onClick={handleShareLocalKit}>
+            <ShareGlyph />
+            <span>
+              {localShareState === 'shared'
+                ? 'Shared ✓'
+                : localShareState === 'copied'
+                  ? 'Link ready ✓'
+                  : 'Share Kit'}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <div className="fm-install-bundle-list">
+        {localKitIds.map((id) => {
+          const meta = localCatalogMap[id];
+          return (
+            <div key={id} className="fm-install-bundle-row">
+              <div>
+                <a href={`/ability/${encodeURIComponent(id)}`} className="fm-install-bundle-name fm-link-subtle">
+                  {meta?.displayName ?? id}
+                </a>
+                {meta?.tagline && <div className="fm-sheet-by">{meta.tagline}</div>}
+              </div>
+              <div className="fm-kit-row-actions">
+                <button
+                  type="button"
+                  className="fm-btn-glass"
+                  onClick={() => handleRemoveLocalItem(id)}
+                >
+                  Remove
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+
   if (authTransientError && !user) {
     return (
-      <section className="fm-sheet fm-setup-card" role="alert">
-        <h2 className="fm-sheet-title">Auth temporarily unreachable</h2>
-        <p className="fm-sheet-desc">
-          Temporarily unable to reach Skilltome auth — your session is still safe. Click Retry in a moment.
-        </p>
-        <div className="fm-sheet-actions">
-          <button type="button" className="fm-btn-primary" onClick={() => hydrate()}>
-            Retry
-          </button>
-          <a href="/" className="fm-btn-glass">← Back to gallery</a>
-        </div>
-      </section>
+      <div className="fm-stack-lg">
+        {localKitCard}
+        <section className="fm-sheet fm-setup-card" role="alert">
+          <h2 className="fm-sheet-title">Auth temporarily unreachable</h2>
+          <p className="fm-sheet-desc">
+            Temporarily unable to reach Skilltome auth — your session is still safe. Click Retry in a moment.
+          </p>
+          <div className="fm-sheet-actions">
+            <button type="button" className="fm-btn-primary" onClick={() => hydrate()}>
+              Retry
+            </button>
+            <a href="/" className="fm-btn-glass">← Back to gallery</a>
+          </div>
+        </section>
+      </div>
     );
   }
 
   if (!user) {
     return (
-      <section className="fm-sheet fm-setup-card">
-        <h2 className="fm-sheet-title">Sync your Kit &amp; Personal MCP</h2>
-        <p className="fm-sheet-desc">
-          Browsing, inspecting SkillSpector reports, and downloading bundles are always free without an account. Sign in with Better Auth to sync My Kit across devices, mint revocable MCP tokens (<code>get_my_kit</code>, <code>save_to_kit</code>), and track your repo submissions.
-        </p>
-        <div className="fm-sheet-actions">
-          <button type="button" className="fm-btn-primary" onClick={() => setAuthModalOpen(true)}>
-            Sign in / Create account
-          </button>
-          <a href="/" className="fm-btn-glass">← Back to gallery</a>
-        </div>
-        <AuthModal open={authModalOpen} onClose={() => setAuthModalOpen(false)} onSuccess={() => {}} />
-      </section>
+      <div className="fm-stack-lg">
+        {localKitCard}
+        <section className="fm-sheet fm-setup-card">
+          <h2 className="fm-sheet-title">Sync your Kit &amp; Personal MCP</h2>
+          <p className="fm-sheet-desc">
+            Browsing, inspecting SkillSpector reports, and downloading bundles are always free without an account. Sign in with Better Auth to sync My Kit across devices, mint revocable MCP tokens (<code>get_my_kit</code>, <code>save_to_kit</code>), and track your repo submissions.
+          </p>
+          <div className="fm-sheet-actions">
+            <button type="button" className="fm-btn-primary" onClick={() => setAuthModalOpen(true)}>
+              Sign in / Create account
+            </button>
+            <a href="/" className="fm-btn-glass">← Back to gallery</a>
+          </div>
+          <AuthModal open={authModalOpen} onClose={() => setAuthModalOpen(false)} onSuccess={() => {}} />
+        </section>
+      </div>
     );
   }
 
@@ -374,15 +537,17 @@ export default function AccountDashboard() {
               <button
                 type="button"
                 className="fm-btn-glass"
-                disabled={!kit.isPublic || !kit.shareUrl}
-                title={kit.isPublic ? 'Copy public share URL' : 'Switch to Public to share this link'}
-                onClick={() => kit.shareUrl && copy(kit.shareUrl, 'kit-url')}
+                disabled={kit.abilityIds.length === 0}
+                onClick={handleShareCloudKit}
               >
-                {copiedKey === 'kit-url'
-                  ? 'Copied link ✓'
-                  : kit.isPublic
-                    ? 'Copy share link'
-                    : 'Private (not shared)'}
+                <ShareGlyph />
+                <span>
+                  {cloudShareState === 'shared'
+                    ? 'Shared ✓'
+                    : cloudShareState === 'copied'
+                      ? 'Link ready ✓'
+                      : 'Share'}
+                </span>
               </button>
             </div>
           )}

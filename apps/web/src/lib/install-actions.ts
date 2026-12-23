@@ -372,6 +372,16 @@ export function appToCliTarget(app: AiApp): string {
 
 export function nativeConfigMeta(app: AiApp): { configFile: string; skillsDir: string } {
   switch (app) {
+    case 'Claude':
+      return {
+        configFile: 'Settings → Connectors (Desktop/Web) or .mcp.json (Claude Code)',
+        skillsDir: '.claude/skills/',
+      };
+    case 'ChatGPT':
+      return {
+        configFile: 'Settings → Apps & Connectors',
+        skillsDir: 'Connectors / Chat',
+      };
     case 'Antigravity':
       return {
         configFile: '~/.gemini/config/mcp_config.json',

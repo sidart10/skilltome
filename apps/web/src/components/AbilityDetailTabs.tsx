@@ -6,6 +6,7 @@ import {
   removeCloudKitItem,
   type AuthUser,
 } from '../lib/api';
+import ActionToast, { type ToastNotice } from './ActionToast';
 import { CompatGrid, HostedNoticeCard } from './AbilityInfoPanels';
 import { InstallPopover } from './InstallPopover';
 import { PlatformLogo } from './PlatformLogo';
@@ -61,9 +62,15 @@ export function AbilityDetailTabs({
   const [lazyReport, setLazyReport] = useState<SecurityReport | null>(securityReport);
   const [reportLoading, setReportLoading] = useState(false);
   const [inKit, setInKit] = useState(false);
+  const [toastNotice, setToastNotice] = useState<ToastNotice | null>(null);
   const inKitRef = useRef(false);
   const authUserRef = useRef<AuthUser | null>(null);
   const toggleSeqRef = useRef(0);
+
+  const notify = useCallback((message: string, sub?: string, uri?: string) => {
+    setToastNotice({ message, sub, uri });
+  }, []);
+  const dismissToast = useCallback(() => setToastNotice(null), []);
 
   useEffect(() => {
     inKitRef.current = inKit;
@@ -142,6 +149,10 @@ export function AbilityDetailTabs({
       window.dispatchEvent(
         new CustomEvent('skilltome-kit-updated', { detail: { count: next.length } })
       );
+      notify(
+        adding ? 'Saved to My Kit on this device' : 'Removed from My Kit',
+        adding ? 'Sign in on Account to sync across Claude & ChatGPT MCP' : undefined
+      );
       return;
     }
 
@@ -154,12 +165,17 @@ export function AbilityDetailTabs({
       window.dispatchEvent(
         new CustomEvent('skilltome-kit-updated', { detail: { count: updated.abilityIds.length } })
       );
+      notify(
+        saved ? 'Saved to Cloud Kit' : 'Removed from Cloud Kit',
+        saved ? 'Ready in connected Skilltome MCP apps' : undefined
+      );
     }).catch(() => {
       if (seq !== toggleSeqRef.current || authUserRef.current?.id !== activeUser.id) return;
       inKitRef.current = !adding;
       setInKit(!adding);
+      notify('Could not sync Kit', 'Please try again');
     });
-  }, []);
+  }, [notify]);
 
   const compatPills = formatCompatPills(item.audit.harnessCompat);
   const supportedPills = compatPills.filter(
@@ -270,6 +286,7 @@ export function AbilityDetailTabs({
             selectedApp={defaultSelectedApp}
             inKit={inKit}
             onToggleKit={handleToggleKit}
+            onNotify={notify}
           />
 
           <div className="fm-chips">
@@ -328,6 +345,8 @@ export function AbilityDetailTabs({
           <CompatGrid pills={compatPills} />
         </div>
       )}
+
+      <ActionToast notice={toastNotice} onDismiss={dismissToast} />
     </div>
   );
 }
