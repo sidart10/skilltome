@@ -1,11 +1,15 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import AccountControl from '../../components/AccountControl';
-import { SkilltomeMark } from '../../components/SkilltomeMark';
 import { ArtifactIcon, stageGlowVar, type ArtifactSeed } from '../../components/ArtifactIcon';
 import { AbilityDetailTabs } from '../../components/AbilityDetailTabs';
 import { resolveBuildTimeHasSkillMd } from '../../lib/bundle-meta';
-import { buildSourceUrl, isRemoteMcp, remoteHostBadgeLabel } from '../../lib/install-actions';
+import {
+  buildSourceUrl,
+  isMarketplaceListing,
+  isRemoteMcp,
+  marketplaceHostBadgeLabel,
+  remoteHostBadgeLabel,
+} from '../../lib/install-actions';
 import { loadSecurityReportById } from '../../lib/security-reports';
 import catalogData from '../../data/catalog.json';
 
@@ -55,6 +59,10 @@ const categoryLabels: Record<string, string> = {
 const sourceUrl = buildSourceUrl(item as any) ?? `https://skilltome.xyz/ability/${item.id}`;
 const remote = isRemoteMcp(item as any);
 const remoteBadge = remoteHostBadgeLabel(item as any);
+const hostedListing = isMarketplaceListing(item as any);
+const listingBadge = marketplaceHostBadgeLabel(item as any);
+const hostedBadge = remoteBadge ?? listingBadge;
+const isHostedOnly = remote || hostedListing;
 const related = catalogData.items
   .filter((other) => other.id !== item.id && other.storefront.category === item.storefront.category)
   .slice(0, 3);
@@ -64,28 +72,8 @@ const tags: string[] = Array.isArray((item.storefront as any).tags) ? (item.stor
 <Layout
   title={`${item.storefront.displayName} — skilltome`}
   description={item.storefront.tagline}
+  activeNav="explore"
 >
-  <header class="fm-nav">
-    <a href="/" class="fm-brand">
-      <SkilltomeMark size={18} />
-      <span>skilltome</span>
-    </a>
-
-    <nav class="fm-nav-links" aria-label="Primary">
-      <a href="/" class="fm-nav-link">Explore</a>
-      <a href="/grokbot" class="fm-nav-link">Grokbot</a>
-      <a href="/kits" class="fm-nav-link">Starter Kits</a>
-      <a href="/setup" class="fm-nav-link">Setup &amp; MCP</a>
-      <a href="/trust" class="fm-nav-link">Trust</a>
-      <a href="/submit" class="fm-nav-link">Submit</a>
-    </nav>
-
-    <div class="fm-nav-right">
-      <AccountControl client:idle />
-      <a href="/" class="fm-btn-glass">← Back to gallery</a>
-    </div>
-  </header>
-
   <main class="fm-stack-lg">
     <section class="fm-sheet fm-detail-sheet">
       <div class="fm-sheet-header">
@@ -98,11 +86,11 @@ const tags: string[] = Array.isArray((item.storefront as any).tags) ? (item.stor
         <div class="fm-sheet-title-stack">
           <h1 class="fm-sheet-title">{item.storefront.displayName}</h1>
           <div class="fm-sheet-by">
-            {remote && remoteBadge ? remoteBadge : item.source.repo} · {typeLabels[item.type] ?? item.type} · {categoryLabels[item.storefront.category] ?? item.storefront.category}{item.source.license ? ` · ${item.source.license}` : ''}
+            {isHostedOnly && hostedBadge ? hostedBadge : item.source.repo} · {typeLabels[item.type] ?? item.type} · {categoryLabels[item.storefront.category] ?? item.storefront.category}{item.source.license ? ` · ${item.source.license}` : ''}
           </div>
           <div class="fm-trust-row">
-            {remote && remoteBadge ? (
-              <span class="fm-remote-badge">{remoteBadge}</span>
+            {isHostedOnly && hostedBadge ? (
+              <span class="fm-remote-badge">{hostedBadge}</span>
             ) : (
               <span class="fm-trust">
                 <svg
@@ -138,9 +126,13 @@ const tags: string[] = Array.isArray((item.storefront as any).tags) ? (item.stor
 
     <section class="fm-sheet fm-setup-card">
       <div class="fm-sheet-top">
-        <h2 class="fm-sheet-title">{remote ? 'Hosting & Provenance' : 'Verification & Provenance'}</h2>
-        <a href={sourceUrl} target="_blank" rel="noreferrer" class="fm-btn-glass">
-          {remote ? 'Open remote endpoint ↗' : 'Inspect pinned source on GitHub ↗'}
+        <h2 class="fm-sheet-title">{isHostedOnly ? 'Hosting & Provenance' : 'Verification & Provenance'}</h2>
+        <a href={sourceUrl} target="_blank" rel="noopener noreferrer" class="fm-btn-glass">
+          {hostedListing
+            ? 'Open native listing ↗'
+            : remote
+              ? 'Open remote endpoint ↗'
+              : 'Inspect pinned source on GitHub ↗'}
         </a>
       </div>
 
@@ -151,10 +143,10 @@ const tags: string[] = Array.isArray((item.storefront as any).tags) ? (item.stor
           <p class="fm-item-tagline">Cleared Skilltome's 70+ anti-slop quality rubric.</p>
         </div>
         <div class="fm-sub-card">
-          <div class="fm-sheet-by">{remote ? 'Hosting' : 'Security Verdict'}</div>
+          <div class="fm-sheet-by">{isHostedOnly ? 'Hosting' : 'Security Verdict'}</div>
           <div class="fm-item-title">
-            {remote && remoteBadge
-              ? remoteBadge
+            {isHostedOnly && hostedBadge
+              ? hostedBadge
               : item.audit.securityVerdict === 'pass'
                 ? 'Passed Clean'
                 : item.audit.securityVerdict === 'llm-reviewed'
@@ -162,16 +154,20 @@ const tags: string[] = Array.isArray((item.storefront as any).tags) ? (item.stor
                   : 'Reviewed'}
           </div>
           <p class="fm-item-tagline">
-            {remote
-              ? 'Hosted externally by the vendor — endpoint metadata verified only.'
-              : `NVIDIA SkillSpector risk score ${item.audit.skillspectorRisk}/100.`}
+            {hostedListing
+              ? 'Pointer-only listing hosted directly by the vendor. Not source-scanned.'
+              : remote
+                ? 'Hosted externally by the vendor. Endpoint metadata verified only.'
+                : `NVIDIA SkillSpector risk score ${item.audit.skillspectorRisk}/100.`}
           </p>
         </div>
         <div class="fm-sub-card">
-          <div class="fm-sheet-by">{remote ? 'Endpoint' : 'License & Pinned Commit'}</div>
-          <div class="fm-item-title">{remote ? 'Remote HTTPS MCP' : item.source.license}</div>
+          <div class="fm-sheet-by">{hostedListing ? 'Listing URL' : remote ? 'Endpoint' : 'License & Pinned Commit'}</div>
+          <div class="fm-item-title">
+            {hostedListing ? 'First-Party Marketplace' : remote ? 'Remote HTTPS MCP' : item.source.license}
+          </div>
           <p class="fm-item-tagline">
-            {remote ? (
+            {isHostedOnly ? (
               <code>{sourceUrl}</code>
             ) : (
               <>

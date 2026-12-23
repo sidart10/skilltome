@@ -1,0 +1,55 @@
+{
+  "id": "expo-plugin",
+  "type": "plugin",
+  "source": {
+    "repo": "expo/skills",
+    "path": "",
+    "commit": "6ec5639dbb9c75b2e5ee89ff7f0b2c1c0bae9f1f",
+    "license": "MIT"
+  },
+  "install": {
+    "marketplaceIds": {
+      "grok-bot": "88596833",
+      "grok-marketplace": "expo/expo",
+      "codex": "expo",
+      "codex-marketplace": "openai-curated"
+    }
+  },
+  "storefront": {
+    "displayName": "Expo Plugin",
+    "category": "engineering",
+    "tags": [
+      "expo",
+      "react-native",
+      "grokbot"
+    ],
+    "tagline": "Official Expo plugin for React Native apps, routing, and EAS builds.",
+    "plainSummary": "Official MIT-licensed plugin bundle from expo/skills covering Expo Router, native modules, upgrades, and EAS deployment workflows across Grok Bot, Grok Build, and Codex.",
+    "highlights": [
+      "Expo",
+      "MIT",
+      "Cross-platform"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "a6b585bd27509a2d3324090e9c397a730c90cb5df02b95ada72e8e749f9ef727",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 74,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "unsupported",
+      "antigravity": "unsupported",
+      "grok-bot": "native",
+      "grok-build": "native"
+    }
+  }
+}

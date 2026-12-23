@@ -74,6 +74,7 @@ export const CORE_HARNESS_IDS = Object.freeze([
 
 export const HARNESS_IDS = Object.freeze([
   ...CORE_HARNESS_IDS,
+  'chatgpt',
   'antigravity',
   'grok-bot',
   'grok-build',
@@ -81,8 +82,15 @@ export const HARNESS_IDS = Object.freeze([
 
 export const HARNESS_COMPAT_STATES = Object.freeze(['native', 'adapted', 'unsupported']);
 
-export const SOURCE_KINDS = Object.freeze(['git', 'remote-mcp']);
+export const SOURCE_KINDS = Object.freeze(['git', 'remote-mcp', 'marketplace-listing']);
 export const REMOTE_MCP_AUTH_MODES = Object.freeze(['none', 'oauth2', 'bearer', 'header']);
+export const MARKETPLACE_LISTING_HOSTS = Object.freeze(['x.ai', 'grok.com', 'chatgpt.com']);
+
+export function isAllowlistedMarketplaceHost(hostname) {
+  if (typeof hostname !== 'string' || !hostname.trim()) return false;
+  const clean = hostname.toLowerCase().replace(/\.+$/, '');
+  return MARKETPLACE_LISTING_HOSTS.some((base) => clean === base || clean.endsWith(`.${base}`));
+}
 
 export const LIFECYCLE_STATES = Object.freeze([
   'active',
@@ -246,6 +254,16 @@ export function canonicalKey(source) {
     const normPath = url.pathname.replace(/\/+/g, '/').replace(/\/+$/, '');
     return `remote:https://${normHost}${portSuffix}${normPath}`;
   }
+  if (kind === 'marketplace-listing') {
+    const url = parseSafeHttpsUrl(source.listingUrl);
+    if (!url || !isAllowlistedMarketplaceHost(url.hostname)) {
+      throw new Error('canonicalKey requires an allowlisted HTTPS source.listingUrl for marketplace-listing');
+    }
+    const normHost = url.hostname.toLowerCase().replace(/\.+$/, '');
+    const portSuffix = url.port && url.port !== '443' ? `:${url.port}` : '';
+    const normPath = url.pathname.replace(/\/+/g, '/').replace(/\/+$/, '');
+    return `marketplace:https://${normHost}${portSuffix}${normPath}`;
+  }
   if (kind !== 'git') {
     throw new Error(`Unsupported source.kind "${String(kind)}"`);
   }
@@ -310,6 +328,8 @@ export function validateManifest(manifest, options = {}) {
     errors.push(`source.kind must be one of: ${SOURCE_KINDS.join(', ')}`);
   } else if (sourceKind === 'remote-mcp') {
     validateRemoteMcpSource(manifest, src, options, errors);
+  } else if (sourceKind === 'marketplace-listing') {
+    validateMarketplaceListingSource(manifest, src, errors);
   } else {
     validateGitSource(src, options, errors);
   }
@@ -451,6 +471,42 @@ function validateRemoteMcpSource(manifest, src, options, errors) {
   }
 }
 
+const MARKETPLACE_LISTING_TYPES = Object.freeze(['agent', 'plugin', 'team']);
+
+function validateMarketplaceListingSource(manifest, src, errors) {
+  if (!MARKETPLACE_LISTING_TYPES.includes(manifest.type)) {
+    errors.push(`source.kind "marketplace-listing" is only allowed for types: ${MARKETPLACE_LISTING_TYPES.join(', ')}`);
+  }
+  const listingUrl = parseSafeHttpsUrl(src.listingUrl);
+  if (!listingUrl || !isAllowlistedMarketplaceHost(listingUrl.hostname)) {
+    errors.push(
+      `source.listingUrl must be an HTTPS URL on an allowlisted marketplace host (${MARKETPLACE_LISTING_HOSTS.join(', ')})`
+    );
+  }
+  if (typeof src.vendor !== 'string' || src.vendor.trim().length < 2 || src.vendor.trim().length > 64) {
+    errors.push('source.vendor must be a non-empty string (2-64 chars) for marketplace-listing');
+  }
+  if (src.marketplace !== undefined && (typeof src.marketplace !== 'string' || !CATEGORY_SLUG_RE.test(src.marketplace))) {
+    errors.push('source.marketplace, when provided, must be a lowercase kebab-case slug (3-32 chars)');
+  }
+  if (src.license !== undefined && !isAllowedLicense(src.license)) {
+    errors.push(`source.license, when provided on marketplace-listing, must be an allowed permissive SPDX id (${ALLOWED_SPDX_LICENSES.join(', ')})`);
+  }
+}
+
+const MARKETPLACE_ID_PATTERNS = Object.freeze({
+  'grok-bot': /^[0-9]{1,16}$/,
+  'grok-bot-template': /^[A-Za-z0-9_-]{6,64}$/,
+  'grok-marketplace': /^[a-z0-9._-]+\/[a-z0-9._-]+$/i,
+  chatgpt: /^[A-Za-z0-9_-]{4,96}$/,
+  codex: /^[a-z0-9][a-z0-9._-]{0,95}$/i,
+  'codex-marketplace': /^[a-z0-9][a-z0-9._-]{0,95}$/i,
+  antigravity: /^[a-z0-9][a-z0-9._-]{0,95}$/i,
+  'antigravity-marketplace': /^[a-z0-9][a-z0-9._-]{0,95}$/i,
+  'claude-official': /^[a-z0-9][a-z0-9._-]{0,95}$/i,
+  'mcp-registry': REVERSE_DNS_NAMESPACE_RE,
+});
+
 function validateInstallMetadata(install, errors) {
   if (!isPlainObject(install)) {
     errors.push('install, when provided, must be an object');
@@ -466,6 +522,8 @@ function validateInstallMetadata(install, errors) {
         }
         if (typeof v !== 'string' || v.trim().length < 1 || v.trim().length > 128) {
           errors.push(`install.marketplaceIds["${k}"] must be a non-empty string (1-128 chars)`);
+        } else if (Object.hasOwn(MARKETPLACE_ID_PATTERNS, k) && !MARKETPLACE_ID_PATTERNS[k].test(v)) {
+          errors.push(`install.marketplaceIds["${k}"] has invalid format "${v}"`);
         }
       }
     }
@@ -522,6 +580,9 @@ function validateAuditBlock(audit, errors, { sourceKind = 'git' } = {}) {
   }
   if (sourceKind === 'remote-mcp' && audit.sourceScanned === true) {
     errors.push('remote-mcp manifests cannot claim sourceScanned: true');
+  }
+  if (sourceKind === 'marketplace-listing' && audit.sourceScanned === true) {
+    errors.push('marketplace-listing manifests cannot claim sourceScanned: true');
   }
 
   if (typeof audit.contentHash !== 'string' || !SHA256_RE.test(audit.contentHash)) {

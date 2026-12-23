@@ -34,15 +34,15 @@
     "tier": "listed",
     "harnessCompat": {
       "claude-code": "native",
-      "codex": "native",
-      "cursor": "adapted",
+      "codex": "unsupported",
+      "cursor": "native",
       "opencode": "adapted",
       "gemini-cli": "adapted",
       "copilot-cli": "adapted",
-      "antigravity": "adapted",
-      "grok-bot": "adapted",
-      "grok-build": "adapted",
-      "grokbot": "adapted"
+      "chatgpt": "unsupported",
+      "antigravity": "unsupported",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
     }
   },
   "install": {

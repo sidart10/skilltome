@@ -1,30 +1,12 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import SharedKitView from '../components/SharedKitView';
-import { SkilltomeMark } from '../components/SkilltomeMark';
 ---
 
 <Layout
   title="Shared Kit — skilltome"
   description="Install a curated, safety-verified Skilltome ability Kit in one click across Claude, ChatGPT, Antigravity, Codex, and Grokbot."
+  activeNav="kits"
 >
-  <header class="fm-nav">
-    <a href="/" class="fm-brand">
-      <SkilltomeMark size={18} />
-      <span>skilltome</span>
-    </a>
-
-    <nav class="fm-nav-links" aria-label="Primary">
-      <a href="/" class="fm-nav-link">Explore</a>
-      <a href="/grokbot" class="fm-nav-link">Grokbot</a>
-      <a href="/kits" class="fm-nav-link">Starter Kits</a>
-      <a href="/setup" class="fm-nav-link">Setup &amp; MCP</a>
-      <a href="/trust" class="fm-nav-link">Trust</a>
-      <a href="/submit" class="fm-nav-link">Submit</a>
-    </nav>
-
-    <a href="/account" class="fm-btn-glass">Account</a>
-  </header>
-
   <SharedKitView client:load />
 </Layout>

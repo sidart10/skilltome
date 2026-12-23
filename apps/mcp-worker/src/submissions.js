@@ -206,7 +206,7 @@ export async function createSubmission(
   const sourceKey = `${candidate.source.repo.toLowerCase()}::${candidate.source.path || ''}`;
   if (
     items.some(
-      (i) => `${i.source.repo.toLowerCase()}::${i.source.path || ''}` === sourceKey
+      (i) => i.source?.repo && `${i.source.repo.toLowerCase()}::${i.source.path || ''}` === sourceKey
     )
   ) {
     return {

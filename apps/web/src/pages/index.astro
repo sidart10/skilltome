@@ -3,19 +3,23 @@ import Layout from '../layouts/Layout.astro';
 import SkilltomeGallery from '../components/SkilltomeGallery';
 import { resolveBuildTimeHasSkillMd } from '../lib/bundle-meta';
 import { projectSlimCatalogItem, SSR_INITIAL_CARD_COUNT } from '../lib/catalog-index';
+import { getAppCompatState } from '../lib/install-actions';
 import catalogData from '../data/catalog.json';
 
 const projected = catalogData.items.map((raw) =>
   projectSlimCatalogItem(raw, resolveBuildTimeHasSkillMd)
 );
-const initialItems = projected.slice(0, SSR_INITIAL_CARD_COUNT);
+const claudeDefaultItems = projected.filter(
+  (item) => getAppCompatState(item, 'Claude') !== 'unsupported'
+);
+const initialItems = claudeDefaultItems.slice(0, SSR_INITIAL_CARD_COUNT);
 ---
 
-<Layout>
+<Layout activeNav="explore">
   <SkilltomeGallery
     client:load
     initialItems={initialItems}
-    totalCount={projected.length}
+    totalCount={claudeDefaultItems.length}
     indexUrl="/api/v1/catalog-index.json"
   />
 </Layout>

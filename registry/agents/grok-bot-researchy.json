@@ -1,0 +1,54 @@
+{
+  "id": "grok-bot-researchy",
+  "type": "agent",
+  "source": {
+    "kind": "marketplace-listing",
+    "vendor": "xAI",
+    "marketplace": "grok-marketplace",
+    "listingUrl": "https://x.ai/bot/i2hvaEONDg6_gEF5C9RlK"
+  },
+  "install": {
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "grok-bot-template": "i2hvaEONDg6_gEF5C9RlK"
+    }
+  },
+  "storefront": {
+    "displayName": "Researchy",
+    "category": "research",
+    "tags": [
+      "grokbot",
+      "research",
+      "briefs"
+    ],
+    "tagline": "Official Grok Bot teammate for web research and concise summaries.",
+    "plainSummary": "Hosted cloud teammate on the Grok Marketplace built to gather primary sources, compare options, and return crisp research briefs. Opens directly in Grok Bot with one click.",
+    "highlights": [
+      "Grok Marketplace",
+      "Research",
+      "Direct Add"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "sourceScanned": false,
+    "craftScore": 79,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "unsupported",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "unsupported",
+      "antigravity": "unsupported",
+      "grok-bot": "native",
+      "grok-build": "unsupported"
+    }
+  }
+}

@@ -39,14 +39,17 @@
       "cursor": "adapted",
       "opencode": "adapted",
       "gemini-cli": "adapted",
-      "copilot-cli": "native",
+      "copilot-cli": "adapted",
+      "chatgpt": "unsupported",
       "antigravity": "adapted",
-      "grok-bot": "adapted",
-      "grok-build": "adapted",
-      "grokbot": "adapted"
+      "grok-bot": "unsupported",
+      "grok-build": "adapted"
     }
   },
   "install": {
-    "hasSkillMd": false
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "claude-official": "claude-md-management"
+    }
   }
 }

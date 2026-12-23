@@ -39,8 +39,10 @@
       "opencode": "native",
       "gemini-cli": "native",
       "copilot-cli": "native",
-      "grokbot": "native",
-      "antigravity": "native"
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
     }
   }
 }

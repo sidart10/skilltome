@@ -101,6 +101,14 @@ export default function AccountDashboard() {
   }
 
   useEffect(() => {
+    if (kit) {
+      window.dispatchEvent(
+        new CustomEvent('skilltome-kit-updated', { detail: { count: kit.abilityIds.length } })
+      );
+    }
+  }, [kit]);
+
+  useEffect(() => {
     hydrate();
     const handler = () => hydrate();
     window.addEventListener('skilltome-auth-changed', handler);

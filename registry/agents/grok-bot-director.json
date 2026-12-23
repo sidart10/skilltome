@@ -1,0 +1,54 @@
+{
+  "id": "grok-bot-director",
+  "type": "agent",
+  "source": {
+    "kind": "marketplace-listing",
+    "vendor": "xAI",
+    "marketplace": "grok-marketplace",
+    "listingUrl": "https://x.ai/bot/r9v2LNQY0VHF8JXe8y6VF"
+  },
+  "install": {
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "grok-bot-template": "r9v2LNQY0VHF8JXe8y6VF"
+    }
+  },
+  "storefront": {
+    "displayName": "Director Bot",
+    "category": "video-film",
+    "tags": [
+      "grokbot",
+      "video",
+      "creative"
+    ],
+    "tagline": "Official Grok Bot teammate for planning video shots and storyboards.",
+    "plainSummary": "Hosted cloud teammate on the Grok Marketplace aimed at video creators who need shot planning, pacing notes, and creative direction before production. Adds directly in Grok Bot.",
+    "highlights": [
+      "Grok Marketplace",
+      "Video & Film",
+      "Direct Add"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "sourceScanned": false,
+    "craftScore": 79,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "unsupported",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "unsupported",
+      "antigravity": "unsupported",
+      "grok-bot": "native",
+      "grok-build": "unsupported"
+    }
+  }
+}

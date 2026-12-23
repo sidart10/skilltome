@@ -1,0 +1,53 @@
+{
+  "id": "wix-plugin",
+  "type": "plugin",
+  "source": {
+    "repo": "wix/skills",
+    "path": "",
+    "commit": "c53e4d488c5d038d7987a20bbc7d2a7da40652a5",
+    "license": "MIT"
+  },
+  "install": {
+    "marketplaceIds": {
+      "grok-bot": "761",
+      "grok-marketplace": "wix/wix"
+    }
+  },
+  "storefront": {
+    "displayName": "Wix Plugin",
+    "category": "design",
+    "tags": [
+      "wix",
+      "websites",
+      "grokbot"
+    ],
+    "tagline": "Official Wix plugin for building sites, headless apps, and extensions.",
+    "plainSummary": "Official MIT-licensed plugin from wix/skills guiding site customization, Wix Headless integrations, and dashboard extensions across Grok Bot and coding agents.",
+    "highlights": [
+      "Wix",
+      "MIT",
+      "Grok Bot"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "11cb63f341dddd0a70b0dc9c216561554f66245bf0507cff0c3ea96e1d7f40a6",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 78,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "unsupported",
+      "antigravity": "native",
+      "grok-bot": "native",
+      "grok-build": "native"
+    }
+  }
+}

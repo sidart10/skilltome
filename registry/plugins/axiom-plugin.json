@@ -1,0 +1,53 @@
+{
+  "id": "axiom-plugin",
+  "type": "plugin",
+  "source": {
+    "repo": "axiomhq/skills",
+    "path": "",
+    "commit": "5aba6e001b3707a7d381e415acee482479bce17c",
+    "license": "MIT"
+  },
+  "install": {
+    "marketplaceIds": {
+      "grok-bot": "94646121",
+      "grok-marketplace": "cursor/axiom"
+    }
+  },
+  "storefront": {
+    "displayName": "Axiom Plugin",
+    "category": "cloud-data",
+    "tags": [
+      "axiom",
+      "observability",
+      "grokbot"
+    ],
+    "tagline": "Official Axiom plugin for log querying, tracing, and incident triage.",
+    "plainSummary": "Official MIT-licensed plugin from axiomhq/skills helping agents query logs, inspect traces, and diagnose production incidents cleanly. Opens directly in Grok Bot.",
+    "highlights": [
+      "Axiom",
+      "MIT",
+      "Grok Bot"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "bfaba82a08479fa12000eb08859e77d599acd7a60c59fd6549bde3e0eb0de315",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 74,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "unsupported",
+      "cursor": "native",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "unsupported",
+      "antigravity": "unsupported",
+      "grok-bot": "native",
+      "grok-build": "native"
+    }
+  }
+}

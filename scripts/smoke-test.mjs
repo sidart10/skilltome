@@ -41,7 +41,7 @@ await check('GET / returns 200 HTML storefront', async () => {
   assert.match(html, /One click, any AI app/i);
 });
 
-await check('GET /setup, /trust, /submit, /kits, /grokbot, and /links return 200 HTML pages', async () => {
+await check('GET /setup, /trust, /submit, /kits, /grokbot (redirect), and /links return 200 HTML pages', async () => {
   const [setupRes, trustRes, submitRes, kitsRes, grokRes, linksRes] = await Promise.all([
     fetch(`${webUrl}/setup`, { signal: t() }),
     fetch(`${webUrl}/trust`, { signal: t() }),
@@ -59,7 +59,7 @@ await check('GET /setup, /trust, /submit, /kits, /grokbot, and /links return 200
   assert.match(await trustRes.text(), /SkillSpector/i);
   assert.match(await submitRes.text(), /Submit/i);
   assert.match(await kitsRes.text(), /Indie Founder Kit/i);
-  assert.match(await grokRes.text(), /Grokbot|Daily Grokbot Kit/i);
+  assert.match(await grokRes.text(), /url=\/\?app=grokbot/i);
   assert.match(await linksRes.text(), /Curated Starter Kits/i);
 });
 
@@ -181,7 +181,7 @@ if (mcpUrl) {
         jsonrpc: '2.0',
         id: 3,
         method: 'tools/call',
-        params: { name: 'search_abilities', arguments: { type: 'team', platform: 'grokbot', limit: 10 } },
+        params: { name: 'search_abilities', arguments: { type: 'routine', platform: 'grok-bot', limit: 10 } },
       }),
       signal: t(),
     });
@@ -190,8 +190,8 @@ if (mcpUrl) {
     assert.equal(searchJson.result?.isError, undefined);
     const searchPayload = JSON.parse(searchJson.result?.content?.[0]?.text || '{}');
     assert.ok(
-      Array.isArray(searchPayload.items) && searchPayload.items.length >= 6,
-      `Expected >=6 team results for grokbot, got ${searchPayload.items?.length}`
+      Array.isArray(searchPayload.items) && searchPayload.items.length >= 4,
+      `Expected >=4 routine results for grok-bot, got ${searchPayload.items?.length}`
     );
   });
 

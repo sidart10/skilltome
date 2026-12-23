@@ -23,16 +23,26 @@ function resolveUpstreamUrl(item: any): string {
   if (item?.source?.kind === 'remote-mcp' && item?.source?.remoteUrl) {
     return String(item.source.remoteUrl);
   }
+  if (item?.source?.kind === 'marketplace-listing' && item?.source?.listingUrl) {
+    return String(item.source.listingUrl);
+  }
   if (item?.source?.repo) {
     const commit = item.source.commit || 'HEAD';
     return `https://github.com/${item.source.repo}/tree/${commit}${item.source.path ? `/${item.source.path}` : ''}`;
   }
-  return item?.source?.remoteUrl ? String(item.source.remoteUrl) : `/ability/${item.id}`;
+  return item?.source?.remoteUrl
+    ? String(item.source.remoteUrl)
+    : item?.source?.listingUrl
+      ? String(item.source.listingUrl)
+      : `/ability/${item.id}`;
 }
 
 function resolveBundleLabelAndPath(item: any): string {
   if (item?.source?.kind === 'remote-mcp') {
     return `Remote MCP: ${item.source.remoteUrl}`;
+  }
+  if (item?.source?.kind === 'marketplace-listing') {
+    return `Native Listing: ${item.source.listingUrl}`;
   }
   const hasSkillMd = item?.type !== 'mcp' && item?.install?.hasSkillMd === true;
   const parts = [`Bundle: /bundles/${item.id}.${hasSkillMd ? 'skill' : 'zip'}`];
@@ -47,6 +57,10 @@ function resolveProvenanceTag(item: any): string {
     const vendor = item?.source?.vendor ? `Hosted by ${item.source.vendor}` : 'Remote HTTPS';
     return `[${vendor}]`;
   }
+  if (item?.source?.kind === 'marketplace-listing') {
+    const vendor = item?.source?.vendor || 'Official';
+    return `[Hosted on ${vendor} Marketplace]`;
+  }
   return `[${item?.source?.license || 'Permissive'}]`;
 }
 
@@ -55,6 +69,7 @@ function formatAbilityFullBlock(item: any): string[] {
     .map(([harness, status]) => `${harness}=${status}`)
     .join(', ');
   const isRemote = item?.source?.kind === 'remote-mcp';
+  const isMarketplace = item?.source?.kind === 'marketplace-listing';
 
   return [
     `## ${item.storefront.displayName} (\`${item.id}\`)`,
@@ -62,10 +77,12 @@ function formatAbilityFullBlock(item: any): string[] {
     `- Summary: ${item.storefront.tagline}`,
     ...(item.storefront.plainSummary ? [`- Details: ${item.storefront.plainSummary}`] : []),
     `- Highlights: ${(item.storefront.highlights ?? []).join(', ')}`,
-    isRemote
-      ? `- Hosting: ${item.source.vendor || 'Vendor'} (Remote HTTPS MCP)`
-      : `- License: ${item.source.license}`,
-    `- Upstream${isRemote ? '' : ' (pinned)'}: ${resolveUpstreamUrl(item)}`,
+    isMarketplace
+      ? `- Hosting: ${item.source.vendor || 'Official'} Marketplace (Pointer-only listing; not source-scanned)`
+      : isRemote
+        ? `- Hosting: ${item.source.vendor || 'Vendor'} (Remote HTTPS MCP)`
+        : `- License: ${item.source.license}`,
+    `- Upstream${isRemote || isMarketplace ? '' : ' (pinned)'}: ${resolveUpstreamUrl(item)}`,
     `- Compatibility: ${compatSummary}`,
     `- Page: /ability/${item.id} | Short: /s/${item.id} | Detail JSON: /api/v1/abilities/${item.id}.json | ${resolveBundleLabelAndPath(item)}`,
     '',

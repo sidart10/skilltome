@@ -24,9 +24,11 @@ describe('@skilltome/web storefront contracts', () => {
       'src/lib/catalog-index.ts',
       'src/lib/security-reports.ts',
       'src/lib/llms-feeds.ts',
-      'src/components/AbilitySheet.tsx',
+      'src/components/AbilityCard.tsx',
+      'src/components/AbilityModal.tsx',
+      'src/components/ActionGlyphs.tsx',
       'src/components/ActionToast.tsx',
-      'src/components/GrokbotHub.tsx',
+      'src/components/HeaderControls.tsx',
       'src/components/KitLifecycleBadge.tsx',
       'src/components/SkilltomeGallery.tsx',
       'src/components/SkilltomeMark.tsx',
@@ -41,6 +43,7 @@ describe('@skilltome/web storefront contracts', () => {
       'src/components/SharedKitView.tsx',
       'src/components/StarterKitsGallery.tsx',
       'src/components/SubmitRepoForm.tsx',
+      'src/hooks/useKitSync.ts',
       'src/pages/privacy.astro',
       'src/pages/terms.astro',
       'src/pages/links.astro',
@@ -205,7 +208,8 @@ describe('@skilltome/web storefront contracts', () => {
     assert.equal(fs.existsSync(path.join(webRoot, 'public/theme.js')), true);
     assert.match(headers, /Strict-Transport-Security:/i);
     assert.match(headers, /Permissions-Policy:/i);
-    assert.match(gallery, /sharedPreviewIds/);
+    const kitSyncSrc = fs.readFileSync(path.join(webRoot, 'src/hooks/useKitSync.ts'), 'utf8');
+    assert.match(kitSyncSrc, /sharedPreviewIds/);
     assert.match(accountCtrl, /13 years old/);
   });
 
@@ -249,10 +253,11 @@ describe('@skilltome/web storefront contracts', () => {
     assert.match(gallery, /OFFICIAL_CREATORS/);
     assert.match(gallery, /selectedCreators/);
     assert.match(gallery, /label="Creators"/);
-    assert.match(gallery, /Verified by NVIDIA SkillSpector/);
+    const abilityCardSrc = fs.readFileSync(path.join(webRoot, 'src/components/AbilityCard.tsx'), 'utf8');
+    assert.match(abilityCardSrc, /Verified by NVIDIA SkillSpector/);
     assert.match(gallery, /MIN_POPULARITY_DISPLAY/);
     assert.match(gallery, /BULK_KIT_MAX/);
-    assert.match(gallery, /bulkAddFiltered/);
+    assert.match(gallery, /bulkAddIds/);
     assert.match(gallery, /undoBulkAdd/);
     assert.match(gallery, /fm-leaderboard/);
   });
@@ -304,7 +309,7 @@ describe('@skilltome/web storefront contracts', () => {
     }
   });
 
-  it('implements verified 7-app 1-click actions, zero Copy card labels, remote-mcp badge, /grokbot hub, daily-grokbot-kit, and lifecycle badges (Ticket 22)', async () => {
+  it('implements unified 7-app reliable actions (Grok Build + Cursor merged), zero Copy labels, single persistent header, Explore app filtering + type tabs, unified AbilityModal, and /grokbot redirect (Phase 1)', async () => {
     const actionsMod = await import('../src/lib/install-actions.ts');
     const {
       ALL_AI_APPS,
@@ -313,6 +318,7 @@ describe('@skilltome/web storefront contracts', () => {
       appToCliTarget,
       buildCliCommand,
       buildMcpSnippet,
+      formatCompatPills,
       getPrimaryAction,
       isRemoteMcp,
       isSafeActionHref,
@@ -321,9 +327,10 @@ describe('@skilltome/web storefront contracts', () => {
     } = actionsMod;
 
     assert.deepEqual([...PRIMARY_AI_APPS], ['Claude', 'ChatGPT', 'Antigravity', 'Codex', 'Grokbot']);
-    assert.deepEqual([...EXTRA_AI_APPS], ['Cursor', 'VS Code']);
+    assert.deepEqual([...EXTRA_AI_APPS], ['Grok Build', 'VS Code']);
     assert.equal(ALL_AI_APPS.length, 7);
     assert.equal(appToCliTarget('Grokbot'), 'grok-build');
+    assert.equal(appToCliTarget('Grok Build'), 'grok-build');
 
     const skillItem = {
       id: 'morning-brief',
@@ -385,40 +392,86 @@ describe('@skilltome/web storefront contracts', () => {
       install: { hasSkillMd: false, mcpbUrl: 'https://github.com/acme/tool/releases/download/v1.0.0/tool.mcpb' },
     };
 
-    // Outcome verbs only — zero "Copy" labels across all 7 apps & item types
+    // Outcome verbs only — zero "Copy" labels and zero unverified prompt schemes across all 7 apps
     for (const app of ALL_AI_APPS) {
       for (const item of [skillItem, pluginItem, botTemplateItem, routineItem, remoteMcpItem, mcpbItem]) {
         const action = getPrimaryAction(item, app, { grokMode: 'cloud', inKit: false });
         assert.equal(/\bcopy\b/i.test(action.label), false, `Forbidden Copy verb on ${app}/${item.id}: ${action.label}`);
         if (action.href) {
           assert.equal(isSafeActionHref(action.href), true, `Unsafe href on ${app}/${item.id}: ${action.href}`);
+          assert.equal(/^(?:claude|claude-cli|grokbot):/i.test(action.href), false, `Unverified OS scheme on ${app}/${item.id}: ${action.href}`);
         }
       }
     }
 
-    // Specific verified protocol checks
+    // Verified official deep links & MCP fallback actions
     const grokSkill = getPrimaryAction(skillItem, 'Grokbot', { grokMode: 'cloud' });
-    assert.equal(grokSkill.label, 'Open');
-    assert.match(grokSkill.href, /^grokbot:\/\/app\/v1\/prompt\?text=/);
-    assert.ok(grokSkill.href.includes('%2Fs%2Fmorning-brief'));
-    assert.ok(grokSkill.href.length < 1000);
+    assert.equal(grokSkill.kind, 'kit');
 
     const grokCli = getPrimaryAction(skillItem, 'Grokbot', { grokMode: 'cli' });
     assert.equal(grokCli.label, 'Install');
     assert.equal(grokCli.command, 'npx skilltome add morning-brief --agent grok-build');
 
+    assert.equal(getPrimaryAction(pluginItem, 'Grokbot').label, 'Add in Grok Bot ↗');
     assert.equal(getPrimaryAction(pluginItem, 'Grokbot').href, 'https://x.ai/bot/plugin/plg_123');
-    assert.equal(getPrimaryAction(botTemplateItem, 'Grokbot').label, 'Use Bot');
+    assert.equal(getPrimaryAction(botTemplateItem, 'Grokbot').label, 'Add Bot in Grok Bot ↗');
     assert.equal(getPrimaryAction(botTemplateItem, 'Grokbot').href, 'https://x.ai/bot/bot_abc');
 
-    assert.equal(getPrimaryAction(mcpbItem, 'Claude').label, 'Install');
+    assert.equal(getPrimaryAction(mcpbItem, 'Claude').label, 'Install .mcpb');
     assert.equal(getPrimaryAction(mcpbItem, 'Claude').href, '/bundles/local-tool-mcp.mcpb');
+
+    // Verify ChatGPT, Codex, Antigravity, Grok Build, and VS Code native marketplace/registry links
+    const multiPlatform = {
+      ...pluginItem,
+      install: {
+        hasSkillMd: false,
+        marketplaceIds: {
+          'grok-bot': '408',
+          'grok-marketplace': 'stripe/stripe',
+          chatgpt: 'asdk_app_6983c208e5f8819196b7511519f97993',
+          codex: 'stripe',
+          'codex-marketplace': 'openai-curated',
+          antigravity: 'stripe',
+          'claude-official': 'stripe',
+        },
+      },
+    };
+    assert.equal(getPrimaryAction(multiPlatform, 'Grokbot').href, 'https://x.ai/bot/plugin/408');
+    assert.equal(getPrimaryAction(multiPlatform, 'Grok Build').href, 'https://grok.com/marketplace/plugins/stripe/stripe');
+    assert.equal(getPrimaryAction(multiPlatform, 'ChatGPT').href, 'https://chatgpt.com/plugins/asdk_app_6983c208e5f8819196b7511519f97993?open_in_app');
+    assert.equal(getPrimaryAction(multiPlatform, 'Codex').href, 'codex://plugins/install/stripe?marketplace=openai-curated');
+    assert.equal(getPrimaryAction(multiPlatform, 'Antigravity').href, 'antigravity://plugin/stripe');
+    assert.equal(buildCliCommand(multiPlatform, 'Claude'), 'claude plugin install stripe@claude-plugins-official');
+
+    const regMcp = {
+      ...remoteMcpItem,
+      install: { ...remoteMcpItem.install, marketplaceIds: { 'mcp-registry': 'com.supabase/mcp' } },
+    };
+    assert.equal(
+      getPrimaryAction(regMcp, 'VS Code').href,
+      'https://vscode.dev/redirect?url=vscode%3Amcp%2Fby-name%2Fcom.supabase%2Fmcp'
+    );
+
+    // Zero-flicker + full-card click contracts
+    const themeJs = fs.readFileSync(path.join(webRoot, 'public/theme.js'), 'utf8');
+    assert.match(themeJs, /astro:before-swap/);
+    const layoutAstro = fs.readFileSync(path.join(webRoot, 'src/layouts/Layout.astro'), 'utf8');
+    assert.match(layoutAstro, /transition:animate="none"/);
+    const kitCss = fs.readFileSync(path.join(webRoot, '../../packages/design-kit/kit.css'), 'utf8');
+    assert.match(kitCss, /scrollbar-gutter:\s*stable/);
+    assert.match(kitCss, /background-attachment:\s*fixed/);
+    const cardTsx = fs.readFileSync(path.join(webRoot, 'src/components/AbilityCard.tsx'), 'utf8');
+    assert.match(cardTsx, /fm-plinth-interactive/);
+    assert.match(cardTsx, /onClick=\{\(\) => onOpen\(item\)\}/);
+    assert.match(cardTsx, /prefetchAbilityDetail/);
+    const popoverTsx = fs.readFileSync(path.join(webRoot, 'src/components/InstallPopover.tsx'), 'utf8');
+    assert.match(popoverTsx, /activeApp !== 'Grokbot'/);
+    assert.match(popoverTsx, /activeApp !== 'ChatGPT'/);
     assert.equal(itemHasSkillMd(mcpbItem), false);
     assert.equal(itemHasSkillMd(remoteMcpItem), false);
     assert.equal(itemHasSkillMd(pluginItem), false);
     assert.equal(itemHasSkillMd({ type: 'skill' }), false, 'itemHasSkillMd must fail closed when install.hasSkillMd is omitted');
-    assert.match(getPrimaryAction(skillItem, 'Claude').href, /^claude:\/\/claude\.ai\/new\?q=/);
-    // Claude only opens SKILL.md skills, never plugins/agents/teams
+    assert.equal(getPrimaryAction(skillItem, 'Claude').kind, 'kit');
     const pluginWithSkillMd = { ...pluginItem, install: { hasSkillMd: true } };
     assert.equal(getPrimaryAction(pluginWithSkillMd, 'Claude').kind, 'kit');
 
@@ -436,32 +489,41 @@ describe('@skilltome/web storefront contracts', () => {
 
     // Grok Build CLI uses `grok mcp add --transport http` for remote MCPs
     assert.equal(
-      buildCliCommand(remoteMcpItem, 'Grokbot', 'cli'),
+      buildCliCommand(remoteMcpItem, 'Grok Build', 'cli'),
       'grok mcp add --transport http acme-remote-mcp https://mcp.acme.example/mcp'
     );
 
-    // buildMcpSnippet produces TOML for Codex/Grokbot and serverUrl JSON for Antigravity
+    // buildMcpSnippet produces TOML for Codex/Grok Build/Grokbot and serverUrl JSON for Antigravity
     const codexSnippet = buildMcpSnippet([remoteMcpItem], 'Codex');
     assert.equal(codexSnippet.format, 'toml');
     assert.match(codexSnippet.code, /^\[mcp_servers\.acme-remote-mcp\]/m);
-    const grokSnippet = buildMcpSnippet([remoteMcpItem], 'Grokbot');
+    const grokSnippet = buildMcpSnippet([remoteMcpItem], 'Grok Build');
     assert.equal(grokSnippet.format, 'toml');
     const agSnippet = buildMcpSnippet([remoteMcpItem], 'Antigravity');
     assert.equal(agSnippet.format, 'json');
     assert.match(agSnippet.code, /"serverUrl": "https:\/\/mcp\.acme\.example\/mcp"/);
 
+    // formatCompatPills deduplicates legacy grokbot & merges grok-build + cursor
+    const pills = formatCompatPills({
+      'claude-code': 'native',
+      chatgpt: 'adapted',
+      antigravity: 'native',
+      codex: 'native',
+      'grok-bot': 'unsupported',
+      grokbot: 'native',
+      'grok-build': 'native',
+      cursor: 'adapted',
+    });
+    assert.equal(pills.filter((p) => /grok/i.test(p.label)).length, 2);
+    assert.equal(pills.find((p) => p.key === 'grok-bot')?.state, 'unsupported');
+    assert.equal(pills.find((p) => p.key === 'grok-build')?.label, 'Grok Build (Cursor)');
+    assert.equal(pills.find((p) => p.key === 'grok-build')?.state, 'native');
+    assert.equal(pills.some((p) => p.key === 'cursor' || p.key === 'grokbot'), false);
+
     // isSafeActionHref blocks traversal/query in /bundles/
     assert.equal(isSafeActionHref('/bundles/valid-item.skill'), true);
     assert.equal(isSafeActionHref('/bundles/../etc/passwd'), false);
     assert.equal(isSafeActionHref('/bundles/foo.skill?x=1'), false);
-
-    // Grok Bot deep link clamps oversized titles under 1,000 encoded chars
-    const hugeTitleItem = {
-      ...skillItem,
-      storefront: { ...skillItem.storefront, displayName: 'A'.repeat(1200) },
-    };
-    const hugeGrok = getPrimaryAction(hugeTitleItem, 'Grokbot', { grokMode: 'cloud' });
-    assert.ok(hugeGrok.href.length <= 1000, `Grok Bot URL exceeded 1000 chars: ${hugeGrok.href.length}`);
 
     assert.equal(
       getPrimaryAction(pluginItem, 'ChatGPT').href,
@@ -475,9 +537,8 @@ describe('@skilltome/web storefront contracts', () => {
       getPrimaryAction(pluginItem, 'Codex').href,
       'codex://plugins/install/cdx-plg?marketplace=official'
     );
-    assert.equal(getPrimaryAction(routineItem, 'Codex').href, 'codex://automations');
     assert.match(
-      getPrimaryAction(remoteMcpItem, 'Cursor').href,
+      getPrimaryAction(remoteMcpItem, 'Grok Build').href,
       /^cursor:\/\/anysphere\.cursor-deeplink\/mcp\/install\?name=acme-remote-mcp&config=/
     );
     assert.match(
@@ -491,7 +552,7 @@ describe('@skilltome/web storefront contracts', () => {
     assert.equal(isRemoteMcp(skillItem), false);
     assert.equal(remoteHostBadgeLabel(skillItem), null);
 
-    // Curated daily-grokbot-kit exists and resolves real catalog items
+    // Curated daily-grokbot-kit exists
     const dailyKit = STARTER_KITS.find((k) => k.slug === 'daily-grokbot-kit');
     assert.ok(dailyKit, 'Expected daily-grokbot-kit in STARTER_KITS');
     assert.ok(dailyKit.abilityIds.length >= 4);
@@ -504,35 +565,45 @@ describe('@skilltome/web storefront contracts', () => {
       assert.equal(src.includes('.agent/skills/'), false, `Stale .agent/skills/ path in ${name}`);
       assert.equal(src.includes('.codex/mcp.json'), false, `Stale .codex/mcp.json path in ${name}`);
       assert.equal(src.includes('antigravity/mcp_config.json'), false, `Stale antigravity/mcp_config.json in ${name}`);
+      assert.equal(src.includes('claude-cli://open'), false, `Stale claude-cli://open in ${name}`);
     }
     assert.match(setupSrc, /\.grok\/config\.toml/);
     assert.match(setupSrc, /\.gemini\/config\/mcp_config\.json/);
     assert.match(setupSrc, /load_ability/);
 
-    // /grokbot hub, _headers, New & Rising sort, debounced search, More apps, and zero Copy text on cards
+    // Persistent single header, ClientRouter, theme-color, /grokbot redirect, Explore filtering & unified modal
+    const layoutSrc = fs.readFileSync(path.join(webRoot, 'src/layouts/Layout.astro'), 'utf8');
+    const grokRedirectSrc = fs.readFileSync(path.join(webRoot, 'src/pages/grokbot.astro'), 'utf8');
     const headers = fs.readFileSync(path.join(webRoot, 'public/_headers'), 'utf8');
     const gallerySrc = fs.readFileSync(path.join(webRoot, 'src/components/SkilltomeGallery.tsx'), 'utf8');
-    const grokHubSrc = fs.readFileSync(path.join(webRoot, 'src/components/GrokbotHub.tsx'), 'utf8');
-    const sheetSrc = fs.readFileSync(path.join(webRoot, 'src/components/AbilitySheet.tsx'), 'utf8');
+    const modalSrc = fs.readFileSync(path.join(webRoot, 'src/components/AbilityModal.tsx'), 'utf8');
+    const cardSrc = fs.readFileSync(path.join(webRoot, 'src/components/AbilityCard.tsx'), 'utf8');
     const lifecycleSrc = fs.readFileSync(path.join(webRoot, 'src/components/KitLifecycleBadge.tsx'), 'utf8');
 
-    assert.equal(fs.existsSync(path.join(webRoot, 'src/pages/grokbot.astro')), true);
+    assert.match(layoutSrc, /<ClientRouter\s*\/>/);
+    assert.match(layoutSrc, /name="theme-color"/);
+    assert.match(layoutSrc, /transition:persist="header-controls"/);
+    assert.equal(layoutSrc.includes('href="/grokbot"'), false, 'Grokbot must be removed from shared header and footer');
+    assert.match(grokRedirectSrc, /url=\/\?app=grokbot/);
+    assert.equal(fs.existsSync(path.join(webRoot, 'src/components/GrokbotHub.tsx')), false);
+    assert.equal(fs.existsSync(path.join(webRoot, 'src/components/AbilitySheet.tsx')), false);
+
     assert.match(headers, /^\/grokbot$/m);
     assert.match(headers, /^\/grokbot\/\*$/m);
     assert.match(gallerySrc, /id: 'new-rising', label: 'New & Rising'/);
     assert.match(gallerySrc, /SEARCH_DEBOUNCE_MS/);
     assert.match(gallerySrc, /searchIndex/);
     assert.match(gallerySrc, /More apps/);
-    assert.match(gallerySrc, /Open \/grokbot →/);
+    assert.match(gallerySrc, /appCompatibleItems/);
+    assert.match(gallerySrc, /availableTypeTabs/);
+    assert.match(gallerySrc, /parseAppQueryParam/);
+    assert.equal(gallerySrc.includes('Open /grokbot'), false);
     assert.match(gallerySrc, /KitLifecycleBadge/);
-    assert.match(grokHubSrc, /Grok Build CLI/);
-    assert.match(grokHubSrc, /Routines/);
-    assert.match(grokHubSrc, /fm-starter-strip/);
-    assert.match(sheetSrc, /Install options/);
-    assert.match(sheetSrc, /Details &amp; source/);
+    assert.match(modalSrc, /Details &amp; source/);
+    assert.match(modalSrc, /formatCompatPills/);
     assert.equal(/>\s*Copy(\s+URL|\s+CLI)?\s*</i.test(gallerySrc), false);
-    assert.equal(/>\s*Copy(\s+URL|\s+CLI)?\s*</i.test(grokHubSrc), false);
-    assert.equal(/>\s*Copy(\s+URL|\s+CLI)?\s*</i.test(sheetSrc), false);
+    assert.equal(/>\s*Copy(\s+URL|\s+CLI)?\s*</i.test(cardSrc), false);
+    assert.equal(/>\s*Copy(\s+URL|\s+CLI)?\s*</i.test(modalSrc), false);
     assert.equal(/>\s*Copy(\s+URL|\s+CLI)?\s*</i.test(popoverSrc), false);
 
     for (const status of ['drift-hold', 'quarantined', 'tombstoned', 'removed']) {
@@ -606,6 +677,23 @@ describe('@skilltome/web storefront contracts', () => {
         const shardPath = path.join(distDir, `llms-${shard}.txt`);
         assert.equal(fs.existsSync(shardPath), true, `Missing built /llms-${shard}.txt`);
       }
+
+      // Regression: marketplace-listing items never emit 404 .zip links, false [Permissive], or License: undefined
+      const botJson = JSON.parse(fs.readFileSync(path.join(distDir, 'api/v1/abilities/grok-bot-engineer.json'), 'utf8'));
+      assert.equal(botJson.downloads.zip, null);
+      assert.equal(botJson.downloads.skill, null);
+      assert.equal(botJson.links.upstream, 'https://x.ai/bot/SxqbG1NT5qEw7ggmHqQu_');
+      assert.equal(botJson.ability.audit.sourceScanned, false);
+
+      for (const feedName of ['llms.txt', 'llms-agents.txt', 'llms-full.txt']) {
+        const txt = fs.readFileSync(path.join(distDir, feedName), 'utf8');
+        assert.equal(/\/bundles\/grok-bot-/.test(txt), false, `${feedName} leaked 404 bundle URL for grok-bot-*`);
+        assert.equal(txt.includes('License: undefined'), false, `${feedName} emitted License: undefined`);
+        assert.match(txt, /\[Hosted on xAI Marketplace\]|Hosting: xAI Marketplace/);
+      }
+
+      const linksSrc = fs.readFileSync(path.join(webRoot, 'src/pages/links.astro'), 'utf8');
+      assert.equal(linksSrc.includes("href: '/grokbot'"), false, 'links.astro must not link stale /grokbot hub');
     }
   });
 });

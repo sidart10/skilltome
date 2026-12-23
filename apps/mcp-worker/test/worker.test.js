@@ -1552,14 +1552,21 @@ describe('@skilltome/mcp-worker — Wave 2 Better Auth, Cloud Kit, MCP tokens & 
     );
     assert.match(mcpCodexGuide.body.result.structuredContent.everyday.summary, /npx skilltome add/);
 
-    // Temporary grok-bot -> grokbot fallback works on un-recompiled catalogs across non-skill types
-    const grokTeamSearch = await rpcCall(worker, env, {
+    // Canonical grok-bot filtering surfaces routines/remote MCPs/Grok plugins and excludes coding teams
+    const grokRoutineSearch = await rpcCall(worker, env, {
       jsonrpc: '2.0',
       id: 9,
       method: 'tools/call',
+      params: { name: 'search_abilities', arguments: { platform: 'grok-bot', type: 'routine', limit: 5 } },
+    });
+    assert.ok(grokRoutineSearch.body.result.structuredContent.returned >= 1);
+    const grokTeamSearch = await rpcCall(worker, env, {
+      jsonrpc: '2.0',
+      id: 91,
+      method: 'tools/call',
       params: { name: 'search_abilities', arguments: { platform: 'grok-bot', type: 'team', limit: 5 } },
     });
-    assert.ok(grokTeamSearch.body.result.structuredContent.returned >= 1);
+    assert.equal(grokTeamSearch.body.result.structuredContent.returned, 0);
 
     // Verify get_my_kit honors platform -> cliAgent mapping cleanly (no --agent grok-bot / --agent auto)
     const kitDb = createMemoryD1();
@@ -1583,5 +1590,78 @@ describe('@skilltome/mcp-worker — Wave 2 Better Auth, Cloud Kit, MCP tokens & 
       );
       assert.match(kRes.rpc.result.structuredContent.syncCommand, expected);
     }
+
+    // Verify marketplace-listing returns null bundle downloads and native listingUrl in get_install_guide
+    const mpCatalog = {
+      ...catalog,
+      items: [
+        ...catalog.items,
+        {
+          id: 'fixture-grok-bot',
+          type: 'agent',
+          source: {
+            kind: 'marketplace-listing',
+            vendor: 'xAI',
+            marketplace: 'grok-marketplace',
+            listingUrl: 'https://x.ai/bot/SxqbG1NT5qEw7ggmHqQu_',
+          },
+          install: { hasSkillMd: false, marketplaceIds: { 'grok-bot-template': 'SxqbG1NT5qEw7ggmHqQu_' } },
+          storefront: {
+            displayName: 'Fixture Grok Bot',
+            category: 'engineering',
+            tagline: 'Pointer-only hosted bot fixture.',
+            highlights: ['Grok Marketplace', 'Direct Add'],
+            artifactSeed: 'frosted-orb-ring',
+          },
+          audit: {
+            contentHash: 'e'.repeat(64),
+            rubricVersion: '2.0',
+            skillspectorRisk: 0,
+            securityVerdict: 'pass',
+            sourceScanned: false,
+            craftScore: 79,
+            tier: 'listed',
+            harnessCompat: {
+              'claude-code': 'unsupported',
+              codex: 'unsupported',
+              cursor: 'unsupported',
+              opencode: 'unsupported',
+              'gemini-cli': 'unsupported',
+              'copilot-cli': 'unsupported',
+              chatgpt: 'unsupported',
+              antigravity: 'unsupported',
+              'grok-bot': 'native',
+              'grok-build': 'unsupported',
+            },
+          },
+        },
+      ],
+    };
+    const mpGuideRes = await handleMcpRequest(
+      {
+        jsonrpc: '2.0',
+        id: 'mp-guide',
+        method: 'tools/call',
+        params: { name: 'get_install_guide', arguments: { id: 'fixture-grok-bot', platform: 'grok-bot' } },
+      },
+      mpCatalog,
+      {}
+    );
+    const mpGuide = mpGuideRes.rpc.result.structuredContent;
+    assert.equal(mpGuide.everyday.downloadUrl, 'https://x.ai/bot/SxqbG1NT5qEw7ggmHqQu_');
+    assert.equal(mpGuide.license, null);
+
+    const mpInspectRes = await handleMcpRequest(
+      {
+        jsonrpc: '2.0',
+        id: 'mp-inspect',
+        method: 'tools/call',
+        params: { name: 'inspect_ability', arguments: { id: 'fixture-grok-bot' } },
+      },
+      mpCatalog,
+      {}
+    );
+    assert.equal(mpInspectRes.rpc.result.structuredContent.downloadUrls.bundleUrl, null);
+    assert.equal(mpInspectRes.rpc.result.structuredContent.downloadUrls.zipUrl, null);
   });
 });

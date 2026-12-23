@@ -1,0 +1,54 @@
+{
+  "id": "grok-bot-engineer",
+  "type": "agent",
+  "source": {
+    "kind": "marketplace-listing",
+    "vendor": "xAI",
+    "marketplace": "grok-marketplace",
+    "listingUrl": "https://x.ai/bot/SxqbG1NT5qEw7ggmHqQu_"
+  },
+  "install": {
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "grok-bot-template": "SxqbG1NT5qEw7ggmHqQu_"
+    }
+  },
+  "storefront": {
+    "displayName": "Engineer Bot",
+    "category": "engineering",
+    "tags": [
+      "grokbot",
+      "engineering",
+      "coding"
+    ],
+    "tagline": "Official Grok Bot teammate for debugging, PR work, and code reviews.",
+    "plainSummary": "Hosted cloud teammate on the Grok Marketplace designed for day-to-day software engineering tasks, technical reviews, and shipping fixes. Opens directly in Grok Bot with no local installation.",
+    "highlights": [
+      "Grok Marketplace",
+      "Engineering",
+      "Direct Add"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "sourceScanned": false,
+    "craftScore": 79,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "unsupported",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "unsupported",
+      "antigravity": "unsupported",
+      "grok-bot": "native",
+      "grok-build": "unsupported"
+    }
+  }
+}

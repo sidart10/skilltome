@@ -32,7 +32,10 @@
   },
   "install": {
     "remoteUrl": "https://openvfx.ai/mcp",
-    "hasSkillMd": false
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "mcp-registry": "io.github.open-era/openvfx"
+    }
   },
   "audit": {
     "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -48,10 +51,10 @@
       "opencode": "native",
       "gemini-cli": "native",
       "copilot-cli": "native",
+      "chatgpt": "native",
       "antigravity": "native",
       "grok-bot": "native",
-      "grok-build": "native",
-      "grokbot": "native"
+      "grok-build": "native"
     }
   }
 }

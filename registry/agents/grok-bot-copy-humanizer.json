@@ -1,0 +1,54 @@
+{
+  "id": "grok-bot-copy-humanizer",
+  "type": "agent",
+  "source": {
+    "kind": "marketplace-listing",
+    "vendor": "xAI",
+    "marketplace": "grok-marketplace",
+    "listingUrl": "https://x.ai/bot/YwxIbVEWqXN-HYCxiMCoB"
+  },
+  "install": {
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "grok-bot-template": "YwxIbVEWqXN-HYCxiMCoB"
+    }
+  },
+  "storefront": {
+    "displayName": "Copy Humanizer",
+    "category": "writing",
+    "tags": [
+      "grokbot",
+      "writing",
+      "editing"
+    ],
+    "tagline": "Official Grok Bot teammate for trimming jargon into plain prose.",
+    "plainSummary": "Hosted cloud teammate on the Grok Marketplace built to tighten stiff AI drafts into clear, natural writing without filler phrases or bloated formatting.",
+    "highlights": [
+      "Grok Marketplace",
+      "Plain prose",
+      "Direct Add"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "sourceScanned": false,
+    "craftScore": 79,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "unsupported",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "unsupported",
+      "antigravity": "unsupported",
+      "grok-bot": "native",
+      "grok-build": "unsupported"
+    }
+  }
+}

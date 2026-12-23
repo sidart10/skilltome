@@ -1,27 +1,43 @@
 ---
+import { ClientRouter } from 'astro:transitions';
 import '@skilltome/design-kit/tokens.css';
 import '@skilltome/design-kit/kit.css';
 import '../styles/app.css';
+import HeaderControls from '../components/HeaderControls';
+import { SkilltomeMark } from '../components/SkilltomeMark';
 import { LEGAL_SUPPORT_URL } from '../lib/legal';
+
+type ActiveNav = 'explore' | 'kits' | 'setup' | 'trust' | 'submit' | null;
 
 interface Props {
   title?: string;
   description?: string;
   ogImage?: string;
+  activeNav?: ActiveNav;
 }
 
 const {
   title = 'Skilltome — AI agent news, tools, repos & skills',
   description = 'Your home for AI agent news, top open-source repos, skills, MCP servers, tools, and weekly workflows for Claude, ChatGPT, Antigravity, Codex, and Grokbot.',
   ogImage = 'https://skilltome.xyz/og-default.png',
+  activeNav = null,
 } = Astro.props;
+
+const NAV_ITEMS: Array<{ id: Exclude<ActiveNav, null>; href: string; label: string }> = [
+  { id: 'explore', href: '/', label: 'Explore' },
+  { id: 'kits', href: '/kits', label: 'Starter Kits' },
+  { id: 'setup', href: '/setup', label: 'Setup & MCP' },
+  { id: 'trust', href: '/trust', label: 'Trust' },
+  { id: 'submit', href: '/submit', label: 'Submit' },
+];
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" transition:animate="none">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" id="fm-theme-color" content="" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -44,15 +60,40 @@ const {
       rel="stylesheet"
     />
     <script is:inline src="/theme.js"></script>
+    <slot name="head" />
+    <ClientRouter />
   </head>
   <body class="fm-root">
     <div class="fm-page">
       <div class="fm-container">
+        <header class="fm-nav">
+          <a href="/" class="fm-brand">
+            <SkilltomeMark size={18} />
+            <span>skilltome</span>
+          </a>
+
+          <nav class="fm-nav-links" aria-label="Primary">
+            {NAV_ITEMS.map((item) => (
+              <a
+                href={item.href}
+                class={`fm-nav-link${activeNav === item.id ? ' is-active' : ''}`}
+                aria-current={activeNav === item.id ? 'page' : undefined}
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+
+          <div class="fm-nav-right" transition:persist="header-controls">
+            <HeaderControls client:load />
+          </div>
+        </header>
+
         <slot />
+
         <footer class="fm-footer" aria-label="Footer">
           <span class="fm-footer-copy">© 2026 Skilltome · Operated by Sid Dani</span>
           <nav class="fm-footer-links" aria-label="Footer links">
-            <a href="/grokbot" class="fm-link-subtle">Grokbot</a>
             <a href="/kits" class="fm-link-subtle">Starter Kits</a>
             <a href="/setup" class="fm-link-subtle">Setup &amp; MCP</a>
             <a href="/trust" class="fm-link-subtle">Trust</a>

@@ -1,0 +1,55 @@
+{
+  "id": "superpowers-plugin",
+  "type": "plugin",
+  "source": {
+    "repo": "obra/superpowers",
+    "path": "",
+    "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+    "license": "MIT"
+  },
+  "install": {
+    "marketplaceIds": {
+      "grok-bot": "684",
+      "grok-marketplace": "superpowers/superpowers",
+      "codex": "superpowers",
+      "codex-marketplace": "openai-curated"
+    }
+  },
+  "storefront": {
+    "displayName": "Superpowers Plugin",
+    "category": "engineering",
+    "tags": [
+      "workflow",
+      "tdd",
+      "grokbot"
+    ],
+    "tagline": "Full engineering workflow suite for planning, TDD, debugging, and reviews.",
+    "plainSummary": "Complete MIT-licensed plugin bundle from obra/superpowers packaging brainstorming, planning, test-driven development, debugging, and branch review skills across major AI apps.",
+    "highlights": [
+      "Engineering",
+      "MIT",
+      "Cross-platform"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "78f82e0c4b0b1f97702859ebc6598f07fbd54f7bf9701a1831865151482bb0c4",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 76,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "unsupported",
+      "antigravity": "unsupported",
+      "grok-bot": "native",
+      "grok-build": "native"
+    }
+  }
+}

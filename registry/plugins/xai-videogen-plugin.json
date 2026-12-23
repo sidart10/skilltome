@@ -34,17 +34,21 @@
     "harnessCompat": {
       "claude-code": "adapted",
       "codex": "adapted",
-      "cursor": "adapted",
+      "cursor": "native",
       "opencode": "adapted",
       "gemini-cli": "adapted",
-      "copilot-cli": "native",
+      "copilot-cli": "adapted",
+      "chatgpt": "unsupported",
       "antigravity": "adapted",
-      "grok-bot": "adapted",
-      "grok-build": "adapted",
-      "grokbot": "adapted"
+      "grok-bot": "native",
+      "grok-build": "native"
     }
   },
   "install": {
-    "hasSkillMd": false
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "grok-bot": "71839550",
+      "grok-marketplace": "videogen/videogen"
+    }
   }
 }

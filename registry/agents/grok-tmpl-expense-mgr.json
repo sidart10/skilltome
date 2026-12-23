@@ -1,0 +1,47 @@
+{
+  "id": "grok-tmpl-expense-mgr",
+  "type": "agent",
+  "source": {
+    "repo": "cobusgreyling/grok-bot-templates",
+    "path": "templates/ops/expense-manager",
+    "commit": "4f3f28b4e6578cd227ff7f4b78ec91d15fd091b5",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Expense Manager Template",
+    "category": "everyday",
+    "tags": [
+      "grokbot",
+      "finance",
+      "template"
+    ],
+    "tagline": "MIT Grok Bot template for sorting receipts and catching missed filings.",
+    "plainSummary": "Community MIT template from cobusgreyling/grok-bot-templates helping track SaaS receipts, flag upcoming submission deadlines, and keep expense logs tidy.",
+    "highlights": [
+      "Bot template",
+      "MIT",
+      "Finance"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "e6d89f7ffe65d000f3025c450e891db0d160625b997f391da042fbaa540f62a7",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 71,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "unsupported",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "unsupported",
+      "antigravity": "unsupported",
+      "grok-bot": "native",
+      "grok-build": "unsupported"
+    }
+  }
+}

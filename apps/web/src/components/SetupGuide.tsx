@@ -49,7 +49,7 @@ const CLIENTS = [
   },
   {
     id: 'grok-build',
-    label: 'Grok Build CLI',
+    label: 'Grok Build (Cursor)',
     path: '.grok/config.toml',
     snippet: `[mcp_servers.skilltome]\nurl = "${MCP_URL}"\n\n[mcp_servers.skilltome_personal]\nurl = "${PERSONAL_MCP_URL}"`,
   },
@@ -309,7 +309,7 @@ export default function SetupGuide() {
         <div className="fm-tool-grid">
           <div className="fm-sub-card">
             <div className="fm-item-title">Claude Desktop, Cowork &amp; Claude.ai</div>
-            <p className="fm-item-tagline">Click <strong>Open</strong> to launch with a compact <code>/s/&lt;id&gt;</code> link, or open <code>··· → More options</code> for <code>.skill</code> / <code>.mcpb</code> downloads.</p>
+            <p className="fm-item-tagline">Click <strong>Open</strong> to save to My Kit for Skilltome MCP, or download <code>.skill</code> / <code>.mcpb</code> bundles directly.</p>
           </div>
           <div className="fm-sub-card">
             <div className="fm-item-title">ChatGPT</div>
@@ -322,7 +322,7 @@ export default function SetupGuide() {
       <section className="fm-sheet fm-setup-card">
         <h2 className="fm-sheet-title">3. Multi-Agent CLI &amp; Lockfile (For Developers)</h2>
         <p className="fm-sheet-desc">
-          Install once into <code>.agents/skills/</code> and bridge into Claude Code, Antigravity, Codex, Cursor, OpenCode, Gemini CLI, and Grokbot with SHA-1 blob verification and <code>skilltome.lock.json</code>.
+          Install once into <code>.agents/skills/</code> and bridge into Claude Code, Antigravity, Codex, Grok Build (Cursor), OpenCode, and Gemini CLI with SHA-1 blob verification and <code>skilltome.lock.json</code>.
         </p>
         <div className="fm-cli-list">
           {CLI_COMMANDS.map((row) => (

@@ -1,0 +1,54 @@
+{
+  "id": "grok-bot-gtm-closer",
+  "type": "agent",
+  "source": {
+    "kind": "marketplace-listing",
+    "vendor": "xAI",
+    "marketplace": "grok-marketplace",
+    "listingUrl": "https://x.ai/bot/gj3IlHOOpzecm6xpmPJOt"
+  },
+  "install": {
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "grok-bot-template": "gj3IlHOOpzecm6xpmPJOt"
+    }
+  },
+  "storefront": {
+    "displayName": "GTM Loop Closer",
+    "category": "product",
+    "tags": [
+      "grokbot",
+      "gtm",
+      "follow-up"
+    ],
+    "tagline": "Official Grok Bot teammate for keeping launch follow-ups on track.",
+    "plainSummary": "Hosted cloud teammate on the Grok Marketplace designed to track open go-to-market threads, summarize status across stakeholders, and nudge next steps cleanly.",
+    "highlights": [
+      "Grok Marketplace",
+      "Launch ops",
+      "Direct Add"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "sourceScanned": false,
+    "craftScore": 79,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "unsupported",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "unsupported",
+      "antigravity": "unsupported",
+      "grok-bot": "native",
+      "grok-build": "unsupported"
+    }
+  }
+}

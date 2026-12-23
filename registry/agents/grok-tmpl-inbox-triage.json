@@ -1,0 +1,47 @@
+{
+  "id": "grok-tmpl-inbox-triage",
+  "type": "agent",
+  "source": {
+    "repo": "cobusgreyling/grok-bot-templates",
+    "path": "templates/personal/inbox-triage",
+    "commit": "4f3f28b4e6578cd227ff7f4b78ec91d15fd091b5",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Inbox Triage Template",
+    "category": "everyday",
+    "tags": [
+      "grokbot",
+      "email",
+      "template"
+    ],
+    "tagline": "MIT Grok Bot template for prioritizing email threads and reply drafts.",
+    "plainSummary": "Community MIT template from cobusgreyling/grok-bot-templates setting up a calm daily inbox triage workflow that separates urgent items from low-signal newsletters.",
+    "highlights": [
+      "Bot template",
+      "MIT",
+      "Productivity"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "4887c36b3ac61f461a106e5542f262ee7b1f0816263e8f540f922f5bf0e55f03",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 71,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "unsupported",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "unsupported",
+      "antigravity": "unsupported",
+      "grok-bot": "native",
+      "grok-build": "unsupported"
+    }
+  }
+}

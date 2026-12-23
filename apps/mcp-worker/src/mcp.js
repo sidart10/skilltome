@@ -45,7 +45,7 @@ const PLATFORM_ALIASES = Object.freeze({
   'claude-desktop': { compatKey: null, cliAgent: 'claude', everyday: true },
   'claude-web': { compatKey: null, cliAgent: 'claude', everyday: true },
   codex: { compatKey: 'codex', cliAgent: 'codex', everyday: false },
-  cursor: { compatKey: 'cursor', cliAgent: 'cursor', everyday: false },
+  cursor: { compatKey: 'grok-build', cliAgent: 'cursor', everyday: false },
   opencode: { compatKey: 'opencode', cliAgent: 'opencode', everyday: false },
   gemini: { compatKey: 'gemini-cli', cliAgent: 'gemini', everyday: false },
   'gemini-cli': { compatKey: 'gemini-cli', cliAgent: 'gemini', everyday: false },
@@ -57,7 +57,7 @@ const PLATFORM_ALIASES = Object.freeze({
   'grok-build': { compatKey: 'grok-build', cliAgent: 'grok-build', everyday: false },
   grok: { compatKey: 'grok-build', cliAgent: 'grok-build', everyday: false },
   antigravity: { compatKey: 'antigravity', cliAgent: 'antigravity', everyday: false },
-  chatgpt: { compatKey: null, cliAgent: 'auto', everyday: true },
+  chatgpt: { compatKey: 'chatgpt', cliAgent: 'auto', everyday: true },
 });
 
 const PUBLIC_SECURITY_SCHEMES = Object.freeze([{ type: 'noauth' }]);
@@ -498,7 +498,7 @@ function normalizeBaseUrl(baseUrl) {
 }
 
 function buildGithubSourceUrl(source) {
-  if (!source?.repo) return source?.remoteUrl ?? null;
+  if (!source?.repo) return source?.remoteUrl ?? source?.listingUrl ?? null;
   if (!source?.commit) return `https://github.com/${source.repo}`;
   const pathSuffix = source.path ? `/${source.path}` : '';
   return `https://github.com/${source.repo}/tree/${source.commit}${pathSuffix}`;
@@ -536,7 +536,11 @@ export function renderFallbackShortDoc(item, baseUrl = DEFAULT_BASE_URL) {
       lines.push(`- ${h}`);
     }
   }
-  lines.push('', '## Install', '', `- CLI: \`npx skilltome add ${item.id}\``);
+  if (item.source?.kind === 'marketplace-listing' && item.source?.listingUrl) {
+    lines.push('', '## Open', '', `- Native listing: ${item.source.listingUrl}`);
+  } else {
+    lines.push('', '## Install', '', `- CLI: \`npx skilltome add ${item.id}\``);
+  }
   if (item.source?.remoteUrl) {
     lines.push(`- Remote MCP: \`${item.source.remoteUrl}\``);
   }
@@ -584,18 +588,22 @@ function buildLifecycleRefusal(id, lifecycle) {
 function buildDownloadUrls(itemOrId, baseUrl) {
   const base = normalizeBaseUrl(baseUrl);
   const id = typeof itemOrId === 'string' ? itemOrId : itemOrId.id;
+  const isHosted =
+    typeof itemOrId === 'object' &&
+    (itemOrId?.source?.kind === 'remote-mcp' || itemOrId?.source?.kind === 'marketplace-listing');
   const hasSkillMd =
     typeof itemOrId === 'string'
       ? true
-      : itemOrId.type !== 'mcp' && itemOrId.install?.hasSkillMd !== false;
+      : !isHosted && itemOrId.type !== 'mcp' && itemOrId.install?.hasSkillMd !== false;
   const mcpbUrl =
+    !isHosted &&
     typeof itemOrId === 'object' &&
     typeof itemOrId?.install?.mcpbUrl === 'string' &&
     itemOrId.install.mcpbUrl
       ? itemOrId.install.mcpbUrl
       : null;
-  const skillUrl = hasSkillMd ? `${base}/bundles/${id}.skill` : null;
-  const zipUrl = hasSkillMd ? null : `${base}/bundles/${id}.zip`;
+  const skillUrl = isHosted ? null : hasSkillMd ? `${base}/bundles/${id}.skill` : null;
+  const zipUrl = isHosted ? null : hasSkillMd ? null : `${base}/bundles/${id}.zip`;
   return {
     bundleUrl: skillUrl ?? zipUrl,
     skillUrl,
@@ -613,9 +621,9 @@ export function isCompatibleWithPlatform(item, platform) {
   if (info.compatKey && Object.hasOwn(compat, info.compatKey)) {
     return compat[info.compatKey] === 'native' || compat[info.compatKey] === 'adapted';
   }
-  // Temporary fallback for catalogs compiled before `grok-bot` replaced `grokbot`
-  if (info.compatKey === 'grok-bot' && Object.hasOwn(compat, 'grokbot')) {
-    return compat['grokbot'] === 'native' || compat['grokbot'] === 'adapted';
+  // Defensive fallback for un-recompiled payloads lacking `grok-build`
+  if (info.compatKey === 'grok-build' && Object.hasOwn(compat, 'cursor')) {
+    return compat.cursor === 'native' || compat.cursor === 'adapted';
   }
   if (Object.hasOwn(compat, info.key)) {
     return compat[info.key] === 'native' || compat[info.key] === 'adapted';
@@ -878,6 +886,7 @@ async function executeLoadAbility(
         repo: item.source?.repo ?? null,
         commit: item.source?.commit ?? null,
         remoteUrl: item.source?.remoteUrl ?? null,
+        listingUrl: item.source?.listingUrl ?? null,
         license: item.source?.license ?? null,
       },
       warning: lifecycle.state === 'drift-hold' ? buildLifecycleAdvice(lifecycle) : null,
@@ -929,9 +938,14 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl, lifecycleMap
             ? 'adapted'
             : 'unknown';
 
+  const mpIds = item.install?.marketplaceIds ?? {};
   const cliAgent = info.cliAgent;
-  const cliCommand =
-    cliAgent === 'auto'
+  const isClaudeOfficialSurface =
+    (normalizedPlatform === 'claude-code' || normalizedPlatform === 'claude') &&
+    Boolean(mpIds['claude-official']);
+  const cliCommand = isClaudeOfficialSurface
+    ? `claude plugin install ${mpIds['claude-official']}@claude-plugins-official`
+    : cliAgent === 'auto'
       ? `npx skilltome add ${item.id}`
       : `npx skilltome add ${item.id} --agent ${cliAgent}`;
 
@@ -963,7 +977,41 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl, lifecycleMap
     ? harnessDirs[normalizedPlatform]
     : 'your agent skills directory';
   const grokBotDeepLink = `grokbot://app/v1/prompt?text=${encodeURIComponent(`Read and follow the instructions at ${urls.shortUrl}`)}`;
-  const everyday = isGrokBotSurface
+  const isMarketplaceListing = item.source?.kind === 'marketplace-listing' && Boolean(item.source?.listingUrl);
+  const isGrokBuildSurface =
+    normalizedPlatform === 'grok-build' ||
+    normalizedPlatform === 'grok' ||
+    normalizedPlatform === 'cursor';
+  const isVsCodeSurface =
+    normalizedPlatform === 'copilot-cli' || normalizedPlatform === 'vscode';
+  const nativeMarketplaceUrl = isMarketplaceListing
+    ? item.source.listingUrl
+    : isGrokBotSurface && item.type === 'plugin' && mpIds['grok-bot']
+      ? `https://x.ai/bot/plugin/${encodeURIComponent(mpIds['grok-bot'])}`
+      : isGrokBotSurface && mpIds['grok-bot-template']
+        ? `https://x.ai/bot/${encodeURIComponent(mpIds['grok-bot-template'])}`
+        : normalizedPlatform === 'chatgpt' && mpIds.chatgpt
+          ? `https://chatgpt.com/plugins/${encodeURIComponent(mpIds.chatgpt)}?open_in_app`
+          : isGrokBuildSurface && mpIds['grok-marketplace'] && mpIds['grok-marketplace'].includes('/')
+            ? `https://grok.com/marketplace/plugins/${mpIds['grok-marketplace'].split('/').map(encodeURIComponent).join('/')}`
+            : normalizedPlatform === 'codex' && mpIds.codex
+              ? `codex://plugins/install/${encodeURIComponent(mpIds.codex)}${mpIds['codex-marketplace'] ? `?marketplace=${encodeURIComponent(mpIds['codex-marketplace'])}` : ''}`
+              : normalizedPlatform === 'antigravity' && mpIds.antigravity
+                ? `antigravity://plugin/${encodeURIComponent(mpIds.antigravity)}${mpIds['antigravity-marketplace'] ? `?marketplace=${encodeURIComponent(mpIds['antigravity-marketplace'])}` : ''}`
+                : isVsCodeSurface && mpIds['mcp-registry']
+                  ? `https://vscode.dev/redirect?url=${encodeURIComponent(`vscode:mcp/by-name/${mpIds['mcp-registry']}`)}`
+                  : null;
+  const everyday = nativeMarketplaceUrl
+    ? {
+        summary: `Open ${nativeMarketplaceUrl} to add ${item.storefront.displayName} directly in its native marketplace.`,
+        downloadUrl: nativeMarketplaceUrl,
+        storefrontUrl: urls.pageUrl,
+        steps: [
+          `Open ${nativeMarketplaceUrl} in your browser or desktop app.`,
+          'Click Add / Authorize in the native platform dialog.',
+        ],
+      }
+    : isGrokBotSurface
     ? {
         summary: `Use ${urls.shortUrl} directly in Grok Bot or connect ${mcpBase}/mcp in Connect apps.`,
         downloadUrl: urls.shortUrl,
@@ -1050,7 +1098,7 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl, lifecycleMap
       type: item.type,
       platform: normalizedPlatform,
       compatibilityStatus: platformStatus,
-      license: item.source.license,
+      license: item.source?.license ?? null,
       everyday,
       mcp: {
         summary:

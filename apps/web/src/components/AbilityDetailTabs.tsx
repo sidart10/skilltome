@@ -1,21 +1,19 @@
 import React, { useEffect, useState } from 'react';
+import { CompatGrid, HostedNoticeCard } from './AbilityInfoPanels';
 import { InstallPopover } from './InstallPopover';
 import { PlatformLogo } from './PlatformLogo';
 import { SecurityScanPanel, type SecurityReport } from './SecurityScanPanel';
-import { isRemoteMcp, remoteHostBadgeLabel, type CatalogItem } from '../lib/install-actions';
-
-const HARNESS_LABELS: Record<string, string> = {
-  'claude-code': 'Claude Code',
-  antigravity: 'Antigravity',
-  codex: 'Codex',
-  cursor: 'Cursor',
-  opencode: 'OpenCode',
-  'gemini-cli': 'Gemini CLI',
-  'copilot-cli': 'Copilot CLI',
-  grokbot: 'Grokbot',
-  'grok-bot': 'Grok Bot',
-  'grok-build': 'Grok Build CLI',
-};
+import {
+  ALL_AI_APPS,
+  formatCompatPills,
+  getAppCompatState,
+  isMarketplaceListing,
+  isRemoteMcp,
+  marketplaceHostBadgeLabel,
+  remoteHostBadgeLabel,
+  type AiApp,
+  type CatalogItem,
+} from '../lib/install-actions';
 
 type TabId = 'overview' | 'security' | 'compat';
 
@@ -36,16 +34,23 @@ export function AbilityDetailTabs({
   const [lazyReport, setLazyReport] = useState<SecurityReport | null>(securityReport);
   const [reportLoading, setReportLoading] = useState(false);
 
-  const compatEntries = Object.entries(item.audit.harnessCompat ?? {});
-  const supportedEntries = compatEntries.filter(
-    ([, state]) => state === 'native' || state === 'adapted'
+  const compatPills = formatCompatPills(item.audit.harnessCompat);
+  const supportedPills = compatPills.filter(
+    (p) => p.state === 'native' || p.state === 'adapted'
   );
   const obsCount = lazyReport?.observationCount ?? observationCount;
   const remote = isRemoteMcp(item);
   const remoteBadge = remoteHostBadgeLabel(item);
+  const hostedListing = isMarketplaceListing(item);
+  const listingBadge = marketplaceHostBadgeLabel(item);
+  const isHostedOnly = remote || hostedListing;
+  const defaultSelectedApp: AiApp =
+    ALL_AI_APPS.find((app) => getAppCompatState(item, app) === 'native') ??
+    ALL_AI_APPS.find((app) => getAppCompatState(item, app) === 'adapted') ??
+    'Claude';
 
   useEffect(() => {
-    if (tab !== 'security' || lazyReport || remote) return;
+    if (tab !== 'security' || lazyReport || isHostedOnly) return;
     let cancelled = false;
     setReportLoading(true);
     fetch(`/api/v1/abilities/${encodeURIComponent(item.id)}.json`)
@@ -62,7 +67,7 @@ export function AbilityDetailTabs({
     return () => {
       cancelled = true;
     };
-  }, [tab, lazyReport, item.id, remote]);
+  }, [tab, lazyReport, item.id, isHostedOnly]);
 
   const tabOrder: TabId[] = ['overview', 'security', 'compat'];
   const onTabKeyDown = (e: React.KeyboardEvent) => {
@@ -105,8 +110,8 @@ export function AbilityDetailTabs({
           className={`fm-detail-tab${tab === 'security' ? ' is-active' : ''}`}
           onClick={() => setTab('security')}
         >
-          <span>{remote ? 'Hosting' : 'Security scan'}</span>
-          {!remote && <span className="fm-tab-badge">{obsCount}</span>}
+          <span>{isHostedOnly ? 'Hosting' : 'Security scan'}</span>
+          {!isHostedOnly && <span className="fm-tab-badge">{obsCount}</span>}
         </button>
         <button
           id="fm-tab-compat"
@@ -120,7 +125,7 @@ export function AbilityDetailTabs({
         >
           <span>Compatibility</span>
           <span className="fm-tab-badge">
-            {supportedEntries.length}/{compatEntries.length}
+            {supportedPills.length}/{compatPills.length}
           </span>
         </button>
       </div>
@@ -141,39 +146,37 @@ export function AbilityDetailTabs({
             <div className="fm-sheet-by">Tags: {tags.map((t) => `#${t}`).join('  ')}</div>
           )}
 
-          {supportedEntries.length > 0 && (
+          {supportedPills.length > 0 && (
             <div className="fm-logo-strip" aria-label="Supported platforms">
-              {supportedEntries.map(([harness, state]) => (
+              {supportedPills.map((pill) => (
                 <span
-                  key={harness}
+                  key={pill.key}
                   className="fm-logo-pill"
-                  title={`${HARNESS_LABELS[harness] ?? harness} — ${state === 'native' ? 'Native support' : 'Adapted'}`}
+                  title={`${pill.label}: ${pill.state === 'native' ? 'Native support' : 'Adapted'}`}
                 >
-                  <PlatformLogo platform={harness} size={13} />
-                  <span>{HARNESS_LABELS[harness] ?? harness}</span>
+                  <PlatformLogo platform={pill.key} size={13} />
+                  <span>{pill.label}</span>
                 </span>
               ))}
             </div>
           )}
 
-          <InstallPopover items={[item]} selectedApp="Claude" />
+          <InstallPopover items={[item]} selectedApp={defaultSelectedApp} />
         </div>
       )}
 
       {tab === 'security' && (
         <div id="fm-panel-security" className="fm-tab-panel" role="tabpanel" aria-labelledby="fm-tab-security">
-          {remote && remoteBadge ? (
-            <div className="fm-scan-card">
-              <div className="fm-scan-head">
-                <div>
-                  <div className="fm-item-title">{remoteBadge}</div>
-                  <div className="fm-sheet-by">
-                    Remote hosted MCP endpoint — runtime code is hosted externally by the vendor and is not source-scanned.
-                  </div>
-                </div>
-                <span className="fm-remote-badge">{remoteBadge}</span>
-              </div>
-            </div>
+          {hostedListing && listingBadge ? (
+            <HostedNoticeCard
+              badge={listingBadge}
+              message={`Hosted on ${item.source.vendor || 'Official'} Marketplace. Pointer-only listing; runtime and prompts are hosted directly by the vendor and are not source-scanned.`}
+            />
+          ) : remote && remoteBadge ? (
+            <HostedNoticeCard
+              badge={remoteBadge}
+              message="Remote hosted MCP endpoint. Runtime code is hosted externally by the vendor and is not source-scanned."
+            />
           ) : reportLoading && !lazyReport ? (
             <div className="fm-scan-card">
               <div className="fm-sheet-by">Loading NVIDIA SkillSpector report…</div>
@@ -186,31 +189,7 @@ export function AbilityDetailTabs({
 
       {tab === 'compat' && (
         <div id="fm-panel-compat" className="fm-tab-panel" role="tabpanel" aria-labelledby="fm-tab-compat">
-          <div className="fm-compat-grid">
-            {compatEntries.map(([harness, state]) => (
-              <div key={harness} className="fm-compat-card">
-                <div className="fm-compat-logo">
-                  <PlatformLogo platform={harness} size={18} />
-                </div>
-                <div className="fm-compat-meta">
-                  <div className="fm-compat-name">{HARNESS_LABELS[harness] ?? harness}</div>
-                  <div className="fm-compat-status">
-                    <span
-                      className={`fm-compat-dot${state === 'native' ? ' is-native' : state === 'adapted' ? ' is-adapted' : ''}`}
-                      aria-hidden="true"
-                    />
-                    <span>
-                      {state === 'native'
-                        ? 'Native'
-                        : state === 'adapted'
-                          ? 'Adapted'
-                          : 'Not supported'}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+          <CompatGrid pills={compatPills} />
         </div>
       )}
     </div>

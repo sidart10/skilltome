@@ -3,8 +3,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
+  CORE_HARNESS_IDS,
   EXEC_FILE_RE,
   HARNESS_IDS,
+  evaluateHarnessCompat,
   extractMcpServerSpec,
   extractReachableManifests,
   isAllowedLicense,
@@ -407,6 +409,9 @@ export function runSkillSpectorStatic(
  * (`{ harness_compatibility: { [path]: [{ harness, status }] } }`) into Skilltome's
  * harness compatibility map, merging ALL entries conservatively (worst status wins:
  * `unsupported` > `adapted` > `native`).
+ * Merges SkillEvaluator output strictly for CORE_HARNESS_IDS and preserves
+ * canonical specialized/cloud rules (`grok-bot`, `grok-build`, `chatgpt`, `antigravity`).
+ * Never emits the retired duplicate `grokbot` key.
  */
 export function parseSkillEvaluatorOutput(jsonText, fallbackCompat) {
   const parsed = JSON.parse(jsonText);
@@ -421,6 +426,20 @@ export function parseSkillEvaluatorOutput(jsonText, fallbackCompat) {
     return 'adapted';
   };
 
+  const applyFallbackConstraints = (baseCompat, merged) => {
+    const compat = { ...baseCompat };
+    delete compat.grokbot;
+    for (const id of CORE_HARNESS_IDS) {
+      if (!Object.hasOwn(merged, id)) continue;
+      if (compat[id] === 'unsupported') continue;
+      compat[id] = merged[id];
+    }
+    if (Object.hasOwn(compat, 'grok-build') && Object.hasOwn(compat, 'cursor')) {
+      compat['grok-build'] = compat['grok-build'] === 'unsupported' ? 'unsupported' : compat.cursor;
+    }
+    return compat;
+  };
+
   if (parsed.harness_compatibility && typeof parsed.harness_compatibility === 'object') {
     const keys = Object.keys(parsed.harness_compatibility);
     const merged = {};
@@ -431,7 +450,7 @@ export function parseSkillEvaluatorOutput(jsonText, fallbackCompat) {
       if (!Array.isArray(entries)) continue;
       for (const entry of entries) {
         const id = String(entry?.harness ?? '').toLowerCase();
-        if (!HARNESS_IDS.includes(id)) continue;
+        if (!CORE_HARNESS_IDS.includes(id)) continue;
         sawAnyEntry = true;
         const mapped = mapStatus(entry.status);
         if (
@@ -444,49 +463,25 @@ export function parseSkillEvaluatorOutput(jsonText, fallbackCompat) {
     }
 
     if (sawAnyEntry || keys.length > 0) {
-      const compat = { ...fallbackCompat, ...merged };
-      if (compat['grok-bot']) compat.grokbot = compat['grok-bot'];
-      return compat;
+      return applyFallbackConstraints(fallbackCompat, merged);
     }
   }
 
   if (parsed.agents && typeof parsed.agents === 'object') {
-    const compat = { ...fallbackCompat };
-    for (const id of HARNESS_IDS) {
+    const merged = {};
+    for (const id of CORE_HARNESS_IDS) {
       if (parsed.agents[id]?.status !== undefined) {
-        compat[id] = mapStatus(parsed.agents[id].status);
+        merged[id] = mapStatus(parsed.agents[id].status);
       }
     }
-    if (compat['grok-bot']) compat.grokbot = compat['grok-bot'];
-    return compat;
+    return applyFallbackConstraints(fallbackCompat, merged);
   }
 
   throw new Error('SkillEvaluator JSON output missing harness_compatibility or agents');
 }
 
 function computeBuiltinHarnessCompat(manifest, files) {
-  const hasHooks = files.some((f) => /(?:^|\/)(?:hooks\.json|\.claude\/settings\.json)$/i.test(f.path));
-  const hasPluginManifest = files.some((f) => /plugin\.json$/i.test(f.path));
-  const hasSkillMd = files.some((f) => /(^|\/)SKILL\.md$/i.test(f.path));
-
-  const compat = {};
-  for (const id of HARNESS_IDS) {
-    if (manifest.type === 'mcp') {
-      compat[id] = 'native';
-    } else if (manifest.type === 'plugin' || hasPluginManifest) {
-      compat[id] = id === 'claude-code' ? 'native' : hasSkillMd ? 'adapted' : 'unsupported';
-    } else if (hasHooks && id !== 'claude-code') {
-      compat[id] = 'adapted';
-    } else if (manifest.type === 'agent' || manifest.type === 'team') {
-      compat[id] = id === 'claude-code' || id === 'codex' || id === 'opencode' ? 'native' : 'adapted';
-    } else if (manifest.type === 'routine') {
-      compat[id] = id === 'grok-bot' ? 'native' : 'adapted';
-    } else {
-      compat[id] = 'native';
-    }
-  }
-  compat.grokbot = compat['grok-bot'];
-  return compat;
+  return evaluateHarnessCompat(manifest, files);
 }
 
 const BLOCKING_CRITICAL_VALIDATORS = new Set([
@@ -898,7 +893,7 @@ export function checkLicenseCompliance(manifest, files) {
   const repo = manifest?.source?.repo;
   const basePath = manifest?.source?.path || '';
 
-  if (sourceKind === 'remote-mcp') {
+  if (sourceKind === 'remote-mcp' || sourceKind === 'marketplace-listing') {
     if (manifest?.source?.license !== undefined && !isAllowedLicense(manifest.source.license)) {
       issues.push(`Disallowed SPDX license: "${manifest.source.license}"`);
     }
@@ -1092,11 +1087,14 @@ export function runStage1(dirPath, manifest, files, options = {}) {
     }
   }
 
-  // 7. Static security scan (SkillSpector for git bundles; metadata-only for remote-mcp)
-  const security =
-    sourceKind === 'remote-mcp'
-      ? { engine: 'remote-mcp-metadata', riskScore: 0, findings: [] }
-      : runSkillSpectorStatic(dirPath, files, { ...options, manifest });
+  const isMetadataOnlySource = sourceKind === 'remote-mcp' || sourceKind === 'marketplace-listing';
+  const metadataEngine =
+    sourceKind === 'marketplace-listing' ? 'marketplace-listing-metadata' : 'remote-mcp-metadata';
+
+  // 7. Static security scan (SkillSpector for git bundles; metadata-only for remote-mcp / marketplace-listing)
+  const security = isMetadataOnlySource
+    ? { engine: metadataEngine, riskScore: 0, findings: [] }
+    : runSkillSpectorStatic(dirPath, files, { ...options, manifest });
   if (security.error) {
     blockers.push(`SkillSpector CLI required but unavailable/failed: ${security.error}`);
   } else if (security.recommendation === 'BLOCK' || security.recommendation === 'REJECT') {
@@ -1109,15 +1107,14 @@ export function runStage1(dirPath, manifest, files, options = {}) {
     blockers.push(`SkillSpector exited 1 flagging elevated risk (${security.riskScore}/100)`);
   }
 
-  // 8. SkillEvaluator validate + harness-check (skipped for empty remote-mcp cache dir)
-  const harness =
-    sourceKind === 'remote-mcp'
-      ? {
-          engine: 'remote-mcp-metadata',
-          harnessCompat: computeBuiltinHarnessCompat(manifest, files),
-          validationPassed: true,
-        }
-      : runHarnessCheck(dirPath, manifest, files, options);
+  // 8. SkillEvaluator validate + harness-check (skipped for empty remote-mcp / marketplace-listing cache dir)
+  const harness = isMetadataOnlySource
+    ? {
+        engine: metadataEngine,
+        harnessCompat: computeBuiltinHarnessCompat(manifest, files),
+        validationPassed: true,
+      }
+    : runHarnessCheck(dirPath, manifest, files, options);
   if (harness.error) {
     blockers.push(`SkillEvaluator CLI required but unavailable/failed: ${harness.error}`);
   } else if (harness.validationPassed === false && harness.validationError) {

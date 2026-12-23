@@ -23,6 +23,13 @@ export {
 } from './mcp-server.js';
 
 export {
+  HARNESS_CAPABILITY_RULES,
+  evaluateHarnessCompat,
+  getHarnessCompatState,
+  isAbilityCompatibleWithHarness,
+} from './harnesses.js';
+
+export {
   STARTER_KITS,
   getStarterKitBySlug,
   resolveStarterKit,
@@ -36,6 +43,7 @@ export {
   HARNESS_COMPAT_STATES,
   HARNESS_IDS,
   LIFECYCLE_STATES,
+  MARKETPLACE_LISTING_HOSTS,
   MIN_FEATURED_CRAFT_SCORE,
   MIN_LISTED_CRAFT_SCORE,
   QUALITY_TIERS,
@@ -48,6 +56,7 @@ export {
   canonicalKey,
   extractReachableManifests,
   getRegistrySubdirForType,
+  isAllowlistedMarketplaceHost,
   isSafeRelativePath,
   namespaceMatchesHostname,
   normalizeGitHubRepo,

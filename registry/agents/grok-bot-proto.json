@@ -1,0 +1,54 @@
+{
+  "id": "grok-bot-proto",
+  "type": "agent",
+  "source": {
+    "kind": "marketplace-listing",
+    "vendor": "xAI",
+    "marketplace": "grok-marketplace",
+    "listingUrl": "https://x.ai/bot/p4sSEZV7xqcBgdT7m2O8i"
+  },
+  "install": {
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "grok-bot-template": "p4sSEZV7xqcBgdT7m2O8i"
+    }
+  },
+  "storefront": {
+    "displayName": "Proto Bot",
+    "category": "design",
+    "tags": [
+      "grokbot",
+      "prototyping",
+      "design"
+    ],
+    "tagline": "Official Grok Bot teammate for rapid concept sketches and UI prototypes.",
+    "plainSummary": "Hosted cloud teammate on the Grok Marketplace built to turn rough product ideas into interactive mockups and clickable concepts quickly. Opens straight in Grok Bot.",
+    "highlights": [
+      "Grok Marketplace",
+      "Prototyping",
+      "Direct Add"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "sourceScanned": false,
+    "craftScore": 79,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "unsupported",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "unsupported",
+      "antigravity": "unsupported",
+      "grok-bot": "native",
+      "grok-build": "unsupported"
+    }
+  }
+}

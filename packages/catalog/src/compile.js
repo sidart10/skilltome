@@ -738,8 +738,9 @@ export async function compileCatalog({
           },
         };
         const baseOrigin = String(publicBaseUrl || DEFAULT_PUBLIC_BASE_URL).replace(/\/+$/, '');
-        const rootSkill = detectRootSkillMd(dirPath);
-        const hasSkillMd = compiled.type !== 'mcp' && rootSkill.found;
+        const isMarketplaceListing = compiled.source?.kind === 'marketplace-listing';
+        const rootSkill = isMarketplaceListing ? { found: false, filename: null } : detectRootSkillMd(dirPath);
+        const hasSkillMd = !isMarketplaceListing && compiled.type !== 'mcp' && rootSkill.found;
         const mcpbManifest = compiled.type === 'mcp' ? buildMcpbManifest(compiled, dirPath) : null;
         const nextInstall = {
           ...(compiled.install || {}),
@@ -796,14 +797,20 @@ export async function compileCatalog({
         if (writeAudits) {
           fs.writeFileSync(filePath, JSON.stringify(compiled, null, 2) + '\n', 'utf8');
         }
-        if (bundlesDir) {
+        if (bundlesDir && compiled.source?.kind !== 'marketplace-listing') {
           const built = buildEverydayBundles(compiled, dirPath, bundlesDir, { mcpbManifest });
           expectedBundleFiles.add(path.basename(built.bundlePath));
           if (built.mcpbPath) {
             expectedBundleFiles.add(path.basename(built.mcpbPath));
           }
         }
-        if (shortDocsDir && compiled.type !== 'mcp' && rootSkill?.found && rootSkill.filename) {
+        if (
+          shortDocsDir &&
+          compiled.source?.kind !== 'marketplace-listing' &&
+          compiled.type !== 'mcp' &&
+          rootSkill?.found &&
+          rootSkill.filename
+        ) {
           const rawContent = fs
             .readFileSync(path.join(dirPath, rootSkill.filename), 'utf8')
             .replace(/\r\n/g, '\n')

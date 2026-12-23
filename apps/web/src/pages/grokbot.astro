@@ -1,45 +1,21 @@
 ---
-import { getStarterKitBySlug, resolveStarterKit } from '@skilltome/schema';
 import Layout from '../layouts/Layout.astro';
-import GrokbotHub, { type StarterKitStrip } from '../components/GrokbotHub';
-import { resolveBuildTimeHasSkillMd } from '../lib/bundle-meta';
-import {
-  grokCompatRank,
-  projectSlimCatalogItem,
-  SSR_INITIAL_CARD_COUNT,
-} from '../lib/catalog-index';
-import catalogData from '../data/catalog.json';
-
-const projected = catalogData.items
-  .map((raw) => projectSlimCatalogItem(raw, resolveBuildTimeHasSkillMd))
-  .sort(
-    (a, b) =>
-      grokCompatRank(b) - grokCompatRank(a) ||
-      b.audit.craftScore - a.audit.craftScore
-  );
-const initialItems = projected.slice(0, SSR_INITIAL_CARD_COUNT);
-
-const kitDef = getStarterKitBySlug('daily-grokbot-kit');
-const resolvedKit = kitDef ? resolveStarterKit(kitDef, catalogData, 'https://skilltome.xyz') : null;
-const starterKit: StarterKitStrip | null = resolvedKit
-  ? {
-      slug: resolvedKit.slug,
-      name: resolvedKit.name,
-      tagline: resolvedKit.tagline,
-      abilityIds: resolvedKit.abilityIds,
-    }
-  : null;
 ---
 
 <Layout
-  title="Grokbot — skilltome"
-  description="Skills, routines, MCP servers, and plugins for Grok Bot and Grok Build CLI — ready in one click."
+  title="Grokbot — Redirecting to Explore — skilltome"
+  description="Grokbot abilities now live directly inside Explore filtered to Grokbot."
+  activeNav="explore"
 >
-  <GrokbotHub
-    client:load
-    initialItems={initialItems}
-    totalCount={projected.length}
-    indexUrl="/api/v1/catalog-index.json"
-    starterKit={starterKit}
-  />
+  <meta slot="head" http-equiv="refresh" content="0;url=/?app=grokbot" />
+  <link slot="head" rel="canonical" href="https://skilltome.xyz/?app=grokbot" />
+  <main class="fm-hero" style="padding: 48px 0;">
+    <section class="fm-sheet fm-setup-card" style="max-width: 520px; margin: 0 auto; text-align: center;">
+      <h1 class="fm-sheet-title">Grokbot is now inside Explore</h1>
+      <p class="fm-sheet-desc" style="margin: var(--fm-space-2) auto var(--fm-space-4);">
+        Redirecting you to Explore filtered for Grokbot (Bot templates, whole Grok plugins, remote MCPs, and routines).
+      </p>
+      <a href="/?app=grokbot" class="fm-btn-primary">Open Grokbot in Explore →</a>
+    </section>
+  </main>
 </Layout>

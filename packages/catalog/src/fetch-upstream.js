@@ -274,11 +274,14 @@ export async function materializeManifest(manifest, { cacheRoot, offline = false
 
   const resolvedRoot = path.resolve(cacheRoot);
 
-  // Remote MCPs carry no GitHub repository snapshot to materialize
-  if (manifest.source?.kind === 'remote-mcp') {
+  // Remote MCPs and hosted marketplace listings carry no GitHub repository snapshot to materialize
+  if (manifest.source?.kind === 'remote-mcp' || manifest.source?.kind === 'marketplace-listing') {
+    const isMarketplace = manifest.source.kind === 'marketplace-listing';
+    const pointerUrl = isMarketplace ? manifest.source.listingUrl : manifest.source.remoteUrl;
     const safeId = String(manifest.id).replace(/[^A-Za-z0-9._-]+/g, '_');
-    const urlHash = crypto.createHash('sha256').update(manifest.source.remoteUrl).digest('hex').slice(0, 8);
-    const destDir = path.resolve(resolvedRoot, '_remote', `${safeId}_${urlHash}`);
+    const urlHash = crypto.createHash('sha256').update(pointerUrl).digest('hex').slice(0, 8);
+    const cacheBucket = isMarketplace ? '_marketplace' : '_remote';
+    const destDir = path.resolve(resolvedRoot, cacheBucket, `${safeId}_${urlHash}`);
     if (!destDir.startsWith(`${resolvedRoot}${path.sep}`)) {
       throw new Error(`Refusing cache path outside cacheRoot: ${destDir}`);
     }
@@ -292,8 +295,8 @@ export async function materializeManifest(manifest, { cacheRoot, offline = false
       JSON.stringify(
         {
           id: manifest.id,
-          kind: 'remote-mcp',
-          remoteUrl: manifest.source.remoteUrl,
+          kind: manifest.source.kind,
+          ...(isMarketplace ? { listingUrl: pointerUrl } : { remoteUrl: pointerUrl }),
           fileCount: 0,
           skippedOversizeCount: 0,
           skippedBinaryCount: 0,

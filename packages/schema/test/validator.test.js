@@ -259,7 +259,7 @@ describe('@skilltome/schema STARTER_KITS', () => {
 });
 
 describe('@skilltome/schema v2 contracts (Ticket 18)', () => {
-  it('exports 6 component types including routine and unified 9-item HARNESS_IDS', () => {
+  it('exports 6 component types including routine and unified 10-item HARNESS_IDS (incl. chatgpt)', () => {
     assert.deepEqual(COMPONENT_TYPES, ['skill', 'plugin', 'mcp', 'agent', 'team', 'routine']);
     assert.deepEqual(REGISTRY_SUBDIRS, ['skills', 'plugins', 'mcps', 'agents', 'teams', 'routines']);
     assert.equal(getRegistrySubdirForType('routine'), 'routines');
@@ -268,20 +268,108 @@ describe('@skilltome/schema v2 contracts (Ticket 18)', () => {
     assert.equal(REGISTRY_MANIFEST_PATH_RE.test('registry/hooks/foo.json'), false);
     assert.equal(COMPONENT_TYPE_SUBDIRS.routine, 'routines');
 
-    for (const h of ['antigravity', 'grok-bot', 'grok-build']) {
+    for (const h of ['chatgpt', 'antigravity', 'grok-bot', 'grok-build']) {
       assert.ok(HARNESS_IDS.includes(h), `HARNESS_IDS missing ${h}`);
     }
-    assert.equal(HARNESS_IDS.length, 9);
+    assert.equal(HARNESS_IDS.length, 10);
 
     const routine = makeValidManifest({ id: 'daily-brief-routine', type: 'routine' });
-    routine.audit.harnessCompat.antigravity = 'adapted';
+    routine.audit.harnessCompat.antigravity = 'unsupported';
     routine.audit.harnessCompat['grok-bot'] = 'native';
-    routine.audit.harnessCompat['grok-build'] = 'adapted';
+    routine.audit.harnessCompat['grok-build'] = 'unsupported';
     assert.equal(validateManifest(routine).valid, true);
   });
 
-  it('validates dual MCP source kinds (git default vs remote-mcp)', () => {
-    assert.deepEqual(SOURCE_KINDS, ['git', 'remote-mcp']);
+  it('evaluates canonical harness capability rules cleanly without legacy grokbot duplicate key', async () => {
+    const { evaluateHarnessCompat } = await import('../src/harnesses.js');
+    const skillCompat = evaluateHarnessCompat({
+      id: 'coding-skill',
+      type: 'skill',
+      source: { repo: 'acme/skills' },
+      install: { hasSkillMd: true },
+    });
+    assert.equal(Object.hasOwn(skillCompat, 'grokbot'), false);
+    assert.equal(skillCompat['grok-bot'], 'unsupported');
+    assert.equal(skillCompat['grok-build'], 'native');
+    assert.equal(skillCompat.cursor, 'native');
+    assert.equal(skillCompat.chatgpt, 'adapted');
+    assert.equal(skillCompat['claude-code'], 'native');
+
+    const localMcpCompat = evaluateHarnessCompat({
+      id: 'local-mcp',
+      type: 'mcp',
+      source: { kind: 'git', repo: 'acme/mcp' },
+    });
+    assert.equal(localMcpCompat['grok-bot'], 'unsupported');
+    assert.equal(localMcpCompat.chatgpt, 'unsupported');
+    assert.equal(localMcpCompat['grok-build'], 'native');
+
+    const remoteMcpCompat = evaluateHarnessCompat({
+      id: 'remote-mcp',
+      type: 'mcp',
+      source: { kind: 'remote-mcp', remoteUrl: 'https://mcp.acme.example/mcp' },
+    });
+    assert.equal(remoteMcpCompat['grok-bot'], 'native');
+    assert.equal(remoteMcpCompat.chatgpt, 'native');
+
+    const grokPluginNoId = evaluateHarnessCompat({
+      id: 'xai-plugin-no-id',
+      type: 'plugin',
+      source: { repo: 'xai-org/plugin-marketplace' },
+      install: { hasSkillMd: false },
+    });
+    assert.equal(grokPluginNoId['grok-bot'], 'unsupported');
+    assert.equal(grokPluginNoId['grok-build'], 'native');
+    assert.equal(grokPluginNoId['claude-code'], 'unsupported');
+
+    const grokPluginOfficial = evaluateHarnessCompat({
+      id: 'xai-plugin',
+      type: 'plugin',
+      source: { repo: 'xai-org/plugin-marketplace' },
+      install: { hasSkillMd: false, marketplaceIds: { 'grok-bot': '71839550' } },
+    });
+    assert.equal(grokPluginOfficial['grok-bot'], 'native');
+    assert.equal(grokPluginOfficial['grok-build'], 'native');
+    assert.equal(grokPluginOfficial['claude-code'], 'unsupported');
+
+    const marketplaceBot = evaluateHarnessCompat({
+      id: 'grok-bot-engineer',
+      type: 'agent',
+      source: {
+        kind: 'marketplace-listing',
+        vendor: 'xAI',
+        marketplace: 'grok-marketplace',
+        listingUrl: 'https://x.ai/bot/SxqbG1NT5qEw7ggmHqQu_',
+      },
+      install: { hasSkillMd: false, marketplaceIds: { 'grok-bot-template': 'SxqbG1NT5qEw7ggmHqQu_' } },
+    });
+    assert.equal(marketplaceBot['grok-bot'], 'native');
+    assert.equal(marketplaceBot['claude-code'], 'unsupported');
+    assert.equal(marketplaceBot['grok-build'], 'unsupported');
+    assert.equal(marketplaceBot.chatgpt, 'unsupported');
+
+    const grokTemplateCompat = evaluateHarnessCompat({
+      id: 'ops-bot',
+      type: 'agent',
+      source: { repo: 'cobusgreyling/grok-bot-templates' },
+    });
+    assert.equal(grokTemplateCompat['grok-bot'], 'native');
+    assert.equal(grokTemplateCompat['grok-build'], 'unsupported');
+    assert.equal(grokTemplateCompat['claude-code'], 'unsupported');
+
+    const routineCompat = evaluateHarnessCompat({
+      id: 'daily-brief',
+      type: 'routine',
+      source: { repo: 'cobusgreyling/grok-bot-templates' },
+    });
+    assert.equal(routineCompat['grok-bot'], 'native');
+    assert.equal(routineCompat['claude-code'], 'unsupported');
+    assert.equal(routineCompat.chatgpt, 'unsupported');
+    assert.equal(routineCompat['grok-build'], 'unsupported');
+  });
+
+  it('validates dual MCP source kinds (git default vs remote-mcp vs marketplace-listing)', () => {
+    assert.deepEqual(SOURCE_KINDS, ['git', 'remote-mcp', 'marketplace-listing']);
 
     // Default omitted source.kind and explicit source.kind: "git" both pass
     const gitDefault = makeValidManifest();
@@ -363,6 +451,39 @@ describe('@skilltome/schema v2 contracts (Ticket 18)', () => {
     claimedScan.audit.sourceScanned = true;
     assert.equal(validateManifest(claimedScan).valid, false);
     assert.ok(validateManifest(claimedScan).errors.some((e) => e.includes('sourceScanned')));
+
+    // Valid pointer-only marketplace-listing on allowlisted host
+    const mpListing = makeValidManifest({
+      id: 'grok-bot-demo',
+      type: 'agent',
+      source: {
+        kind: 'marketplace-listing',
+        vendor: 'xAI',
+        marketplace: 'grok-marketplace',
+        listingUrl: 'https://x.ai/bot/SxqbG1NT5qEw7ggmHqQu_',
+      },
+      install: { hasSkillMd: false, marketplaceIds: { 'grok-bot-template': 'SxqbG1NT5qEw7ggmHqQu_' } },
+    });
+    assert.equal(validateManifest(mpListing).valid, true, validateManifest(mpListing).errors.join('; '));
+
+    // Reject unallowlisted marketplace host and sourceScanned: true
+    const badHost = makeValidManifest({
+      id: 'evil-listing',
+      type: 'agent',
+      source: { kind: 'marketplace-listing', vendor: 'Evil', listingUrl: 'https://evil.example/bot/123' },
+    });
+    assert.equal(validateManifest(badHost).valid, false);
+    const badScanListing = makeValidManifest({
+      id: 'scan-listing',
+      type: 'agent',
+      source: { kind: 'marketplace-listing', vendor: 'xAI', listingUrl: 'https://x.ai/bot/SxqbG1NT5qEw7ggmHqQu_' },
+    });
+    badScanListing.audit.sourceScanned = true;
+    assert.equal(validateManifest(badScanListing).valid, false);
+    assert.equal(
+      canonicalKey({ kind: 'marketplace-listing', listingUrl: 'https://X.AI/bot/abc123/' }),
+      'marketplace:https://x.ai/bot/abc123'
+    );
   });
 
   it('normalizes canonicalKey consistently for git and remote-mcp sources', () => {
@@ -400,7 +521,13 @@ describe('@skilltome/schema v2 contracts (Ticket 18)', () => {
 
     const rich = makeValidManifest({
       install: {
-        marketplaceIds: { 'claude-official': 'frontend-design', 'grok-bot': 'bot_123' },
+        marketplaceIds: {
+          'claude-official': 'frontend-design',
+          'grok-bot': '71839550',
+          'grok-bot-template': 'SxqbG1NT5qEw7ggmHqQu_',
+          'grok-marketplace': 'videogen/videogen',
+          'mcp-registry': 'com.supabase/mcp',
+        },
         mcpbUrl: 'https://github.com/acme/repo/releases/download/v1.0.0/server.mcpb',
         remoteUrl: 'https://mcp.acme.com/mcp',
         hasSkillMd: true,
@@ -422,6 +549,10 @@ describe('@skilltome/schema v2 contracts (Ticket 18)', () => {
 
     const badInstall = makeValidManifest({ install: { mcpbUrl: 'http://insecure.example/a.mcpb' } });
     assert.equal(validateManifest(badInstall).valid, false);
+
+    // Reject non-numeric slug for grok-bot (x.ai/bot/plugin/<slug> returns HTTP 404)
+    const badGrokBotSlug = makeValidManifest({ install: { marketplaceIds: { 'grok-bot': 'videogen' } } });
+    assert.equal(validateManifest(badGrokBotSlug).valid, false);
   });
 
   it('blocks source.include parent-path bypass, short restricted SPDX tokens, and proprietary SHA-256 fingerprints', () => {

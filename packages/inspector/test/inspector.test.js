@@ -728,8 +728,10 @@ console.log(JSON.stringify({ risk_assessment: { score: 0, severity: 'NONE', reco
       assert.equal(res.harnessCompat.codex, 'native');
       assert.equal(res.harnessCompat.opencode, 'native');
       assert.equal(res.harnessCompat.cursor, 'adapted');
+      assert.equal(res.harnessCompat['grok-build'], 'adapted');
       assert.equal(res.harnessCompat['gemini-cli'], 'adapted');
-      assert.equal(res.harnessCompat.grokbot, 'adapted');
+      assert.equal(res.harnessCompat['grok-bot'], 'unsupported');
+      assert.equal(Object.hasOwn(res.harnessCompat, 'grokbot'), false);
 
       const det = await defaultDeterministicJudge({
         manifest: baseManifest({ type: 'team' }),
@@ -934,9 +936,9 @@ console.log(JSON.stringify({ risk_assessment: { score: 0, severity: 'NONE', reco
       { preferExternalCli: false }
     ).harnessCompat;
     assert.equal(routineCompat['grok-bot'], 'native');
-    assert.equal(routineCompat.grokbot, 'native');
-    assert.equal(routineCompat['grok-build'], 'adapted');
-    assert.equal(routineCompat['claude-code'], 'adapted');
+    assert.equal(Object.hasOwn(routineCompat, 'grokbot'), false);
+    assert.equal(routineCompat['grok-build'], 'unsupported');
+    assert.equal(routineCompat['claude-code'], 'unsupported');
   });
 
   it('retains nested multi-skill plugin SKILL.md without root shim collapse and sorts observations by severity (Ticket 19)', () => {
@@ -1584,6 +1586,64 @@ process.exit(2);
       else process.env.ANTHROPIC_AUTH_TOKEN = prevAuth;
       if (prevOidc === undefined) delete process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
       else process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN = prevOidc;
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('never upgrades unsupported harnesses via external SkillEvaluator and syncs grok-build with cursor; emits sourceScanned: false for marketplace-listing', async () => {
+    const parsed = parseSkillEvaluatorOutput(
+      JSON.stringify({
+        harness_compatibility: {
+          '/tmp/sample': [
+            { harness: 'claude-code', status: 'loads' },
+            { harness: 'cursor', status: 'degraded' },
+          ],
+        },
+      }),
+      {
+        'claude-code': 'unsupported',
+        codex: 'native',
+        cursor: 'native',
+        opencode: 'native',
+        'gemini-cli': 'native',
+        'copilot-cli': 'native',
+        'grok-build': 'native',
+      }
+    );
+    assert.equal(parsed['claude-code'], 'unsupported');
+    assert.equal(parsed.cursor, 'adapted');
+    assert.equal(parsed['grok-build'], 'adapted');
+
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-mp-inspect-'));
+    try {
+      const mpManifest = {
+        id: 'mp-bot-test',
+        type: 'agent',
+        source: {
+          kind: 'marketplace-listing',
+          vendor: 'xAI',
+          marketplace: 'grok-marketplace',
+          listingUrl: 'https://x.ai/bot/SxqbG1NT5qEw7ggmHqQu_',
+        },
+        install: { hasSkillMd: false, marketplaceIds: { 'grok-bot-template': 'SxqbG1NT5qEw7ggmHqQu_' } },
+        storefront: {
+          displayName: 'MP Bot Test',
+          category: 'engineering',
+          tagline: 'Official hosted bot listing for testing.',
+          plainSummary: 'Pointer-only listing used to confirm honest sourceScanned metadata on compile.',
+          highlights: ['Grok Marketplace', 'Direct Add'],
+          artifactSeed: 'frosted-orb-ring',
+        },
+      };
+      const res = await inspectComponent({
+        dirPath: tmp,
+        manifest: mpManifest,
+        judge: defaultDeterministicJudge,
+        preferExternalCli: false,
+      });
+      assert.equal(res.decision, 'publish');
+      assert.equal(res.compiledManifest.audit.sourceScanned, false);
+    } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });

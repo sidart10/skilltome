@@ -1,7 +1,5 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import AccountControl from '../components/AccountControl';
-import { SkilltomeMark } from '../components/SkilltomeMark';
 import {
   LEGAL_CONTACT_EMAIL,
   LEGAL_GOVERNING_LAW,
@@ -16,27 +14,6 @@ import {
   title="Terms of Service — skilltome"
   description="Terms of Service governing use of Skilltome's curated AI abilities gallery, downloadable bundles, hosted MCP server, cloud My Kit, and repo submissions."
 >
-  <header class="fm-nav">
-    <a href="/" class="fm-brand">
-      <SkilltomeMark size={18} />
-      <span>skilltome</span>
-    </a>
-
-    <nav class="fm-nav-links" aria-label="Primary">
-      <a href="/" class="fm-nav-link">Explore</a>
-      <a href="/grokbot" class="fm-nav-link">Grokbot</a>
-      <a href="/kits" class="fm-nav-link">Starter Kits</a>
-      <a href="/setup" class="fm-nav-link">Setup &amp; MCP</a>
-      <a href="/trust" class="fm-nav-link">Trust</a>
-      <a href="/submit" class="fm-nav-link">Submit</a>
-    </nav>
-
-    <div class="fm-nav-right">
-      <AccountControl client:idle />
-      <a href="/" class="fm-btn-glass">Browse abilities</a>
-    </div>
-  </header>
-
   <main>
   <section class="fm-hero">
     <h1 class="fm-h1">Terms of Service</h1>

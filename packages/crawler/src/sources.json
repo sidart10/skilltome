@@ -24,9 +24,16 @@
     {
       "id": "xai-plugin-marketplace",
       "repo": "xai-org/plugin-marketplace",
-      "manifestPath": ".claude-plugin/marketplace.json",
-      "rootLicense": "Apache-2.0",
+      "manifestPath": ".grok-plugin/marketplace.json",
+      "rootLicense": null,
       "kind": "xai-marketplace"
+    },
+    {
+      "id": "openai-curated",
+      "repo": "openai/plugins",
+      "manifestPath": ".agents/plugins/marketplace.json",
+      "rootLicense": null,
+      "kind": "openai-marketplace"
     }
   ],
   "viralScouts": {
@@ -289,8 +296,63 @@
       "repo": "cobusgreyling/grok-bot-templates",
       "defaultLicense": "MIT",
       "type": "agent",
-      "mode": "root",
-      "scanDir": "",
+      "scanDir": "templates/engineering",
+      "trustTier": "B",
+      "excludePaths": []
+    },
+    {
+      "repo": "cobusgreyling/grok-bot-templates",
+      "defaultLicense": "MIT",
+      "type": "agent",
+      "scanDir": "templates/product",
+      "trustTier": "B",
+      "excludePaths": []
+    },
+    {
+      "repo": "cobusgreyling/grok-bot-templates",
+      "defaultLicense": "MIT",
+      "type": "agent",
+      "scanDir": "templates/ops",
+      "trustTier": "B",
+      "excludePaths": []
+    },
+    {
+      "repo": "cobusgreyling/grok-bot-templates",
+      "defaultLicense": "MIT",
+      "type": "agent",
+      "scanDir": "templates/creator",
+      "trustTier": "B",
+      "excludePaths": []
+    },
+    {
+      "repo": "cobusgreyling/grok-bot-templates",
+      "defaultLicense": "MIT",
+      "type": "agent",
+      "scanDir": "templates/marketing",
+      "trustTier": "B",
+      "excludePaths": []
+    },
+    {
+      "repo": "cobusgreyling/grok-bot-templates",
+      "defaultLicense": "MIT",
+      "type": "agent",
+      "scanDir": "templates/personal",
+      "trustTier": "B",
+      "excludePaths": []
+    },
+    {
+      "repo": "cobusgreyling/grok-bot-templates",
+      "defaultLicense": "MIT",
+      "type": "agent",
+      "scanDir": "templates/finance",
+      "trustTier": "B",
+      "excludePaths": []
+    },
+    {
+      "repo": "cobusgreyling/grok-bot-templates",
+      "defaultLicense": "MIT",
+      "type": "agent",
+      "scanDir": "templates/legal",
       "trustTier": "B",
       "excludePaths": []
     },

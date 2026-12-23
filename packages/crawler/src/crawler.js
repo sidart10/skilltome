@@ -569,6 +569,7 @@ export async function runDiscovery({
           commit: head.sha,
           license,
         },
+        ...(src.marketplaceIds ? { install: { marketplaceIds: src.marketplaceIds } } : {}),
         storefront: {
           displayName: toDisplayName(baseSlug),
           category: 'everyday',

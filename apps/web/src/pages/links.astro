@@ -1,7 +1,6 @@
 ---
 import { STARTER_KITS } from '@skilltome/schema';
 import Layout from '../layouts/Layout.astro';
-import AccountControl from '../components/AccountControl';
 import { SkilltomeMark } from '../components/SkilltomeMark';
 import catalogData from '../data/catalog.json';
 import cliPkg from '../../../../packages/cli/package.json';
@@ -32,9 +31,9 @@ const linkItems = [
     badge: `${totalCount} listed`,
   },
   {
-    title: 'Grokbot Hub (Cloud & CLI)',
-    subtitle: 'Skills, routines, MCP servers, and plugins ready in one click for Grok Bot and Grok Build CLI',
-    href: '/grokbot',
+    title: 'Grok Bot Bots, Plugins & Routines',
+    subtitle: 'Official Grok Marketplace Bots, verified plugins, routines, and remote MCPs',
+    href: '/?app=grokbot',
     external: false,
     badge: 'Grokbot',
   },
@@ -101,27 +100,6 @@ const linkItems = [
   title="Links — skilltome"
   description="Official Skilltome links: AI agent news, top open-source repos, skills, MCP servers, tools, weekly briefings, and Starter Kits."
 >
-  <header class="fm-nav">
-    <a href="/" class="fm-brand">
-      <SkilltomeMark size={18} />
-      <span>skilltome</span>
-    </a>
-
-    <nav class="fm-nav-links" aria-label="Primary">
-      <a href="/" class="fm-nav-link">Explore</a>
-      <a href="/grokbot" class="fm-nav-link">Grokbot</a>
-      <a href="/kits" class="fm-nav-link">Starter Kits</a>
-      <a href="/setup" class="fm-nav-link">Setup &amp; MCP</a>
-      <a href="/trust" class="fm-nav-link">Trust</a>
-      <a href="/submit" class="fm-nav-link">Submit</a>
-    </nav>
-
-    <div class="fm-nav-right">
-      <AccountControl client:idle />
-      <a href="/" class="fm-btn-glass">Browse abilities</a>
-    </div>
-  </header>
-
   <main class="fm-links-shell">
     <section class="fm-links-header">
       <div class="fm-links-orb-wrap" aria-hidden="true">

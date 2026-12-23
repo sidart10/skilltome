@@ -168,6 +168,61 @@ const MALICIOUS_INTENT_PATTERNS = [
  * executable tools were reviewed by an LLM/human; `autoMergeEligible` is always `false`.
  */
 export async function defaultDeterministicJudge({ manifest, files, stage1 }) {
+  if (manifest?.source?.kind === 'marketplace-listing') {
+    const sf = manifest.storefront || {};
+    const tagline = String(sf.tagline || '').trim();
+    const summary = String(sf.plainSummary || '').trim();
+    const highlights = Array.isArray(sf.highlights) ? sf.highlights.slice(0, 4) : [];
+    const combinedCopy = `${tagline}\n${summary}`;
+    const slopHits = SLOP_PHRASES.filter((re) => re.test(combinedCopy)).length;
+    const hasVerifiedPointer = Boolean(manifest.source?.listingUrl && manifest.source?.vendor);
+    const baseScore =
+      76 +
+      (summary.length >= 60 ? 3 : 0) +
+      (highlights.length >= 3 ? 2 : 0) +
+      (hasVerifiedPointer ? 1 : 0) -
+      slopHits * 6;
+    const craftScore = Math.max(70, Math.min(82, baseScore));
+    const fallbackCategory =
+      typeof sf.category === 'string' && CATEGORY_SLUG_RE.test(sf.category)
+        ? sf.category
+        : 'everyday';
+    return {
+      securityVerdict: 'pass',
+      securityNotes: [
+        'Pointer-only first-party marketplace listing; runtime and prompts are hosted by the vendor and not source-scanned.',
+      ],
+      craftScore,
+      rubric: {
+        specificity: Math.min(82, craftScore),
+        structure: 80,
+        portability: 70,
+        completeness: summary.length >= 60 ? 80 : 72,
+        provenance: hasVerifiedPointer ? 82 : 60,
+      },
+      tier: 'listed',
+      feedback: [],
+      storefront: {
+        displayName:
+          sf.displayName ??
+          manifest.id
+            .split('-')
+            .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+            .join(' '),
+        category: fallbackCategory,
+        ...(Array.isArray(sf.tags) && sf.tags.length > 0 ? { tags: sf.tags } : {}),
+        ...(manifest.type === 'team' || sf.experimental === true ? { experimental: true } : {}),
+        tagline: tagline || 'Hosted first-party marketplace listing.',
+        plainSummary:
+          summary || 'Pointer-only listing that opens directly in its native platform marketplace.',
+        highlights: highlights.length >= 2 ? highlights : ['Official marketplace', 'Direct link'],
+        artifactSeed: sf.artifactSeed ?? 'frosted-orb-ring',
+      },
+      llmReviewed: false,
+      autoMergeEligible: false,
+    };
+  }
+
   const allText = files.map((f) => f.text).join('\n\n');
   const primaryMd =
     files.find((f) => /(^|\/)SKILL\.md$/i.test(f.path))?.text ??

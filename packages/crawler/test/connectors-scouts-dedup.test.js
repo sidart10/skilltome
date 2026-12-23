@@ -759,4 +759,54 @@ describe('Ticket 23 — 5-tier canonical dedup, slug disambiguation & Tier A dif
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it('parses xai-org local plugin objects with numeric ID map and openai/plugins marketplace with SPDX filtering', async () => {
+    const { parseXaiPluginMarketplace, parseOpenAiPluginsMarketplace } = await import('../src/connectors.js');
+
+    const xai = parseXaiPluginMarketplace(
+      {
+        plugins: [
+          { name: 'videogen', source: { type: 'local', path: './external_plugins/videogen' } },
+          { name: 'unmapped', source: { type: 'local', path: './external_plugins/unmapped' } },
+        ],
+      },
+      {
+        commit: 'a'.repeat(40),
+        grokMarketplaceMap: {
+          videogen: { grokBotId: '71839550', grokMarketplace: 'videogen/videogen' },
+          unmapped: { grokBotId: 'not-numeric' },
+        },
+      }
+    );
+    assert.equal(xai.candidates.length, 2);
+    assert.deepEqual(xai.candidates[0].marketplaceIds, {
+      'grok-bot': '71839550',
+      'grok-marketplace': 'videogen/videogen',
+    });
+    assert.equal(xai.candidates[1].marketplaceIds, undefined);
+
+    const openai = parseOpenAiPluginsMarketplace(
+      {
+        name: 'openai-curated',
+        plugins: [
+          { name: 'stripe', source: { source: 'local', path: './plugins/stripe' } },
+          { name: 'figma', source: { source: 'local', path: './plugins/figma' } },
+        ],
+      },
+      {
+        commit: 'b'.repeat(40),
+        pluginMetaByName: {
+          stripe: { license: 'MIT', chatgptConnectorId: 'asdk_app_6983c208e5f8819196b7511519f97993' },
+          figma: { license: 'LicenseRef-Figma-Developer-Terms', chatgptConnectorId: 'connector_68df038e0ba48191908c8434991bbac2' },
+        },
+      }
+    );
+    assert.equal(openai.candidates.length, 1);
+    assert.equal(openai.skipped.length, 1);
+    assert.deepEqual(openai.candidates[0].marketplaceIds, {
+      codex: 'stripe',
+      'codex-marketplace': 'openai-curated',
+      chatgpt: 'asdk_app_6983c208e5f8819196b7511519f97993',
+    });
+  });
 });

@@ -132,7 +132,10 @@ export default function StarterKitsGallery({ kits }: { kits: StarterKitEntry[] }
     try {
       const authed = authLoaded ? Boolean(user) : Boolean((await fetchMe()).user);
       if (authed) {
-        const { added } = await mergeCloudKit(kit.abilityIds);
+        const { added, kit: updatedKit } = await mergeCloudKit(kit.abilityIds);
+        window.dispatchEvent(
+          new CustomEvent('skilltome-kit-updated', { detail: { count: updatedKit.abilityIds.length } })
+        );
         setTimedSaveStatus(
           kit.slug,
           added > 0 ? 'Saved to Cloud Kit ✓' : 'Already in Cloud Kit ✓'
@@ -150,6 +153,9 @@ export default function StarterKitsGallery({ kits }: { kits: StarterKitEntry[] }
         }
         const merged = Array.from(new Set([...existing, ...kit.abilityIds]));
         localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+        window.dispatchEvent(
+          new CustomEvent('skilltome-kit-updated', { detail: { count: merged.length } })
+        );
         setTimedSaveStatus(
           kit.slug,
           merged.length > existing.length ? 'Saved to My Kit ✓' : 'Already in My Kit ✓'

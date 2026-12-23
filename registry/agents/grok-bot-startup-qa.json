@@ -1,0 +1,54 @@
+{
+  "id": "grok-bot-startup-qa",
+  "type": "agent",
+  "source": {
+    "kind": "marketplace-listing",
+    "vendor": "xAI",
+    "marketplace": "grok-marketplace",
+    "listingUrl": "https://x.ai/bot/XBauviUoNcdi05-ExoOo4"
+  },
+  "install": {
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "grok-bot-template": "XBauviUoNcdi05-ExoOo4"
+    }
+  },
+  "storefront": {
+    "displayName": "Startup QA Bot",
+    "category": "engineering",
+    "tags": [
+      "grokbot",
+      "testing",
+      "quality"
+    ],
+    "tagline": "Official Grok Bot teammate for checking flows and catching regressions.",
+    "plainSummary": "Hosted cloud teammate on the Grok Marketplace tailored for lean teams testing core user journeys, logging repro steps, and flagging edge cases before release.",
+    "highlights": [
+      "Grok Marketplace",
+      "QA checks",
+      "Direct Add"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "sourceScanned": false,
+    "craftScore": 79,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "unsupported",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "unsupported",
+      "antigravity": "unsupported",
+      "grok-bot": "native",
+      "grok-build": "unsupported"
+    }
+  }
+}

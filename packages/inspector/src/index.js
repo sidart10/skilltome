@@ -304,6 +304,8 @@ export async function inspectComponent({
     };
   }
 
+  const isMetadataOnlySource =
+    manifest?.source?.kind === 'remote-mcp' || manifest?.source?.kind === 'marketplace-listing';
   const compiledManifest = {
     ...manifest,
     storefront: stage2.storefront,
@@ -312,6 +314,7 @@ export async function inspectComponent({
       rubricVersion: stage2.rubricVersion,
       skillspectorRisk: stage1.security.riskScore,
       securityVerdict: stage2.securityVerdict,
+      ...(isMetadataOnlySource ? { sourceScanned: false } : {}),
       craftScore: stage2.craftScore,
       tier: stage2.tier,
       harnessCompat: stage1.harness.harnessCompat,

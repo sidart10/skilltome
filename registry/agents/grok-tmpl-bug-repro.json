@@ -1,0 +1,47 @@
+{
+  "id": "grok-tmpl-bug-repro",
+  "type": "agent",
+  "source": {
+    "repo": "cobusgreyling/grok-bot-templates",
+    "path": "templates/engineering/bug-reproduction",
+    "commit": "4f3f28b4e6578cd227ff7f4b78ec91d15fd091b5",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Bug Repro Bot Template",
+    "category": "engineering",
+    "tags": [
+      "grokbot",
+      "debugging",
+      "template"
+    ],
+    "tagline": "MIT Grok Bot template for reproducing reported bugs and isolating causes.",
+    "plainSummary": "Community MIT template from cobusgreyling/grok-bot-templates that sets up a persistent Grok Bot focused on turning vague bug reports into clean, minimal reproductions.",
+    "highlights": [
+      "Bot template",
+      "MIT",
+      "Engineering"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "d8821640f5e297d0884b440156a2a6bb8266c5439816382b0d740323be799af1",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 71,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "unsupported",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "unsupported",
+      "antigravity": "unsupported",
+      "grok-bot": "native",
+      "grok-build": "unsupported"
+    }
+  }
+}

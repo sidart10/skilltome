@@ -1,0 +1,47 @@
+{
+  "id": "grok-tmpl-launch-coord",
+  "type": "agent",
+  "source": {
+    "repo": "cobusgreyling/grok-bot-templates",
+    "path": "templates/product/launch-coordinator",
+    "commit": "4f3f28b4e6578cd227ff7f4b78ec91d15fd091b5",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Launch Coordinator Template",
+    "category": "product",
+    "tags": [
+      "grokbot",
+      "launches",
+      "template"
+    ],
+    "tagline": "MIT Grok Bot template for coordinating release checklists and comms.",
+    "plainSummary": "Community MIT template from cobusgreyling/grok-bot-templates organizing cross-team launch readiness, release notes, and go-live sign-offs.",
+    "highlights": [
+      "Bot template",
+      "MIT",
+      "Product"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "1322e44c3d91b94ba9f5843b9ebea875450ed32fe573aeedd425f348c236d9f5",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 71,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "unsupported",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "unsupported",
+      "antigravity": "unsupported",
+      "grok-bot": "native",
+      "grok-build": "unsupported"
+    }
+  }
+}

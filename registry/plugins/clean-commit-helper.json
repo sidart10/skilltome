@@ -35,18 +35,21 @@
     "tier": "listed",
     "harnessCompat": {
       "claude-code": "native",
-      "codex": "adapted",
+      "codex": "unsupported",
       "cursor": "unsupported",
-      "opencode": "adapted",
+      "opencode": "unsupported",
       "gemini-cli": "unsupported",
-      "copilot-cli": "native",
+      "copilot-cli": "unsupported",
+      "chatgpt": "unsupported",
       "antigravity": "unsupported",
       "grok-bot": "unsupported",
-      "grok-build": "unsupported",
-      "grokbot": "unsupported"
+      "grok-build": "unsupported"
     }
   },
   "install": {
-    "hasSkillMd": false
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "claude-official": "commit-commands"
+    }
   }
 }

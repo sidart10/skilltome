@@ -59,7 +59,7 @@ for (const entry of fs.readdirSync(path.join(cliRoot, 'src'))) {
 }
 
 // Vendor only the minimal pure-JS modules used by the CLI
-for (const f of ['index.js', 'licenses.js', 'mcp-server.js', 'starter-kits.js', 'validator.js']) {
+for (const f of ['harnesses.js', 'index.js', 'licenses.js', 'mcp-server.js', 'starter-kits.js', 'validator.js']) {
   fs.copyFileSync(
     path.join(appRoot, 'packages/schema/src', f),
     path.join(outDir, 'src/vendor/schema', f)

@@ -1,0 +1,54 @@
+{
+  "id": "grok-bot-inbox-manager",
+  "type": "agent",
+  "source": {
+    "kind": "marketplace-listing",
+    "vendor": "xAI",
+    "marketplace": "grok-marketplace",
+    "listingUrl": "https://x.ai/bot/fJjmo63IA5Nwvcw3I8hoN"
+  },
+  "install": {
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "grok-bot-template": "fJjmo63IA5Nwvcw3I8hoN"
+    }
+  },
+  "storefront": {
+    "displayName": "Email Inbox Manager",
+    "category": "everyday",
+    "tags": [
+      "grokbot",
+      "email",
+      "triage"
+    ],
+    "tagline": "Official Grok Bot teammate for triaging mail and drafting replies.",
+    "plainSummary": "Hosted cloud teammate on the Grok Marketplace for sorting busy inboxes, surfacing action items, and preparing calm reply drafts for your approval. Adds directly inside Grok Bot.",
+    "highlights": [
+      "Grok Marketplace",
+      "Email triage",
+      "Direct Add"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "sourceScanned": false,
+    "craftScore": 79,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "unsupported",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "unsupported",
+      "antigravity": "unsupported",
+      "grok-bot": "native",
+      "grok-build": "unsupported"
+    }
+  }
+}

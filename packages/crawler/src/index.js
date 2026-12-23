@@ -15,6 +15,7 @@ export {
 export {
   parseAnthropicMarketplace,
   parseGoogleSkillsCatalog,
+  parseOpenAiPluginsMarketplace,
   parseXaiPluginMarketplace,
 } from './connectors.js';
 export {

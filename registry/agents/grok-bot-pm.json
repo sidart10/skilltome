@@ -1,0 +1,54 @@
+{
+  "id": "grok-bot-pm",
+  "type": "agent",
+  "source": {
+    "kind": "marketplace-listing",
+    "vendor": "xAI",
+    "marketplace": "grok-marketplace",
+    "listingUrl": "https://x.ai/bot/FeeqMRMJr2jwixCROZcIh"
+  },
+  "install": {
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "grok-bot-template": "FeeqMRMJr2jwixCROZcIh"
+    }
+  },
+  "storefront": {
+    "displayName": "PM Bot",
+    "category": "product",
+    "tags": [
+      "grokbot",
+      "product",
+      "planning"
+    ],
+    "tagline": "Official Grok Bot teammate for specs, roadmaps, and product updates.",
+    "plainSummary": "Hosted cloud teammate on the Grok Marketplace focused on product planning, turning notes into structured specs, and tracking launch milestones. Adds straight into your Grok Bot roster.",
+    "highlights": [
+      "Grok Marketplace",
+      "Product",
+      "Direct Add"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "sourceScanned": false,
+    "craftScore": 79,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "unsupported",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "unsupported",
+      "antigravity": "unsupported",
+      "grok-bot": "native",
+      "grok-build": "unsupported"
+    }
+  }
+}

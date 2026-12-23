@@ -228,19 +228,33 @@ export function formatInspectReport(item) {
       ? compatEntries.map(([k, v]) => `${k}: ${v}`).join(', ')
       : 'claude-code: native';
 
+  const isMarketplace = item.source?.kind === 'marketplace-listing';
+  const isRemoteMcp = item.source?.kind === 'remote-mcp';
+  const provenanceLine = isMarketplace
+    ? `  Listing:    ${stripUnsafeText(item.source.listingUrl || '')} (hosted by ${stripUnsafeText(item.source.vendor || 'vendor')})`
+    : isRemoteMcp
+      ? `  Endpoint:   ${stripUnsafeText(item.source.remoteUrl || '')} (hosted by ${stripUnsafeText(item.source.vendor || 'vendor')})`
+      : `  Provenance: github.com/${stripUnsafeText(item.source.repo)}${item.source.path ? `/${stripUnsafeText(item.source.path)}` : ''} @ ${stripUnsafeText(item.source.commit)}`;
+
   const lines = [
     `${stripUnsafeText(item.storefront.displayName)} (${stripUnsafeText(item.id)})`,
     `  Type:       ${stripUnsafeText(item.type)}`,
     `  Category:   ${stripUnsafeText(item.storefront.category)}`,
     `  Summary:    ${stripUnsafeText(item.storefront.plainSummary || item.storefront.tagline)}`,
-    `  Provenance: github.com/${stripUnsafeText(item.source.repo)}${item.source.path ? `/${stripUnsafeText(item.source.path)}` : ''} @ ${stripUnsafeText(item.source.commit)}`,
-    `  License:    ${stripUnsafeText(item.source.license)}`,
+    provenanceLine,
+    ...(item.source?.license ? [`  License:    ${stripUnsafeText(item.source.license)}`] : []),
     `  Audit:      ${stripUnsafeText(item.audit.tier)} · craft ${stripUnsafeText(item.audit.craftScore)}/100 · security ${stripUnsafeText(item.audit.securityVerdict)}`,
     `  Harnesses:  ${stripUnsafeText(compatSummary)}`,
     `  Highlights: ${(item.storefront.highlights || []).map(stripUnsafeText).join(' · ')}`,
   ];
-  if (item.type === 'mcp') {
-    lines.push('  Note:       GitHub metadata/server.json are SHA-pinned; MCP server runtime executes the version-pinned npm/PyPI package.');
+  if (isMarketplace) {
+    lines.push('  Note:       Pointer-only first-party marketplace listing. Open the listing URL above to add it directly in its native app.');
+  } else if (item.type === 'mcp') {
+    lines.push(
+      isRemoteMcp
+        ? '  Note:       Remote hosted MCP endpoint — runtime code is hosted externally by the vendor.'
+        : '  Note:       GitHub metadata/server.json are SHA-pinned; MCP server runtime executes the version-pinned npm/PyPI package.'
+    );
   }
   return lines.join('\n');
 }

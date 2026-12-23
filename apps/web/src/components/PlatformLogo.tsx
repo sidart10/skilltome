@@ -84,8 +84,15 @@ export function PlatformLogo({ platform, size = 16, className = '' }: PlatformLo
     );
   }
 
-  // xAI Grok / Grokbot — LobeHub Icons official diagonal orbital slash mark
-  if (key === 'grokbot' || key === 'grok' || key === 'grok-bot' || key === 'grok-build') {
+  // xAI Grok / Grokbot / Grok Build (Cursor) — LobeHub Icons official diagonal orbital slash mark
+  if (
+    key === 'grokbot' ||
+    key === 'grok' ||
+    key === 'grok-bot' ||
+    key === 'grok-build' ||
+    key === 'grok build' ||
+    key === 'grok build (cursor)'
+  ) {
     return (
       <svg
         className={baseClass}

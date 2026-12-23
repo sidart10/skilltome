@@ -2,11 +2,15 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   EXTRA_AI_APPS,
   PRIMARY_AI_APPS,
+  SKILLTOME_MCP_URL,
+  appDisplayLabel,
   appToCliTarget,
   buildCliCommand,
   buildMcpSnippet,
   getPrimaryAction,
   getRemoteMcpUrl,
+  isMarketplaceListing,
+  isRemoteMcp,
   isSafeActionHref,
   itemHasSkillMd,
   nativeConfigMeta,
@@ -14,7 +18,7 @@ import {
   type CatalogItem,
 } from '../lib/install-actions';
 import { buildShortAbilityUrl } from '../lib/short-doc';
-import { CheckGlyph, ClipboardGlyph } from './AbilitySheet';
+import { CheckGlyph, ClipboardGlyph } from './ActionGlyphs';
 import { PlatformLogo } from './PlatformLogo';
 
 export const AI_APPS = ['Claude', 'ChatGPT', 'Antigravity', 'Codex', 'Grokbot'] as const;
@@ -41,21 +45,14 @@ function emitDownloadTelemetry(abilityId: string, app: AiApp) {
   }
 }
 
-function buildCompactInstallPrompt(items: CatalogItem[], app: AiApp): string {
-  if (items.length === 1) {
-    const item = items[0];
-    return `Install ${item.storefront.displayName} for ${app}: ${buildShortAbilityUrl(item.id)}`;
-  }
-  const lines = items.map((i) => `- ${i.storefront.displayName}: ${buildShortAbilityUrl(i.id)}`);
-  return `Install these ${items.length} Skilltome abilities for ${app}:\n${lines.join('\n')}`;
-}
-
 export interface InstallPopoverProps {
   items: CatalogItem[];
   selectedApp: AiApp;
   onSelectApp?: (app: AiApp) => void;
   onClose?: () => void;
   onDownload?: (id: string) => void;
+  inKit?: boolean;
+  onToggleKit?: (id: string) => void;
   title?: string;
 }
 
@@ -65,6 +62,8 @@ export function InstallPopover({
   onSelectApp,
   onClose,
   onDownload,
+  inKit = false,
+  onToggleKit,
   title,
 }: InstallPopoverProps) {
   const [localApp, setLocalApp] = useState<AiApp>(selectedApp);
@@ -75,6 +74,7 @@ export function InstallPopover({
   const copyTimerRef = useRef<number | null>(null);
 
   const activeApp: AiApp = onSelectApp ? selectedApp : localApp;
+  const activeLabel = appDisplayLabel(activeApp);
   const handleSelectApp = (app: AiApp) => {
     setMoreAppsOpen(false);
     if (onSelectApp) onSelectApp(app);
@@ -125,8 +125,8 @@ export function InstallPopover({
 
   const mcpSnippet = useMemo(() => buildMcpSnippet(items, activeApp), [items, activeApp]);
   const singleAction = useMemo(
-    () => (isSingle && primaryItem ? getPrimaryAction(primaryItem, activeApp) : null),
-    [isSingle, primaryItem, activeApp]
+    () => (isSingle && primaryItem ? getPrimaryAction(primaryItem, activeApp, { inKit }) : null),
+    [isSingle, primaryItem, activeApp, inKit]
   );
 
   async function writeClipboard(text: string, key: string) {
@@ -147,23 +147,87 @@ export function InstallPopover({
 
   const nativeMeta = nativeConfigMeta(activeApp);
   const singleHasSkillMd = primaryItem ? itemHasSkillMd(primaryItem) : false;
+  const singleIsMarketplace = primaryItem ? isMarketplaceListing(primaryItem) : false;
+  const singleIsRemote = primaryItem ? isRemoteMcp(primaryItem) : false;
+  const claudePluginCmd =
+    activeApp === 'Claude' && primaryItem?.install?.marketplaceIds?.['claude-official']
+      ? buildCliCommand(primaryItem, 'Claude')
+      : null;
+  const showArchiveButton =
+    !singleIsMarketplace &&
+    !singleIsRemote &&
+    activeApp !== 'Grokbot' &&
+    activeApp !== 'ChatGPT';
   const singleMcpbHref = primaryItem?.install?.mcpbUrl
     ? `/bundles/${encodeURIComponent(primaryItem.id)}.mcpb`
     : null;
   const singleRemoteUrl = primaryItem ? getRemoteMcpUrl(primaryItem) : null;
+  const isVerifiedExternalLink =
+    Boolean(
+      singleAction &&
+        (singleAction.kind === 'external-link' || singleAction.kind === 'deeplink') &&
+        singleAction.href &&
+        isSafeActionHref(singleAction.href)
+    );
+
+  const stepOne = (() => {
+    if (singleIsMarketplace) {
+      return isVerifiedExternalLink
+        ? `Click "${singleAction?.label}" above to open the native marketplace dialog and add it.`
+        : `Switch to a supported platform tab above to open this listing in its native marketplace.`;
+    }
+    if (activeApp === 'Grokbot') {
+      if (singleRemoteUrl) return 'Open Grok Bot → Connect apps and paste the remote MCP endpoint above.';
+      if (isVerifiedExternalLink) return `Click "${singleAction?.label}" above to add this directly inside Grok Bot.`;
+      return 'Open official Grok Bot links above, or connect Skilltome personal MCP once to load saved items.';
+    }
+    if (activeApp === 'ChatGPT') {
+      if (isVerifiedExternalLink) return `Click "${singleAction?.label}" above to open it directly in ChatGPT.`;
+      if (singleRemoteUrl) return 'Add the remote MCP endpoint under ChatGPT Settings → Connectors.';
+      return 'Save to My Kit and connect your personal Skilltome MCP endpoint once for instant access.';
+    }
+    if (activeApp === 'Claude') {
+      if (singleMcpbHref) return 'Download the .mcpb bundle and double-click it to install in Claude Desktop.';
+      if (claudePluginCmd) return 'Run the official Claude Code plugin command above, or save it to My Kit.';
+      if (singleHasSkillMd) return 'Save to My Kit for Skilltome MCP, or drop the .skill file into Claude Skills.';
+      return 'Save to My Kit to load via Skilltome MCP, or download the archive below.';
+    }
+    if (activeApp === 'Grok Build') {
+      if (isVerifiedExternalLink) return `Use "${singleAction?.label}" above or install via CLI in More options.`;
+      if (singleRemoteUrl) return 'Use the verified Grok Build (Cursor) link above or run grok mcp add.';
+      return `Run the CLI command in More options to install into ${nativeMeta.skillsDir} (shared with Cursor).`;
+    }
+    if (isVerifiedExternalLink) {
+      return `Click "${singleAction?.label}" above to open the native ${activeLabel} install dialog.`;
+    }
+    return `Local skills live in ${nativeMeta.skillsDir}. Save to My Kit for instant MCP access.`;
+  })();
+
+  const stepTwo = (() => {
+    if (singleIsMarketplace) {
+      return 'Pointer-only listing hosted directly by the vendor. Nothing is downloaded locally.';
+    }
+    if (activeApp === 'Grokbot') {
+      return `Personal MCP endpoint: ${SKILLTOME_MCP_URL}/personal`;
+    }
+    if (activeApp === 'Claude') {
+      return `Local MCP config file: ${nativeMeta.configFile}.`;
+    }
+    return `MCP config file: ${nativeMeta.configFile}.`;
+  })();
 
   return (
-    <div className="fm-install-panel" role="region" aria-label={`Install for ${activeApp}`}>
+    <div className="fm-install-panel" role="region" aria-label={`Install for ${activeLabel}`}>
       <div className="fm-install-head">
         <div>
           <div className="fm-install-title">
             {title ??
               (isSingle
-                ? `Add to ${activeApp}`
-                : `Add ${items.length} abilities to ${activeApp}`)}
+                ? `Add to ${activeLabel}`
+                : `Add ${items.length} abilities to ${activeLabel}`)}
           </div>
           <div className="fm-sheet-by">
-            Tailored for {activeApp} · Removable anytime
+            Tailored for {activeLabel} · Removable anytime
           </div>
         </div>
 
@@ -186,6 +250,7 @@ export function InstallPopover({
                 stroke="currentColor"
                 strokeWidth="1.7"
                 strokeLinecap="round"
+                aria-hidden="true"
               >
                 <path d="M4 4l8 8M12 4l-8 8" />
               </svg>
@@ -217,7 +282,7 @@ export function InstallPopover({
           aria-expanded={moreAppsOpen}
           onClick={() => setMoreAppsOpen((v) => !v)}
         >
-          <span>{isExtraActive ? activeApp : 'More apps'}</span>
+          <span>{isExtraActive ? activeLabel : 'More apps'}</span>
           <span aria-hidden="true">▾</span>
         </button>
 
@@ -232,7 +297,7 @@ export function InstallPopover({
                 className="fm-more-apps-item"
                 onClick={() => handleSelectApp(app)}
               >
-                <span className="fm-dd-label">{app}</span>
+                <span className="fm-dd-label">{appDisplayLabel(app)}</span>
                 {activeApp === app && <span aria-hidden="true">✓</span>}
               </button>
             ))}
@@ -243,18 +308,7 @@ export function InstallPopover({
       <div className="fm-install-body">
         {isSingle && primaryItem && singleAction ? (
           <div className="fm-sheet-actions">
-            {singleAction.kind === 'download' && singleAction.href && isSafeActionHref(singleAction.href) ? (
-              <a
-                href={singleAction.href}
-                download
-                className="fm-btn-primary"
-                onClick={() => handleDownload(primaryItem.id)}
-              >
-                {singleAction.label}
-              </a>
-            ) : (singleAction.kind === 'deeplink' || singleAction.kind === 'external-link') &&
-              singleAction.href &&
-              isSafeActionHref(singleAction.href) ? (
+            {isVerifiedExternalLink && singleAction.href && (
               <a
                 href={singleAction.href}
                 target={singleAction.kind === 'external-link' ? '_blank' : undefined}
@@ -263,76 +317,130 @@ export function InstallPopover({
               >
                 {singleAction.label}
               </a>
-            ) : singleAction.kind === 'open-sheet' ? (
-              singleRemoteUrl ? (
-                <div className="fm-option-row" style={{ flex: '1 1 260px' }}>
-                  <code>{singleRemoteUrl}</code>
-                  <button
-                    type="button"
-                    className="fm-copy-icon-btn"
-                    aria-label="MCP endpoint URL"
-                    onClick={() => writeClipboard(singleRemoteUrl, 'mcp-url')}
-                  >
-                    {copiedKey === 'mcp-url' ? <CheckGlyph /> : <ClipboardGlyph />}
-                  </button>
-                </div>
-              ) : (
-                <div className="fm-option-row" style={{ flex: '1 1 260px' }}>
-                  <code>{cliCommand}</code>
-                  <button
-                    type="button"
-                    className="fm-copy-icon-btn"
-                    aria-label="Terminal command"
-                    onClick={() => writeClipboard(cliCommand, 'cli-primary')}
-                  >
-                    {copiedKey === 'cli-primary' ? <CheckGlyph /> : <ClipboardGlyph />}
-                  </button>
-                </div>
-              )
-            ) : (
+            )}
+
+            {singleAction.kind === 'download' &&
+              singleAction.href &&
+              isSafeActionHref(singleAction.href) && (
+                <a
+                  href={singleAction.href}
+                  download
+                  className="fm-btn-primary"
+                  onClick={() => handleDownload(primaryItem.id)}
+                >
+                  {singleAction.label}
+                </a>
+              )}
+
+            {singleRemoteUrl && !isVerifiedExternalLink && (
+              <div className="fm-option-row" style={{ flex: '1 1 260px' }}>
+                <code>{singleRemoteUrl}</code>
+                <button
+                  type="button"
+                  className="fm-copy-icon-btn"
+                  aria-label="MCP endpoint URL"
+                  onClick={() => writeClipboard(singleRemoteUrl, 'mcp-url')}
+                >
+                  {copiedKey === 'mcp-url' ? <CheckGlyph /> : <ClipboardGlyph />}
+                </button>
+              </div>
+            )}
+
+            {primaryItem.type === 'mcp' && !singleRemoteUrl && !singleMcpbHref && (
+              <div className="fm-option-row" style={{ flex: '1 1 260px' }}>
+                <code>{cliCommand}</code>
+                <button
+                  type="button"
+                  className="fm-copy-icon-btn"
+                  aria-label="Terminal command"
+                  onClick={() => writeClipboard(cliCommand, 'cli-primary')}
+                >
+                  {copiedKey === 'cli-primary' ? <CheckGlyph /> : <ClipboardGlyph />}
+                </button>
+              </div>
+            )}
+
+            {claudePluginCmd && !isVerifiedExternalLink && (
+              <div className="fm-option-row" style={{ flex: '1 1 260px' }}>
+                <code>{claudePluginCmd}</code>
+                <button
+                  type="button"
+                  className="fm-copy-icon-btn"
+                  aria-label="Official Claude plugin command"
+                  onClick={() => writeClipboard(claudePluginCmd, 'claude-plugin-cmd')}
+                >
+                  {copiedKey === 'claude-plugin-cmd' ? <CheckGlyph /> : <ClipboardGlyph />}
+                </button>
+              </div>
+            )}
+
+            {onToggleKit && !singleIsMarketplace && (
               <button
                 type="button"
-                className="fm-btn-primary"
-                onClick={() => writeClipboard(buildCompactInstallPrompt(items, activeApp), 'prompt')}
+                className={
+                  !isVerifiedExternalLink &&
+                  singleAction.kind !== 'download' &&
+                  !singleRemoteUrl &&
+                  !claudePluginCmd &&
+                  !(primaryItem.type === 'mcp' && !singleMcpbHref)
+                    ? 'fm-btn-primary'
+                    : 'fm-btn-glass'
+                }
+                onClick={() => onToggleKit(primaryItem.id)}
               >
-                {copiedKey === 'prompt' ? 'Ready to paste ✓' : 'Open prompt'}
+                {inKit ? 'Saved in My Kit ✓' : 'Save to My Kit'}
               </button>
             )}
 
-            {singleMcpbHref && isSafeActionHref(singleMcpbHref) && singleAction.kind !== 'download' && (
-              <a
-                href={singleMcpbHref}
-                download
-                className="fm-btn-glass"
-                onClick={() => handleDownload(primaryItem.id)}
-              >
-                Install .mcpb
-              </a>
-            )}
+            {singleMcpbHref &&
+              isSafeActionHref(singleMcpbHref) &&
+              singleAction.kind !== 'download' && (
+                <a
+                  href={singleMcpbHref}
+                  download
+                  className="fm-btn-glass"
+                  onClick={() => handleDownload(primaryItem.id)}
+                >
+                  Install .mcpb
+                </a>
+              )}
 
-            {singleHasSkillMd ? (
-              <a
-                href={`/bundles/${encodeURIComponent(primaryItem.id)}.skill`}
-                download
-                className="fm-btn-glass"
-                onClick={() => handleDownload(primaryItem.id)}
-              >
-                .skill
-              </a>
-            ) : (
-              <a
-                href={`/bundles/${encodeURIComponent(primaryItem.id)}.zip`}
-                download
-                className="fm-btn-glass"
-                onClick={() => handleDownload(primaryItem.id)}
-              >
-                .zip
-              </a>
-            )}
+            {showArchiveButton &&
+              (singleHasSkillMd ? (
+                <a
+                  href={`/bundles/${encodeURIComponent(primaryItem.id)}.skill`}
+                  download
+                  className="fm-btn-glass"
+                  onClick={() => handleDownload(primaryItem.id)}
+                >
+                  .skill
+                </a>
+              ) : (
+                <a
+                  href={`/bundles/${encodeURIComponent(primaryItem.id)}.zip`}
+                  download
+                  className="fm-btn-glass"
+                  onClick={() => handleDownload(primaryItem.id)}
+                >
+                  .zip
+                </a>
+              ))}
           </div>
         ) : (
           <div className="fm-install-bundle-list">
             {items.map((item) => {
+              const itemIsMarketplace = isMarketplaceListing(item);
+              const itemIsRemote = isRemoteMcp(item);
+              const rowAction = getPrimaryAction(item, activeApp, { inKit: true });
+              const rowHasSafeLink =
+                (rowAction.kind === 'external-link' || rowAction.kind === 'deeplink') &&
+                rowAction.href &&
+                isSafeActionHref(rowAction.href);
+              const canDownloadForApp =
+                !itemIsMarketplace &&
+                !itemIsRemote &&
+                activeApp !== 'Grokbot' &&
+                activeApp !== 'ChatGPT';
               const canSkill = itemHasSkillMd(item);
               const href = canSkill
                 ? `/bundles/${encodeURIComponent(item.id)}.skill`
@@ -341,14 +449,29 @@ export function InstallPopover({
                 <div key={item.id} className="fm-install-bundle-row">
                   <span className="fm-install-bundle-name">{item.storefront.displayName}</span>
                   <div className="fm-sheet-actions">
-                    <a
-                      href={href}
-                      download
-                      className="fm-btn-mini"
-                      onClick={() => handleDownload(item.id)}
-                    >
-                      {canSkill ? '.skill' : '.zip'}
-                    </a>
+                    {rowHasSafeLink && rowAction.href ? (
+                      <a
+                        href={rowAction.href}
+                        target={rowAction.kind === 'external-link' ? '_blank' : undefined}
+                        rel={rowAction.kind === 'external-link' ? 'noopener noreferrer' : undefined}
+                        className="fm-btn-mini"
+                      >
+                        {itemIsMarketplace ? 'Open ↗' : rowAction.label}
+                      </a>
+                    ) : itemIsRemote ? (
+                      <span className="fm-remote-badge">Remote MCP</span>
+                    ) : canDownloadForApp ? (
+                      <a
+                        href={href}
+                        download
+                        className="fm-btn-mini"
+                        onClick={() => handleDownload(item.id)}
+                      >
+                        {canSkill ? '.skill' : '.zip'}
+                      </a>
+                    ) : (
+                      <span className="fm-remote-badge">In Kit</span>
+                    )}
                   </div>
                 </div>
               );
@@ -359,21 +482,11 @@ export function InstallPopover({
         <ol className="fm-install-steps">
           <li>
             <span className="fm-step-num">1</span>
-            <span>
-              {activeApp === 'Claude'
-                ? 'Open Claude or drop the downloaded bundle into Skills.'
-                : activeApp === 'ChatGPT'
-                  ? 'Connect the MCP endpoint or save this Kit for quick access.'
-                  : `Local skills live in ${nativeMeta.skillsDir}.`}
-            </span>
+            <span>{stepOne}</span>
           </li>
           <li>
             <span className="fm-step-num">2</span>
-            <span>
-              {activeApp === 'Claude'
-                ? 'For Claude Code CLI, open with claude-cli://open or run the command below.'
-                : `MCP config file: ${nativeMeta.configFile}.`}
-            </span>
+            <span>{stepTwo}</span>
           </li>
         </ol>
       </div>
@@ -407,19 +520,38 @@ export function InstallPopover({
               </div>
             )}
 
-            <div className="fm-option-row">
-              <code>{cliCommand}</code>
-              <button
-                type="button"
-                className="fm-copy-icon-btn"
-                aria-label="Terminal command"
-                onClick={() => writeClipboard(cliCommand, 'cli-cmd')}
-              >
-                {copiedKey === 'cli-cmd' ? <CheckGlyph /> : <ClipboardGlyph />}
-              </button>
-            </div>
+            {!singleIsMarketplace && (
+              <div className="fm-option-row">
+                <code>{cliCommand}</code>
+                <button
+                  type="button"
+                  className="fm-copy-icon-btn"
+                  aria-label="Terminal command"
+                  onClick={() => writeClipboard(cliCommand, 'cli-cmd')}
+                >
+                  {copiedKey === 'cli-cmd' ? <CheckGlyph /> : <ClipboardGlyph />}
+                </button>
+              </div>
+            )}
 
-            {(singleRemoteUrl || !isSingle) && (
+            {!singleIsMarketplace &&
+              isSingle &&
+              primaryItem &&
+              !showArchiveButton &&
+              !singleIsRemote && (
+                <div className="fm-option-row">
+                  <a
+                    href={`/bundles/${encodeURIComponent(primaryItem.id)}.${singleHasSkillMd ? 'skill' : 'zip'}`}
+                    download
+                    className="fm-text-link"
+                    onClick={() => handleDownload(primaryItem.id)}
+                  >
+                    Download .{singleHasSkillMd ? 'skill' : 'zip'} archive
+                  </a>
+                </div>
+              )}
+
+            {!singleIsMarketplace && activeApp !== 'Grokbot' && (singleRemoteUrl || !isSingle) && (
               <>
                 <div className="fm-option-row">
                   <code>{nativeMeta.configFile}</code>
@@ -434,15 +566,6 @@ export function InstallPopover({
                 </div>
                 <pre className="fm-code-block fm-install-pre">{mcpSnippet.code}</pre>
               </>
-            )}
-
-            {activeApp === 'Claude' && (
-              <div className="fm-option-row">
-                <code>claude-cli://open</code>
-                <a href="claude-cli://open" className="fm-btn-mini">
-                  Open CLI
-                </a>
-              </div>
             )}
           </div>
         )}

@@ -1,0 +1,47 @@
+{
+  "id": "grok-tmpl-pr-reviewer",
+  "type": "agent",
+  "source": {
+    "repo": "cobusgreyling/grok-bot-templates",
+    "path": "templates/engineering/pr-reviewer",
+    "commit": "4f3f28b4e6578cd227ff7f4b78ec91d15fd091b5",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "PR Reviewer Bot Template",
+    "category": "engineering",
+    "tags": [
+      "grokbot",
+      "code-review",
+      "template"
+    ],
+    "tagline": "MIT Grok Bot template for structured pull request checks and feedback.",
+    "plainSummary": "Community MIT template from cobusgreyling/grok-bot-templates defining a recurring PR reviewer teammate that flags risky diffs, missing tests, and clarity gaps.",
+    "highlights": [
+      "Bot template",
+      "MIT",
+      "Code review"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "78be1b4f4f144dd02b35808593f9286c3528b4b7f6508e721a69310efa3e3040",
+    "rubricVersion": "1.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 71,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "unsupported",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "unsupported",
+      "antigravity": "unsupported",
+      "grok-bot": "native",
+      "grok-build": "unsupported"
+    }
+  }
+}

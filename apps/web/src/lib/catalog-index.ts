@@ -24,6 +24,8 @@ export function projectSlimCatalogItem(
     ...(raw.source?.path !== undefined ? { path: raw.source.path } : {}),
     ...(raw.source?.commit ? { commit: raw.source.commit } : {}),
     ...(raw.source?.remoteUrl ? { remoteUrl: raw.source.remoteUrl } : {}),
+    ...(raw.source?.listingUrl ? { listingUrl: raw.source.listingUrl } : {}),
+    ...(raw.source?.marketplace ? { marketplace: raw.source.marketplace } : {}),
     ...(raw.source?.vendor ? { vendor: raw.source.vendor } : {}),
     ...(raw.source?.license ? { license: raw.source.license } : {}),
   };
@@ -43,7 +45,7 @@ export function projectSlimCatalogItem(
       ...(raw.storefront.tags ? { tags: raw.storefront.tags } : {}),
       ...(raw.storefront.experimental ? { experimental: raw.storefront.experimental } : {}),
       tagline: raw.storefront.tagline,
-      highlights: [],
+      highlights: Array.isArray(raw.storefront?.highlights) ? raw.storefront.highlights : [],
       artifactSeed: raw.storefront.artifactSeed,
     },
     audit: {

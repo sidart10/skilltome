@@ -1,0 +1,54 @@
+{
+  "id": "grok-bot-projects-manager",
+  "type": "agent",
+  "source": {
+    "kind": "marketplace-listing",
+    "vendor": "xAI",
+    "marketplace": "grok-marketplace",
+    "listingUrl": "https://x.ai/bot/AZKaQOsjrAa51Nb4xvTur"
+  },
+  "install": {
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "grok-bot-template": "AZKaQOsjrAa51Nb4xvTur"
+    }
+  },
+  "storefront": {
+    "displayName": "Projects Manager",
+    "category": "everyday",
+    "tags": [
+      "grokbot",
+      "projects",
+      "tracking"
+    ],
+    "tagline": "Official Grok Bot teammate for tracking milestones and open blockers.",
+    "plainSummary": "Hosted cloud teammate on the Grok Marketplace that keeps active workstreams organized, surfaces overdue owners, and prepares crisp status snapshots on request.",
+    "highlights": [
+      "Grok Marketplace",
+      "Project ops",
+      "Direct Add"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "sourceScanned": false,
+    "craftScore": 79,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "unsupported",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "unsupported",
+      "antigravity": "unsupported",
+      "grok-bot": "native",
+      "grok-build": "unsupported"
+    }
+  }
+}

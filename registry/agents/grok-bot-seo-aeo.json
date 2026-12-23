@@ -1,0 +1,54 @@
+{
+  "id": "grok-bot-seo-aeo",
+  "type": "agent",
+  "source": {
+    "kind": "marketplace-listing",
+    "vendor": "xAI",
+    "marketplace": "grok-marketplace",
+    "listingUrl": "https://x.ai/bot/0IhyZWxwbf2cFmsmroZQL"
+  },
+  "install": {
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "grok-bot-template": "0IhyZWxwbf2cFmsmroZQL"
+    }
+  },
+  "storefront": {
+    "displayName": "SEO & AEO Desk",
+    "category": "writing",
+    "tags": [
+      "grokbot",
+      "seo",
+      "content"
+    ],
+    "tagline": "Official Grok Bot teammate for search visibility and answer readiness.",
+    "plainSummary": "Hosted cloud teammate on the Grok Marketplace focused on traditional search structure and AI answer-engine clarity across landing pages, guides, and editorial content.",
+    "highlights": [
+      "Grok Marketplace",
+      "SEO & AEO",
+      "Direct Add"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "sourceScanned": false,
+    "craftScore": 79,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "unsupported",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "unsupported",
+      "antigravity": "unsupported",
+      "grok-bot": "native",
+      "grok-build": "unsupported"
+    }
+  }
+}

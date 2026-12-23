@@ -58,22 +58,25 @@ describe('@skilltome/catalog curated seed & compiler', () => {
     for (const { filePath, manifest } of entries) {
       const check = validateManifest(manifest);
       assert.equal(check.valid, true, `${filePath} invalid: ${check.errors.join('; ')}`);
-      assert.equal(
-        isAllowedLicense(manifest.source.license),
-        true,
-        `${manifest.id} has disallowed license ${manifest.source.license}`
-      );
-      assert.equal(
-        isBlockedProprietarySource(manifest.source.repo, manifest.source.path),
-        false,
-        `${manifest.id} points to a blocked proprietary source`
-      );
+      const isMarketplace = manifest.source?.kind === 'marketplace-listing';
+      if (!isMarketplace) {
+        assert.equal(
+          isAllowedLicense(manifest.source.license),
+          true,
+          `${manifest.id} has disallowed license ${manifest.source.license}`
+        );
+        assert.equal(
+          isBlockedProprietarySource(manifest.source.repo, manifest.source.path),
+          false,
+          `${manifest.id} points to a blocked proprietary source`
+        );
+      }
       assert.equal(seen.has(manifest.id), false, `Duplicate registry id: ${manifest.id}`);
       seen.add(manifest.id);
     }
   });
 
-  it('compiles a valid Catalog API v1 index with >=115 verified abilities across all 5 types, >=12 categories, and grokbot compat', () => {
+  it('compiles a valid Catalog API v1 index with >=115 verified abilities across all 5 types, >=12 categories, and canonical harnessCompat (zero legacy grokbot)', () => {
     const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
     const check = validateCatalogIndex(catalog);
     assert.equal(check.valid, true, `Catalog API v1 invalid: ${check.errors.join('; ')}`);
@@ -112,8 +115,12 @@ describe('@skilltome/catalog curated seed & compiler', () => {
     }
     const taggedCount = catalog.items.filter((i) => Array.isArray(i.storefront.tags) && i.storefront.tags.length >= 2).length;
     assert.equal(taggedCount, catalog.items.length, 'Expected every compiled ability to have searchable tags[]');
-    const grokbotCount = catalog.items.filter((i) => typeof i.audit.harnessCompat?.grokbot === 'string').length;
-    assert.equal(grokbotCount, catalog.items.length, 'Expected every compiled ability to include grokbot compatibility');
+    const grokBotCount = catalog.items.filter((i) => typeof i.audit.harnessCompat?.['grok-bot'] === 'string').length;
+    const grokBuildCount = catalog.items.filter((i) => typeof i.audit.harnessCompat?.['grok-build'] === 'string').length;
+    const legacyGrokbotCount = catalog.items.filter((i) => Object.hasOwn(i.audit.harnessCompat || {}, 'grokbot')).length;
+    assert.equal(grokBotCount, catalog.items.length, 'Expected every compiled ability to include grok-bot compatibility');
+    assert.equal(grokBuildCount, catalog.items.length, 'Expected every compiled ability to include grok-build compatibility');
+    assert.equal(legacyGrokbotCount, 0, 'Expected zero retired legacy grokbot keys');
   });
 
   it('builds downloadable .skill and .zip everyday bundles preserving LICENSE and README-INSTALL.txt', () => {
@@ -558,7 +565,7 @@ export function ok() { return true; }
       fs.mkdirSync(matDir, { recursive: true });
       fs.writeFileSync(
         path.join(matDir, 'SKILL.md'),
-        `---\nname: dry-run-skill\ndescription: Structured helper tested in dry-run mode.\n---\n\n# Dry Run Skill\n\n## Workflow\n1. Inspect inputs carefully.\n2. Run deterministic checks.\n3. Confirm outputs match schema.\n4. Report results concisely.\n\n## Checklist\n- [ ] Schema verified\n- [ ] Dry run leaves disk untouched\n\n\`\`\`json\n{ "dryRun": true }\n\`\`\`\n`,
+        `---\nname: dry-run-skill\ndescription: Structured helper tested in dry-run mode.\n---\n\n# Dry Run Skill\n\n## Workflow\n1. Inspect every input file carefully and verify declared schema fields before running any validation.\n2. Run deterministic license, path-safety, and static security checks without modifying disk state.\n3. Confirm outputs match the exact expected JSON contract and contain zero unexpected warnings.\n4. Report concise pass or fail status with actionable next steps for any rejected field.\n5. Preserve original working tree files untouched whenever dry-run mode is enabled by the caller.\n\n## Edge Cases\n- Handle missing optional metadata cleanly with clear diagnostic messages.\n- Reject path traversal segments, symlinks, and restricted license identifiers immediately.\n\n## Checklist\n- [ ] Schema verified against @skilltome/schema\n- [ ] Dry run leaves disk untouched\n\n\`\`\`json\n{ "dryRun": true }\n\`\`\`\n`,
         'utf8'
       );
       fs.writeFileSync(path.join(matDir, 'LICENSE'), 'MIT License\n', 'utf8');

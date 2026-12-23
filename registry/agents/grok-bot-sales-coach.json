@@ -1,0 +1,54 @@
+{
+  "id": "grok-bot-sales-coach",
+  "type": "agent",
+  "source": {
+    "kind": "marketplace-listing",
+    "vendor": "xAI",
+    "marketplace": "grok-marketplace",
+    "listingUrl": "https://x.ai/bot/yZ5MFQFdl32vHt6fcIJAc"
+  },
+  "install": {
+    "hasSkillMd": false,
+    "marketplaceIds": {
+      "grok-bot-template": "yZ5MFQFdl32vHt6fcIJAc"
+    }
+  },
+  "storefront": {
+    "displayName": "Sales Call Coach",
+    "category": "everyday",
+    "tags": [
+      "grokbot",
+      "sales",
+      "coaching"
+    ],
+    "tagline": "Official Grok Bot teammate for reviewing calls and sharpening pitches.",
+    "plainSummary": "Hosted cloud teammate on the Grok Marketplace that reviews discovery notes, highlights follow-up risks, and suggests clearer ways to handle buyer questions.",
+    "highlights": [
+      "Grok Marketplace",
+      "Call coaching",
+      "Direct Add"
+    ],
+    "artifactSeed": "frosted-orb-ring"
+  },
+  "audit": {
+    "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "sourceScanned": false,
+    "craftScore": 79,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "unsupported",
+      "codex": "unsupported",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "unsupported",
+      "antigravity": "unsupported",
+      "grok-bot": "native",
+      "grok-build": "unsupported"
+    }
+  }
+}

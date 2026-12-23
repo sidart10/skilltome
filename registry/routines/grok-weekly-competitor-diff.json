@@ -32,16 +32,16 @@
     "craftScore": 70,
     "tier": "listed",
     "harnessCompat": {
-      "claude-code": "adapted",
-      "codex": "adapted",
-      "cursor": "adapted",
-      "opencode": "adapted",
-      "gemini-cli": "adapted",
-      "copilot-cli": "adapted",
-      "antigravity": "adapted",
+      "claude-code": "unsupported",
+      "codex": "unsupported",
+      "cursor": "unsupported",
+      "opencode": "unsupported",
+      "gemini-cli": "unsupported",
+      "copilot-cli": "unsupported",
+      "chatgpt": "unsupported",
+      "antigravity": "unsupported",
       "grok-bot": "native",
-      "grok-build": "adapted",
-      "grokbot": "native"
+      "grok-build": "unsupported"
     }
   },
   "install": {

@@ -5,9 +5,7 @@ import {
   STOREFRONT_CATEGORIES,
 } from '@skilltome/schema';
 import { safeIssueUrl, submitAbilityInApp, type SubmissionRecord } from '../lib/api';
-import AccountControl from './AccountControl';
 import GlassDropdown from './GlassDropdown';
-import { SkilltomeMark } from './SkilltomeMark';
 import { buildSubmissionPayload } from '../lib/submission.js';
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -102,41 +100,6 @@ export default function SubmitRepoForm() {
 
   return (
     <div className="fm-submit-shell">
-      <header className="fm-nav">
-        <a href="/" className="fm-brand">
-          <SkilltomeMark size={18} />
-          <span>skilltome</span>
-        </a>
-
-        <nav className="fm-nav-links" aria-label="Primary">
-          <a href="/" className="fm-nav-link">
-            Explore
-          </a>
-          <a href="/grokbot" className="fm-nav-link">
-            Grokbot
-          </a>
-          <a href="/kits" className="fm-nav-link">
-            Starter Kits
-          </a>
-          <a href="/setup" className="fm-nav-link">
-            Setup &amp; MCP
-          </a>
-          <a href="/trust" className="fm-nav-link">
-            Trust
-          </a>
-          <a href="/submit" className="fm-nav-link is-active" aria-current="page">
-            Submit
-          </a>
-        </nav>
-
-        <div className="fm-nav-right">
-          <AccountControl />
-          <a href="/" className="fm-btn-glass">
-            ← Back to gallery
-          </a>
-        </div>
-      </header>
-
       <section className="fm-hero">
         <h1 className="fm-h1">Submit a repo</h1>
         <p className="fm-sub">

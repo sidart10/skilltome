@@ -274,6 +274,14 @@ async function installSingleAbility({
 }) {
   assertSafeAbilityId(item.id);
 
+  if (item.source?.kind === 'marketplace-listing') {
+    const listingUrl = item.source.listingUrl || `https://skilltome.xyz/ability/${item.id}`;
+    throw new SecurityError(
+      'HOSTED_MARKETPLACE_LISTING',
+      `"${item.id}" is a hosted first-party marketplace listing (${item.source.vendor || 'vendor'}) with no local files to install. Open ${listingUrl} to add it directly in its native app.`
+    );
+  }
+
   const fetched = await fetchFiles(item);
   const rawFiles = Array.isArray(fetched) ? fetched : fetched.files;
   const expectedShas = expectedShasOverride || (Array.isArray(fetched) ? null : fetched.expectedShas || null);

@@ -9,6 +9,7 @@ type ShortDocItem = {
     path?: string;
     commit?: string;
     remoteUrl?: string;
+    listingUrl?: string;
     license?: string;
   };
   storefront: {
@@ -78,7 +79,7 @@ export function renderShortAbilityDocument(
           ? `/tree/${item.source.commit}${item.source.path ? `/${item.source.path}` : ''}`
           : ''
       }`
-    : item.source.remoteUrl || `${origin}/ability/${item.id}`;
+    : item.source.remoteUrl || item.source.listingUrl || `${origin}/ability/${item.id}`;
 
   const lines = [
     '---',
@@ -108,7 +109,11 @@ export function renderShortAbilityDocument(
     }
   }
 
-  lines.push('', '## Install', '', `- CLI: \`npx skilltome add ${item.id}\``);
+  if (item.source.kind === 'marketplace-listing' && item.source.listingUrl) {
+    lines.push('', '## Open', '', `- Native listing: ${item.source.listingUrl}`);
+  } else {
+    lines.push('', '## Install', '', `- CLI: \`npx skilltome add ${item.id}\``);
+  }
   if (item.source.remoteUrl) {
     lines.push(`- Remote MCP: \`${item.source.remoteUrl}\``);
   }

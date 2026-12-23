@@ -29,6 +29,10 @@ export function buildR2UploadPlan({ catalog, bundlesDir }) {
       skipped.push({ id: item.id, reason: 'remote-mcp has no downloadable bundle' });
       continue;
     }
+    if (item?.source?.kind === 'marketplace-listing') {
+      skipped.push({ id: item.id, reason: 'marketplace-listing has no downloadable bundle' });
+      continue;
+    }
 
     const commit = typeof item?.source?.commit === 'string' ? item.source.commit.toLowerCase() : '';
     const versionTag = /^[0-9a-f]{12,40}$/.test(commit) ? commit.slice(0, 12) : 'current';

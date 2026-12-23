@@ -36,14 +36,14 @@
     "harnessCompat": {
       "claude-code": "native",
       "codex": "native",
-      "cursor": "adapted",
+      "cursor": "native",
       "opencode": "native",
-      "gemini-cli": "adapted",
+      "gemini-cli": "native",
       "copilot-cli": "native",
-      "antigravity": "adapted",
-      "grok-bot": "adapted",
-      "grok-build": "adapted",
-      "grokbot": "adapted"
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
     }
   },
   "install": {

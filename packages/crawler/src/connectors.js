@@ -367,14 +367,18 @@ export function parseGoogleSkillsCatalog({
 }
 
 /**
- * Parses `xai-org/plugin-marketplace`.
+ * Parses `xai-org/plugin-marketplace` (`.grok-plugin/marketplace.json`).
+ * Supports string local paths, `{ type: "local", path }` objects, and external GitHub URL refs.
+ * Only attaches `marketplaceIds["grok-bot"]` when a verified numeric ID is supplied via
+ * `grokMarketplaceMap` (never emits slug strings that 404 on x.ai/bot/plugin/<id>).
  */
 export function parseXaiPluginMarketplace(
   manifestJson,
   {
     repo = 'xai-org/plugin-marketplace',
     commit = null,
-    rootLicense = 'Apache-2.0',
+    rootLicense = null,
+    grokMarketplaceMap = null,
   } = {}
 ) {
   const entries = Array.isArray(manifestJson?.plugins) ? manifestJson.plugins : [];
@@ -392,6 +396,19 @@ export function parseXaiPluginMarketplace(
       skipped.push({ id: name || 'unknown', reason: 'Missing plugin name' });
       continue;
     }
+
+    const mapped =
+      grokMarketplaceMap && typeof grokMarketplaceMap === 'object' && Object.hasOwn(grokMarketplaceMap, name)
+        ? grokMarketplaceMap[name]
+        : null;
+    const marketplaceIds = {};
+    if (mapped?.grokBotId && /^[0-9]{1,16}$/.test(String(mapped.grokBotId))) {
+      marketplaceIds['grok-bot'] = String(mapped.grokBotId);
+    }
+    if (mapped?.grokMarketplace && /^[a-z0-9._-]+\/[a-z0-9._-]+$/i.test(String(mapped.grokMarketplace))) {
+      marketplaceIds['grok-marketplace'] = String(mapped.grokMarketplace);
+    }
+    const hasMpIds = Object.keys(marketplaceIds).length > 0;
 
     const external = parseExternalGitHubRef(entry?.source);
     if (external?.invalid) {
@@ -428,25 +445,155 @@ export function parseXaiPluginMarketplace(
         discoverySource: repo,
         displayName: safeDisplayName(entry?.displayName, name),
         tagline: String(entry?.description || `Plugin listed in ${repo}.`).trim().slice(0, 120),
-        marketplaceIds: { 'grok-bot': name },
+        ...(hasMpIds ? { marketplaceIds } : {}),
       });
       continue;
     }
 
-    if (typeof entry?.source === 'string') {
-      const parsed = parseLocalEntry(entry, {
+    const localSourcePath =
+      typeof entry?.source === 'string'
+        ? entry.source
+        : entry?.source &&
+            typeof entry.source === 'object' &&
+            entry.source.type === 'local' &&
+            typeof entry.source.path === 'string'
+          ? entry.source.path
+          : null;
+
+    if (localSourcePath !== null) {
+      if (SCHEME_PREFIX_RE.test(localSourcePath)) {
+        skipped.push({ id, reason: 'Non-local URI source is not supported as a local path' });
+        continue;
+      }
+      const relPath = sanitizeRelPath(localSourcePath);
+      if (relPath === null) {
+        skipped.push({ id, reason: 'Unsafe or encoded local path' });
+        continue;
+      }
+      if (isBlockedPath(repo, relPath)) {
+        skipped.push({ id, reason: 'Blocked proprietary source path' });
+        continue;
+      }
+      const licCheck = checkExplicitLicense(entry?.license);
+      if (!licCheck.ok) {
+        skipped.push({ id, reason: licCheck.reason });
+        continue;
+      }
+      const effectiveLicense = licCheck.value || (isAllowedLicense(rootLicense) ? rootLicense : null);
+      candidates.push({
+        id,
+        type: 'plugin',
         repo,
+        path: relPath,
         commit,
-        rootLicense,
+        license: effectiveLicense,
+        trustTier: classifyTrustTier({ repo, sourceKind: 'git', isExternalMarketplaceRef: false }),
+        sourceTier: SOURCE_TIER_RANKS.FIRST_PARTY_CANONICAL,
+        requiresSpdxVerification: !effectiveLicense,
         discoverySource: repo,
-        marketplaceIds: { 'grok-bot': name },
+        displayName: safeDisplayName(entry?.displayName, name),
+        tagline: String(entry?.description || `Official plugin from ${repo}.`).trim().slice(0, 120),
+        ...(hasMpIds ? { marketplaceIds } : {}),
       });
-      if (parsed.skip) skipped.push(parsed.skip);
-      else candidates.push(parsed.candidate);
       continue;
     }
 
     skipped.push({ id, reason: 'Unsupported or non-GitHub marketplace source' });
+  }
+
+  return { candidates, skipped };
+}
+
+/**
+ * Parses `openai/plugins` (`.agents/plugins/marketplace.json`).
+ * Requires per-plugin SPDX verification from `pluginMetaByName[name]?.license`
+ * (skips entries missing a permissive SPDX id or carrying `LicenseRef-*` terms).
+ * Extracts ChatGPT connector IDs (`connector_*`) from `.app.json` metadata when present.
+ */
+export function parseOpenAiPluginsMarketplace(
+  manifestJson,
+  {
+    repo = 'openai/plugins',
+    commit = null,
+    pluginMetaByName = null,
+  } = {}
+) {
+  const entries = Array.isArray(manifestJson?.plugins) ? manifestJson.plugins : [];
+  const marketplaceName = String(manifestJson?.name || 'openai-curated').trim() || 'openai-curated';
+  const candidates = [];
+  const skipped = [];
+
+  for (const entry of entries) {
+    const name = String(entry?.name || '').trim();
+    const id = toSlug(name);
+    if (!id) {
+      skipped.push({ id: name || 'unknown', reason: 'Missing plugin name' });
+      continue;
+    }
+
+    const rawPath =
+      typeof entry?.source === 'string'
+        ? entry.source
+        : entry?.source &&
+            typeof entry.source === 'object' &&
+            entry.source.source === 'local' &&
+            typeof entry.source.path === 'string'
+          ? entry.source.path
+          : null;
+    if (rawPath === null) {
+      skipped.push({ id, reason: 'Unsupported or non-local OpenAI marketplace source' });
+      continue;
+    }
+    const relPath = sanitizeRelPath(rawPath);
+    if (relPath === null) {
+      skipped.push({ id, reason: 'Unsafe or encoded local path' });
+      continue;
+    }
+    if (isBlockedPath(repo, relPath)) {
+      skipped.push({ id, reason: 'Blocked proprietary source path' });
+      continue;
+    }
+
+    const meta =
+      pluginMetaByName && typeof pluginMetaByName === 'object' && Object.hasOwn(pluginMetaByName, name)
+        ? pluginMetaByName[name]
+        : null;
+    const rawLicense = meta?.license ?? entry?.license ?? null;
+    if (!rawLicense || typeof rawLicense !== 'string' || !isAllowedLicense(rawLicense.trim())) {
+      skipped.push({
+        id,
+        reason: `Missing or non-permissive SPDX license (${String(rawLicense ?? 'none')})`,
+      });
+      continue;
+    }
+
+    const connectorId =
+      typeof meta?.chatgptConnectorId === 'string' && /^[A-Za-z0-9_-]{4,96}$/.test(meta.chatgptConnectorId.trim())
+        ? meta.chatgptConnectorId.trim()
+        : null;
+    const marketplaceIds = {
+      codex: name,
+      'codex-marketplace': marketplaceName,
+      ...(connectorId ? { chatgpt: connectorId } : {}),
+    };
+
+    candidates.push({
+      id,
+      type: 'plugin',
+      repo,
+      path: relPath,
+      commit,
+      license: rawLicense.trim(),
+      trustTier: classifyTrustTier({ repo, sourceKind: 'git', isExternalMarketplaceRef: false }),
+      sourceTier: SOURCE_TIER_RANKS.FIRST_PARTY_CANONICAL,
+      requiresSpdxVerification: false,
+      discoverySource: repo,
+      displayName: safeDisplayName(meta?.displayName ?? entry?.displayName, name),
+      tagline: String(meta?.description || entry?.description || `Official plugin from ${repo}.`)
+        .trim()
+        .slice(0, 120),
+      marketplaceIds,
+    });
   }
 
   return { candidates, skipped };

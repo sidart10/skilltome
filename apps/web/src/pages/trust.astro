@@ -1,7 +1,5 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import AccountControl from '../components/AccountControl';
-import { SkilltomeMark } from '../components/SkilltomeMark';
 import { PlatformLogo } from '../components/PlatformLogo';
 import { SecurityScanPanel } from '../components/SecurityScanPanel';
 import { loadSecuritySummary } from '../lib/security-reports';
@@ -35,28 +33,8 @@ const sampleSourceUrl = sampleItem?.source?.repo
 <Layout
   title="Trust, Security & Architecture — skilltome"
   description="Live NVIDIA SkillSpector v2.12.0 verification dashboard, 2-stage gate architecture, SHA-pinned pointers, and zero-PII Cloudflare D1 telemetry."
+  activeNav="trust"
 >
-  <header class="fm-nav">
-    <a href="/" class="fm-brand">
-      <SkilltomeMark size={18} />
-      <span>skilltome</span>
-    </a>
-
-    <nav class="fm-nav-links" aria-label="Primary">
-      <a href="/" class="fm-nav-link">Explore</a>
-      <a href="/grokbot" class="fm-nav-link">Grokbot</a>
-      <a href="/kits" class="fm-nav-link">Starter Kits</a>
-      <a href="/setup" class="fm-nav-link">Setup &amp; MCP</a>
-      <a href="/trust" class="fm-nav-link is-active" aria-current="page">Trust</a>
-      <a href="/submit" class="fm-nav-link">Submit</a>
-    </nav>
-
-    <div class="fm-nav-right">
-      <AccountControl client:idle />
-      <a href="/submit" class="fm-btn-glass">Submit a repo</a>
-    </div>
-  </header>
-
   <main>
   <section class="fm-hero">
     <h1 class="fm-h1">How every ability is verified.</h1>
