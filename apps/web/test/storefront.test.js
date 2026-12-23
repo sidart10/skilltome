@@ -797,4 +797,33 @@ describe('@skilltome/web storefront contracts', () => {
     }
   });
 
+  it('implements mobile phone layout invariants, viewport-fit, touch scroll bg, and detail My Kit action', () => {
+    const layoutSrc = fs.readFileSync(path.join(webRoot, 'src/layouts/Layout.astro'), 'utf8');
+    const kitCss = fs.readFileSync(path.join(webRoot, '../../packages/design-kit/kit.css'), 'utf8');
+    const appCss = fs.readFileSync(path.join(webRoot, 'src/styles/app.css'), 'utf8');
+    const tabsSrc = fs.readFileSync(path.join(webRoot, 'src/components/AbilityDetailTabs.tsx'), 'utf8');
+    const glyphsSrc = fs.readFileSync(path.join(webRoot, 'src/components/ActionGlyphs.tsx'), 'utf8');
+    const popoverSrc = fs.readFileSync(path.join(webRoot, 'src/components/InstallPopover.tsx'), 'utf8');
+
+    assert.match(layoutSrc, /viewport-fit=cover/);
+    assert.match(kitCss, /@media \(hover: none\) and \(pointer: coarse\)[\s\S]*background-attachment:\s*scroll/);
+    assert.match(appCss, /\.fm-detail-tabs\s*\{[\s\S]*?flex-wrap:\s*nowrap/);
+    assert.match(appCss, /\.fm-install-apps\s*\{[\s\S]*?flex-wrap:\s*nowrap/);
+    assert.match(appCss, /\.fm-modal-backdrop\s*\{[\s\S]*?align-items:\s*flex-end/);
+    assert.match(appCss, /font-size:\s*16px/);
+    assert.match(tabsSrc, /onToggleKit=/);
+    assert.match(glyphsSrc, /export function DownloadGlyph\(/);
+    assert.ok(popoverSrc.includes('Download .skill'), 'Expected Download .skill label in InstallPopover.tsx');
+    assert.ok(popoverSrc.includes('Download .zip'), 'Expected Download .zip label in InstallPopover.tsx');
+    assert.ok(
+      popoverSrc.includes('CLI command & short link'),
+      'Expected CLI command & short link disclosure label in InstallPopover.tsx'
+    );
+    const popoverIdx = tabsSrc.indexOf('<InstallPopover');
+    const logoStripIdx = tabsSrc.indexOf('fm-logo-strip');
+    assert.ok(
+      popoverIdx !== -1 && logoStripIdx !== -1 && popoverIdx < logoStripIdx,
+      'Expected <InstallPopover to appear before fm-logo-strip in AbilityDetailTabs.tsx'
+    );
+  });
 });

@@ -18,7 +18,7 @@ import {
   type CatalogItem,
 } from '../lib/install-actions';
 import { buildShortAbilityUrl } from '../lib/short-doc';
-import { CheckGlyph, ClipboardGlyph } from './ActionGlyphs';
+import { CheckGlyph, ClipboardGlyph, DownloadGlyph } from './ActionGlyphs';
 import { PlatformLogo } from './PlatformLogo';
 
 export const AI_APPS = ['Claude', 'ChatGPT', 'Antigravity', 'Codex', 'Grokbot'] as const;
@@ -169,6 +169,12 @@ export function InstallPopover({
         singleAction.href &&
         isSafeActionHref(singleAction.href)
     );
+  const showGrokCliRow =
+    activeApp === 'Grok Build' &&
+    !isVerifiedExternalLink &&
+    !singleRemoteUrl &&
+    !singleIsMarketplace &&
+    !(primaryItem && primaryItem.type === 'mcp' && !singleMcpbHref);
 
   const stepOne = (() => {
     if (singleIsMarketplace) {
@@ -193,9 +199,9 @@ export function InstallPopover({
       return 'Save to My Kit to load via Skilltome MCP, or download the archive below.';
     }
     if (activeApp === 'Grok Build') {
-      if (isVerifiedExternalLink) return `Use "${singleAction?.label}" above or install via CLI in More options.`;
+      if (isVerifiedExternalLink) return `Use "${singleAction?.label}" above or install via CLI in CLI command & short link.`;
       if (singleRemoteUrl) return 'Use the verified Grok Build (Cursor) link above or run grok mcp add.';
-      return `Run the CLI command in More options to install into ${nativeMeta.skillsDir} (shared with Cursor).`;
+      return `Run the CLI command above to install into ${nativeMeta.skillsDir} (shared with Cursor).`;
     }
     if (isVerifiedExternalLink) {
       return `Click "${singleAction?.label}" above to open the native ${activeLabel} install dialog.`;
@@ -374,6 +380,20 @@ export function InstallPopover({
               </div>
             )}
 
+            {showGrokCliRow && (
+              <div className="fm-option-row" style={{ flex: '1 1 260px' }}>
+                <code>{cliCommand}</code>
+                <button
+                  type="button"
+                  className="fm-copy-icon-btn"
+                  aria-label="Terminal command"
+                  onClick={() => writeClipboard(cliCommand, 'grok-cli-primary')}
+                >
+                  {copiedKey === 'grok-cli-primary' ? <CheckGlyph /> : <ClipboardGlyph />}
+                </button>
+              </div>
+            )}
+
             {onToggleKit && !singleIsMarketplace && (
               <button
                 type="button"
@@ -382,6 +402,7 @@ export function InstallPopover({
                   singleAction.kind !== 'download' &&
                   !singleRemoteUrl &&
                   !claudePluginCmd &&
+                  !showGrokCliRow &&
                   !(primaryItem.type === 'mcp' && !singleMcpbHref)
                     ? 'fm-btn-primary'
                     : 'fm-btn-glass'
@@ -406,25 +427,38 @@ export function InstallPopover({
               )}
 
             {showArchiveButton &&
-              (singleHasSkillMd ? (
-                <a
-                  href={`/bundles/${encodeURIComponent(primaryItem.id)}.skill`}
-                  download
-                  className="fm-btn-glass"
-                  onClick={() => handleDownload(primaryItem.id)}
-                >
-                  .skill
-                </a>
-              ) : (
-                <a
-                  href={`/bundles/${encodeURIComponent(primaryItem.id)}.zip`}
-                  download
-                  className="fm-btn-glass"
-                  onClick={() => handleDownload(primaryItem.id)}
-                >
-                  .zip
-                </a>
-              ))}
+              (() => {
+                const archiveIsPrimary =
+                  !isVerifiedExternalLink &&
+                  singleAction.kind !== 'download' &&
+                  !singleRemoteUrl &&
+                  !claudePluginCmd &&
+                  !showGrokCliRow &&
+                  !(primaryItem.type === 'mcp' && !singleMcpbHref) &&
+                  !onToggleKit;
+                const cls = archiveIsPrimary ? 'fm-btn-primary' : 'fm-btn-glass';
+                return singleHasSkillMd ? (
+                  <a
+                    href={`/bundles/${encodeURIComponent(primaryItem.id)}.skill`}
+                    download
+                    className={cls}
+                    onClick={() => handleDownload(primaryItem.id)}
+                  >
+                    <DownloadGlyph />
+                    <span>Download .skill</span>
+                  </a>
+                ) : (
+                  <a
+                    href={`/bundles/${encodeURIComponent(primaryItem.id)}.zip`}
+                    download
+                    className={cls}
+                    onClick={() => handleDownload(primaryItem.id)}
+                  >
+                    <DownloadGlyph />
+                    <span>Download .zip</span>
+                  </a>
+                );
+              })()}
           </div>
         ) : (
           <div className="fm-install-bundle-list">
@@ -498,7 +532,7 @@ export function InstallPopover({
           aria-expanded={showMoreOptions}
           onClick={() => setShowMoreOptions((v) => !v)}
         >
-          <span>More options</span>
+          <span>{singleIsMarketplace ? 'More options' : 'CLI command & short link'}</span>
           <span aria-hidden="true">{showMoreOptions ? '▴' : '▾'}</span>
         </button>
 

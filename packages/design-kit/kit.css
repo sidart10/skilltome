@@ -11,6 +11,7 @@ html {
   background-color: var(--fm-canvas);
   color-scheme: light;
   scrollbar-gutter: stable;
+  overflow-x: clip;
 }
 
 html[data-theme="dark"] {
@@ -30,8 +31,15 @@ html[data-theme="dark"] {
   color: var(--fm-ink);
   background: var(--fm-ambient-1), var(--fm-ambient-2), var(--fm-ambient-3), var(--fm-canvas);
   background-attachment: fixed;
+  overflow-x: clip;
   overflow-wrap: anywhere;
   -webkit-font-smoothing: antialiased;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .fm-root {
+    background-attachment: scroll;
+  }
 }
 
 .fm-root :focus-visible {

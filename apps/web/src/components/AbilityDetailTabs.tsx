@@ -1,4 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  addCloudKitItem,
+  fetchCloudKit,
+  fetchMe,
+  removeCloudKitItem,
+  type AuthUser,
+} from '../lib/api';
 import { CompatGrid, HostedNoticeCard } from './AbilityInfoPanels';
 import { InstallPopover } from './InstallPopover';
 import { PlatformLogo } from './PlatformLogo';
@@ -17,6 +24,26 @@ import {
 
 type TabId = 'overview' | 'security' | 'compat';
 
+const KIT_STORAGE_KEY = 'skilltome-my-kit';
+
+function readLocalKitIds(): string[] {
+  try {
+    const raw = localStorage.getItem(KIT_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalKitIds(ids: string[]) {
+  try {
+    if (ids.length === 0) localStorage.removeItem(KIT_STORAGE_KEY);
+    else localStorage.setItem(KIT_STORAGE_KEY, JSON.stringify(ids));
+  } catch {}
+}
+
 export function AbilityDetailTabs({
   item,
   securityReport = null,
@@ -33,6 +60,106 @@ export function AbilityDetailTabs({
   const [tab, setTab] = useState<TabId>('overview');
   const [lazyReport, setLazyReport] = useState<SecurityReport | null>(securityReport);
   const [reportLoading, setReportLoading] = useState(false);
+  const [inKit, setInKit] = useState(false);
+  const inKitRef = useRef(false);
+  const authUserRef = useRef<AuthUser | null>(null);
+  const toggleSeqRef = useRef(0);
+
+  useEffect(() => {
+    inKitRef.current = inKit;
+  }, [inKit]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setInKit(readLocalKitIds().includes(item.id));
+
+    fetchMe()
+      .then((me) => {
+        if (cancelled) return;
+        authUserRef.current = me.user;
+        if (!me.user) {
+          setInKit(readLocalKitIds().includes(item.id));
+          return;
+        }
+        fetchCloudKit()
+          .then((kit) => {
+            if (!cancelled) setInKit(kit.abilityIds.includes(item.id));
+          })
+          .catch(() => {});
+      })
+      .catch(() => {});
+
+    const onAuthChanged = (e: Event) => {
+      const nextUser = ((e as CustomEvent<{ user?: AuthUser | null }>).detail?.user) ?? null;
+      authUserRef.current = nextUser;
+      if (!nextUser) {
+        setInKit(readLocalKitIds().includes(item.id));
+        return;
+      }
+      fetchCloudKit()
+        .then((kit) => {
+          if (!cancelled) setInKit(kit.abilityIds.includes(item.id));
+        })
+        .catch(() => {});
+    };
+
+    const onKitUpdated = () => {
+      if (!authUserRef.current) {
+        setInKit(readLocalKitIds().includes(item.id));
+      }
+    };
+
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === KIT_STORAGE_KEY && !authUserRef.current) {
+        setInKit(readLocalKitIds().includes(item.id));
+      }
+    };
+
+    window.addEventListener('skilltome-auth-changed', onAuthChanged);
+    window.addEventListener('skilltome-kit-updated', onKitUpdated);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('skilltome-auth-changed', onAuthChanged);
+      window.removeEventListener('skilltome-kit-updated', onKitUpdated);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, [item.id]);
+
+  const handleToggleKit = useCallback((id: string) => {
+    const activeUser = authUserRef.current;
+    const seq = ++toggleSeqRef.current;
+    const adding = !inKitRef.current;
+    inKitRef.current = adding;
+    setInKit(adding);
+
+    if (!activeUser) {
+      const current = readLocalKitIds();
+      const next = adding
+        ? Array.from(new Set([...current, id]))
+        : current.filter((x) => x !== id);
+      writeLocalKitIds(next);
+      window.dispatchEvent(
+        new CustomEvent('skilltome-kit-updated', { detail: { count: next.length } })
+      );
+      return;
+    }
+
+    const op = adding ? addCloudKitItem(id) : removeCloudKitItem(id);
+    op.then((updated) => {
+      if (seq !== toggleSeqRef.current || authUserRef.current?.id !== activeUser.id) return;
+      const saved = updated.abilityIds.includes(id);
+      inKitRef.current = saved;
+      setInKit(saved);
+      window.dispatchEvent(
+        new CustomEvent('skilltome-kit-updated', { detail: { count: updated.abilityIds.length } })
+      );
+    }).catch(() => {
+      if (seq !== toggleSeqRef.current || authUserRef.current?.id !== activeUser.id) return;
+      inKitRef.current = !adding;
+      setInKit(!adding);
+    });
+  }, []);
 
   const compatPills = formatCompatPills(item.audit.harnessCompat);
   const supportedPills = compatPills.filter(
@@ -138,6 +265,13 @@ export function AbilityDetailTabs({
         <div id="fm-panel-overview" className="fm-tab-panel" role="tabpanel" aria-labelledby="fm-tab-overview">
           <p className="fm-sheet-desc">{item.storefront.plainSummary ?? item.storefront.tagline}</p>
 
+          <InstallPopover
+            items={[item]}
+            selectedApp={defaultSelectedApp}
+            inKit={inKit}
+            onToggleKit={handleToggleKit}
+          />
+
           <div className="fm-chips">
             {item.storefront.highlights.map((chip) => (
               <span key={chip} className="fm-chip">
@@ -164,8 +298,6 @@ export function AbilityDetailTabs({
               ))}
             </div>
           )}
-
-          <InstallPopover items={[item]} selectedApp={defaultSelectedApp} />
         </div>
       )}
 
