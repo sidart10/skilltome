@@ -22,7 +22,7 @@ const HELP_TEXT = `skilltome v${CLI_VERSION} — Multi-agent CLI package manager
 Usage:
   skilltome search [query] [--category <cat>] [--type <type>] [--catalog <path>]
   skilltome inspect <id> [--catalog <path>]
-  skilltome add <id...> [--agent claude|antigravity|codex|cursor|opencode|gemini|grok-build|all] [--scope project|user] [--dry-run]
+  skilltome add <id...> [--agent claude|antigravity|codex|cursor|copilot|opencode|gemini|grok-build|all] [--scope project|user] [--dry-run]
   skilltome update [id] [--scope project|user] [--dry-run]
   skilltome remove <id> [--scope project|user]
   skilltome sync [--kit <slug|me>] [--agent <list>] [--scope project|user] [--dry-run]

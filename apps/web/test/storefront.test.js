@@ -852,4 +852,34 @@ describe('@skilltome/web storefront contracts', () => {
     assert.ok(popoverSrc.includes('Browse Grokbot Bots & Plugins →'));
     assert.ok(popoverSrc.includes('Open blueprint ↗'));
   });
+
+  it('keeps /setup aligned with VS Code / Copilot, Antigravity personal MCP, legacy Cursor path, and generic copy feedback', () => {
+    const setupSrc = fs.readFileSync(path.join(webRoot, 'src/components/SetupGuide.tsx'), 'utf8');
+
+    // VS Code / Copilot tab with .vscode/mcp.json, .github/skills/, and servers schema
+    assert.match(
+      setupSrc,
+      /id:\s*'vscode'[\s\S]*?label:\s*'VS Code \/ Copilot'[\s\S]*?path:\s*'\.vscode\/mcp\.json \(local skills: \.github\/skills\/\)'[\s\S]*?servers:\s*\{[\s\S]*?skilltome:\s*\{[\s\S]*?type:\s*'http'[\s\S]*?url:\s*MCP_URL[\s\S]*?'skilltome-personal':\s*\{[\s\S]*?type:\s*'http'[\s\S]*?url:\s*PERSONAL_MCP_URL/
+    );
+    assert.match(
+      setupSrc,
+      /<PlatformLogo\s+platform=\{c\.id === 'claude-code' \? 'claude' : c\.id\}/
+    );
+
+    // Antigravity includes both public and personal serverUrl entries
+    assert.match(
+      setupSrc,
+      /id:\s*'antigravity'[\s\S]*?mcpServers:\s*\{[\s\S]*?skilltome:\s*\{[\s\S]*?serverUrl:\s*MCP_URL[\s\S]*?'skilltome-personal':\s*\{[\s\S]*?serverUrl:\s*PERSONAL_MCP_URL/
+    );
+
+    // Grok Build clarifies legacy Cursor config path
+    assert.match(
+      setupSrc,
+      /id:\s*'grok-build'[\s\S]*?path:\s*'\.grok\/config\.toml \(legacy Cursor: \.cursor\/mcp\.json\)'/
+    );
+
+    // Copy button feedback works for both JSON and TOML
+    assert.ok(setupSrc.includes("'Copied config'"), "Expected 'Copied config' feedback in SetupGuide.tsx");
+    assert.equal(setupSrc.includes('Copied JSON config'), false, "Found stale 'Copied JSON config' in SetupGuide.tsx");
+  });
 });

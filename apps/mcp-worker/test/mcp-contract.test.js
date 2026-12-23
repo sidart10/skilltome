@@ -250,9 +250,6 @@ describe('@skilltome/mcp-worker — MCP tool schema, description & handler contr
     const serverJson = JSON.parse(
       fs.readFileSync(new URL('../../../server.json', import.meta.url), 'utf8')
     );
-    const cliPkg = JSON.parse(
-      fs.readFileSync(new URL('../../../packages/cli/package.json', import.meta.url), 'utf8')
-    );
 
     assert.equal(
       serverJson.$schema,
@@ -266,7 +263,7 @@ describe('@skilltome/mcp-worker — MCP tool schema, description & handler contr
         serverJson.description.length <= 100
     );
     assert.doesNotMatch(serverJson.description, /\b(?:124|156|197|210|212)\b/);
-    assert.equal(serverJson.version, cliPkg.version);
+    assert.equal(serverJson.version, MCP_SERVER_INFO.version);
     assert.deepEqual(serverJson.repository, {
       url: 'https://github.com/sidart10/skilltome',
       source: 'github',
@@ -283,6 +280,40 @@ describe('@skilltome/mcp-worker — MCP tool schema, description & handler contr
     for (const icon of serverJson.icons) {
       assert.match(icon.src, /^https:\/\/skilltome\.xyz\//);
       assert.ok(allowedMimes.has(icon.mimeType), `Invalid icon mimeType: ${icon.mimeType}`);
+    }
+  });
+
+  it('returns VS Code .vscode/mcp.json servers schema from get_install_guide for Copilot and VS Code aliases', async () => {
+    const firstId = catalog.items[0].id;
+    const getInstallGuideTool = MCP_TOOLS.find((t) => t.name === 'get_install_guide');
+    assert.ok(getInstallGuideTool);
+
+    for (const platform of ['copilot-cli', 'vscode', 'copilot', 'vs-code']) {
+      const res = await handleMcpRequest(
+        {
+          jsonrpc: '2.0',
+          id: `vscode-snippet-${platform}`,
+          method: 'tools/call',
+          params: { name: 'get_install_guide', arguments: { id: firstId, platform } },
+        },
+        catalog,
+        { mcpBaseUrl: 'https://mcp.skilltome.xyz' }
+      );
+      assert.equal(res.status, 200);
+      assert.equal(res.outcome, 'ok', `${platform} failed: ${JSON.stringify(res.rpc)}`);
+      assert.equal(res.rpc.result.isError, undefined);
+      const guide = res.rpc.result.structuredContent;
+      validateSimpleSchema(guide, getInstallGuideTool.outputSchema, `get_install_guide.${platform}`);
+      assert.match(guide.mcp.summary, /\.vscode\/mcp\.json/);
+      assert.deepEqual(guide.mcp.configSnippet, {
+        servers: {
+          skilltome: {
+            type: 'http',
+            url: 'https://mcp.skilltome.xyz/mcp',
+          },
+        },
+      });
+      assert.equal(guide.mcp.configSnippet.mcpServers, undefined);
     }
   });
 });

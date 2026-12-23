@@ -1166,6 +1166,8 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl, lifecycleMap
                   ? 'Add the hosted Skilltome MCP server to .grok/config.toml so Grok Build CLI can inspect and recommend abilities.'
                   : normalizedPlatform === 'antigravity'
                     ? 'Add the hosted Skilltome MCP server to ~/.gemini/config/mcp_config.json using serverUrl.'
+                    : isVsCodeSurface
+                      ? 'Add the hosted Skilltome MCP server to .vscode/mcp.json under "servers" so VS Code and GitHub Copilot can inspect and recommend abilities in chat.'
                     : normalizedPlatform === 'chatgpt'
                       ? `Connect ${mcpBase}/mcp as a ChatGPT Custom Connector in Settings → Connectors so ChatGPT can inspect and recommend abilities in chat.`
                       : 'Connect the hosted Skilltome MCP endpoint so your assistant can inspect and recommend abilities in chat.',
@@ -1200,6 +1202,15 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl, lifecycleMap
                       },
                     },
                   }
+                : isVsCodeSurface
+                  ? {
+                      servers: {
+                        skilltome: {
+                          type: 'http',
+                          url: `${mcpBase}/mcp`,
+                        },
+                      },
+                    }
                 : {
                     mcpServers: {
                       skilltome: {

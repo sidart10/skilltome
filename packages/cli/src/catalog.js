@@ -279,7 +279,7 @@ export async function fetchUpstreamAbilityFiles(item) {
     throw new Error(`Unsafe upstream path "${cleanSubPath}" for ${item?.id || 'unknown'}.`);
   }
   const treeUrl = `https://api.github.com/repos/${repo}/git/trees/${commit}?recursive=1`;
-  const headers = { 'User-Agent': 'skilltome-cli/0.2.0', Accept: 'application/vnd.github+json' };
+  const headers = { 'User-Agent': 'skilltome-cli/0.2.1', Accept: 'application/vnd.github+json' };
   if (process.env.GITHUB_TOKEN) {
     headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   }
@@ -382,7 +382,7 @@ export async function fetchUpstreamAbilityFiles(item) {
         const encodedPath = blob.path.split('/').map(encodeURIComponent).join('/');
         const rawUrl = `https://raw.githubusercontent.com/${repo}/${commit}/${encodedPath}`;
         const rawRes = await fetch(rawUrl, {
-          headers: { 'User-Agent': 'skilltome-cli/0.2.0' },
+          headers: { 'User-Agent': 'skilltome-cli/0.2.1' },
           signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
         });
         if (!rawRes.ok) {

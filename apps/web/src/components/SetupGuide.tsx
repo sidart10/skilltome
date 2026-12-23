@@ -58,6 +58,9 @@ const CLIENTS = [
           skilltome: {
             serverUrl: MCP_URL,
           },
+          'skilltome-personal': {
+            serverUrl: PERSONAL_MCP_URL,
+          },
         },
       },
       null,
@@ -73,8 +76,29 @@ const CLIENTS = [
   {
     id: 'grok-build',
     label: 'Grok Build (Cursor)',
-    path: '.grok/config.toml',
+    path: '.grok/config.toml (legacy Cursor: .cursor/mcp.json)',
     snippet: `[mcp_servers.skilltome]\nurl = "${MCP_URL}"\n\n[mcp_servers.skilltome_personal]\nurl = "${PERSONAL_MCP_URL}"`,
+  },
+  {
+    id: 'vscode',
+    label: 'VS Code / Copilot',
+    path: '.vscode/mcp.json (local skills: .github/skills/)',
+    snippet: JSON.stringify(
+      {
+        servers: {
+          skilltome: {
+            type: 'http',
+            url: MCP_URL,
+          },
+          'skilltome-personal': {
+            type: 'http',
+            url: PERSONAL_MCP_URL,
+          },
+        },
+      },
+      null,
+      2
+    ),
   },
 ] as const;
 
@@ -281,7 +305,7 @@ export default function SetupGuide() {
             className="fm-btn-primary"
             onClick={() => copy(current.snippet, 'mcp-json')}
           >
-            {copiedKey === 'mcp-json' ? 'Copied JSON config' : `Copy ${current.label} config`}
+            {copiedKey === 'mcp-json' ? 'Copied config' : `Copy ${current.label} config`}
           </button>
           <button
             type="button"

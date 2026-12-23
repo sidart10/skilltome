@@ -1,14 +1,17 @@
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { computeGitBlobSha } from '@skilltome/inspector';
 import {
+  CLI_VERSION,
   SecurityError,
   addAbilities,
   fetchLifecycleOverrides,
+  fetchUpstreamAbilityFiles,
   normalizeAbilityLifecycle,
   preflightAbilityBundle,
   readLockfile,
@@ -2003,5 +2006,68 @@ describe('@skilltome/cli end-to-end suite', () => {
     const badDoc = await runDoctor({ cwd: remoteWs, homeDir });
     assert.equal(badDoc.healthy, false);
     assert.ok(badDoc.issues.some((i) => i.kind === 'lockfile-invalid'));
+  });
+
+  it('ships skilltome@0.2.1 with matching CLI_VERSION, User-Agent, copilot --help flag, and VS Code / Copilot staged README', async () => {
+    const cliRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+    const pkg = JSON.parse(fs.readFileSync(path.join(cliRoot, 'package.json'), 'utf8'));
+
+    assert.equal(pkg.version, '0.2.1');
+    assert.equal(CLI_VERSION, '0.2.1');
+    assert.equal(CLI_VERSION, pkg.version);
+
+    const verRes = await runCli(['--version'], { cwd: workspaceDir, homeDir });
+    assert.equal(verRes.exitCode, 0, verRes.stderr);
+    assert.equal(verRes.stdout.trim(), '0.2.1');
+
+    // Both GitHub Trees API and raw blob downloads must send skilltome-cli/0.2.1 User-Agent
+    const prevFetch = globalThis.fetch;
+    const seenRequests = [];
+    try {
+      globalThis.fetch = async (url, init = {}) => {
+        const u = String(url);
+        seenRequests.push({ url: u, userAgent: init?.headers?.['User-Agent'] ?? null });
+        if (u.includes('/git/trees/')) {
+          return {
+            ok: true,
+            json: async () => ({
+              truncated: false,
+              tree: [{ type: 'blob', path: 'SKILL.md', sha: 'a'.repeat(40), size: 12 }],
+            }),
+          };
+        }
+        return { ok: true, arrayBuffer: async () => Buffer.from('# Skill\n', 'utf8') };
+      };
+      await fetchUpstreamAbilityFiles({
+        id: 'ua-check-skill',
+        source: { repo: 'example/repo', path: '', commit: COMMIT_A },
+      });
+    } finally {
+      globalThis.fetch = prevFetch;
+    }
+    const treeReq = seenRequests.find((r) => r.url.includes('/git/trees/'));
+    const rawReq = seenRequests.find((r) => r.url.includes('raw.githubusercontent.com'));
+    assert.ok(treeReq, 'Expected GitHub Trees API request');
+    assert.ok(rawReq, 'Expected raw.githubusercontent.com download request');
+    assert.equal(treeReq.userAgent, 'skilltome-cli/0.2.1');
+    assert.equal(rawReq.userAgent, 'skilltome-cli/0.2.1');
+
+    // --help advertises copilot and version 0.2.1
+    const helpRes = await runCli(['--help'], { cwd: workspaceDir, homeDir });
+    assert.equal(helpRes.exitCode, 0, helpRes.stderr);
+    assert.ok(helpRes.stdout.includes('skilltome v0.2.1'));
+    assert.ok(
+      helpRes.stdout.includes('--agent claude|antigravity|codex|cursor|copilot|opencode|gemini|grok-build|all')
+    );
+
+    // Staged standalone package README lists VS Code / Copilot and has zero workspace deps
+    const stageDir = path.join(tmpRoot, 'stage-021-test');
+    const stageScriptPath = path.join(cliRoot, 'scripts/stage-npm-package.mjs');
+    execFileSync(process.execPath, [stageScriptPath, '--out', stageDir]);
+    const stagedReadme = fs.readFileSync(path.join(stageDir, 'README.md'), 'utf8');
+    const stagedPkg = JSON.parse(fs.readFileSync(path.join(stageDir, 'package.json'), 'utf8'));
+    assert.ok(stagedReadme.includes('VS Code / Copilot'));
+    assert.equal(stagedPkg.version, '0.2.1');
+    assert.equal(stagedPkg.dependencies, undefined);
   });
 });
