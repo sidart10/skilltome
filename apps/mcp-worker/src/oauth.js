@@ -499,10 +499,14 @@ export async function resolveOAuthClient(
   try {
     const res = await fetchImpl(trimmedId, {
       method: 'GET',
-      redirect: 'error',
+      redirect: 'manual',
       headers: { accept: 'application/json' },
       signal: AbortSignal.timeout(CIMD_TIMEOUT_MS),
     });
+    if (!res || (res.status >= 300 && res.status < 400) || res.type === 'opaqueredirect') {
+      await res?.body?.cancel?.()?.catch?.(() => {});
+      return null;
+    }
     if (!res.ok) return null;
     const rawCt = (res.headers?.get?.('content-type') || '').toLowerCase();
     const mediaType = rawCt.split(';')[0].trim();
