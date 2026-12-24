@@ -1,4 +1,6 @@
-import { EXEC_FILE_RE, normalizeGitHubRepo } from '@skilltome/schema';
+// Relative on purpose: the discovery job that opens PRs holds a write token, so it runs
+// this file without installing packages.
+import { EXEC_FILE_RE, normalizeGitHubRepo } from '../../schema/src/index.js';
 
 const RAW_TIER_A_ORGS = Object.freeze([
   'anthropics',
