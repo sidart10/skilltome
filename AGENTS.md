@@ -15,8 +15,8 @@ Before you start, find your task under "When you are" and open what it names.
 | When you are | The rule that is easy to miss | Open first |
 |---|---|---|
 | changing `apps/web/` or `packages/design-kit/` | Colours come only from `--fm-*` tokens. An inline script change must match the hashes in `apps/web/public/_headers`. | `.agents/rules/web.md` |
-| changing `apps/mcp-worker/` | `st_oauth_` tokens work only on `/mcp` and `/mcp/personal`. `mcp_call_logs` holds no personal data. | `.agents/rules/mcp-worker.md`, `docs/mcp-contract.md` |
-| changing `registry/`, or `schema`, `inspector`, `catalog` or `crawler` under `packages/` | A manifest points to upstream code at a pinned commit with an allowlisted license; third-party code is never copied in. One pull request never mixes `registry/` changes with `schema`, `inspector` or `catalog` code. | `.agents/rules/registry.md` |
+| changing `apps/mcp-worker/` | `st_oauth_` tokens work only on `/mcp` and `/mcp/personal`. `mcp_call_logs` never stores arguments, outputs, emails, tokens or IP addresses. | `.agents/rules/mcp-worker.md`, `docs/mcp-contract.md` |
+| changing `registry/`, or `schema`, `inspector`, `catalog` or `crawler` under `packages/` | Third-party code is never copied in: a manifest only points to it, and a Git source pins a 40-character commit and an allowlisted license. One pull request never mixes `registry/` changes with `schema`, `inspector` or `catalog` code. | `.agents/rules/registry.md` |
 | changing `packages/cli/` | Every fetched file is checked against its Git blob hash and for path traversal. | `.agents/rules/cli.md` |
 | changing `.github/workflows/` | Every workflow must pass the contract test in `packages/catalog/test/catalog.test.js`. | `.agents/rules/workflows.md` |
 | deploying, releasing or rolling back | Use the installed `wrangler`, never `npx wrangler`. | `DEPLOY.md` |
@@ -46,7 +46,7 @@ npm test                                    # Every workspace's tests
 npm run build:catalog                       # Compile catalog.json, security-reports.json and the bundles
 npm run build -w @skilltome/web             # Astro build, then the CSP hash check
 npm run check:outdated                      # Compare pinned registry commits with upstream
-npm run stage:npm -w @skilltome/cli         # Stage the standalone CLI tarball
+npm run stage:npm -w @skilltome/cli         # Stage the standalone CLI package in .cache/npm-stage/
 npm run smoke-test -- --web-url https://skilltome.xyz --mcp-url https://mcp.skilltome.xyz
 ```
 
