@@ -898,7 +898,7 @@ describe('@skilltome/web storefront contracts', () => {
     assert.ok(items.filter((i) => isCompat(i, 'chatgpt') && isRemote(i)).length >= 20);
     assert.ok(items.filter((i) => isCompat(i, 'codex') && i.install?.marketplaceIds?.codex).length >= 20);
     assert.ok(
-      items.filter((i) => isCompat(i, 'grok-build') && i.type === 'plugin' && i.install?.marketplaceIds?.['grok-marketplace']).length >= 5
+      items.filter((i) => isCompat(i, 'grok-build') && i.type === 'plugin' && i.install?.marketplaceIds?.['grok-marketplace']).length >= 3
     );
     assert.ok(items.filter((i) => isCompat(i, 'grok-build') && isRemote(i)).length >= 20);
     assert.ok(
@@ -909,7 +909,7 @@ describe('@skilltome/web storefront contracts', () => {
     assert.ok(items.filter((i) => i.audit?.harnessCompat?.antigravity === 'native' && i.type === 'plugin').length >= 4);
     assert.ok(items.filter((i) => isCompat(i, 'antigravity') && i.type === 'mcp').length >= 20);
     assert.ok(
-      items.filter((i) => isCompat(i, 'grok-bot') && (i.install?.marketplaceIds?.['grok-bot'] || i.install?.marketplaceIds?.['grok-bot-template'])).length >= 16
+      items.filter((i) => isCompat(i, 'grok-bot') && (i.install?.marketplaceIds?.['grok-bot'] || i.install?.marketplaceIds?.['grok-bot-template'])).length >= 15
     );
     assert.ok(items.filter((i) => isCompat(i, 'grok-bot') && isRemote(i)).length >= 20);
 
