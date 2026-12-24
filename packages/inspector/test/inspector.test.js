@@ -13,6 +13,7 @@ import {
   SpendCircuitBreaker,
   buildSecurityReport,
   computeGitBlobSha,
+  HOSTED_RUBRIC_VERSION,
   createAnthropicJudge,
   defaultDeterministicJudge,
   evaluateSkillEvaluatorReport,
@@ -1690,5 +1691,55 @@ process.exit(2);
     assert.equal(judged.autoMergeEligible, false);
     assert.equal(judged.judgeMode, 'deterministic');
     assert.equal(judged.model, 'deterministic');
+  });
+
+  it('scores hosted pointers with the hosted rubric even when a live LLM judge is configured', async () => {
+    const llmJudge = async () => {
+      throw new Error('LLM judge must not be called for hosted pointers');
+    };
+    llmJudge.isLlm = true;
+    llmJudge.model = 'claude-haiku-5-5';
+    const manifest = {
+      id: 'acme-listing',
+      type: 'plugin',
+      source: { kind: 'marketplace-listing', vendor: 'OpenAI', listingUrl: 'https://chatgpt.com/plugins/acme' },
+      storefront: {
+        displayName: 'Acme Listing',
+        category: 'design',
+        tagline: 'Pull live Acme frames into your chat.',
+        plainSummary: 'Official listing that opens Acme directly inside ChatGPT with nothing to download.',
+        highlights: ['Acme', 'Official', 'Direct Add'],
+        artifactSeed: 'frosted-orb-ring',
+      },
+      audit: { contentHash: 'h', rubricVersion: '2.0', skillspectorRisk: 0, securityVerdict: 'pass', craftScore: 99 },
+    };
+    const run = (m) =>
+      runStage2({
+        manifest: m,
+        files: [],
+        contentHash: 'h',
+        stage1: { security: { riskScore: 0 }, harness: { harnessCompat: {} } },
+        judge: llmJudge,
+        rubricVersion: HAIKU_RUBRIC_VERSION,
+        reuseCommittedAudit: true,
+      });
+
+    const good = await run(manifest);
+    assert.equal(good.rubricVersion, HOSTED_RUBRIC_VERSION);
+    assert.equal(good.tier, 'listed');
+    assert.equal(good.llmReviewed, false);
+    assert.equal(good.autoMergeEligible, false);
+
+    const poor = await run({
+      ...manifest,
+      source: { kind: 'marketplace-listing' },
+      storefront: {
+        ...manifest.storefront,
+        tagline: 'World-class game-changer.',
+        plainSummary: 'You are a helpful assistant.',
+        highlights: [],
+      },
+    });
+    assert.equal(poor.tier, 'withheld', 'hosted rubric must be able to fail weak listings');
   });
 });

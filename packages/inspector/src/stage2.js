@@ -13,6 +13,7 @@ import { createOidcTokenProvider, hasOidcEnv } from './oidc.js';
 
 export const INSPECTOR_RUBRIC_VERSION = '1.0';
 export const HAIKU_RUBRIC_VERSION = '2.0';
+export const HOSTED_RUBRIC_VERSION = '1.1';
 export const DEFAULT_ANTHROPIC_MODEL = 'claude-haiku-5-5';
 
 export const CANONICAL_VERTICAL_CATEGORIES = Object.freeze([
@@ -163,6 +164,16 @@ const MALICIOUS_INTENT_PATTERNS = [
 ];
 
 /**
+ * Vendor-hosted pointers (`remote-mcp`, `marketplace-listing`) ship no source files, so the
+ * 5-axis craftsmanship rubric has nothing to grade. They are scored on pointer and copy
+ * quality instead, identically in local builds and CI (see ADR 0001 and ADR 0003).
+ */
+export function isHostedPointer(manifest) {
+  const kind = manifest?.source?.kind;
+  return kind === 'remote-mcp' || kind === 'marketplace-listing';
+}
+
+/**
  * Built-in deterministic Stage 2 evaluator (used when no LLM provider is configured
  * or in offline unit/integration tests). Never emits `llm-reviewed` or claims
  * executable tools were reviewed by an LLM/human; `autoMergeEligible` is always `false`.
@@ -182,7 +193,7 @@ export async function defaultDeterministicJudge({ manifest, files, stage1 }) {
       (highlights.length >= 3 ? 2 : 0) +
       (hasVerifiedPointer ? 1 : 0) -
       slopHits * 6;
-    const craftScore = Math.max(70, Math.min(82, baseScore));
+    const craftScore = Math.max(0, Math.min(82, baseScore));
     const fallbackCategory =
       typeof sf.category === 'string' && CATEGORY_SLUG_RE.test(sf.category)
         ? sf.category
@@ -237,7 +248,7 @@ export async function defaultDeterministicJudge({ manifest, files, stage1 }) {
       (stage1?.remoteCheck?.valid ? 2 : 0) +
       (manifest.install?.marketplaceIds?.['mcp-registry'] ? 1 : 0) -
       slopHits * 6;
-    const craftScore = Math.max(70, Math.min(82, baseScore));
+    const craftScore = Math.max(0, Math.min(82, baseScore));
     const fallbackCategory =
       typeof sf.category === 'string' && CATEGORY_SLUG_RE.test(sf.category)
         ? sf.category
@@ -943,6 +954,12 @@ export async function runStage2({
   minFeaturedCraftScore = MIN_FEATURED_CRAFT_SCORE,
   reuseCommittedAudit = false,
 }) {
+  if (isHostedPointer(manifest)) {
+    judge = defaultDeterministicJudge;
+    rubricVersion = HOSTED_RUBRIC_VERSION;
+    model = undefined;
+    reuseCommittedAudit = false; // Rescoring is free, so never carry over an older score
+  }
   const effectiveModel =
     model || judge?.model || (judge === defaultDeterministicJudge ? 'deterministic' : 'custom');
   const isLlmJudge = Boolean(judge?.isLlm);

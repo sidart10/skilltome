@@ -41,6 +41,34 @@ function getGitHubToken() {
   }
 }
 
+const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504]);
+const MAX_FETCH_ATTEMPTS = 5;
+const MAX_RETRY_DELAY_MS = 30_000;
+const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * GET with bounded backoff for rate limits, 5xx, and network errors, so one throttled
+ * download does not reject an ability. Other HTTP statuses return immediately.
+ */
+export async function fetchWithRetry(
+  url,
+  { headers = {}, fetchImpl = globalThis.fetch, sleep = defaultSleep, attempts = MAX_FETCH_ATTEMPTS } = {}
+) {
+  for (let attempt = 1; ; attempt += 1) {
+    let retryAfterMs = 0;
+    try {
+      const res = await fetchImpl(url, { headers, signal: AbortSignal.timeout(20_000) });
+      if (!RETRYABLE_STATUS.has(res.status) || attempt >= attempts) return res;
+      retryAfterMs = (Number(res.headers?.get?.('retry-after')) || 0) * 1000;
+      await res.body?.cancel?.();
+    } catch (err) {
+      if (attempt >= attempts) throw err;
+    }
+    const backoffMs = 1000 * 2 ** attempt + Math.random() * 1000;
+    await sleep(Math.min(MAX_RETRY_DELAY_MS, Math.max(retryAfterMs, backoffMs)));
+  }
+}
+
 const treeCache = new Map();
 
 async function fetchRepoTree(repo, commit, token) {
@@ -53,9 +81,9 @@ async function fetchRepoTree(repo, commit, token) {
   };
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const res = await fetch(
+  const res = await fetchWithRetry(
     `https://api.github.com/repos/${repo}/git/trees/${commit}?recursive=1`,
-    { headers, signal: AbortSignal.timeout(20_000) }
+    { headers }
   );
   if (!res.ok) {
     throw new Error(`GitHub tree API failed for ${key}: HTTP ${res.status}`);
@@ -75,9 +103,9 @@ async function fetchRawFile(repo, commit, relPath, token) {
     .split('/')
     .map((seg) => encodeURIComponent(seg))
     .join('/');
-  const res = await fetch(
+  const res = await fetchWithRetry(
     `https://raw.githubusercontent.com/${repo}/${commit}/${encodedPath}`,
-    { headers, signal: AbortSignal.timeout(20_000) }
+    { headers }
   );
   if (!res.ok) {
     throw new Error(`Raw fetch failed for ${repo}@${commit}/${relPath}: HTTP ${res.status}`);

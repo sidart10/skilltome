@@ -168,7 +168,6 @@ export const STARTER_KITS = Object.freeze([
       'cf-nextjs-on-cloudflare',
       'cf-sandbox-stable',
       'vercel-deploy',
-      'gcp-sre-plugin',
     ]),
   }),
   Object.freeze({
