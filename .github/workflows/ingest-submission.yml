@@ -232,6 +232,7 @@ jobs:
     needs: inspect
     if: always() && needs.inspect.outputs.parsed == 'true' && needs.inspect.outputs.dry_run != 'true'
     permissions:
+      actions: write
       contents: write
       pull-requests: write
       issues: write
@@ -376,6 +377,9 @@ jobs:
               --head "$BRANCH" \
               --base main)
           fi
+
+          # main requires this check, and PRs opened with GITHUB_TOKEN do not start it.
+          gh workflow run pr-gate.yml --ref "$BRANCH"
 
           PR_URL="$PR_URL" node -e '
           const crypto = require("node:crypto");

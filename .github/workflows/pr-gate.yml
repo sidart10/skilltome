@@ -2,11 +2,14 @@ name: Skilltome PR Gate
 
 on:
   pull_request: {}
+  # GitHub does not start pull_request checks for PRs opened with GITHUB_TOKEN, so the
+  # discovery and submission workflows start this required check on their branch.
+  workflow_dispatch: {}
 
 permissions: {}
 
 concurrency:
-  group: pr-gate-${{ github.event.pull_request.number }}
+  group: pr-gate-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:

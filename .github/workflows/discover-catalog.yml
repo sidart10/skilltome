@@ -229,6 +229,7 @@ jobs:
     needs: discover
     if: needs.discover.outputs.has_changes == 'true' && needs.discover.outputs.dry_run != 'true'
     permissions:
+      actions: write
       contents: write
       pull-requests: write
     runs-on: ubuntu-latest
@@ -398,6 +399,9 @@ jobs:
               --base main
             PR_NUM=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
           fi
+
+          # main requires this check, and PRs opened with GITHUB_TOKEN do not start it.
+          gh workflow run pr-gate.yml --ref "$BRANCH"
 
           # Independently re-verify gate artifact, manifest Tier A allowlist, budget, repo var, AND live D1 flag
           D1_AUTO_MERGE="false"
