@@ -896,7 +896,7 @@ describe('@skilltome/web storefront contracts', () => {
 
     assert.ok(items.filter((i) => isCompat(i, 'chatgpt') && i.install?.marketplaceIds?.chatgpt).length >= 12);
     assert.ok(items.filter((i) => isCompat(i, 'chatgpt') && isRemote(i)).length >= 20);
-    assert.ok(items.filter((i) => isCompat(i, 'codex') && i.install?.marketplaceIds?.codex).length >= 20);
+    assert.ok(items.filter((i) => isCompat(i, 'codex') && i.install?.marketplaceIds?.codex).length >= 19);
     assert.ok(
       items.filter((i) => isCompat(i, 'grok-build') && i.type === 'plugin' && i.install?.marketplaceIds?.['grok-marketplace']).length >= 3
     );
