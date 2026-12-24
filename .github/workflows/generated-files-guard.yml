@@ -1,9 +1,12 @@
 name: Generated Files Guard
 
+# Uses `pull_request`: GitHub blocks `pull_request_target` on public repos by default.
+# Fork PRs get a read-only token, so the guidance goes to the job summary, not a comment.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize]
     paths:
+      - '.github/workflows/generated-files-guard.yml'
       - 'apps/web/src/data/catalog.json'
       - 'apps/web/src/data/security-reports.json'
       - 'apps/web/src/data/security-summary.json'
@@ -16,7 +19,7 @@ jobs:
   guard:
     name: No generated catalog files from forks
     permissions:
-      pull-requests: write
+      pull-requests: read
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -27,7 +30,6 @@ jobs:
             const { owner, repo } = context.repo;
             const pr = context.payload.pull_request;
             const prNumber = pr.number;
-            const marker = '<!-- skilltome-generated-files-guard:v1 -->';
 
             const headRepo = pr.head?.repo?.full_name;
             if (headRepo === `${owner}/${repo}`) {
@@ -59,36 +61,13 @@ jobs:
               .map((f) => f.filename)
               .filter((name) => generatedPatterns.some((re) => re.test(name)));
 
-            const existing = await github.paginate(github.rest.issues.listComments, {
-              owner,
-              repo,
-              issue_number: prNumber,
-              per_page: 100,
-            });
-            const previous = existing.find(
-              (c) =>
-                c.user?.type === 'Bot' &&
-                c.user?.login === 'github-actions[bot]' &&
-                typeof c.body === 'string' &&
-                c.body.startsWith(marker)
-            );
-
             if (offending.length === 0) {
-              if (previous) {
-                await github.rest.issues.updateComment({
-                  owner,
-                  repo,
-                  comment_id: previous.id,
-                  body: `${marker}\nGenerated catalog artifacts have been removed from this PR. Thanks!`,
-                });
-              }
               core.info('No generated catalog artifacts in this PR.');
               return;
             }
 
             const list = offending.map((f) => `- \`${f}\``).join('\n');
             const body = [
-              marker,
               '## Please remove generated catalog files from this PR',
               '',
               'This PR commits files that are generated automatically during release/discovery:',
@@ -108,20 +87,5 @@ jobs:
               'Submit only manifest edits under `registry/` (or source code changes). Generated data files are rebuilt automatically.',
             ].join('\n');
 
-            if (previous) {
-              await github.rest.issues.updateComment({
-                owner,
-                repo,
-                comment_id: previous.id,
-                body,
-              });
-            } else {
-              await github.rest.issues.createComment({
-                owner,
-                repo,
-                issue_number: prNumber,
-                body,
-              });
-            }
-
-            core.setFailed(`PR includes ${offending.length} generated catalog artifact(s).`);
+            await core.summary.addRaw(body).write();
+            core.setFailed(`PR includes ${offending.length} generated catalog artifact(s): ${offending.join(', ')}. See the job summary for how to fix it.`);
