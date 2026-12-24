@@ -229,6 +229,22 @@ export async function runDiscovery({
       .map((e) => [sourceKey(e.manifest.source.repo, e.manifest.source.path), e])
   );
 
+  // Listings a maintainer removed stay removed: match the exact repo + path so
+  // sibling abilities in the same repo can still be discovered.
+  const removedBySource = new Map(
+    (sourcesConfig?.removedListings ?? []).map((r) => [sourceKey(r.repo, r.path), r])
+  );
+  const skipIfRemoved = (repo, subPath) => {
+    const removed = removedBySource.get(sourceKey(repo, subPath));
+    if (!removed) return false;
+    skipped.push({
+      id: removed.id,
+      kind: 'removed',
+      reason: `Removed by a maintainer on ${removed.removedOn}: ${removed.reason}`,
+    });
+    return true;
+  };
+
   const cache = new InspectionCache(inspectionCachePath);
   const headCache = new Map();
   const compareCache = new Map();
@@ -579,6 +595,7 @@ export async function runDiscovery({
       if (budgetHalted || runtimeHalted || additions.length >= maxNewPerRun) break;
       if (excluded.has(subPath)) continue;
       if (existingBySource.has(sourceKey(src.repo, subPath))) continue;
+      if (skipIfRemoved(src.repo, subPath)) continue;
       if (isBlockedProprietarySource(src.repo, subPath)) {
         skipped.push({ id: subPath, kind: 'addition', reason: 'Blocked proprietary source path' });
         continue;
@@ -749,6 +766,7 @@ export async function runDiscovery({
         continue;
       }
       if (existingBySource.has(sourceKey(mc.repo, mc.path || ''))) continue;
+      if (skipIfRemoved(mc.repo, mc.path || '')) continue;
       if (
         isBlockedProprietarySource(mc.repo, mc.path || '') ||
         isParentOfBlockedProprietarySource(mc.repo, mc.path || '')
@@ -922,6 +940,7 @@ export async function runDiscovery({
       return 'continue';
     }
     if (existingBySource.has(sourceKey(repo, subPath))) return 'continue';
+    if (skipIfRemoved(repo, subPath)) return 'continue';
     if (
       isBlockedProprietarySource(repo, subPath) ||
       isParentOfBlockedProprietarySource(repo, subPath)
