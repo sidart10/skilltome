@@ -71,6 +71,19 @@ await check('GET /setup, /trust, /submit, /kits, /grokbot (redirect), and /links
   assert.match(await linksRes.text(), /Curated Starter Kits/i);
 });
 
+await check('GET /robots.txt and /sitemap.xml list every ability page', async () => {
+  const [robotsRes, sitemapRes, catalogRes] = await Promise.all(
+    ['robots.txt', 'sitemap.xml', 'api/v1/catalog.json'].map((p) => fetch(`${webUrl}/${p}`, { signal: t() }))
+  );
+  assert.match(await robotsRes.text(), /^Sitemap: https:\/\/\S+\/sitemap\.xml$/m);
+  assert.match(sitemapRes.headers.get('content-type') || '', /xml/);
+  const xml = await sitemapRes.text();
+  const { items } = await catalogRes.json();
+  const missing = items.filter((item) => !xml.includes(`/ability/${item.id}/</loc>`));
+  assert.deepEqual(missing.map((item) => item.id), []);
+  assert.equal(/\/(?:account|kit|oauth|404)\//.test(xml), false, 'private pages must stay out of the sitemap');
+});
+
 await check('GET /api/v1/kits.json returns >=6 curated starter kits', async () => {
   const res = await fetch(`${webUrl}/api/v1/kits.json`, { signal: t() });
   assert.equal(res.status, 200);
