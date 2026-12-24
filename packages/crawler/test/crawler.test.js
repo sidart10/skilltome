@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -461,6 +462,27 @@ describe('@skilltome/crawler discovery pipeline', () => {
       assert.ok(r.id && r.reason);
       assert.match(r.removedOn, /^\d{4}-\d{2}-\d{2}$/);
       assert.equal(published.has(key(r.repo, r.path)), false, `${r.id} is both listed and in removedListings`);
+    }
+  });
+
+  it('loads the PR validation modules without installed packages', () => {
+    // The discovery open_pr job runs these from a bare checkout, with no node_modules.
+    const root = path.resolve(import.meta.dirname, '../../..');
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-open-pr-'));
+    try {
+      const workflow = fs.readFileSync(path.join(root, '.github/workflows/discover-catalog.yml'), 'utf8');
+      const openPr = workflow.slice(workflow.indexOf('\n  open_pr:'), workflow.indexOf('\n  ops_alert:'));
+      const modules = [...openPr.matchAll(/from "(\.\/packages\/[^"]+)"/g)].map((m) => m[1]);
+      assert.ok(modules.length >= 3, `Expected the open_pr imports, got ${modules.join(', ')}`);
+      fs.copyFileSync(path.join(root, 'package.json'), path.join(tmp, 'package.json'));
+      for (const pkg of ['schema', 'crawler']) {
+        fs.cpSync(path.join(root, 'packages', pkg, 'src'), path.join(tmp, 'packages', pkg, 'src'), { recursive: true });
+        fs.copyFileSync(path.join(root, 'packages', pkg, 'package.json'), path.join(tmp, 'packages', pkg, 'package.json'));
+      }
+      const script = modules.map((m) => `await import(${JSON.stringify(m)});`).join('\n');
+      execFileSync(process.execPath, ['--input-type=module', '-e', script], { cwd: tmp, stdio: 'pipe' });
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
 });
