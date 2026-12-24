@@ -430,6 +430,7 @@ jobs:
       - name: Open or update rolling budget alert issue
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
           BUNDLE_DIR: ${{ runner.temp }}/discovery-bundle
           HARD_STOP: ${{ needs.discover.outputs.budget_hard_stop }}
         run: |
@@ -471,3 +472,70 @@ jobs:
           else
             gh issue create --title "$TITLE" --label "$LABEL" --body-file "$BODY_FILE"
           fi
+
+  run_alert:
+    name: Open, update, or close discovery failure alert issue
+    needs: [discover, open_pr]
+    if: "!cancelled() && github.ref == 'refs/heads/main'"
+    permissions:
+      issues: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Sync discovery failure alert issue
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          DISCOVER_RESULT: ${{ needs.discover.result }}
+          OPEN_PR_RESULT: ${{ needs.open_pr.result }}
+          DRY_RUN: ${{ needs.discover.outputs.dry_run }}
+          DISCOVERY_MODE: ${{ github.event.inputs.mode || 'official-sync' }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const { DISCOVER_RESULT, OPEN_PR_RESULT, DRY_RUN, DISCOVERY_MODE } = process.env;
+            const marker = '<!-- skilltome-discovery-alert:v1 -->';
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            // A job that hits its time limit reports "cancelled", so treat that as a failure too.
+            const failed = [DISCOVER_RESULT, OPEN_PR_RESULT].some((r) => r === 'failure' || r === 'cancelled');
+
+            const issues = await github.paginate(github.rest.issues.listForRepo, {
+              owner,
+              repo,
+              state: 'open',
+              per_page: 100,
+            });
+            const existing = issues.find(
+              (i) => !i.pull_request && typeof i.body === 'string' && i.body.startsWith(marker)
+            );
+
+            if (!failed) {
+              // A dry run skips the catalog compile and tests, so it cannot prove recovery.
+              if (existing && DRY_RUN === 'false') {
+                await github.rest.issues.createComment({
+                  owner,
+                  repo,
+                  issue_number: existing.number,
+                  body: `Discovery recovered in [run ${context.runId}](${runUrl}). Closing this alert.`,
+                });
+                await github.rest.issues.update({ owner, repo, issue_number: existing.number, state: 'closed' });
+              }
+              return;
+            }
+
+            const body = [
+              marker,
+              '## Catalog discovery run failed',
+              '',
+              `- **Run:** ${runUrl}`,
+              `- **Mode:** ${DISCOVERY_MODE}`,
+              `- **Discover job:** ${DISCOVER_RESULT}`,
+              `- **Open PR job:** ${OPEN_PR_RESULT}`,
+              '',
+              'New abilities and upstream updates are not being picked up until this is fixed. This issue closes itself after the next successful full run.',
+            ].join('\n');
+
+            if (existing) {
+              await github.rest.issues.update({ owner, repo, issue_number: existing.number, body });
+            } else {
+              await github.rest.issues.create({ owner, repo, title: '[Alert] Catalog discovery run failed', body });
+            }

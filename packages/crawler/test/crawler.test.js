@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
+import { loadRegistryManifests } from '@skilltome/catalog';
 import { detectPermissiveLicenseFromText, formatDiscoveryPrBody, runDiscovery } from '../src/crawler.js';
 import { fetchOfficialMcpRegistryCandidates } from '../src/mcp-registry.js';
 
@@ -374,6 +375,92 @@ describe('@skilltome/crawler discovery pipeline', () => {
       assert.ok(report.skipped.some((s) => s.kind === 'runtime' && /maxEvaluations/i.test(s.reason)));
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('never re-adds listings in removedListings from any git channel, while sibling paths stay discoverable', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skilltome-crawler-removed-'));
+    try {
+      const registryDir = path.join(tmp, 'registry');
+      fs.mkdirSync(path.join(registryDir, 'skills'), { recursive: true });
+      const skillDir = path.join(tmp, 'fixture');
+      writeHighCraftSkill(skillDir, 'good-skill');
+      const SHA = '3'.repeat(40);
+      const removed = (id, repo, p) => ({ id, repo, path: p, removedOn: '2026-12-24', reason: 'Below the bar' });
+
+      const run = (removedListings) =>
+        runDiscovery({
+          registryDir,
+          github: {
+            getHeadCommit: async () => ({ sha: SHA, branch: 'main', license: 'MIT' }),
+            listSubdirs: async () => ['skills/dropped', 'skills/dropped-sibling'],
+          },
+          sourcesConfig: {
+            removedListings,
+            mcpRegistry: { enabled: true },
+            marketplaces: [{}],
+            viralScouts: {},
+            sources: [{ repo: 'example/skills', defaultLicense: 'MIT', type: 'skill', scanDir: 'skills' }],
+          },
+          mcpRegistryFetcher: async () => [{ id: 'mcp-dropped', repo: 'acme/mcp', path: '' }],
+          marketplaceFetcher: async () => [
+            { id: 'plugin-dropped', type: 'plugin', repo: 'Acme/Plugins', path: 'plugins/dropped', commit: SHA, license: 'MIT' },
+          ],
+          viralScoutRunner: async () => [
+            { id: 'viral-dropped', type: 'skill', repo: 'acme/viral', path: '', license: 'MIT', velocity7d: 9, stars: 90 },
+          ],
+          materialize: async () => ({ dirPath: skillDir }),
+          cacheRoot: path.join(tmp, 'cache'),
+          preferExternalCli: false,
+          mode: 'all',
+          dryRun: true,
+        });
+      const sources = (r) => r.additions.map((a) => `${a.repo}:${a.path}`.toLowerCase()).sort();
+
+      const before = await run([]);
+      assert.deepEqual(sources(before), [
+        'acme/plugins:plugins/dropped',
+        'acme/viral:',
+        'example/skills:skills/dropped',
+        'example/skills:skills/dropped-sibling',
+      ]);
+      // The fixture is not an MCP server, so this one reaches inspection and is rejected there.
+      assert.match(before.skipped.find((s) => s.id === 'mcp-dropped').reason, /^reject/);
+
+      const after = await run([
+        removed('dropped', 'Example/Skills', 'skills/dropped'),
+        removed('mcp-dropped', 'acme/mcp', ''),
+        removed('plugin-dropped', 'acme/plugins', 'plugins/dropped'),
+        removed('viral-dropped', 'acme/viral', ''),
+      ]);
+      assert.deepEqual(sources(after), ['example/skills:skills/dropped-sibling']);
+      assert.deepEqual(
+        after.skipped.filter((s) => s.kind === 'removed').map((s) => s.id).sort(),
+        ['dropped', 'mcp-dropped', 'plugin-dropped', 'viral-dropped']
+      );
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps removedListings well-formed and out of the registry', () => {
+    const root = path.resolve(import.meta.dirname, '../../..');
+    const { removedListings } = JSON.parse(
+      fs.readFileSync(path.join(root, 'packages/crawler/src/sources.json'), 'utf8')
+    );
+    const key = (repo, p) => `${repo.toLowerCase()}::${p || ''}`;
+    const published = new Set(
+      loadRegistryManifests(path.join(root, 'registry'))
+        .filter((e) => e.manifest.source?.repo)
+        .map((e) => key(e.manifest.source.repo, e.manifest.source.path))
+    );
+    assert.ok(removedListings.length > 0);
+    for (const r of removedListings) {
+      assert.match(r.repo, /^[\w.-]+\/[\w.-]+$/);
+      assert.equal(typeof r.path, 'string');
+      assert.ok(r.id && r.reason);
+      assert.match(r.removedOn, /^\d{4}-\d{2}-\d{2}$/);
+      assert.equal(published.has(key(r.repo, r.path)), false, `${r.id} is both listed and in removedListings`);
     }
   });
 });
