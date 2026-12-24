@@ -89,3 +89,9 @@ export function evaluateAutoMergeGate({
     evaluatedAt: new Date().toISOString(),
   };
 }
+
+/** Ids published in `previous` but missing from `next`. Removing a listing always needs human review. */
+export function findDroppedListings(previous, next) {
+  const kept = new Set(next.items.map((item) => item.id));
+  return previous.items.map((item) => item.id).filter((id) => !kept.has(id));
+}

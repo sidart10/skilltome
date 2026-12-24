@@ -17,6 +17,7 @@ export {
   compileCatalogShard,
   mergeCatalogShards,
 } from './shard.js';
+export { fetchGitHubWithRetry } from './github-fetch.js';
 export { selectManifestBlobs, materializeManifest } from './fetch-upstream.js';
 export {
   OUTDATED_MARKER,

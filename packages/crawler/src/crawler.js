@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadRegistryManifests, materializeManifest } from '@skilltome/catalog';
+import { fetchGitHubWithRetry, loadRegistryManifests, materializeManifest } from '@skilltome/catalog';
 import {
   InspectionCache,
   SpendCapExceededError,
@@ -55,10 +55,7 @@ export function createGitHubClient({ fetchImpl = globalThis.fetch, token = getGi
       Accept: 'application/vnd.github+json',
     };
     if (token) headers.Authorization = `Bearer ${token}`;
-    const res = await fetchImpl(`https://api.github.com/${endpoint}`, {
-      headers,
-      signal: AbortSignal.timeout(20_000),
-    });
+    const res = await fetchGitHubWithRetry(`https://api.github.com/${endpoint}`, { headers, fetchImpl });
     if (!res.ok) {
       throw new Error(`GitHub API ${endpoint} failed with HTTP ${res.status}`);
     }
@@ -105,12 +102,9 @@ export function createGitHubClient({ fetchImpl = globalThis.fetch, token = getGi
         Accept: 'application/vnd.github.raw+json',
       };
       if (token) headers.Authorization = `Bearer ${token}`;
-      const res = await fetchImpl(
+      const res = await fetchGitHubWithRetry(
         `https://api.github.com/repos/${normRepo}/contents/${encoded}?ref=${encodeURIComponent(ref)}`,
-        {
-          headers,
-          signal: AbortSignal.timeout(20_000),
-        }
+        { headers, fetchImpl }
       );
       if (!res.ok) {
         throw new Error(`GitHub raw contents ${normRepo}/${cleanPath} failed with HTTP ${res.status}`);

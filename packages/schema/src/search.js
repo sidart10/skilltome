@@ -12,6 +12,33 @@ const STOP_WORDS = new Set(
 
 const FIELD_WEIGHTS = { name: 8, tags: 5, tagline: 4, category: 3, body: 1 };
 
+/**
+ * Everyday words mapped to the words the catalog uses for the same thing. One-way, so a
+ * precise query stays precise; a synonym counts half as much as the word that was typed.
+ */
+const SYNONYMS = {
+  'presentation powerpoint ppt pptx deck keynote slideshow': 'slides slide presentation powerpoint deck',
+  'spreadsheet excel xls xlsx csv sheet': 'spreadsheet sheets excel csv',
+  'photo picture pic illustration': 'image photo picture',
+  'movie film clip youtube': 'video film',
+  'music song sound': 'audio music',
+  'todo reminder': 'task todo',
+  'cv resume': 'resume cv career',
+  'mail email': 'email mail gmail outlook inbox',
+  'money expense receipt': 'expense finance budget receipt',
+  'subtitle caption': 'subtitle caption',
+  'transcribe transcript transcription': 'transcriber transcription transcript',
+  'scrape scraper scraping crawl crawler': 'scraping crawl firecrawl extract browser',
+  'diagram graph visualization plot': 'chart diagram visualization',
+  'logo': 'logo brand branding',
+  'ad ads advertising advert': 'ads advertising marketing campaign',
+  'crm': 'crm sales hubspot salesforce',
+  'website webpage homepage': 'website site landing frontend',
+  'study school homework education': 'learning academy education',
+  'trip vacation holiday': 'trip travel itinerary',
+  'animation': 'animation motion',
+};
+
 const tokenize = (text) => String(text ?? '').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 
 /** Trims common English endings so "editing", "editor", and "edits" all match "edit". */
@@ -22,6 +49,16 @@ function stem(word) {
     }
   }
   return word;
+}
+
+const synonymsByStem = new Map();
+for (const [typed, targets] of Object.entries(SYNONYMS)) {
+  for (const word of typed.split(' ')) synonymsByStem.set(stem(word), targets.split(' '));
+}
+
+/** Synonyms match whole words only (allowing a plural), so "ad" can never reach "adapter". */
+function fieldHasSynonym(field, term) {
+  return (synonymsByStem.get(term) ?? []).some((w) => field.includes(` ${w} `) || field.includes(` ${w}s `));
 }
 
 /** Short words must start a word ("ai" must not match "email"); longer ones may appear inside one. */
@@ -69,6 +106,7 @@ export function searchAbilities(items, query, { getExtraText = () => '' } = {}) 
       let termScore = 0;
       for (const [key, weight] of Object.entries(FIELD_WEIGHTS)) {
         if (fieldHasTerm(fields[key], term)) termScore += weight;
+        else if (fieldHasSynonym(fields[key], term)) termScore += weight / 2;
       }
       if (termScore > 0) coverage += 1;
       score += termScore;

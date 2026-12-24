@@ -6,7 +6,7 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { SpendCapExceededError } from '@skilltome/inspector';
-import { evaluateAutoMergeGate, runDiscovery } from '../src/index.js';
+import { evaluateAutoMergeGate, findDroppedListings, runDiscovery } from '../src/index.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const appRoot = path.resolve(__dirname, '../../..');
@@ -280,5 +280,19 @@ describe('Ticket 24 — Tier A auto-merge gate & mode/spend-halt handling', () =
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
+  });
+});
+
+describe('findDroppedListings', () => {
+  const catalog = (...ids) => ({ items: ids.map((id) => ({ id })) });
+
+  it('reports removed listings and ignores new ones', () => {
+    assert.deepEqual(findDroppedListings(catalog('a', 'b'), catalog('b', 'c')), ['a']);
+    assert.deepEqual(findDroppedListings(catalog('a'), catalog('a', 'b')), []);
+  });
+
+  it('blocks auto-merge in the discovery workflow', () => {
+    const yml = fs.readFileSync(path.join(__dirname, '../../../.github/workflows/discover-catalog.yml'), 'utf8');
+    assert.match(yml, /const independentTierAOk = droppedListings\.length === 0 &&/);
   });
 });
