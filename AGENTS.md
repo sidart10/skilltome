@@ -1,53 +1,61 @@
-# AGENTS.md — Skilltome Monorepo Guide
+# Skilltome
 
-Public MIT repository for **Skilltome** (`https://skilltome.xyz`, `https://mcp.skilltome.xyz`, `npx skilltome`).
-`CLAUDE.md` is a symlink to this file so Claude Code, Codex, Antigravity, and other agents read one source of truth.
+Public MIT monorepo for Skilltome: the storefront (`https://skilltome.xyz`), the hosted MCP server (`https://mcp.skilltome.xyz`) and the `skilltome` CLI (`npx skilltome`).
 
-## Monorepo Map
+Before you start, find your task under "When you are" and open what it names.
 
-| Path | Package / Role |
+## Always
+
+1. **This repo is public.** Never commit secrets, `.env*`, `.dev.vars`, `.codex/`, `.claude/settings.local.json`, `.cache/`, private filesystem paths, personal emails or anything about an employer.
+2. **Ask the maintainer first.** Never publish to npm, deploy to Cloudflare, change live D1 data or turn on paid API spend without an explicit go for that one action.
+3. **Commits stay signed.** Never bypass Git commit signing.
+
+## When you are
+
+| When you are | The rule that is easy to miss | Open first |
+|---|---|---|
+| changing `apps/web/` or `packages/design-kit/` | Colours come only from `--fm-*` tokens. An inline script change must match the hashes in `apps/web/public/_headers`. | `.agents/rules/web.md` |
+| changing `apps/mcp-worker/` | `st_oauth_` tokens work only on `/mcp` and `/mcp/personal`. `mcp_call_logs` holds no personal data. | `.agents/rules/mcp-worker.md`, `docs/mcp-contract.md` |
+| changing `registry/`, or `schema`, `inspector`, `catalog` or `crawler` under `packages/` | A manifest points to upstream code at a pinned commit with an allowlisted license; third-party code is never copied in. One pull request never mixes `registry/` changes with `schema`, `inspector` or `catalog` code. | `.agents/rules/registry.md` |
+| changing `packages/cli/` | Every fetched file is checked against its Git blob hash and for path traversal. | `.agents/rules/cli.md` |
+| changing `.github/workflows/` | Every workflow must pass the contract test in `packages/catalog/test/catalog.test.js`. | `.agents/rules/workflows.md` |
+| deploying, releasing or rolling back | Use the installed `wrangler`, never `npx wrangler`. | `DEPLOY.md` |
+| using a domain term or changing the architecture | Some decisions are locked. | `CONTEXT.md`, `docs/adr/` |
+
+Step-by-step procedures (importing or reviewing a listing, building the catalog, checking a release, diagnosing the MCP server, checking pinned commits against upstream) are skills in `.agents/skills/`.
+
+## Where things live
+
+| Path | What it is |
 |---|---|
-| `apps/web/` | `@skilltome/web` — Astro 5 static storefront + React 19 islands (`skilltome.xyz`, Cloudflare Pages) |
-| `apps/mcp-worker/` | `@skilltome/mcp-worker` — Cloudflare Worker hosting `/mcp`, `/mcp/personal`, Better Auth, OAuth 2.1, Kits, Telemetry & D1 (`skilltome-db`) |
-| `packages/schema/` | `@skilltome/schema` — Manifest validator, Catalog API v1 validator, permissive SPDX allowlist, blocked paths, Starter Kits |
-| `packages/design-kit/` | `@skilltome/design-kit` — Canonical OKLCH `--fm-*` design tokens (`tokens.css`) and base glass primitives (`kit.css`) |
-| `packages/inspector/` | `@skilltome/inspector` — Stage 1 (SkillSpector `v2.12.0` + SkillEvaluator `1.5.0`) and cached Stage 2 audit pipeline |
-| `packages/catalog/` | `@skilltome/catalog` — Upstream fetcher, catalog compiler, PR inspector, issue ingester, upstream drift checker |
-| `packages/crawler/` | `@skilltome/crawler` — Scheduled multi-repo & Official MCP Registry discovery crawler (`src/sources.json`) |
-| `packages/cli/` | `@skilltome/cli` — Standalone unscoped `skilltome` CLI + zero-workspace-dep npm staging script |
-| `registry/` | SHA-pinned pointer manifests (`skills/`, `plugins/`, `mcps/`, `agents/`, `teams/`, `routines/`) — no third-party code committed |
-| `scripts/` | Production smoke test (`scripts/smoke-test.mjs`) |
-| `docs/` | Contracts, distribution matrix, and plans |
+| `apps/web/` | `@skilltome/web`: Astro storefront with React islands, on Cloudflare Pages |
+| `apps/mcp-worker/` | `@skilltome/mcp-worker`: Cloudflare Worker for `/mcp`, `/mcp/personal`, sign-in, OAuth, Kits, telemetry and the D1 database |
+| `packages/schema/` | `@skilltome/schema`: manifest and Catalog API validators, license allowlist, blocked paths, Starter Kits |
+| `packages/design-kit/` | `@skilltome/design-kit`: design tokens (`tokens.css`) and base styles (`kit.css`) |
+| `packages/inspector/` | `@skilltome/inspector`: the two-stage safety and quality audit |
+| `packages/catalog/` | `@skilltome/catalog`: upstream fetcher, catalog compiler, pull request inspector, issue ingester, upstream drift checker |
+| `packages/crawler/` | `@skilltome/crawler`: scheduled discovery crawler |
+| `packages/cli/` | `@skilltome/cli`: the `skilltome` CLI and its npm staging script |
+| `registry/` | Pointer manifests, one folder per ability type |
+| `scripts/` | Production smoke test, rollback dry run and other ops scripts |
 
-## Authoritative Docs (Read On Demand)
-
-- `CONTEXT.md` — Domain glossary and locked architectural invariants
-- `DEPLOY.md` — Cloudflare Pages/Worker/D1 & npm release runbook
-- `docs/mcp-contract.md` — Dual MCP endpoints, OAuth 2.1 rotation, error layers, observability
-- `docs/mcp-distribution.md` — Live client verification matrix & directory status
-
-## Non-Negotiable Invariants
-
-1. **Public MIT hygiene:** Never commit secrets, `.env*`, `.dev.vars`, `.codex/`, `.claude/settings.local.json`, `.cache/`, private filesystem paths, personal emails, or internal employer details.
-2. **OKLCH tokens only (`apps/web`):** Use `--fm-*` custom properties defined in `packages/design-kit/tokens.css`, `kit.css`, or `apps/web/src/styles/app.css`. Zero raw hex, `rgb()`, `rgba()`, `hsl()`, or `hsla()` literals; enforced by `apps/web/test/storefront.test.js`.
-3. **Pointer-first permissive registry:** Every manifest pins a 40-char commit SHA and an allowlisted permissive SPDX license. Never redistribute blocked proprietary document-skills (`docx`, `pdf`, `pptx`, `xlsx` variants).
-4. **CSP parity:** `npm run build -w @skilltome/web` runs `apps/web/scripts/check-csp.mjs`. Any inline script change must match `apps/web/public/_headers`.
-5. **MCP/OAuth boundary:** `st_oauth_...` tokens are accepted only on `/mcp` and `/mcp/personal` (`allowOAuth` disabled on all `/api/v1/*` routes). Keep `mcp_call_logs` strictly PII-free.
-6. **GitHub Actions security contract:** Every `.github/workflows/*.yml` file must declare top-level `permissions: {}`, pin every `uses:` to a 40-char commit SHA, set `persist-credentials: false` on every checkout, never interpolate `${{` inside `run:`, and pass no `env:` block to `npm test`. Enforced by `packages/catalog/test/catalog.test.js`.
-7. **Tooling & safety:** Use `/opt/homebrew/bin/wrangler` (or `wrangler` on PATH) rather than `npx wrangler`. Never bypass Git commit signing. Never publish to npm, deploy to Cloudflare, mutate live D1 data, or enable paid API spend without explicit maintainer confirmation.
-
-## Common Commands
+## Commands
 
 ```bash
-npm test                                    # Full test suite across all 8 workspaces
-npm run build:catalog                       # Compile catalog.json, security-reports.json & everyday bundles
-npm run build -w @skilltome/web             # Astro static build + CSP hash verification
-npm run check:outdated                      # Check pinned registry SHAs against upstream GitHub HEADs
-npm run stage:npm -w @skilltome/cli         # Stage standalone unscoped skilltome CLI tarball
+npm test                                    # Every workspace's tests
+npm run build:catalog                       # Compile catalog.json, security-reports.json and the bundles
+npm run build -w @skilltome/web             # Astro build, then the CSP hash check
+npm run check:outdated                      # Compare pinned registry commits with upstream
+npm run stage:npm -w @skilltome/cli         # Stage the standalone CLI tarball
 npm run smoke-test -- --web-url https://skilltome.xyz --mcp-url https://mcp.skilltome.xyz
 ```
 
-## Path-Scoped Rules & Repo-Ops Skills
+## Where docs live
 
-- Path-scoped rules live in `.claude/rules/` (`web.md`, `mcp-worker.md`, `cli.md`, `registry.md`).
-- Repo-ops skills live in `.agents/skills/` (symlinked from `.claude/skills`): `ability-reviewer`, `ability-importer`, `catalog-builder`, `release-checker`, `mcp-doctor`, `upstream-drift-check`.
+- `CONTEXT.md`: domain terms and locked architecture decisions
+- `DEPLOY.md`: deploy, release and rollback runbook
+- `docs/mcp-contract.md`: the two MCP endpoints, OAuth, error layers and logging
+- `docs/mcp-distribution.md`: which clients are verified, and directory listings
+- `docs/adr/`: decision records, one file per decision
+- `docs/plans/`: version plans
+- `docs/flight-deck.md`: phase status and review history

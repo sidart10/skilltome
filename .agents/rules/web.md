@@ -1,4 +1,6 @@
 ---
+trigger: model_decision
+description: Apply when changing files under apps/web/ or packages/design-kit/
 paths:
   - "apps/web/**"
   - "packages/design-kit/**"

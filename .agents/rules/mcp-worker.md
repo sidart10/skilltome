@@ -1,4 +1,6 @@
 ---
+trigger: model_decision
+description: Apply when changing files under apps/mcp-worker/
 paths:
   - "apps/mcp-worker/**"
 ---

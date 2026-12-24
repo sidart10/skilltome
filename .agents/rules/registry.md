@@ -1,4 +1,6 @@
 ---
+trigger: model_decision
+description: Apply when changing files under registry/ or packages/schema/, packages/inspector/, packages/catalog/ or packages/crawler/
 paths:
   - "registry/**"
   - "packages/schema/**"
@@ -14,5 +16,4 @@ paths:
 - **Inspection gates:** All catalog additions pass Stage 1 (NVIDIA SkillSpector `v2.12.0`, SkillEvaluator `1.5.0`, SPDX, SHA & Git blob verification) and cached Stage 2 (craft score `>= 70` Listed, `>= 85` Featured). Do not mix `registry/**` manifest changes with `packages/{schema,inspector,catalog}/**` code changes in the same PR (`inspect-pr.yml` blocks that by design).
 - **Removed listings:** When you delete a manifest for quality or security, add its repo and path to `removedListings` in `packages/crawler/src/sources.json`, or discovery can add it back. Delete that entry to allow it again.
 - **Generated files:** Never commit `apps/web/public/bundles/`. Fork PRs must not commit generated `apps/web/src/data/catalog.json` or `apps/web/src/data/security-reports.json` (`generated-files-guard.yml`).
-- **Workflow contract:** Keep all `.github/workflows/*.yml` files compliant with `packages/catalog/test/catalog.test.js` (top-level `permissions: {}`, 40-char SHA pins, `persist-credentials: false`, zero `${{` inside `run:`, no `env:` on `npm test`).
 - **Verification:** Run `npm test -w @skilltome/schema -w @skilltome/inspector -w @skilltome/catalog -w @skilltome/crawler` (or `npm test`).
