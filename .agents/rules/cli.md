@@ -1,4 +1,6 @@
 ---
+trigger: model_decision
+description: Apply when changing files under packages/cli/
 paths:
   - "packages/cli/**"
 ---
