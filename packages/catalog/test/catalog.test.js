@@ -1049,6 +1049,23 @@ export function ok() { return true; }
     assert.equal(inspectPr.text.includes('exchange-anthropic-oidc.mjs'), false);
   });
 
+  it('bot-opened PRs start the check that main requires', () => {
+    const read = (name) => fs.readFileSync(path.join(appRoot, '.github/workflows', name), 'utf8');
+    const gate = read('pr-gate.yml');
+    assert.match(gate, /^  workflow_dispatch:/m);
+    // Branch protection on main matches this job name exactly.
+    assert.match(gate, /^    name: Test, Build, CSP & CLI Stage$/m);
+    for (const name of ['discover-catalog.yml', 'ingest-submission.yml']) {
+      const wf = read(name);
+      const create = wf.indexOf('gh pr create');
+      const start = wf.indexOf('gh workflow run pr-gate.yml --ref "$BRANCH"');
+      assert.ok(create > 0 && start > create, `${name} must start pr-gate.yml after opening its PR`);
+      assert.match(wf, /^      actions: write$/m, `${name} needs actions: write to start pr-gate.yml`);
+      const merge = wf.indexOf('gh pr merge');
+      if (merge !== -1) assert.ok(start < merge, `${name} must start pr-gate.yml before asking to merge`);
+    }
+  });
+
   it('all GitHub workflows enforce empty top-level permissions, 40-char SHA pinning, zero run interpolation, and persist-credentials: false', () => {
     const wfDir = path.join(appRoot, '.github/workflows');
     const files = fs.readdirSync(wfDir).filter((f) => f.endsWith('.yml') || f.endsWith('.yaml')).sort();
