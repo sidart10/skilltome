@@ -23,13 +23,12 @@ wrangler deploy
 
 ## 3. Compile Catalog + Everyday Bundles & Deploy Storefront to Cloudflare Pages
 
+**Release catalog changes with `.github/workflows/release.yml`** (`workflow_dispatch`, `skip_deploy=false`), which needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. A local build without Anthropic credentials scores code-backed abilities with the offline heuristic, which passes items the live judge withholds. Deploy by hand only for site-only changes, with the committed catalog data and the matching bundles already in `apps/web/public/bundles/` (gitignored); if those are missing or stale, use `release.yml`:
+
 ```bash
-npm run build:catalog
 npm run build -w @skilltome/web
 wrangler pages deploy apps/web/dist --project-name skilltome --branch main
 ```
-
-Alternatively, trigger the gated GitHub Actions workflow `.github/workflows/release.yml` (`workflow_dispatch`, with `skip_deploy=false`) after ensuring `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets are configured.
 
 ## 4. Run Production Smoke Tests
 

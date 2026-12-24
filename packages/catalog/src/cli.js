@@ -209,6 +209,12 @@ console.log(
   `Skilltome Catalog compiled (stage2=${mode}, rubric=${rubricVersion}): ${result.counts.published} published, ${result.counts.withheld} withheld, ${result.counts.rejected} rejected (total ${result.counts.total})`
 );
 
+if (mode === 'deterministic') {
+  console.warn(
+    '\nNOTE: code-backed abilities were scored by the offline heuristic, not the live judge release.yml uses. Release through release.yml; do not deploy this catalog by hand.'
+  );
+}
+
 if (result.withheld.length > 0) {
   console.log('\nWithheld (<70 craft):');
   for (const w of result.withheld) {

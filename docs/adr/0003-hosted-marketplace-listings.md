@@ -27,4 +27,4 @@ Extending [ADR 0001](./0001-dual-mcp-source-model.md), Skilltome adds a third ma
 - `canonicalKey()` emits `marketplace:<origin><normPath>` for deterministic deduplication.
 - `audit.harnessCompat` marks `native` **only** on harnesses matching verified `install.marketplaceIds` (`grok-bot-template`/`grok-bot` → `grok-bot`, `chatgpt` → `chatgpt`, `grok-marketplace` → `grok-build`/`cursor`, `codex` → `codex`, `antigravity` → `antigravity`, `claude-official` → `claude-code`).
 - Cloud Grok Bot `plugin` entries require a verified numeric `install.marketplaceIds['grok-bot']` so every Cloud Grok Bot plugin card opens xAI's native `https://x.ai/bot/plugin/<id>` Add dialog (`HTTP 200`).
-- Deterministic Stage 2 keeps `marketplace-listing` items at `tier: "listed"` (`76–82` craft score), never auto-featured.
+- Stage 2 always scores `marketplace-listing` and `remote-mcp` items with the deterministic hosted rubric (`HOSTED_RUBRIC_VERSION`), never the LLM judge: they ship no source, so the craftsmanship rubric has nothing to grade. Scores depend on pointer and copy quality, cap at `82` (`tier: "listed"`, never auto-featured), and can fall below the `70` bar.

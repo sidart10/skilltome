@@ -159,16 +159,16 @@ describe('@skilltome/mcp-worker — MCP JSON-RPC 2.0 against compiled catalog.js
       jsonrpc: '2.0',
       id: 12,
       method: 'tools/call',
-      params: { name: 'search_abilities', arguments: { query: 'pdf converter' } },
+      params: { name: 'search_abilities', arguments: { query: 'deploying to vercel' } },
     });
-    assert.equal(found.body.result.structuredContent.items[0]?.id, 'pdf-to-markdown-pack');
+    assert.equal(found.body.result.structuredContent.items[0]?.id, 'vercel-deploy');
 
     const rest = await worker.fetch(
-      new Request('https://mcp.skilltome.xyz/api/v1/search?q=pdf%20converter'),
+      new Request('https://mcp.skilltome.xyz/api/v1/search?q=deploying%20to%20vercel'),
       env
     );
     assert.equal(rest.status, 200);
-    assert.equal((await rest.json()).items[0]?.id, 'pdf-to-markdown-pack');
+    assert.equal((await rest.json()).items[0]?.id, 'vercel-deploy');
   });
 
   it('inspects full verified metadata for an ability via inspect_ability', async () => {

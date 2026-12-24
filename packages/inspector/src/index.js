@@ -22,11 +22,13 @@ import {
   CANONICAL_VERTICAL_CATEGORIES,
   DEFAULT_ANTHROPIC_MODEL,
   HAIKU_RUBRIC_VERSION,
+  HOSTED_RUBRIC_VERSION,
   INSPECTOR_RUBRIC_VERSION,
   InspectionCache,
   STATIC_STAGE2_RUBRIC_PROMPT,
   createAnthropicJudge,
   defaultDeterministicJudge,
+  isHostedPointer,
   resolveStage2Judge,
   runStage2,
   sanitizeStage2Output,
@@ -41,6 +43,7 @@ export {
   HAIKU_55_PRICING,
   HAIKU_RUBRIC_VERSION,
   HARD_MONTHLY_USD_STOP,
+  HOSTED_RUBRIC_VERSION,
   INSPECTOR_RUBRIC_VERSION,
   InspectionCache,
   SOFT_MONTHLY_USD_ALERT,
@@ -53,6 +56,7 @@ export {
   estimateAnthropicHaikuCostUsd,
   exchangeAnthropicOidcToken,
   hasOidcEnv,
+  isHostedPointer,
   readMaterializedDirectory,
   resolveStage2Judge,
   runStage2,
@@ -304,8 +308,7 @@ export async function inspectComponent({
     };
   }
 
-  const isMetadataOnlySource =
-    manifest?.source?.kind === 'remote-mcp' || manifest?.source?.kind === 'marketplace-listing';
+  const isMetadataOnlySource = isHostedPointer(manifest);
   const compiledManifest = {
     ...manifest,
     storefront: stage2.storefront,
