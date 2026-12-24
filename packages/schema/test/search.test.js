@@ -42,6 +42,21 @@ describe('searchAbilities', () => {
     assert.deepEqual(ids('***'), []);
   });
 
+  it('finds everyday synonyms and ranks the typed word first', () => {
+    const catalog = [
+      make('drive-plugin', 'Drive Plugin', 'Works with your Slides and Sheets.'),
+      make('inbox-sorter', 'Inbox Sorter', 'Tidies your inbox.'),
+      make('email-writer', 'Email Writer', 'Drafts replies.'),
+      make('adapter-kit', 'Adapter Kit', 'Connects marketplaces.'),
+    ];
+    const find = (q) => searchAbilities(catalog, q).map((i) => i.id);
+    for (const q of ['presentation', 'presentations', 'PowerPoint', 'pitch deck', 'excel']) {
+      assert.deepEqual(find(q), ['drive-plugin'], q);
+    }
+    assert.deepEqual(find('email'), ['email-writer', 'inbox-sorter']);
+    assert.deepEqual(find('crm'), []);
+  });
+
   it('searches caller-supplied extra text', () => {
     const found = searchAbilities(items, 'anthropic', { getExtraText: (i) => (i.id === 'mail-helper' ? 'Anthropic' : '') });
     assert.deepEqual(found.map((i) => i.id), ['mail-helper']);

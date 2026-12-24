@@ -23,7 +23,7 @@ OAuth 2.1 access tokens (`st_oauth_...`) are strictly refused on all REST `/api/
 
 | Tool | Auth / Scope | Read-Only | Destructive | Input Arguments | Notes |
 |---|---|---|---|---|---|
-| `search_abilities` | Public (`noauth`) | Yes | No | `query?`, `category?`, `type?`, `platform?`, `limit?` (1–50, default 10) | Plain-language `query` matched per word, most relevant first (closest matches when nothing has every word); filters combine with AND; source of `id` values |
+| `search_abilities` | Public (`noauth`) | Yes | No | `query?`, `category?`, `type?`, `platform?`, `limit?` (1–50, default 10) | Plain-language `query` matched per word (common synonyms included), most relevant first (closest matches when nothing has every word); filters combine with AND; source of `id` values |
 | `inspect_ability` | Public (`noauth`) | Yes | No | `id` | Returns provenance, license, scores, compatibility, download URLs |
 | `list_categories` | Public (`noauth`) | Yes | No | `type?` | Live category slugs and counts |
 | `get_install_guide` | Public (`noauth`) | Yes | No | `id`, `platform?` (default `claude-code`) | Everyday, MCP, and CLI setup steps |
