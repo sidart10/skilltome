@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { EXEC_FILE_RE, isBlockedProprietarySource, isSafeRelativePath, validateManifest } from '@skilltome/schema';
+import { fetchGitHubWithRetry } from './github-fetch.js';
 import { computeGitBlobSha } from '@skilltome/inspector';
 
 const ROOT_DOC_ALLOW_RE =
@@ -53,9 +54,9 @@ async function fetchRepoTree(repo, commit, token) {
   };
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const res = await fetch(
+  const res = await fetchGitHubWithRetry(
     `https://api.github.com/repos/${repo}/git/trees/${commit}?recursive=1`,
-    { headers, signal: AbortSignal.timeout(20_000) }
+    { headers }
   );
   if (!res.ok) {
     throw new Error(`GitHub tree API failed for ${key}: HTTP ${res.status}`);
@@ -75,9 +76,9 @@ async function fetchRawFile(repo, commit, relPath, token) {
     .split('/')
     .map((seg) => encodeURIComponent(seg))
     .join('/');
-  const res = await fetch(
+  const res = await fetchGitHubWithRetry(
     `https://raw.githubusercontent.com/${repo}/${commit}/${encodedPath}`,
-    { headers, signal: AbortSignal.timeout(20_000) }
+    { headers }
   );
   if (!res.ok) {
     throw new Error(`Raw fetch failed for ${repo}@${commit}/${relPath}: HTTP ${res.status}`);

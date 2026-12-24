@@ -39,7 +39,7 @@ jobs:
       contents: read
       id-token: write
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     outputs:
       has_changes: ${{ steps.stage_bundle.outputs.has_changes }}
       dry_run: ${{ steps.stage_bundle.outputs.dry_run }}
@@ -265,12 +265,14 @@ jobs:
             import fs from "node:fs";
             import path from "node:path";
             import { COMPONENT_TYPE_SUBDIRS, REGISTRY_MANIFEST_PATH_RE, validateCatalogIndex, validateManifest } from "./packages/schema/src/index.js";
+            import { findDroppedListings } from "./packages/crawler/src/auto-merge-gate.js";
             import { classifyTrustTier } from "./packages/crawler/src/trust-tier.js";
 
             const bundleRoot = fs.realpathSync(process.env.BUNDLE_DIR);
             const repoRoot = fs.realpathSync(process.cwd());
             const toStage = [];
             const manifestChecks = [];
+            let droppedListings = [];
 
             function walk(dir) {
               for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -303,6 +305,7 @@ jobs:
                   } else if (isCatalog) {
                     const check = validateCatalogIndex(parsed);
                     if (!check.valid) throw new Error(`Invalid catalog.json: ${check.errors.join("; ")}`);
+                    droppedListings = findDroppedListings(JSON.parse(fs.readFileSync(path.join(repoRoot, rel), "utf8")), parsed);
                   } else if (isReports) {
                     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || !parsed.reports || typeof parsed.reports !== "object" || Array.isArray(parsed.reports)) {
                       throw new Error("Invalid security-reports.json structure");
@@ -332,7 +335,10 @@ jobs:
             walk(bundleRoot);
             if (toStage.length === 0) throw new Error("No validated files staged in discovery bundle.");
             fs.writeFileSync(path.join(bundleRoot, ".validated-files"), toStage.join("\n") + "\n", "utf8");
-            const independentTierAOk = manifestChecks.length > 0 && manifestChecks.every(
+            if (droppedListings.length > 0) {
+              console.log(`Auto-merge blocked: ${droppedListings.length} published listing(s) would be removed: ${droppedListings.join(", ")}`);
+            }
+            const independentTierAOk = droppedListings.length === 0 && manifestChecks.length > 0 && manifestChecks.every(
               (m) => m.tier === "A" && (m.verdict === "llm-reviewed" || m.verdict === "pass")
             );
             fs.writeFileSync(path.join(bundleRoot, ".independent-tier-a-ok"), independentTierAOk ? "true\n" : "false\n", "utf8");
