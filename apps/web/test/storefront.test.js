@@ -872,6 +872,10 @@ describe('@skilltome/web storefront contracts', () => {
       /id:\s*'antigravity'[\s\S]*?mcpServers:\s*\{[\s\S]*?skilltome:\s*\{[\s\S]*?serverUrl:\s*MCP_URL[\s\S]*?'skilltome-personal':\s*\{[\s\S]*?serverUrl:\s*PERSONAL_MCP_URL/
     );
 
+    // Antigravity explains the one-time code its sign-in ends on
+    assert.match(setupSrc, /id:\s*'antigravity'[\s\S]*?signInSteps:[\s\S]*?one-time code\. Paste it back into Antigravity[\s\S]*?id:\s*'codex'/);
+    assert.match(setupSrc, /current\.signInSteps\.map/);
+
     // Grok Build clarifies legacy Cursor config path
     assert.match(
       setupSrc,

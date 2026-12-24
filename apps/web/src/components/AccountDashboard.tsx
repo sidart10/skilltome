@@ -640,7 +640,7 @@ export default function AccountDashboard() {
         <div>
           <h2 className="fm-sheet-title">Personal MCP Server Tokens</h2>
           <p className="fm-sheet-desc" style={{ marginTop: 'var(--fm-space-1)' }}>
-            Connect Claude, Antigravity, Codex, or Grokbot to your cloud Kit so agents can call <code>get_my_kit</code>, <code>save_to_kit</code>, and <code>remove_from_kit</code>. Only SHA-256 hashes are stored in D1.
+            Connect Claude, Antigravity, Codex, or Grokbot to your cloud Kit so agents can call <code>get_my_kit</code>, <code>save_to_kit</code>, and <code>remove_from_kit</code>. Only SHA-256 hashes are stored in D1. Signing in to Antigravity through your browser? You don’t need a token — <a href="/setup/">see the steps</a>.
           </p>
         </div>
 

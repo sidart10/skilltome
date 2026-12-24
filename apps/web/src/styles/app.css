@@ -443,6 +443,12 @@ body {
   margin-top: 2px;
 }
 
+.fm-signin-steps {
+  margin: var(--fm-space-2) 0;
+  padding-left: var(--fm-space-5);
+  line-height: 1.6;
+}
+
 .fm-sheet-desc {
   margin: 0;
   font-size: var(--fm-text-base);

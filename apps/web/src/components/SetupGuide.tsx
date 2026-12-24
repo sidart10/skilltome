@@ -66,6 +66,12 @@ const CLIENTS = [
       null,
       2
     ),
+    signInSteps: [
+      'Add this config, then open the MCP servers list in Antigravity and choose Authenticate next to skilltome-personal.',
+      'Press Allow on the Skilltome page that opens in your browser.',
+      'Google then shows a one-time code. Paste it back into Antigravity to finish.',
+    ],
+    signInNote: 'You don’t need to generate a token.',
   },
   {
     id: 'codex',
@@ -316,6 +322,18 @@ export default function SetupGuide() {
             {testState.running ? 'Testing MCP…' : 'Test live MCP server'}
           </button>
         </div>
+
+        {'signInSteps' in current && (
+          <div className="fm-sheet-by">
+            <strong>Sign in to use your Kit</strong>
+            <ol className="fm-signin-steps">
+              {current.signInSteps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+            {current.signInNote}
+          </div>
+        )}
 
         {(testState.result || testState.error) && (
           <div className="fm-mcp-tester" role="status">
