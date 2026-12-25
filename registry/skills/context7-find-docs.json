@@ -4,7 +4,7 @@
   "source": {
     "repo": "upstash/context7",
     "path": "skills/find-docs",
-    "commit": "58bb4de44aec073579d43dbc54b71dc652155c15",
+    "commit": "6bbb0fa974fa42a943b330eb97de208eff56473f",
     "license": "MIT"
   },
   "storefront": {
@@ -25,12 +25,15 @@
     ],
     "artifactSeed": "translucent-hex-prism"
   },
+  "install": {
+    "hasSkillMd": true
+  },
   "audit": {
-    "contentHash": "b74213387433355d09a14b3ffa13a1ec7ddc626032be9614f97f266963493633",
+    "contentHash": "8e7737a3d74ef25a1d00bae69de84da9b7e3dd5dab5fb5da57d969cb73e76307",
     "rubricVersion": "2.0",
-    "skillspectorRisk": 12,
+    "skillspectorRisk": 7,
     "securityVerdict": "llm-reviewed",
-    "craftScore": 77,
+    "craftScore": 75,
     "tier": "listed",
     "harnessCompat": {
       "claude-code": "native",
@@ -44,8 +47,5 @@
       "grok-bot": "unsupported",
       "grok-build": "native"
     }
-  },
-  "install": {
-    "hasSkillMd": true
   }
 }

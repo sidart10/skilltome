@@ -4,7 +4,7 @@
   "source": {
     "repo": "open-era/OpenVFX",
     "path": ".agents/skills/openvfx-use",
-    "commit": "b3b4c6e89460d474e54e082a221477ac33fc4c4e",
+    "commit": "e221b5e0fa66f9ad3892e7320940be4e714edd57",
     "license": "Zlib"
   },
   "storefront": {
@@ -26,12 +26,15 @@
     ],
     "artifactSeed": "layered-glass-planes"
   },
+  "install": {
+    "hasSkillMd": true
+  },
   "audit": {
-    "contentHash": "394e55af2bcbd387c6273856eb998cc745d02fd039ea2ec18235d0307fdfcc8b",
+    "contentHash": "293ff41299faf2a3c969d0a85256ce19d5fbc6f5457356a3c8d0ae67954c076f",
     "rubricVersion": "2.0",
     "skillspectorRisk": 0,
-    "securityVerdict": "pass",
-    "craftScore": 75,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 77,
     "tier": "listed",
     "harnessCompat": {
       "claude-code": "native",
@@ -45,8 +48,5 @@
       "grok-bot": "unsupported",
       "grok-build": "native"
     }
-  },
-  "install": {
-    "hasSkillMd": true
   }
 }
