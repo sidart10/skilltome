@@ -100,10 +100,10 @@ export function buildLifecycleAdvice(entry) {
     return 'Update paused at the last verified version while upstream changes are reviewed.';
   }
   if (entry.state === 'quarantined') {
-    return `Paused for safety. Remove it from your Kit and run: npx skilltome remove ${entry.abilityId}`;
+    return 'Paused for safety. Remove it from your Kit and delete it from your AI app.';
   }
   if (entry.state === 'removed') {
-    return `This ability was removed and is no longer available. Run: npx skilltome remove ${entry.abilityId}`;
+    return 'This ability was removed and is no longer available. If you installed it, delete it from your AI app.';
   }
   if (entry.state === 'tombstoned') {
     return entry.supersededBy

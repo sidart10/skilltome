@@ -230,8 +230,8 @@ describe('@skilltome/mcp-worker — MCP JSON-RPC 2.0 against compiled catalog.js
     assert.equal(data.platform, 'codex');
     assert.ok(data.everyday.downloadUrl.endsWith(`/${target.id}.skill`));
     assert.equal(data.mcp.endpoint, 'https://mcp.skilltome.xyz/mcp');
-    assert.equal(data.cli.command, `npx skilltome add ${target.id} --agent codex`);
-    assert.equal(data.cli.verifyCommand, 'npx skilltome doctor');
+    assert.equal(data.cli.command, null);
+    assert.equal(data.cli.verifyCommand, null);
 
     const claudeRes = await rpcCall(worker, env, {
       jsonrpc: '2.0',
@@ -249,8 +249,8 @@ describe('@skilltome/mcp-worker — MCP JSON-RPC 2.0 against compiled catalog.js
     );
     assert.ok(claudeData.everyday.downloadUrl.endsWith(`/${target.id}.skill`));
     assert.equal(claudeData.mcp.endpoint, 'https://mcp.skilltome.xyz/mcp');
-    assert.equal(claudeData.cli.command, `npx skilltome add ${target.id} --agent claude`);
-    assert.equal(claudeData.cli.verifyCommand, 'npx skilltome doctor');
+    assert.equal(claudeData.cli.command, null);
+    assert.equal(claudeData.cli.verifyCommand, null);
 
     const copilotRes = await rpcCall(worker, env, {
       jsonrpc: '2.0',
@@ -261,10 +261,7 @@ describe('@skilltome/mcp-worker — MCP JSON-RPC 2.0 against compiled catalog.js
         arguments: { id: target.id, platform: 'copilot-cli' },
       },
     });
-    assert.equal(
-      copilotRes.body.result.structuredContent.cli.command,
-      `npx skilltome add ${target.id} --agent copilot`
-    );
+    assert.equal(copilotRes.body.result.structuredContent.cli.command, null);
 
     const antigravityRes = await rpcCall(worker, env, {
       jsonrpc: '2.0',
@@ -277,7 +274,7 @@ describe('@skilltome/mcp-worker — MCP JSON-RPC 2.0 against compiled catalog.js
     });
     const agData = antigravityRes.body.result.structuredContent;
     assert.ok(agData.everyday.downloadUrl.endsWith(`/${target.id}.skill`));
-    assert.equal(agData.cli.command, `npx skilltome add ${target.id} --agent antigravity`);
+    assert.equal(agData.cli.command, null);
     assert.match(agData.everyday.summary, /\.agents\/skills\//);
     assert.equal(agData.mcp.configSnippet.mcpServers.skilltome.serverUrl, 'https://mcp.skilltome.xyz/mcp');
     assert.equal(agData.mcp.configSnippet.mcpServers.skilltome.url, undefined);
@@ -891,7 +888,9 @@ describe('@skilltome/mcp-worker — Wave 2 Better Auth, Cloud Kit, MCP tokens & 
       }),
       env
     );
-    assert.equal((await privMcp.json()).result.structuredContent.syncCommand, 'npx skilltome sync --kit me');
+    const privKit = (await privMcp.json()).result.structuredContent;
+    assert.equal(privKit.isPublic, false);
+    assert.equal(JSON.stringify(privKit).includes('npx'), false);
   });
 
   it('stores MCP tokens as SHA-256 hashes only, blocks token self-management (403), and authenticates personal MCP tools', async () => {
@@ -1028,7 +1027,7 @@ describe('@skilltome/mcp-worker — Wave 2 Better Auth, Cloud Kit, MCP tokens & 
     );
     const getBody = await getRpc.json();
     assert.deepEqual(getBody.result.structuredContent.abilityIds, [idA]);
-    assert.match(getBody.result.structuredContent.syncCommand, /--agent antigravity/);
+    assert.equal(JSON.stringify(getBody).includes('npx'), false);
 
     const rmRpc = await workerReal.fetch(
       new Request('https://mcp.skilltome.xyz/mcp', {
@@ -1465,7 +1464,7 @@ describe('@skilltome/mcp-worker — Wave 2 Better Auth, Cloud Kit, MCP tokens & 
     assert.match(gbCli.everyday.summary, /\.grok\/skills\//);
     assert.match(gbCli.mcp.summary, /\.grok\/config\.toml/);
     assert.match(gbCli.mcp.configSnippet.toml, /^\[mcp_servers\.skilltome\]/);
-    assert.equal(gbCli.cli.command, `npx skilltome add ${target.id} --agent grok-build`);
+    assert.equal(gbCli.cli.command, null);
 
     const gbBotRes = await rpcCall(worker, env, {
       jsonrpc: '2.0',
@@ -1479,7 +1478,7 @@ describe('@skilltome/mcp-worker — Wave 2 Better Auth, Cloud Kit, MCP tokens & 
     assert.ok(gbBot.everyday.steps.some((s) => s.includes(`https://skilltome.xyz/s/${target.id}`)));
     assert.ok(gbBot.everyday.steps.some((s) => s.includes('https://mcp.skilltome.xyz/mcp')));
     assert.equal(JSON.stringify(gbBot).includes('.grokbot'), false);
-    assert.equal(gbBot.cli.command, `npx skilltome add ${target.id} --agent grok-build`);
+    assert.equal(gbBot.cli.command, null);
 
     const codexRes = await rpcCall(worker, env, {
       jsonrpc: '2.0',
@@ -1570,7 +1569,7 @@ describe('@skilltome/mcp-worker — Wave 2 Better Auth, Cloud Kit, MCP tokens & 
       mcpCodexGuide.body.result.structuredContent.everyday.steps.join(' ').includes('.codex/skills/'),
       false
     );
-    assert.match(mcpCodexGuide.body.result.structuredContent.everyday.summary, /npx skilltome add/);
+    assert.equal(JSON.stringify(mcpCodexGuide.body).includes('npx skilltome'), false);
 
     // Canonical grok-bot filtering surfaces routines/remote MCPs/Grok plugins and excludes coding teams
     const grokRoutineSearch = await rpcCall(worker, env, {
@@ -1588,16 +1587,12 @@ describe('@skilltome/mcp-worker — Wave 2 Better Auth, Cloud Kit, MCP tokens & 
     });
     assert.equal(grokTeamSearch.body.result.structuredContent.returned, 0);
 
-    // Verify get_my_kit honors platform -> cliAgent mapping cleanly (no --agent grok-bot / --agent auto)
+    // get_my_kit still accepts a platform and never returns a terminal command
     const kitDb = createMemoryD1();
     const kitUser = { id: 'usr_kit_plat', name: 'Kit Plat', email: 'k@example.com' };
     kitDb.users.set(kitUser.id, kitUser);
     const { handleMcpRequest } = await import('../src/mcp.js');
-    for (const [plat, expected] of [
-      ['grok-bot', /--agent grok-build$/],
-      ['grok-build', /--agent grok-build$/],
-      ['chatgpt', /sync --kit me$/],
-    ]) {
+    for (const plat of ['grok-bot', 'grok-build', 'chatgpt']) {
       const kRes = await handleMcpRequest(
         {
           jsonrpc: '2.0',
@@ -1608,7 +1603,8 @@ describe('@skilltome/mcp-worker — Wave 2 Better Auth, Cloud Kit, MCP tokens & 
         catalog,
         { authUser: kitUser, authScopes: new Set(['kit:read']), db: kitDb }
       );
-      assert.match(kRes.rpc.result.structuredContent.syncCommand, expected);
+      assert.equal(kRes.outcome, 'ok');
+      assert.equal(JSON.stringify(kRes.rpc).includes('npx'), false);
     }
 
     // Verify marketplace-listing returns null bundle downloads and native listingUrl in get_install_guide
@@ -1742,7 +1738,7 @@ describe('@skilltome/mcp-worker — Wave 2 Better Auth, Cloud Kit, MCP tokens & 
       vsCodeGuide.everyday.downloadUrl,
       'https://vscode.dev/redirect?url=vscode%3Amcp%2Fby-name%2Fcom.example%2Fmcp'
     );
-    assert.equal(vsCodeGuide.cli.command, 'npx skilltome add fixture-reg-mcp --agent copilot');
+    assert.equal(vsCodeGuide.cli.command, null);
 
     // cursor / grok-build remote-mcp returns cursor:// deeplink
     const cursorGuideRes = await handleMcpRequest(

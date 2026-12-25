@@ -14,6 +14,7 @@ import {
 } from '@skilltome/schema';
 import {
   buildEverydayBundles,
+  buildInstallReadme,
   buildMcpbBundle,
   compileCatalog,
   compileCatalogShard,
@@ -168,6 +169,17 @@ describe('@skilltome/catalog curated seed & compiler', () => {
       assert.match(listing, /sample\/LICENSE/);
       assert.match(listing, /sample\/README-INSTALL\.txt/);
       assert.match(listing, /sample\/skilltome-manifest\.json/);
+
+      // The readme gives in-app steps and never a terminal command, for every kind of download
+      const readme = execFileSync('unzip', ['-p', skillPath, 'sample/README-INSTALL.txt'], { encoding: 'utf8' });
+      assert.match(readme, /Upload plugin/);
+      for (const text of [
+        readme,
+        buildInstallReadme({ ...sampleItem, type: 'mcp' }, { hasSkillMd: false }),
+        buildInstallReadme({ ...sampleItem, type: 'agent' }, { hasSkillMd: false }),
+      ]) {
+        assert.doesNotMatch(text, /\bnpx\b/);
+      }
 
       // Without SKILL.md, emit ONLY .zip (zero broken .skill downloads)
       const noSkillDir = path.join(tmp, 'no-skill-src');
