@@ -46,16 +46,21 @@
     ]
   },
   "removedListings": [
+    {"id": "agentmemory-hooks", "repo": "rohitg00/agentmemory", "path": "plugin/skills/agentmemory-hooks", "removedOn": "2026-12-24", "reason": "Reference notes about the agentmemory tool, not a usable skill"},
+    {"id": "agentmemory-mcp-tools", "repo": "rohitg00/agentmemory", "path": "plugin/skills/agentmemory-mcp-tools", "removedOn": "2026-12-24", "reason": "Reference notes about the agentmemory tool, not a usable skill"},
     {"id": "axiom-plugin", "repo": "axiomhq/skills", "path": "", "removedOn": "2026-12-24", "reason": "Below the 70-point live review bar"},
     {"id": "cloudflare-plugin", "repo": "cloudflare/skills", "path": "", "removedOn": "2026-12-24", "reason": "Below the 70-point live review bar"},
     {"id": "coderabbit-plugin", "repo": "openai/plugins", "path": "plugins/coderabbit", "removedOn": "2026-12-24", "reason": "Rejected by the live security review"},
     {"id": "council-second-opinion", "repo": "t3dotgg/tstack", "path": "skills/council", "removedOn": "2026-12-24", "reason": "Below the 70-point live review bar"},
     {"id": "datadog-plugin", "repo": "datadog-labs/grok-plugin", "path": "", "removedOn": "2026-12-24", "reason": "Below the 70-point live review bar"},
+    {"id": "diagnosing-superpowers", "repo": "obra/superpowers", "path": "skills/diagnosing-superpowers", "removedOn": "2026-12-24", "reason": "Only useful inside the superpowers plugin, which is already listed"},
     {"id": "gcp-sre-plugin", "repo": "GoogleCloudPlatform/sre-plugin", "path": "", "removedOn": "2026-12-24", "reason": "Below the 70-point live review bar"},
     {"id": "grok-tmpl-chief-of-staff", "repo": "cobusgreyling/grok-bot-templates", "path": "templates/ops/chief-of-staff", "removedOn": "2026-12-24", "reason": "Below the 70-point live review bar"},
     {"id": "pdf-to-markdown-pack", "repo": "ThiloReintjes/pdftomarkdown-skill", "path": "", "removedOn": "2026-12-24", "reason": "Below the 70-point live review bar"},
+    {"id": "shared", "repo": "rohitg00/agentmemory", "path": "plugin/skills/_shared", "removedOn": "2026-12-24", "reason": "Shared troubleshooting page, not a skill"},
     {"id": "supabase-plugin", "repo": "openai/plugins", "path": "plugins/supabase", "removedOn": "2026-12-24", "reason": "Below the 70-point live review bar"},
     {"id": "tavily-plugin", "repo": "tavily-ai/skills", "path": "", "removedOn": "2026-12-24", "reason": "Below the 70-point live review bar"},
+    {"id": "using-superpowers", "repo": "obra/superpowers", "path": "skills/using-superpowers", "removedOn": "2026-12-24", "reason": "Only useful inside the superpowers plugin, which is already listed"},
     {"id": "vercel-writing-guidelines", "repo": "vercel-labs/agent-skills", "path": "skills/writing-guidelines", "removedOn": "2026-12-24", "reason": "Below the 70-point live review bar"}
   ],
   "sources": [

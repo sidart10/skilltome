@@ -1,0 +1,50 @@
+{
+  "id": "session-history",
+  "type": "skill",
+  "source": {
+    "repo": "rohitg00/agentmemory",
+    "path": "plugin/skills/session-history",
+    "commit": "dab390e6b051dff6c5139c074d92c3014b0c7f60",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Session History",
+    "category": "agent-teams",
+    "tags": [
+      "session-history",
+      "memory",
+      "timeline",
+      "project-recap",
+      "context"
+    ],
+    "tagline": "See a clean, accurate timeline of what happened in your recent past work sessions on a project.",
+    "plainSummary": "Lists recent sessions for a project in reverse chronological order, showing each session's id, status, start time, and recorded observation count. It only reports what the memory tool returns, never invents past work, and clearly notes when a history page is partial or when highlights cannot be fully verified.",
+    "highlights": [
+      "Reverse-chronological timeline",
+      "Only shows real recorded session",
+      "Pagination-aware",
+      "Read-only history view"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "e29233874a724234aeb562273496d03ee4514b7e473c0e7c5ab14092fad39708",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 23,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 81,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}

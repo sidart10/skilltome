@@ -1,0 +1,50 @@
+{
+  "id": "remember",
+  "type": "skill",
+  "source": {
+    "repo": "rohitg00/agentmemory",
+    "path": "plugin/skills/remember",
+    "commit": "dab390e6b051dff6c5139c074d92c3014b0c7f60",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Remember",
+    "category": "cloud-data",
+    "tags": [
+      "memory",
+      "notes",
+      "recall",
+      "knowledge-base",
+      "agent-memory"
+    ],
+    "tagline": "Save a fact, decision, or lesson so your AI assistant can find it in future sessions.",
+    "plainSummary": "Remember stores an insight, decision, or learning in agentmemory's long-term storage with specific searchable tags. It keeps your own wording, confirms the saved record and its tags, and warns you if a save fell back to local storage instead of the daemon. It works alongside recall for retrieval and forget for removal.",
+    "highlights": [
+      "Specific searchable tags",
+      "Confirms saved record",
+      "Pairs with recall and forget",
+      "Works across major AI hosts"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "4fb452ddaaec88dc0924a9a298da62f8abf6ba58c5e365137be5a884b08fe6da",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 23,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 76,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "adapted",
+      "cursor": "native",
+      "opencode": "adapted",
+      "gemini-cli": "native",
+      "copilot-cli": "adapted",
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}
