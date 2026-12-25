@@ -3,7 +3,6 @@ import { STARTER_KITS } from '@skilltome/schema';
 import Layout from '../layouts/Layout.astro';
 import { SkilltomeMark } from '../components/SkilltomeMark';
 import catalogData from '../data/catalog.json';
-import cliPkg from '../../../../packages/cli/package.json';
 import {
   COMMUNITY_LINKS,
   LEGAL_CONTACT_EMAIL,
@@ -13,7 +12,6 @@ import {
 
 const totalCount = catalogData.items.length;
 const kitCount = STARTER_KITS.length;
-const cliVersion = cliPkg.version;
 
 const linkItems = [
   {
@@ -66,11 +64,11 @@ const linkItems = [
     badge: '↗',
   },
   {
-    title: 'Setup, Hosted MCP & CLI',
-    subtitle: `Connect mcp.skilltome.xyz or run npx skilltome add (v${cliVersion} on npm)`,
+    title: 'Set Up Skilltome',
+    subtitle: 'Connect Skilltome to Claude, ChatGPT, and other AI apps',
     href: '/setup',
     external: false,
-    badge: `v${cliVersion}`,
+    badge: 'Setup',
   },
   {
     title: 'Share a Repo or Resource',
@@ -81,7 +79,7 @@ const linkItems = [
   },
   {
     title: 'Star & Inspect Source on GitHub',
-    subtitle: 'Open-source MIT directory, Starter Kits & CLI powering Skilltome',
+    subtitle: 'Open-source MIT directory and Starter Kits powering Skilltome',
     href: COMMUNITY_LINKS.github,
     external: true,
     badge: 'MIT',

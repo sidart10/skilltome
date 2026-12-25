@@ -15,7 +15,7 @@ import { LEGAL_LAST_UPDATED_ISO } from '../lib/legal';
 const SCOPE_LABELS: Record<string, { title: string; detail: string }> = {
   'kit:read': {
     title: 'Read your personal Skilltome Kit',
-    detail: 'View saved ability ids, Kit name, share URL, and CLI sync command via get_my_kit.',
+    detail: 'View saved ability ids, Kit name, and share URL via get_my_kit.',
   },
   'kit:write': {
     title: 'Add and remove items in your Kit',

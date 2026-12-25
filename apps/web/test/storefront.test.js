@@ -82,6 +82,22 @@ describe('@skilltome/web storefront contracts', () => {
     }
   });
 
+  it('no public page or feed recommends a terminal command', () => {
+    for (const file of [
+      'src/components/SetupGuide.tsx',
+      'src/components/StarterKitsGallery.tsx',
+      'src/components/SharedKitView.tsx',
+      'src/components/AccountDashboard.tsx',
+      'src/components/OAuthConsent.tsx',
+      'src/pages/links.astro',
+      'src/pages/setup.astro',
+      'src/lib/llms-feeds.ts',
+    ]) {
+      const src = fs.readFileSync(path.join(webRoot, file), 'utf8');
+      assert.equal(/\bnpx\b|claude mcp add|sync CLI|CLI command/i.test(src), false, `Terminal command in ${file}`);
+    }
+  });
+
   it('security-reports.json includes real NVIDIA SkillSpector reports for source-scanned Git abilities (excluding hosted pointers)', () => {
     const catalog = JSON.parse(fs.readFileSync(path.join(webRoot, 'src/data/catalog.json'), 'utf8'));
     const gitItems = catalog.items.filter((i) => (i.source?.kind ?? 'git') === 'git');
