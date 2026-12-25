@@ -112,7 +112,11 @@ export function renderShortAbilityDocument(
   if (item.source.kind === 'marketplace-listing' && item.source.listingUrl) {
     lines.push('', '## Open', '', `- Native listing: ${item.source.listingUrl}`);
   } else {
-    lines.push('', '## Install', '', `- CLI: \`npx skilltome add ${item.id}\``);
+    const ext = item.install?.mcpbUrl ? 'mcpb' : item.install?.hasSkillMd ? 'skill' : 'zip';
+    lines.push('', '## Install', '');
+    if (!item.source.remoteUrl) {
+      lines.push(`- Download: ${origin}/bundles/${item.id}.${ext}`);
+    }
   }
   if (item.source.remoteUrl) {
     lines.push(`- Remote MCP: \`${item.source.remoteUrl}\``);

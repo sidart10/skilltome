@@ -4,9 +4,8 @@ import {
   PRIMARY_AI_APPS,
   SKILLTOME_MCP_URL,
   appDisplayLabel,
-  appToCliTarget,
   appToQueryParam,
-  buildCliCommand,
+  buildSourceUrl,
   buildMcpSnippet,
   getAppCompatState,
   getPrimaryAction,
@@ -27,7 +26,7 @@ import { PlatformLogo } from './PlatformLogo';
 
 export const AI_APPS = ['Claude', 'ChatGPT', 'Antigravity', 'Codex', 'Grokbot'] as const;
 export type { AiApp };
-export { EXTRA_AI_APPS, appToCliTarget };
+export { EXTRA_AI_APPS };
 
 const TELEMETRY_EVENT_URL = 'https://mcp.skilltome.xyz/api/v1/telemetry/event';
 
@@ -125,13 +124,6 @@ export function InstallPopover({
   const primaryItem = items[0] ?? null;
   const isExtraActive = (EXTRA_AI_APPS as readonly string[]).includes(activeApp);
 
-  const cliCommand = useMemo(() => {
-    if (isSingle && primaryItem) return buildCliCommand(primaryItem, activeApp);
-    const ids = items.map((i) => i.id).join(' ');
-    const target = appToCliTarget(activeApp);
-    return `npx skilltome add ${ids}${target === 'auto' ? '' : ` --agent ${target}`}`;
-  }, [items, isSingle, primaryItem, activeApp]);
-
   const mcpSnippet = useMemo(() => buildMcpSnippet(items, activeApp), [items, activeApp]);
   const singleAction = useMemo(
     () => (isSingle && primaryItem ? getPrimaryAction(primaryItem, activeApp, { inKit }) : null),
@@ -158,10 +150,6 @@ export function InstallPopover({
   const singleHasSkillMd = primaryItem ? itemHasSkillMd(primaryItem) : false;
   const singleIsMarketplace = primaryItem ? isMarketplaceListing(primaryItem) : false;
   const singleIsRemote = primaryItem ? isRemoteMcp(primaryItem) : false;
-  const claudePluginCmd =
-    activeApp === 'Claude' && primaryItem?.install?.marketplaceIds?.['claude-official']
-      ? buildCliCommand(primaryItem, 'Claude')
-      : null;
   const showArchiveButton =
     !singleIsMarketplace &&
     !singleIsRemote &&
@@ -178,17 +166,17 @@ export function InstallPopover({
         singleAction.href &&
         isSafeActionHref(singleAction.href)
     );
-  const isCliFirstApp =
-    activeApp === 'Antigravity' ||
-    activeApp === 'Codex' ||
-    activeApp === 'Grok Build' ||
-    activeApp === 'VS Code';
-  const showDevCliRow =
-    isCliFirstApp &&
-    !isVerifiedExternalLink &&
-    !singleRemoteUrl &&
-    !singleIsMarketplace &&
-    !(primaryItem && primaryItem.type === 'mcp' && !singleMcpbHref);
+  const sourceUrl = primaryItem ? buildSourceUrl(primaryItem) : null;
+  const showSourceSetupLink = Boolean(
+    primaryItem?.type === 'mcp' &&
+      !singleRemoteUrl &&
+      !singleIsMarketplace &&
+      !(activeApp === 'Claude' && singleMcpbHref) &&
+      sourceUrl &&
+      isSafeActionHref(sourceUrl)
+  );
+  const archiveLeads =
+    isSingle && showArchiveButton && singleHasSkillMd && !isVerifiedExternalLink;
   const singleCompatState =
     isSingle && primaryItem ? getAppCompatState(primaryItem, activeApp) : 'native';
   const isUnsupportedOnApp = Boolean(
@@ -230,15 +218,15 @@ export function InstallPopover({
       shareTimerRef.current = window.setTimeout(() => setShareState(''), 1800);
       onNotify?.('Share link ready', 'Paste anywhere to share this ability', url);
     } else if (result === 'unavailable') {
-      onNotify?.('Share link', 'Open CLI command & short link below to grab the URL', url);
+      onNotify?.('Share link', 'Open More options below to grab the URL', url);
     }
   }
 
   const { stepOne, stepTwo } = ((): { stepOne: string; stepTwo: string } => {
     if (!isSingle || !primaryItem) {
       return {
-        stepOne: 'Download individual bundles or save the Kit to access via Skilltome MCP.',
-        stepTwo: 'Or run the CLI sync command below to install everything at once.',
+        stepOne: 'Download the ones you want, or save them to My Kit.',
+        stepTwo: `Connect Skilltome once (${SKILLTOME_MCP_URL}/personal) and ask ${activeLabel} to load anything in your Kit.`,
       };
     }
 
@@ -254,8 +242,8 @@ export function InstallPopover({
     if (primaryItem.type === 'mcp' && singleRemoteUrl) {
       if (activeApp === 'Claude') {
         return {
-          stepOne: 'Claude Desktop / Claude.ai: open Settings → Connectors and paste the HTTPS endpoint above.',
-          stepTwo: 'Claude Code CLI: run the CLI command below to write it into .mcp.json.',
+          stepOne: 'In Claude, open Connectors, click Add → Add custom connector, and paste the address above.',
+          stepTwo: `Then ask Claude to use ${primaryItem.storefront.displayName}.`,
         };
       }
       if (activeApp === 'ChatGPT') {
@@ -274,47 +262,45 @@ export function InstallPopover({
         stepOne: isVerifiedExternalLink
           ? `Tap "${singleAction?.label}" above or add the HTTPS endpoint to ${nativeMeta.configFile}.`
           : `Paste the HTTPS endpoint above into ${nativeMeta.configFile}.`,
-        stepTwo: 'Or open CLI command & short link below to configure it automatically.',
+        stepTwo: 'Open More options below for the settings text to paste.',
       };
     }
 
     if (primaryItem.type === 'mcp' && !singleRemoteUrl) {
-      if (activeApp === 'Claude') {
+      if (activeApp === 'Claude' && singleMcpbHref) {
         return {
-          stepOne: singleMcpbHref
-            ? 'Download the .mcpb bundle above and double-click it to install in Claude Desktop.'
-            : 'Run the CLI command above for Claude Code (configures .mcp.json).',
-          stepTwo: 'Claude Desktop uses claude_desktop_config.json · Claude Code uses .mcp.json.',
+          stepOne: 'Tap Install .mcpb above, then double-click the downloaded file to add it to the Claude desktop app.',
+          stepTwo: 'It runs on your computer, so it works in the desktop app only.',
         };
       }
       if (activeApp === 'ChatGPT' || activeApp === 'Grokbot') {
         return {
-          stepOne: 'Local MCP servers run on your computer — cloud chat apps only connect to remote HTTPS MCP endpoints.',
-          stepTwo: 'Run the CLI command above on your machine, or Save to My Kit to keep track of it.',
+          stepOne: `This one runs on your computer, and ${activeLabel} only connects to online tools.`,
+          stepTwo: singleMcpbHref
+            ? 'Switch to Claude above to add it to the Claude desktop app.'
+            : 'Save to My Kit to keep track of it.',
         };
       }
       return {
-        stepOne: `Run the CLI command above to configure this server in ${nativeMeta.configFile}.`,
-        stepTwo: 'Verify your setup anytime with npx skilltome doctor.',
+        stepOne: `This one runs on your computer. Open the setup page above for the maker's steps for ${activeLabel}.`,
+        stepTwo: singleMcpbHref
+          ? 'Want fewer steps? Switch to Claude above and use the one-file installer.'
+          : 'Save to My Kit to keep track of it.',
       };
     }
 
     if (activeApp === 'Claude') {
-      if (claudePluginCmd) {
-        return {
-          stepOne: 'Claude Code: run the official plugin command above.',
-          stepTwo: 'Claude Desktop / Claude.ai: Save to My Kit and connect Skilltome MCP once in Settings → Connectors.',
-        };
-      }
       if (singleHasSkillMd) {
         return {
-          stepOne: 'Claude Desktop / Claude.ai: tap Download .skill and upload it in Settings → Capabilities → Skills (or Save to My Kit with Skilltome MCP).',
-          stepTwo: 'Claude Code CLI: open CLI command below to install into .agents/skills/ & .claude/skills/.',
+          stepOne:
+            'Tap Download .skill. In Claude, open Plugins → Add → Upload plugin and choose the file. If your sidebar says Customize instead, go to Customize → Skills → + → Create skill → Upload a skill.',
+          stepTwo:
+            'In Settings → Capabilities, make sure Code execution and file creation is on (some accounts call it Create and edit files). If Claude asks for a ZIP, rename .skill to .zip.',
         };
       }
       return {
-        stepOne: 'Save to My Kit and connect Skilltome MCP once in Claude Settings → Connectors, or tap Download .zip.',
-        stepTwo: 'Claude Code CLI: open CLI command below to install locally.',
+        stepOne: `Save to My Kit. Then in Claude, open Connectors, click Add → Add custom connector, and paste ${SKILLTOME_MCP_URL}/personal. You only do this once.`,
+        stepTwo: `Ask Claude to load ${primaryItem.storefront.displayName} from your Kit.`,
       };
     }
 
@@ -361,12 +347,18 @@ export function InstallPopover({
     if (isVerifiedExternalLink) {
       return {
         stepOne: `Tap "${singleAction?.label}" above to open the native ${activeLabel} install dialog.`,
-        stepTwo: `Or install locally into ${nativeMeta.skillsDir} via CLI.`,
+        stepTwo: 'Or save to My Kit to load it through your Skilltome connection.',
+      };
+    }
+    if (singleHasSkillMd) {
+      return {
+        stepOne: `Tap Download .skill, rename the end of the file to .zip, and open it. Move the folder inside into ${nativeMeta.skillsDir} in your project.`,
+        stepTwo: `Or save to My Kit, connect Skilltome (${SKILLTOME_MCP_URL}/personal), and ask ${activeLabel} to load it.`,
       };
     }
     return {
-      stepOne: `Run the CLI command above to install into ${nativeMeta.skillsDir} (or Save to My Kit for Skilltome MCP).`,
-      stepTwo: 'Check installation and updates anytime with npx skilltome doctor.',
+      stepOne: `Save to My Kit, then connect Skilltome once: add ${SKILLTOME_MCP_URL}/personal in ${nativeMeta.configFile}.`,
+      stepTwo: `Ask ${activeLabel} to load ${primaryItem.storefront.displayName} from your Kit.`,
     };
   })();
 
@@ -528,46 +520,15 @@ export function InstallPopover({
               </div>
             )}
 
-            {primaryItem.type === 'mcp' && !singleRemoteUrl && !singleMcpbHref && (
-              <div className="fm-option-row" style={{ flex: '1 1 260px' }}>
-                <code>{cliCommand}</code>
-                <button
-                  type="button"
-                  className="fm-copy-icon-btn"
-                  aria-label="Terminal command"
-                  onClick={() => writeClipboard(cliCommand, 'cli-primary')}
-                >
-                  {copiedKey === 'cli-primary' ? <CheckGlyph /> : <ClipboardGlyph />}
-                </button>
-              </div>
-            )}
-
-            {claudePluginCmd && !isVerifiedExternalLink && (
-              <div className="fm-option-row" style={{ flex: '1 1 260px' }}>
-                <code>{claudePluginCmd}</code>
-                <button
-                  type="button"
-                  className="fm-copy-icon-btn"
-                  aria-label="Official Claude plugin command"
-                  onClick={() => writeClipboard(claudePluginCmd, 'claude-plugin-cmd')}
-                >
-                  {copiedKey === 'claude-plugin-cmd' ? <CheckGlyph /> : <ClipboardGlyph />}
-                </button>
-              </div>
-            )}
-
-            {showDevCliRow && (
-              <div className="fm-option-row" style={{ flex: '1 1 260px' }}>
-                <code>{cliCommand}</code>
-                <button
-                  type="button"
-                  className="fm-copy-icon-btn"
-                  aria-label="Terminal command"
-                  onClick={() => writeClipboard(cliCommand, 'dev-cli-primary')}
-                >
-                  {copiedKey === 'dev-cli-primary' ? <CheckGlyph /> : <ClipboardGlyph />}
-                </button>
-              </div>
+            {showSourceSetupLink && sourceUrl && (
+              <a
+                href={sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="fm-btn-primary"
+              >
+                Open setup page ↗
+              </a>
             )}
 
             {showGrokBlueprintLink && (
@@ -585,13 +546,12 @@ export function InstallPopover({
               <button
                 type="button"
                 className={
+                  !archiveLeads &&
                   !isVerifiedExternalLink &&
                   singleAction.kind !== 'download' &&
                   !singleRemoteUrl &&
-                  !claudePluginCmd &&
-                  !showDevCliRow &&
                   !showGrokBlueprintLink &&
-                  !(primaryItem.type === 'mcp' && !singleMcpbHref)
+                  !showSourceSetupLink
                     ? 'fm-btn-primary'
                     : 'fm-btn-glass'
                 }
@@ -617,14 +577,13 @@ export function InstallPopover({
             {showArchiveButton &&
               (() => {
                 const archiveIsPrimary =
-                  !isVerifiedExternalLink &&
+                  archiveLeads ||
+                  (!isVerifiedExternalLink &&
                   singleAction.kind !== 'download' &&
                   !singleRemoteUrl &&
-                  !claudePluginCmd &&
-                  !showDevCliRow &&
                   !showGrokBlueprintLink &&
-                  !(primaryItem.type === 'mcp' && !singleMcpbHref) &&
-                  !onToggleKit;
+                  !showSourceSetupLink &&
+                  !onToggleKit);
                 const cls = archiveIsPrimary ? 'fm-btn-primary' : 'fm-btn-glass';
                 return singleHasSkillMd ? (
                   <a
@@ -737,7 +696,7 @@ export function InstallPopover({
           aria-expanded={showMoreOptions}
           onClick={() => setShowMoreOptions((v) => !v)}
         >
-          <span>{singleIsMarketplace ? 'More options' : 'CLI command & short link'}</span>
+          <span>More options</span>
           <span aria-hidden="true">{showMoreOptions ? '▴' : '▾'}</span>
         </button>
 
@@ -755,20 +714,6 @@ export function InstallPopover({
                   }
                 >
                   {copiedKey === 'short-url' ? <CheckGlyph /> : <ClipboardGlyph />}
-                </button>
-              </div>
-            )}
-
-            {!singleIsMarketplace && (
-              <div className="fm-option-row">
-                <code>{cliCommand}</code>
-                <button
-                  type="button"
-                  className="fm-copy-icon-btn"
-                  aria-label="Terminal command"
-                  onClick={() => writeClipboard(cliCommand, 'cli-cmd')}
-                >
-                  {copiedKey === 'cli-cmd' ? <CheckGlyph /> : <ClipboardGlyph />}
                 </button>
               </div>
             )}

@@ -69,6 +69,19 @@ describe('@skilltome/web storefront contracts', () => {
     assert.match(src, /AI_APPS\s*=\s*\[\s*'Claude',\s*'ChatGPT',\s*'Antigravity',\s*'Codex',\s*'Grokbot'\s*\]/);
   });
 
+  it('ability pages show in-app steps, never a terminal command or the old Claude path', async () => {
+    const src = fs.readFileSync(path.join(webRoot, 'src/components/InstallPopover.tsx'), 'utf8');
+    assert.equal(/npx |buildCliCommand|CLI command|claude plugin install/i.test(src), false);
+    assert.equal(src.includes('Settings → Capabilities → Skills'), false);
+    assert.match(src, /Plugins → Add → Upload plugin/);
+
+    const { renderShortAbilityDocument } = await import('../src/lib/short-doc.ts');
+    const catalog = JSON.parse(fs.readFileSync(path.join(webRoot, 'src/data/catalog.json'), 'utf8'));
+    for (const item of catalog.items) {
+      assert.equal(renderShortAbilityDocument(item).includes('npx '), false, `Terminal command in /s/${item.id}`);
+    }
+  });
+
   it('security-reports.json includes real NVIDIA SkillSpector reports for source-scanned Git abilities (excluding hosted pointers)', () => {
     const catalog = JSON.parse(fs.readFileSync(path.join(webRoot, 'src/data/catalog.json'), 'utf8'));
     const gitItems = catalog.items.filter((i) => (i.source?.kind ?? 'git') === 'git');
@@ -817,8 +830,8 @@ describe('@skilltome/web storefront contracts', () => {
     assert.ok(popoverSrc.includes('Download .skill'), 'Expected Download .skill label in InstallPopover.tsx');
     assert.ok(popoverSrc.includes('Download .zip'), 'Expected Download .zip label in InstallPopover.tsx');
     assert.ok(
-      popoverSrc.includes('CLI command & short link'),
-      'Expected CLI command & short link disclosure label in InstallPopover.tsx'
+      popoverSrc.includes('<span>More options</span>'),
+      'Expected More options disclosure label in InstallPopover.tsx'
     );
     const popoverIdx = tabsSrc.indexOf('<InstallPopover');
     const logoStripIdx = tabsSrc.indexOf('fm-logo-strip');
