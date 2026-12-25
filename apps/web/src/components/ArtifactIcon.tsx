@@ -48,8 +48,8 @@ export function ArtifactIcon({ seed, idSuffix = 'a' }: { seed: ArtifactSeed; idS
           <defs>
             <linearGradient id={`g-${uid}`} x1="14" y1="10" x2="52" y2="54" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stopColor="oklch(1 0 0)" stopOpacity="0.95" />
-              <stop offset="55%" stopColor="oklch(0.92 0.04 165)" stopOpacity="0.76" />
-              <stop offset="100%" stopColor="oklch(0.75 0.07 165)" stopOpacity="0.58" />
+              <stop offset="55%" stopColor="oklch(0.92 0.015 255)" stopOpacity="0.76" />
+              <stop offset="100%" stopColor="oklch(0.75 0.03 255)" stopOpacity="0.58" />
             </linearGradient>
           </defs>
           <path d="M32 10L52 22V42L32 54L12 42V22L32 10Z" fill={`url(#g-${uid})`} stroke="oklch(1 0 0 / 0.9)" strokeWidth="1.2" />
