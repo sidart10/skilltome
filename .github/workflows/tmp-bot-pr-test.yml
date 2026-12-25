@@ -1,0 +1,23 @@
+name: Temporary bot PR test
+on:
+  push:
+    branches: ['test/bot-pr-required-checks']
+permissions: {}
+jobs:
+  open:
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Open PR and start the required checks as discovery does
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          URL=$(gh pr create --draft --base main --head "$BRANCH" --title "test: bot PR required checks (do not merge)" --body "Temporary check that a rejected listing blocks a bot-opened PR. Will be closed.")
+          gh workflow run pr-gate.yml --ref "$BRANCH"
+          gh workflow run inspect-pr.yml --ref main -f pr_number="${URL##*/}"
