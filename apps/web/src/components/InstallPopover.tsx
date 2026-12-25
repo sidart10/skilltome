@@ -289,6 +289,20 @@ export function InstallPopover({
       };
     }
 
+    if (isUnsupportedOnApp) {
+      const kindWord = typeShortLabel(primaryItem.type).toLowerCase();
+      if (activeApp === 'Grokbot') {
+        return {
+          stepOne: `Grok Bot runs cloud Bots, Plugins, Remote MCP connectors, and Routines rather than standalone ${kindWord}s.`,
+          stepTwo: 'Browse Grokbot above to add official Bots & Plugins directly in one tap — no My Kit needed.',
+        };
+      }
+      return {
+        stepOne: `This ${kindWord} isn't built for ${activeLabel}.`,
+        stepTwo: `Switch to a supported platform tab above or browse ${activeLabel} abilities.`,
+      };
+    }
+
     if (activeApp === 'Claude') {
       if (singleHasSkillMd) {
         return {
@@ -314,20 +328,6 @@ export function InstallPopover({
       return {
         stepOne: `Connect ${SKILLTOME_MCP_URL}/personal once in ChatGPT Settings → Apps & Connectors, then Save to My Kit.`,
         stepTwo: 'Or open the short link below to paste the instructions directly into a ChatGPT chat or Custom GPT.',
-      };
-    }
-
-    if (isUnsupportedOnApp) {
-      const kindWord = typeShortLabel(primaryItem.type).toLowerCase();
-      if (activeApp === 'Grokbot') {
-        return {
-          stepOne: `Grok Bot runs cloud Bots, Plugins, Remote MCP connectors, and Routines rather than standalone ${kindWord}s.`,
-          stepTwo: 'Browse Grokbot above to add official Bots & Plugins directly in one tap — no My Kit needed.',
-        };
-      }
-      return {
-        stepOne: `This ${kindWord} isn't built for ${activeLabel}.`,
-        stepTwo: `Switch to a supported platform tab above or browse ${activeLabel} abilities.`,
       };
     }
 
