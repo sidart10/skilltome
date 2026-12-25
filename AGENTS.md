@@ -59,7 +59,10 @@ gh issue list --state open                  # Browse open tickets (GitHub Issues
 
 - `docs/README.md`: full documentation index
 - `docs/onboarding.md`: Day-1 contributor guide and local dev setup
-- `docs/architecture.md`: monorepo map, pipelines, runtime topology, and CI workflows
+- `docs/architecture.md`: product/feature map, monorepo packages, runtime boundaries, and CI workflows
+- `docs/flows.md`, `docs/permissions.md`, `docs/variables.md`: load-bearing flows, access matrix + 25 D1 tables, and env/secrets map
+- `docs/cron.md`, `docs/seo.md`, `docs/emails.md`: scheduled jobs, static SEO/agent feeds, and alert notification paths
+- `apps/mcp-worker/README.md`: Worker hosting, 15-file module map, migrations, and local smoke checks
 - `CONTRIBUTING.md`: tickets (GitHub Issues), label taxonomy, branching, PR rules, and merge checks
 - `CONTEXT.md`: domain terms and locked architecture decisions
 - `DEPLOY.md`: deploy, release and rollback runbook

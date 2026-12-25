@@ -6,7 +6,13 @@ Central map for navigating Skilltome's documentation, architecture, contracts, o
 
 - [Day-1 Onboarding Guide](onboarding.md) — Prerequisites, local setup, running the site & Worker, agent harness overview, and common pitfalls.
 - [Contributing & Tickets](../CONTRIBUTING.md) — Where tickets live (GitHub Issues), label taxonomy, branching, PR split rules, and merge checks.
-- [System Architecture](architecture.md) — Monorepo package map, catalog/verification pipeline, runtime topology, and CI/CD workflows.
+- [System Architecture](architecture.md) — Product & feature map, monorepo packages, verification pipeline, runtime boundaries, live vs. gated status, and CI/CD workflows.
+- [Load-Bearing Flows](flows.md) — Step-by-step security and operational journeys across site, Worker, D1, and external providers.
+- [Permissions & Data Isolation](permissions.md) — Actor/credential matrix, `allowOAuth` boundary, and 25-table D1 ownership model.
+- [Configuration & Secrets](variables.md) — Every Worker var/binding/secret, GitHub Actions secret/var, feature flag, and rotation note.
+- [Scheduled Work & Cron](cron.md) — All 4 Cloudflare Cron triggers, 2 GitHub Actions schedules, idempotency, and run monitoring.
+- [SEO, Previews & Agent Feeds](seo.md) — Static prerender strategy, route matrix, security headers, and `/llms*.txt` / `/s/<id>` feeds.
+- [Email & Alert Paths](emails.md) — Transactional status (none sent), GitHub-first critical alerts, optional AgentMail hook, and `hello@skilltome.xyz`.
 
 ## Domain & Architecture Decisions (ADRs)
 
@@ -27,6 +33,7 @@ Central map for navigating Skilltome's documentation, architecture, contracts, o
 
 ## Package & Directory READMEs
 
+- [MCP Worker & Backend (`apps/mcp-worker`)](../apps/mcp-worker/README.md) — Hosting, 15-file module map, 9 D1 migrations, local dev, and `curl` smoke tests.
 - [Storefront (`apps/web`)](../apps/web/README.md) — Astro 5 + React 19 storefront dev/build/test reference.
 - [Design Kit (`packages/design-kit`)](../packages/design-kit/README.md) — OKLCH Liquid Glass design tokens, dark-mode parity, and WCAG contrast rules.
 - [Registry (`registry`)](../registry/README.md) — Pointer-only manifest layout, allowed source kinds, and licensing rules.
