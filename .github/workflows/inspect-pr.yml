@@ -1,58 +1,38 @@
 name: Skilltome PR Inspection Gate
 
 on:
-  pull_request:
-    paths:
-      - 'registry/**'
-      - 'packages/schema/**'
-      - 'packages/inspector/**'
-      - 'packages/catalog/**'
-      - 'packages/crawler/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.github/workflows/inspect-pr.yml'
+  # No path filter: main requires this check, so it must report on every PR.
+  pull_request: {}
+  # GitHub holds pull_request runs for PRs opened with GITHUB_TOKEN, so the discovery and
+  # submission workflows start this from main and it reports on the PR head commit.
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: 'Pull request to inspect'
+        required: true
+        type: string
 
 permissions: {}
 
 jobs:
-  # Job 1: Run PR code test suite with zero secrets and zero write tokens
-  test_pr:
-    permissions:
-      contents: read
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Checkout PR head (no persisted credentials)
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - name: Setup Node.js 22
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: '22'
-          cache: 'npm'
-
-      - name: Install Node workspaces
-        run: npm ci
-
-      - name: Run full workspace test suite
-        run: npm test
-
-  # Job 2: Run TRUSTED base-branch inspector against ONLY extracted PR registry JSON files
+  # Job 1: Run TRUSTED base-branch inspector against ONLY extracted PR registry JSON files
+  # (pr-gate.yml runs the test suite on every PR)
   inspect_manifests:
+    name: Registry Inspection
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     permissions:
       contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 25
     outputs:
+      head_sha: ${{ steps.extract.outputs.head_sha }}
       report_ready: ${{ steps.pr_inspect.outputs.report_ready }}
       inspect_passed: ${{ steps.pr_inspect.outputs.inspect_passed }}
     steps:
       - name: Checkout trusted base branch (no persisted credentials)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ github.base_ref }}
+          ref: ${{ github.base_ref || 'main' }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -66,7 +46,7 @@ jobs:
         id: extract
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
         run: |
           if ! [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
             echo "Invalid PR number." >&2
@@ -78,6 +58,7 @@ jobs:
           export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic ${AUTH_B64}"
           git fetch --no-tags origin "refs/pull/${PR_NUMBER}/head"
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 AUTH_B64
+          echo "head_sha=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_OUTPUT"
 
           ALL_CHANGED=$(git diff --name-only --no-renames HEAD...FETCH_HEAD)
           HAS_REGISTRY="false"
@@ -186,10 +167,38 @@ jobs:
         if: steps.extract.outputs.has_manifests == 'true' && steps.pr_inspect.outputs.inspect_passed != 'true'
         run: exit 1
 
+  # Job 2: Checks from dispatched runs do not count toward a PR, so set the same-named commit status
+  report_status:
+    needs: inspect_manifests
+    if: always() && github.event_name == 'workflow_dispatch' && needs.inspect_manifests.outputs.head_sha != ''
+    permissions:
+      statuses: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Report the inspection result on the PR head commit
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          HEAD_SHA: ${{ needs.inspect_manifests.outputs.head_sha }}
+          RESULT: ${{ needs.inspect_manifests.result }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const passed = process.env.RESULT === 'success';
+            await github.rest.repos.createCommitStatus({
+              owner,
+              repo,
+              sha: process.env.HEAD_SHA,
+              state: passed ? 'success' : 'failure',
+              context: 'Registry Inspection',
+              description: passed ? 'All changed listings passed' : 'Inspection did not pass; see the run',
+              target_url: `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`,
+            });
+
   # Job 3: Post sanitized inspection report comment from a separate job with pull-requests: write only
   comment:
     needs: inspect_manifests
-    if: always() && github.event_name == 'pull_request' && needs.inspect_manifests.outputs.report_ready == 'true'
+    if: always() && needs.inspect_manifests.outputs.report_ready == 'true'
     permissions:
       pull-requests: write
     runs-on: ubuntu-latest
@@ -203,6 +212,8 @@ jobs:
 
       - name: Post or update PR inspection comment
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
         with:
           script: |
             const fs = require('fs');
@@ -214,6 +225,7 @@ jobs:
             }
             const body = fs.readFileSync(reportPath, 'utf8');
             const marker = '<!-- skilltome-inspect-report:v1 -->';
+            const issueNumber = Number(process.env.PR_NUMBER);
             if (!body.startsWith(marker)) {
               core.warning('Inspection report missing expected marker; refusing to post comment.');
               return;
@@ -222,7 +234,7 @@ jobs:
               const comments = await github.paginate(github.rest.issues.listComments, {
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                issue_number: context.issue.number,
+                issue_number: issueNumber,
               });
               const existing = comments.find(
                 (c) =>
@@ -242,7 +254,7 @@ jobs:
                 await github.rest.issues.createComment({
                   owner: context.repo.owner,
                   repo: context.repo.repo,
-                  issue_number: context.issue.number,
+                  issue_number: issueNumber,
                   body,
                 });
               }
