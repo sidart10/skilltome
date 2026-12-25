@@ -18,7 +18,7 @@ Use this workflow when investigating MCP client issues, OAuth 2.1 rotation/sessi
    - `curl -sS -i -X POST https://mcp.skilltome.xyz/mcp/personal -H "content-type: application/json" -d '{"jsonrpc":"2.0","id":1,"method":"ping"}'` — expect HTTP `401` with `WWW-Authenticate` header.
    - `curl -sS https://mcp.skilltome.xyz/api/v1/auth/providers`
 3. **Verify D1 migrations (read-only):**
-   - `/opt/homebrew/bin/wrangler d1 migrations list skilltome-db --config apps/mcp-worker/wrangler.jsonc --remote`
+   - `wrangler d1 migrations list skilltome-db --config apps/mcp-worker/wrangler.jsonc --remote` (use installed `wrangler`, e.g., `/opt/homebrew/bin/wrangler` on Apple Silicon Homebrew, never `npx wrangler`).
    - Never run destructive queries or mutate user/Kit rows without explicit confirmation.
 4. **Verify client contract parity:**
    - Cross-check tool names, error layers, grace windows (`30s` leeway / `60s` access grace / `90d` sliding refresh), and `allowOAuth` boundary against `docs/mcp-contract.md` and `docs/mcp-distribution.md`.

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Submit an ability via web form
+    url: https://skilltome.xyz/submit
+    about: Pre-fills a schema-valid pointer manifest for the Skilltome registry.
+  - name: Documentation Index
+    url: https://github.com/sidart10/skilltome/blob/main/docs/README.md
+    about: Start here for onboarding, architecture, ADRs, and contribution guidelines.

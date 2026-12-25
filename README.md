@@ -22,14 +22,27 @@ The open-source resource hub &amp; directory for AI agents — curated skills, p
 | `packages/schema` | `@skilltome/schema` | Canonical pointer-manifest contract, permissive SPDX rules, and strict validator |
 | `packages/design-kit` | `@skilltome/design-kit` | Canonical 3-file OKLCH Liquid Glass design system (`tokens.css`, `kit.css`, `README.md`) |
 | `packages/inspector` | `@skilltome/inspector` | Stage 1 (SkillSpector + SkillEvaluator + SPDX) & Stage 2 (Agentic Security + Anti-Slop) runner |
+| `packages/catalog` | `@skilltome/catalog` | Materializer, catalog compiler, PR inspector, issue ingester, and upstream drift checker |
+| `packages/crawler` | `@skilltome/crawler` | Scheduled discovery crawler, trust-tier classifier, and canonical deduplication |
 | `packages/cli` | `skilltome` | Multi-agent CLI package manager & lockfile (`skilltome.lock.json`) |
 | `apps/web` | `@skilltome/web` | Astro 5 + React 19 + Tailwind v4 storefront on Cloudflare Pages |
 | `apps/mcp-worker` | `@skilltome/mcp-worker` | Stateless Cloudflare Worker MCP server for agent-native discovery |
-| `registry/` | — | Pointer-first `source.json` catalog manifests (zero vendored third-party code) |
+| `scripts/` | — | Smoke tests, Anthropic OIDC helper, rollback dry-run, and scaling benchmarks |
+| `registry/` | — | Pointer-first JSON catalog manifests (zero vendored third-party code) |
 
-## Quick Commands
+## Documentation & Contributing
+
+- **Documentation Index:** [docs/README.md](docs/README.md)
+- **Day-1 Onboarding:** [docs/onboarding.md](docs/onboarding.md)
+- **Architecture & Data Flows:** [docs/architecture.md](docs/architecture.md)
+- **Contributing & Tickets:** [CONTRIBUTING.md](CONTRIBUTING.md) · [GitHub Issues](https://github.com/sidart10/skilltome/issues)
+- **AI Agent Harness:** [AGENTS.md](AGENTS.md) (rules in `.agents/rules/`, skills in `.agents/skills/`)
+
+## Developer Quick Commands
 
 ```bash
 npm install
-npm test
+npm run build -w @skilltome/web   # build storefront and check CSP hashes
+npm test                           # run tests across all 8 workspaces
+npm run dev -w @skilltome/web      # local storefront at http://127.0.0.1:4321
 ```
