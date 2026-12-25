@@ -1,9 +1,9 @@
-export const LEGAL_OPERATOR = 'Sid Dani';
+export const LEGAL_OPERATOR = 'Skilltome';
 export const LEGAL_SERVICE_NAME = 'Skilltome';
 export const LEGAL_CONTACT_EMAIL = 'hello@skilltome.xyz';
 export const LEGAL_GOVERNING_LAW = 'State of California, United States';
-export const LEGAL_LAST_UPDATED = 'December 21, 2026';
-export const LEGAL_LAST_UPDATED_ISO = '2026-12-21';
+export const LEGAL_LAST_UPDATED = 'December 24, 2026';
+export const LEGAL_LAST_UPDATED_ISO = '2026-12-24';
 export const LEGAL_ISSUES_URL = 'https://github.com/sidart10/skilltome/issues';
 
 /**

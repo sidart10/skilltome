@@ -1399,6 +1399,21 @@ describe('@skilltome/mcp-worker — Wave 2 Better Auth, Cloud Kit, MCP tokens & 
     assert.equal(consentRes.status, 200);
     assert.equal(db.users.get(TEST_USER.id).legal_version, '2026-12-21');
 
+    const consentResV2 = await worker.fetch(
+      new Request('https://mcp.skilltome.xyz/api/v1/account/consent', {
+        method: 'POST',
+        headers: {
+          cookie: 'session=alice',
+          origin: 'https://skilltome.xyz',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ accepted: true, legalVersion: '2026-12-24' }),
+      }),
+      env
+    );
+    assert.equal(consentResV2.status, 200);
+    assert.equal(db.users.get(TEST_USER.id).legal_version, '2026-12-24');
+
     // Durable rate limit window start must stay anchored (no sliding lockout)
     const rlDb = createMemoryD1();
     const { checkDurableRateLimit } = await import('../src/telemetry.js');
