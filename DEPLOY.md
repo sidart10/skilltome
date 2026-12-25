@@ -49,6 +49,7 @@ npm run stage:npm -w @skilltome/cli
 
 ## 6. Automated Workflows & Cloud Orchestration
 
+- `main` requires two checks on every PR: `Test, Build, CSP & CLI Stage` (`pr-gate.yml`) and `Registry Inspection` (`inspect-pr.yml`). Bot PRs start both by dispatch, and each reports back as a commit status.
 - Push to `main` activates PR gates (`pr-gate.yml`, `inspect-pr.yml`, `generated-files-guard.yml`), daily production smoke checks (`prod-smoke-test.yml`), and weekly upstream SHA drift reporting (`upstream-outdated.yml`).
 - **Cloudflare Cron Triggers (`apps/mcp-worker/wrangler.jsonc`):**
   - `0 3 * * *` — daily session/token/telemetry cleanup.

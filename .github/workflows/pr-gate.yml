@@ -46,3 +46,30 @@ jobs:
           node packages/cli/scripts/stage-npm-package.mjs --out "$STAGE_DIR"
           (cd "$STAGE_DIR" && npm pack --dry-run)
           rm -rf "$STAGE_DIR"
+
+  # Checks from dispatched runs do not count toward a PR, so set the same-named commit status
+  report_status:
+    needs: verify
+    if: always() && github.event_name == 'workflow_dispatch'
+    permissions:
+      statuses: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Report the gate result on the branch head commit
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          RESULT: ${{ needs.verify.result }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const passed = process.env.RESULT === 'success';
+            await github.rest.repos.createCommitStatus({
+              owner,
+              repo,
+              sha: context.sha,
+              state: passed ? 'success' : 'failure',
+              context: 'Test, Build, CSP & CLI Stage',
+              description: passed ? 'Tests and builds passed' : 'Gate did not pass; see the run',
+              target_url: `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`,
+            });

@@ -400,8 +400,9 @@ jobs:
             PR_NUM=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
           fi
 
-          # main requires this check, and PRs opened with GITHUB_TOKEN do not start it.
+          # main requires these checks, and GitHub holds them on PRs opened with GITHUB_TOKEN.
           gh workflow run pr-gate.yml --ref "$BRANCH"
+          gh workflow run inspect-pr.yml --ref main -f pr_number="$PR_NUM"
 
           # Independently re-verify gate artifact, manifest Tier A allowlist, budget, repo var, AND live D1 flag
           D1_AUTO_MERGE="false"

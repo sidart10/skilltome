@@ -1049,20 +1049,30 @@ export function ok() { return true; }
     assert.equal(inspectPr.text.includes('exchange-anthropic-oidc.mjs'), false);
   });
 
-  it('bot-opened PRs start the check that main requires', () => {
+  it('bot-opened PRs start and report the checks that main requires', () => {
     const read = (name) => fs.readFileSync(path.join(appRoot, '.github/workflows', name), 'utf8');
     const gate = read('pr-gate.yml');
     assert.match(gate, /^  workflow_dispatch:/m);
     // Branch protection on main matches this job name exactly.
     assert.match(gate, /^    name: Test, Build, CSP & CLI Stage$/m);
+    assert.match(gate, /context: 'Test, Build, CSP & CLI Stage'/);
+    const inspect = read('inspect-pr.yml');
+    assert.match(inspect, /^  workflow_dispatch:/m);
+    assert.match(inspect, /^  pull_request: \{\}$/m, 'a required check must report on every PR, so no path filter');
+    assert.match(inspect, /^    name: Registry Inspection$/m);
+    assert.match(inspect, /context: 'Registry Inspection'/);
     for (const name of ['discover-catalog.yml', 'ingest-submission.yml']) {
       const wf = read(name);
       const create = wf.indexOf('gh pr create');
       const start = wf.indexOf('gh workflow run pr-gate.yml --ref "$BRANCH"');
       assert.ok(create > 0 && start > create, `${name} must start pr-gate.yml after opening its PR`);
       assert.match(wf, /^      actions: write$/m, `${name} needs actions: write to start pr-gate.yml`);
+      const startInspect = wf.indexOf('gh workflow run inspect-pr.yml --ref main -f pr_number=');
+      assert.ok(startInspect > create, `${name} must start inspect-pr.yml from main after opening its PR`);
       const merge = wf.indexOf('gh pr merge');
-      if (merge !== -1) assert.ok(start < merge, `${name} must start pr-gate.yml before asking to merge`);
+      if (merge !== -1) {
+        assert.ok(start < merge && startInspect < merge, `${name} must start both checks before asking to merge`);
+      }
     }
   });
 
