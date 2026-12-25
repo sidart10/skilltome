@@ -127,7 +127,7 @@ export function renderCompactLlmsTxt(
     `## Curated Starter Kits (${starterKits.length})`,
     ...starterKits.map(
       (kit) =>
-        `- [${kit.name}](/kit?id=${kit.slug}) (${kit.items.length} abilities, \`npx skilltome sync --kit ${kit.slug}\`): ${kit.tagline}`
+        `- [${kit.name}](/kit?id=${kit.slug}) (${kit.items.length} abilities): ${kit.tagline}`
     ),
     '',
   ];

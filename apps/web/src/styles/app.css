@@ -661,20 +661,6 @@ body {
   color: var(--fm-ink);
 }
 
-.fm-cli-row {
-  display: flex;
-  align-items: center;
-  gap: var(--fm-space-2);
-}
-
-.fm-cli-cmd {
-  flex: 1 1 auto;
-  min-width: 0;
-  max-width: 100%;
-  overflow-x: auto;
-  white-space: nowrap;
-}
-
 /* My Kit Tray */
 .fm-kit-tray {
   margin-bottom: var(--fm-space-5);
@@ -1012,23 +998,6 @@ body {
   word-break: break-all;
 }
 
-.fm-cli-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fm-space-2);
-}
-
-.fm-setup-cli-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--fm-space-3);
-  padding: 10px 14px;
-  border-radius: var(--fm-radius-stage);
-  background: var(--fm-glass);
-  border: 1px solid var(--fm-glass-edge);
-}
-
 /* Platform Logos & Compact Compatibility Grid */
 .fm-pill-tab {
   display: inline-flex;
@@ -1205,13 +1174,6 @@ body {
   .fm-glass-filter-group .fm-dd:nth-child(2) .fm-dd-menu {
     left: auto;
     right: 0;
-  }
-  .fm-setup-cli-row {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .fm-cli-row {
-    flex-wrap: wrap;
   }
 }
 
@@ -3429,8 +3391,7 @@ body {
     right: 12px;
     max-width: none;
   }
-  .fm-mcp-endpoint-row,
-  .fm-setup-cli-row {
+  .fm-mcp-endpoint-row {
     flex-direction: column;
     align-items: stretch;
     gap: var(--fm-space-2);

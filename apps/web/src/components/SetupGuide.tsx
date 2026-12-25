@@ -9,28 +9,19 @@ const CLIENTS = [
   {
     id: 'claude',
     label: 'Claude Desktop / Claude.ai',
-    path: 'Settings → Connectors (or claude_desktop_config.json via mcp-remote)',
-    snippet: JSON.stringify(
-      {
-        mcpServers: {
-          skilltome: {
-            command: 'npx',
-            args: ['-y', 'mcp-remote', MCP_URL],
-          },
-          'skilltome-personal': {
-            command: 'npx',
-            args: ['-y', 'mcp-remote', PERSONAL_MCP_URL],
-          },
-        },
-      },
-      null,
-      2
-    ),
+    path: 'Connectors → Add → Add custom connector',
+    snippet: PERSONAL_MCP_URL,
+    signInSteps: [
+      'In Claude, open Connectors, click Add, then choose Add custom connector.',
+      'Paste the address above and follow the prompts.',
+      'Press Allow on the Skilltome page that opens in your browser.',
+    ],
+    signInNote: 'You only do this once.',
   },
   {
     id: 'claude-code',
     label: 'Claude Code',
-    path: '.mcp.json (or: claude mcp add --transport http skilltome https://mcp.skilltome.xyz/mcp)',
+    path: '.mcp.json',
     snippet: JSON.stringify(
       {
         mcpServers: {
@@ -123,7 +114,7 @@ const MCP_TOOLS = [
   },
   {
     name: 'get_install_guide',
-    desc: 'Public · Get tailored download, MCP snippet, and CLI commands per platform.',
+    desc: 'Public · Get the download, steps, and connection settings for your app.',
   },
   {
     name: 'load_ability',
@@ -131,7 +122,7 @@ const MCP_TOOLS = [
   },
   {
     name: 'get_my_kit',
-    desc: 'OAuth (kit:read) or token · Read your cloud-synced Kit, share URL, and 1-line CLI sync command.',
+    desc: 'OAuth (kit:read) or token · Read your cloud-synced Kit and share URL.',
   },
   {
     name: 'save_to_kit',
@@ -141,14 +132,6 @@ const MCP_TOOLS = [
     name: 'remove_from_kit',
     desc: 'OAuth (kit:write) or token · Remove an ability id from your personal cloud Kit.',
   },
-];
-
-const CLI_COMMANDS = [
-  { cmd: 'npx skilltome search "video"', desc: 'Search verified abilities from your terminal' },
-  { cmd: 'npx skilltome inspect studio-designer', desc: 'Inspect license, pinned SHA, and harness compatibility' },
-  { cmd: 'npx skilltome add studio-designer --agent antigravity', desc: 'Install canonically into .agents/skills/ + bridge into your harness' },
-  { cmd: 'npx skilltome sync', desc: 'Reproduce exact pinned versions from skilltome.lock.json' },
-  { cmd: 'npx skilltome doctor', desc: 'Verify symlinks, lockfile SHAs, and MCP config health' },
 ];
 
 export default function SetupGuide() {
@@ -303,7 +286,7 @@ export default function SetupGuide() {
           ))}
         </div>
 
-        <div className="fm-sheet-by">Config file: {current.path}</div>
+        <div className="fm-sheet-by">Where it goes: {current.path}</div>
         <div className="fm-code-block">{current.snippet}</div>
         <div className="fm-sheet-actions">
           <button
@@ -311,7 +294,13 @@ export default function SetupGuide() {
             className="fm-btn-primary"
             onClick={() => copy(current.snippet, 'mcp-json')}
           >
-            {copiedKey === 'mcp-json' ? 'Copied config' : `Copy ${current.label} config`}
+            {copiedKey === 'mcp-json'
+              ? current.id === 'claude'
+                ? 'Copied address'
+                : 'Copied config'
+              : current.id === 'claude'
+                ? 'Copy address'
+                : `Copy ${current.label} config`}
           </button>
           <button
             type="button"
@@ -367,14 +356,14 @@ export default function SetupGuide() {
 
       {/* 2. Everyday 1-Click Bundles */}
       <section className="fm-sheet fm-setup-card">
-        <h2 className="fm-sheet-title">2. Everyday 1-Click Bundles (No Terminal Needed)</h2>
+        <h2 className="fm-sheet-title">2. Or Download One at a Time</h2>
         <p className="fm-sheet-desc">
           Skills ship as downloadable <code>.skill</code> archives, other file-backed abilities ship as <code>.zip</code>, and supported MCP servers ship as <code>.mcpb</code> bundles with upstream licenses preserved.
         </p>
         <div className="fm-tool-grid">
           <div className="fm-sub-card">
             <div className="fm-item-title">Claude Desktop, Cowork &amp; Claude.ai</div>
-            <p className="fm-item-tagline">Click <strong>Open</strong> to save to My Kit for Skilltome MCP, or download <code>.skill</code> / <code>.mcpb</code> bundles directly.</p>
+            <p className="fm-item-tagline">Click <strong>Open</strong> to save to My Kit for Skilltome MCP, or download a <code>.skill</code> file and add it under Plugins → Add → Upload plugin.</p>
           </div>
           <div className="fm-sub-card">
             <div className="fm-item-title">ChatGPT</div>
@@ -383,30 +372,6 @@ export default function SetupGuide() {
         </div>
       </section>
 
-      {/* 3. Multi-Agent CLI */}
-      <section className="fm-sheet fm-setup-card">
-        <h2 className="fm-sheet-title">3. Multi-Agent CLI &amp; Lockfile (For Developers)</h2>
-        <p className="fm-sheet-desc">
-          Install once into <code>.agents/skills/</code> and bridge into Claude Code, Antigravity, Codex, Grok Build (Cursor), VS Code / Copilot, OpenCode, and Gemini CLI with SHA-1 blob verification and <code>skilltome.lock.json</code>.
-        </p>
-        <div className="fm-cli-list">
-          {CLI_COMMANDS.map((row) => (
-            <div key={row.cmd} className="fm-setup-cli-row">
-              <div>
-                <code className="fm-code-inline">{row.cmd}</code>
-                <div className="fm-sheet-by">{row.desc}</div>
-              </div>
-              <button
-                type="button"
-                className="fm-btn-glass"
-                onClick={() => copy(row.cmd, row.cmd)}
-              >
-                {copiedKey === row.cmd ? 'Copied' : 'Copy'}
-              </button>
-            </div>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }

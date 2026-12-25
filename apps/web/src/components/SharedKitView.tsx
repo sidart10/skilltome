@@ -8,14 +8,6 @@ export default function SharedKitView() {
   const [kit, setKit] = useState<CloudKit | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedApp, setSelectedApp] = useState<AiApp>('Claude');
-  const [copied, setCopied] = useState(false);
-  const copyTimerRef = React.useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-    };
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -35,16 +27,6 @@ export default function SharedKitView() {
       cancelled = true;
     };
   }, []);
-
-  async function copyCli() {
-    if (!kit) return;
-    try {
-      await navigator.clipboard.writeText(`npx skilltome sync --kit ${kit.slug}`);
-      setCopied(true);
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = window.setTimeout(() => setCopied(false), 1800);
-    } catch {}
-  }
 
   if (loading) {
     return (
@@ -103,9 +85,6 @@ export default function SharedKitView() {
               </p>
             )}
           </div>
-          <button type="button" className="fm-btn-glass" onClick={copyCli}>
-            {copied ? 'Ready to paste ✓' : 'Sync CLI'}
-          </button>
         </div>
 
         <div className="fm-install-bundle-list">

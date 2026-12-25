@@ -43,12 +43,9 @@ export default function StarterKitsGallery({ kits }: { kits: StarterKitEntry[] }
   const [user, setUser] = useState<AuthUser | null>(null);
   const [authLoaded, setAuthLoaded] = useState(false);
   const [savedStates, setSavedStates] = useState<Record<string, string>>({});
-  const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
-  const [copyFailedSlug, setCopyFailedSlug] = useState<string | null>(null);
   const modalRef = useRef<HTMLElement>(null);
   const lastFocusedRef = useRef<HTMLElement | null>(null);
   const saveTimersRef = useRef<Record<string, number>>({});
-  const copyTimerRef = useRef<number | null>(null);
 
   const activeKit = kits.find((k) => k.slug === activeSlug) ?? null;
 
@@ -69,7 +66,6 @@ export default function StarterKitsGallery({ kits }: { kits: StarterKitEntry[] }
       cancelled = true;
       window.removeEventListener('skilltome-auth-changed', handler);
       for (const id of Object.values(saveTimersRef.current)) window.clearTimeout(id);
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
     };
   }, []);
 
@@ -166,24 +162,6 @@ export default function StarterKitsGallery({ kits }: { kits: StarterKitEntry[] }
     }
   }
 
-  async function handleCopyCli(slug: string) {
-    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-    try {
-      if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
-      await navigator.clipboard.writeText(`npx skilltome sync --kit ${slug}`);
-      setCopyFailedSlug(null);
-      setCopiedSlug(slug);
-    } catch {
-      setCopiedSlug(null);
-      setCopyFailedSlug(slug);
-    }
-    copyTimerRef.current = window.setTimeout(() => {
-      setCopiedSlug((c) => (c === slug ? null : c));
-      setCopyFailedSlug((c) => (c === slug ? null : c));
-      copyTimerRef.current = null;
-    }, 1800);
-  }
-
   return (
     <div className="fm-kits-shell">
       <section className="fm-hero fm-kits-hero">
@@ -266,18 +244,6 @@ export default function StarterKitsGallery({ kits }: { kits: StarterKitEntry[] }
                 <a href={`/kit?id=${encodeURIComponent(kit.slug)}`} className="fm-link-subtle">
                   Share link →
                 </a>
-                <button
-                  type="button"
-                  className="fm-link-reset"
-                  aria-live="polite"
-                  onClick={() => handleCopyCli(kit.slug)}
-                >
-                  {copiedSlug === kit.slug
-                    ? 'Copied sync CLI ✓'
-                    : copyFailedSlug === kit.slug
-                      ? 'Copy unavailable'
-                      : 'Copy sync CLI'}
-                </button>
               </div>
             </div>
           </article>
@@ -351,10 +317,6 @@ export default function StarterKitsGallery({ kits }: { kits: StarterKitEntry[] }
                 title={`Install ${activeKit.name} (${activeKit.items.length})`}
               />
 
-              <details className="fm-disclosure">
-                <summary>Sync this entire Kit via CLI</summary>
-                <pre className="fm-code-block">{`npx skilltome sync --kit ${activeKit.slug}`}</pre>
-              </details>
             </div>
           </section>
         </div>

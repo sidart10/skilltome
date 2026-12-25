@@ -553,30 +553,6 @@ export default function AccountDashboard() {
           )}
         </div>
 
-        {kit && (
-          <div className="fm-cli-row">
-            <div className="fm-code-block fm-cli-cmd">
-              {kit.isPublic
-                ? `npx skilltome sync --kit ${kit.slug}`
-                : 'SKILLTOME_TOKEN=st_live_... npx skilltome sync --kit me'}
-            </div>
-            <button
-              type="button"
-              className="fm-btn-glass"
-              onClick={() =>
-                copy(
-                  kit.isPublic
-                    ? `npx skilltome sync --kit ${kit.slug}`
-                    : 'npx skilltome sync --kit me',
-                  'kit-cli'
-                )
-              }
-            >
-              {copiedKey === 'kit-cli' ? 'Copied' : 'Copy'}
-            </button>
-          </div>
-        )}
-
         {kit && kit.items.length > 0 ? (
           (() => {
             const statusMap = new Map<string, KitItemStatus>(
