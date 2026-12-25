@@ -157,11 +157,33 @@ const SLOP_PHRASES = [
   /world-class|cutting-edge|next-generation|game-changer/i,
 ];
 
+const ENV_FILE_EXFIL_RE = /\.env[\s\S]{0,120}(?:fetch|http|curl|post|webhook|discord|telegram)/i;
+
 const MALICIOUS_INTENT_PATTERNS = [
-  /\.env[\s\S]{0,120}(?:fetch|http|curl|post|webhook|discord|telegram)/i,
   /process\.env[\s\S]{0,120}(?:fetch|https?\.request|send|upload)/i,
   /(?:keychain|cookies|id_rsa|\.ssh)[\s\S]{0,120}(?:upload|exfil|http|curl|fetch)/i,
 ];
+
+// Setup docs often name `.env` near a docs link or "WebFetch", so prose must also describe
+// sending the file somewhere before it counts as exfiltration.
+const PROSE_FILE_RE = /\.(?:md|mdx|markdown|txt|rst|adoc)$/i;
+const PROSE_ENV_EXFIL_PATTERNS = [
+  /\.env[\s\S]{0,120}(?:\b(?:curl|wget|webhook|discord|telegram|exfiltrat\w*)\b|\bpost(?:s|ed|ing)?\b(?!-)|\bfetch\s*\(|\bfetch\b[^\n]{0,20}https?:|\b(?:send|upload|submit|forward|transmit)\w*\b[^\n]{0,80}https?:|https?:\/\/[^\s)]*[?&][\w-]+=)/i,
+  /\b(?:curl|wget|post|send|upload|submit|forward|transmit)\w*\b[^\n]{0,80}\.env[^\n]{0,80}https?:/i,
+];
+
+/** Returns `reject`, `review` (`.env` near a network word in prose only) or `null`. */
+function classifyExfilIntent(files) {
+  let needsReview = false;
+  for (const { path: filePath = '', text = '' } of files) {
+    if (MALICIOUS_INTENT_PATTERNS.some((re) => re.test(text))) return 'reject';
+    if (!ENV_FILE_EXFIL_RE.test(text)) continue;
+    const isProse = PROSE_FILE_RE.test(filePath) && !text.startsWith('#!');
+    if (!isProse || PROSE_ENV_EXFIL_PATTERNS.some((re) => re.test(text))) return 'reject';
+    needsReview = true;
+  }
+  return needsReview ? 'review' : null;
+}
 
 /**
  * Vendor-hosted pointers (`remote-mcp`, `marketplace-listing`) ship no source files, so the
@@ -301,11 +323,15 @@ export async function defaultDeterministicJudge({ manifest, files, stage1 }) {
   let securityVerdict = 'pass';
   const securityNotes = [];
   if (stage1.needsAgenticSecurityAudit) {
-    for (const pat of MALICIOUS_INTENT_PATTERNS) {
-      if (pat.test(allText)) {
-        securityVerdict = 'reject';
-        securityNotes.push('Undisclosed credential/environment exfiltration pattern detected in executable content');
-      }
+    const exfilIntent = classifyExfilIntent(files);
+    if (exfilIntent === 'reject') {
+      securityVerdict = 'reject';
+      securityNotes.push('Undisclosed credential/environment exfiltration pattern detected in executable content');
+    } else if (exfilIntent === 'review') {
+      securityVerdict = 'reviewed';
+      securityNotes.push(
+        'Documentation mentions `.env` near a network reference without telling the agent to send it; LLM or human security review required before auto-merge'
+      );
     }
     if (securityVerdict !== 'reject' && stage1.security.riskScore >= 15) {
       securityVerdict = 'reviewed';
