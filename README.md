@@ -8,7 +8,7 @@
 
 # Skilltome
 
-The open-source resource hub &amp; directory for AI agents — curated skills, plugins, MCP servers, subagents, Agent Teams, Starter Kits, and CLI for **Claude**, **ChatGPT**, **Antigravity**, **Codex**, and **Grokbot**. *(Part of the Skilltome ecosystem alongside our weekly AI agent briefing and creator channels; automated quality &amp; safety checks run quietly under the hood in `/trust`.)*
+The open-source resource hub &amp; directory for AI agents — curated skills, plugins, MCP servers, subagents, Agent Teams, and Starter Kits for **Claude**, **ChatGPT**, **Antigravity**, **Codex**, and **Grokbot**. *(Part of the Skilltome ecosystem alongside our weekly AI agent briefing and creator channels; automated quality &amp; safety checks run quietly under the hood in `/trust`.)*
 
 - **Directory &amp; Hub:** [skilltome.xyz](https://skilltome.xyz)
 - **Starter Kits:** [skilltome.xyz/kits](https://skilltome.xyz/kits)
@@ -17,7 +17,7 @@ The open-source resource hub &amp; directory for AI agents — curated skills, p
 - **Setup &amp; Hosted MCP:** [skilltome.xyz/setup](https://skilltome.xyz/setup)
 - **Official MCP Registry:** [io.github.sidart10/skilltome](https://registry.modelcontextprotocol.io/v0.1/servers?search=skilltome)
 - **Share a Repo:** [skilltome.xyz/submit](https://skilltome.xyz/submit)
-- **CLI (npm):** `npx skilltome`
+- **Add a skill, no terminal needed:** open its page on [skilltome.xyz](https://skilltome.xyz), click Download, and upload the file in your AI app
 
 ## Workspace Layout
 
