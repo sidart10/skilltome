@@ -1,0 +1,49 @@
+{
+  "id": "forget",
+  "type": "skill",
+  "source": {
+    "repo": "rohitg00/agentmemory",
+    "path": "plugin/skills/forget",
+    "commit": "dab390e6b051dff6c5139c074d92c3014b0c7f60",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Forget Memory",
+    "category": "everyday",
+    "tags": [
+      "memory",
+      "privacy",
+      "data-deletion",
+      "safety",
+      "recall"
+    ],
+    "tagline": "Find and permanently remove specific saved memories, but only after you review and confirm them.",
+    "plainSummary": "Helps you delete particular saved notes, observations, or whole sessions from agentmemory. It first searches for matches, shows you the redacted items, and deletes only what you approve. Deletion is permanent, so the skill is built to confirm before removing anything and to report what actually got deleted.",
+    "highlights": [
+      "Confirms before deleting",
+      "Shows exact matches first",
+      "Reports real results"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "8260c35e6ad776f16eaf6b8ee7274d1c44f4f5d8e28a35caa6d9aaf91afd9dc9",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 43,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 78,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "adapted",
+      "cursor": "native",
+      "opencode": "adapted",
+      "gemini-cli": "native",
+      "copilot-cli": "adapted",
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}

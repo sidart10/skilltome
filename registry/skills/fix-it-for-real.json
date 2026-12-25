@@ -1,0 +1,49 @@
+{
+  "id": "fix-it-for-real",
+  "type": "skill",
+  "source": {
+    "repo": "off-grid-ai/skills",
+    "path": "testing/skills/fix-it-for-real",
+    "commit": "8bf93c18f393792313e8c7927d517b423d964874",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Fix the Real Problem",
+    "category": "engineering",
+    "tags": [
+      "debugging",
+      "root-cause",
+      "code-quality",
+      "regression-tests",
+      "refactoring"
+    ],
+    "tagline": "Reproduce each bug with a failing test, then fix the underlying cause instead of patching the symptom.",
+    "plainSummary": "This skill guides an agent to reproduce a bug with a small failing probe first, check whether the general problem already has a proven solution in your engine, framework, or similar projects, and then fix the shared system rather than one case. It also asks for small, checked commits that stay safe when several agents work in the same checkout.",
+    "highlights": [
+      "Failing probe first",
+      "Reuse proven solutions",
+      "Small safe commits"
+    ],
+    "artifactSeed": "faceted-crystal-cube"
+  },
+  "audit": {
+    "contentHash": "df09439122055de316f508b05b56e822c45d4337dbec2d9e0cf4c7ba181a5f7a",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 0,
+    "securityVerdict": "pass",
+    "craftScore": 77,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}

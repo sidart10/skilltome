@@ -1,0 +1,48 @@
+{
+  "id": "commit-context",
+  "type": "skill",
+  "source": {
+    "repo": "rohitg00/agentmemory",
+    "path": "plugin/skills/commit-context",
+    "commit": "dab390e6b051dff6c5139c074d92c3014b0c7f60",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Commit Context Lookup",
+    "category": "engineering",
+    "tags": [
+      "git",
+      "commit-history",
+      "agent-sessions",
+      "code-provenance"
+    ],
+    "tagline": "Find the agent session that produced the code on a given line or file.",
+    "plainSummary": "Traces a file, function, or line back to the recorded agent session behind its current commit. It shows which session and commit link exist, and clearly separates Git facts from what the session record says, so you can see why code changed without guessing at intent that was never recorded.",
+    "highlights": [
+      "Links a line to its commit and s",
+      "Separates Git facts from recorde",
+      "Reports missing links without gu"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "3d0dfbcfc10baa202ee2f743bbe119f29f11b784ecffa7465f6265ad5bde929f",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 23,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 78,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "adapted",
+      "cursor": "native",
+      "opencode": "adapted",
+      "gemini-cli": "native",
+      "copilot-cli": "adapted",
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}

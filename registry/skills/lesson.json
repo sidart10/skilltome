@@ -1,0 +1,49 @@
+{
+  "id": "lesson",
+  "type": "skill",
+  "source": {
+    "repo": "rohitg00/agentmemory",
+    "path": "plugin/skills/lesson",
+    "commit": "dab390e6b051dff6c5139c074d92c3014b0c7f60",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Lesson Memory",
+    "category": "agent-teams",
+    "tags": [
+      "memory",
+      "lessons",
+      "corrections",
+      "recall",
+      "agent-behavior"
+    ],
+    "tagline": "Save a correction once so your agent remembers it before doing similar work again.",
+    "plainSummary": "Lesson Memory stores a single, clear rule learned from your correction, such as a command to avoid or a step to always take. Each lesson carries a confidence level and an optional project scope, and it resurfaces before similar work so mistakes are not repeated. It only saves when you authorize it, avoids secrets, and can be removed if saved in error.",
+    "highlights": [
+      "Confidence-weighted rules",
+      "Project-scoped recall",
+      "Removable if saved in error"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "151cee6570541c9d229e5807c7f504d4256e58d5865eded1ead1d8d7d8d48699",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 23,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 75,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "adapted",
+      "cursor": "native",
+      "opencode": "adapted",
+      "gemini-cli": "native",
+      "copilot-cli": "adapted",
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}

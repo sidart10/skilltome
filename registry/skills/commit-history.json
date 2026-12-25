@@ -1,0 +1,50 @@
+{
+  "id": "commit-history",
+  "type": "skill",
+  "source": {
+    "repo": "rohitg00/agentmemory",
+    "path": "plugin/skills/commit-history",
+    "commit": "dab390e6b051dff6c5139c074d92c3014b0c7f60",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Commit History",
+    "category": "engineering",
+    "tags": [
+      "git",
+      "commits",
+      "agent-memory",
+      "history",
+      "sessions"
+    ],
+    "tagline": "See the commits your agent sessions have shipped, newest first, with their linked session context.",
+    "plainSummary": "Lists recent git commits that were linked to agent sessions, filterable by branch, repository, and count. It shows each commit's short ID, when it was linked, its message, and related session IDs, and can pull observation counts from a per-commit lookup. Read-only, with URL-safe handling for fallback requests.",
+    "highlights": [
+      "Filter by branch or repo",
+      "Newest linked first",
+      "Session context per commit",
+      "Read-only lookups"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "d8ec8c35be3fb6fa558f5b5e15d265110ce8ecbe4274e72174549dcec1f41f17",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 23,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 79,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "adapted",
+      "cursor": "native",
+      "opencode": "adapted",
+      "gemini-cli": "native",
+      "copilot-cli": "adapted",
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}

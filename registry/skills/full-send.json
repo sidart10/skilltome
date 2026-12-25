@@ -1,0 +1,50 @@
+{
+  "id": "full-send",
+  "type": "skill",
+  "source": {
+    "repo": "t3dotgg/tstack",
+    "path": "skills/full-send",
+    "commit": "b4260d887cf22bd26617cdf86847138577d46414",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Full Send",
+    "category": "engineering",
+    "tags": [
+      "pull-requests",
+      "autonomous-agent",
+      "ci-automation",
+      "code-review",
+      "git-workflow"
+    ],
+    "tagline": "Takes a finished change from branch to merged pull request while you step away.",
+    "plainSummary": "When you say 'full send,' this skill makes the smallest fix, checks it actually works, opens a real pull request, watches CI and review bots until they pass, then merges it using your repo's normal method. It stops and asks you only when it is blocked or the goal is unclear. It can force-push its own task branch and runs tests without asking, so it works bes",
+    "highlights": [
+      "Unattended PR to merge",
+      "Proof before push",
+      "Asks only when blocked",
+      "Force-push own branch only"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "b1699f0e0d4ae934e28b69aeea5bf55849be249a63cbb59dcd709509b9503f57",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 7,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 74,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}
