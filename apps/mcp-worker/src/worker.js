@@ -114,7 +114,7 @@ const SHORT_DOC_CACHE_TTL_MS = 120_000;
 const SHORT_DOC_CACHE_MAX = 256;
 const SHORT_DOC_MAX_BYTES = 128_000;
 const SHORT_DOC_FETCH_TIMEOUT_MS = 5_000;
-const ALLOWED_LEGAL_VERSIONS = new Set(['2026-12-21']);
+const ALLOWED_LEGAL_VERSIONS = new Set(['2026-12-21', '2026-12-24']);
 const PERSONAL_MCP_TOOLS = new Set(['get_my_kit', 'save_to_kit', 'remove_from_kit']);
 
 const SECURITY_HEADERS = Object.freeze({
@@ -675,7 +675,7 @@ export function createWorkerHandler(options = {}) {
               : null;
           if (!legalVersion || parsed.data?.accepted !== true) {
             return jsonResponse(
-              { error: 'Expected { accepted: true, legalVersion: "2026-12-21" }' },
+              { error: 'Expected { accepted: true, legalVersion: "2026-12-24" }' },
               400,
               corsHeaders,
               NO_STORE_HEADERS

@@ -129,7 +129,19 @@ describe('@skilltome/web storefront contracts', () => {
       assert.match(doc, /LEGAL_OPERATOR/, `${name} must render LEGAL_OPERATOR`);
     }
 
-    assert.match(legalSrc, /LEGAL_LAST_UPDATED\s*=\s*'December 21, 2026'/);
+    assert.match(legalSrc, /LEGAL_OPERATOR\s*=\s*'Skilltome'/);
+    assert.match(legalSrc, /LEGAL_LAST_UPDATED\s*=\s*'December 24, 2026'/);
+    assert.match(legalSrc, /LEGAL_LAST_UPDATED_ISO\s*=\s*'2026-12-24'/);
+    for (const [name, doc] of [
+      ['Layout.astro', layout],
+      ['legal.ts', legalSrc],
+      ['privacy.astro', privacy],
+      ['terms.astro', terms],
+    ]) {
+      assert.equal(/sid dani/i.test(doc), false, `${name} must not include personal name`);
+      assert.equal(/operated by/i.test(doc), false, `${name} must not include "Operated by"`);
+      assert.equal(/managed by agents/i.test(doc), false, `${name} must not mention agents managing the site`);
+    }
     assert.match(legalSrc, /LEGAL_CONTACT_EMAIL\s*=\s*'hello@skilltome\.xyz'/);
 
     for (const provider of ['Cloudflare', 'Google Fonts', 'GitHub', 'Google', 'AgentMail']) {
