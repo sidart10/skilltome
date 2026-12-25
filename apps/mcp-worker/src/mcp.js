@@ -1,4 +1,4 @@
-import { COMPONENT_TYPES, HARNESS_IDS, searchAbilities } from '@skilltome/schema';
+import { COMPONENT_TYPES, searchAbilities } from '@skilltome/schema';
 import { addKitItem, getUserKit, removeKitItem } from './kits.js';
 import {
   SUPPRESSED_STATES,
@@ -40,26 +40,26 @@ const EVERYDAY_PLATFORMS = Object.freeze([
 const DEFAULT_BASE_URL = 'https://skilltome.xyz';
 
 const PLATFORM_ALIASES = Object.freeze({
-  claude: { compatKey: 'claude-code', cliAgent: 'claude', everyday: false },
-  'claude-code': { compatKey: 'claude-code', cliAgent: 'claude', everyday: false },
-  'claude-desktop': { compatKey: 'claude-code', cliAgent: 'claude', everyday: true },
-  'claude-web': { compatKey: 'claude-code', cliAgent: 'claude', everyday: true },
-  codex: { compatKey: 'codex', cliAgent: 'codex', everyday: false },
-  cursor: { compatKey: 'grok-build', cliAgent: 'cursor', everyday: false },
-  opencode: { compatKey: 'opencode', cliAgent: 'opencode', everyday: false },
-  gemini: { compatKey: 'gemini-cli', cliAgent: 'gemini', everyday: false },
-  'gemini-cli': { compatKey: 'gemini-cli', cliAgent: 'gemini', everyday: false },
-  'gemini-web': { compatKey: null, cliAgent: 'auto', everyday: true },
-  copilot: { compatKey: 'copilot-cli', cliAgent: 'copilot', everyday: false },
-  'copilot-cli': { compatKey: 'copilot-cli', cliAgent: 'copilot', everyday: false },
-  vscode: { compatKey: 'copilot-cli', cliAgent: 'copilot', everyday: false },
-  'vs-code': { compatKey: 'copilot-cli', cliAgent: 'copilot', everyday: false },
-  grokbot: { compatKey: 'grok-bot', cliAgent: 'grok-build', everyday: true },
-  'grok-bot': { compatKey: 'grok-bot', cliAgent: 'grok-build', everyday: true },
-  'grok-build': { compatKey: 'grok-build', cliAgent: 'grok-build', everyday: false },
-  grok: { compatKey: 'grok-build', cliAgent: 'grok-build', everyday: false },
-  antigravity: { compatKey: 'antigravity', cliAgent: 'antigravity', everyday: false },
-  chatgpt: { compatKey: 'chatgpt', cliAgent: 'auto', everyday: true },
+  claude: { compatKey: 'claude-code', everyday: false },
+  'claude-code': { compatKey: 'claude-code', everyday: false },
+  'claude-desktop': { compatKey: 'claude-code', everyday: true },
+  'claude-web': { compatKey: 'claude-code', everyday: true },
+  codex: { compatKey: 'codex', everyday: false },
+  cursor: { compatKey: 'grok-build', everyday: false },
+  opencode: { compatKey: 'opencode', everyday: false },
+  gemini: { compatKey: 'gemini-cli', everyday: false },
+  'gemini-cli': { compatKey: 'gemini-cli', everyday: false },
+  'gemini-web': { compatKey: null, everyday: true },
+  copilot: { compatKey: 'copilot-cli', everyday: false },
+  'copilot-cli': { compatKey: 'copilot-cli', everyday: false },
+  vscode: { compatKey: 'copilot-cli', everyday: false },
+  'vs-code': { compatKey: 'copilot-cli', everyday: false },
+  grokbot: { compatKey: 'grok-bot', everyday: true },
+  'grok-bot': { compatKey: 'grok-bot', everyday: true },
+  'grok-build': { compatKey: 'grok-build', everyday: false },
+  grok: { compatKey: 'grok-build', everyday: false },
+  antigravity: { compatKey: 'antigravity', everyday: false },
+  chatgpt: { compatKey: 'chatgpt', everyday: true },
 });
 
 const PUBLIC_SECURITY_SCHEMES = Object.freeze([{ type: 'noauth' }]);
@@ -75,7 +75,6 @@ function normalizePlatform(raw) {
   return {
     key,
     compatKey: key || null,
-    cliAgent: HARNESS_IDS.includes(key) ? key : 'auto',
     everyday: EVERYDAY_PLATFORMS.includes(key),
   };
 }
@@ -293,7 +292,7 @@ export const MCP_TOOLS = Object.freeze([
     name: 'get_install_guide',
     title: 'Get platform install guide',
     description:
-      'Returns tailored everyday (.skill/.zip or copy steps), remote MCP config, and CLI install commands for one ability and target AI platform. Use it when a user asks how to install or connect an ability. Use inspect_ability instead for provenance, license, and security scores. Get id from search_abilities or get_my_kit. Never returns credentials or tokens.',
+      'Returns plain in-app steps (download, copy, or connect) and remote MCP config for one ability and target AI platform. No terminal is needed. Use it when a user asks how to install or connect an ability. Use inspect_ability instead for provenance, license, and security scores. Get id from search_abilities or get_my_kit. Never returns credentials or tokens.',
     inputSchema: {
       required: ['id'],
       properties: {
@@ -394,12 +393,12 @@ export const MCP_TOOLS = Object.freeze([
     name: 'get_my_kit',
     title: 'View personal Skilltome Kit',
     description:
-      'Returns the signed-in user\'s cloud-synced Skilltome Kit, ability ids, share URL, and 1-line CLI sync command. Requires scope kit:read (OAuth 2.1 or personal st_live_ token). Use it before recommending changes to a user\'s Kit. Use save_to_kit to add an item or remove_from_kit to remove one. Never returns emails, OAuth tokens, or secrets.',
+      'Returns the signed-in user\'s cloud-synced Skilltome Kit, ability ids, and share URL. Requires scope kit:read (OAuth 2.1 or personal st_live_ token). Use it before recommending changes to a user\'s Kit. Use save_to_kit to add an item or remove_from_kit to remove one. Never returns emails, OAuth tokens, or secrets.',
     inputSchema: {
       properties: {
         platform: {
           type: 'string',
-          description: 'Optional target AI platform (e.g. "claude", "antigravity", "codex", "grok-bot", "grok-build") to tailor syncCommand.',
+          description: 'Optional target AI platform. Accepted for older clients and does not change the result; use get_install_guide for platform steps.',
         },
       },
     },
@@ -425,8 +424,6 @@ export const MCP_TOOLS = Object.freeze([
           },
         },
         shareUrl: { type: ['string', 'null'] },
-        syncCommand: { type: 'string' },
-        syncNote: { type: 'string' },
       },
     },
     readOnlyHint: true,
@@ -543,7 +540,7 @@ export function renderFallbackShortDoc(item, baseUrl = DEFAULT_BASE_URL) {
   if (item.source?.kind === 'marketplace-listing' && item.source?.listingUrl) {
     lines.push('', '## Open', '', `- Native listing: ${item.source.listingUrl}`);
   } else {
-    lines.push('', '## Install', '', `- CLI: \`npx skilltome add ${item.id}\``);
+    lines.push('', '## Install', '', `- Download and in-app steps: ${origin}/ability/${item.id}`);
   }
   if (item.source?.remoteUrl) {
     lines.push(`- Remote MCP: \`${item.source.remoteUrl}\``);
@@ -561,7 +558,7 @@ function buildLifecycleRefusal(id, lifecycle) {
     return {
       isError: true,
       payload: {
-        error: `Ability "${id}" is paused for safety (quarantined)${lifecycle.reason ? `: ${lifecycle.reason}` : '.'} Run "npx skilltome remove ${id}" if installed.`,
+        error: `Ability "${id}" is paused for safety (quarantined)${lifecycle.reason ? `: ${lifecycle.reason}` : '.'} If you installed it, delete it from your AI app.`,
         status: 'quarantined',
       },
     };
@@ -570,7 +567,7 @@ function buildLifecycleRefusal(id, lifecycle) {
     return {
       isError: true,
       payload: {
-        error: `Ability "${id}" has been removed and is no longer available. Run "npx skilltome remove ${id}" if installed.`,
+        error: `Ability "${id}" has been removed and is no longer available. If you installed it, delete it from your AI app.`,
         status: 'removed',
       },
     };
@@ -938,16 +935,6 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl, lifecycleMap
             : 'unknown';
 
   const mpIds = item.install?.marketplaceIds ?? {};
-  const cliAgent = info.cliAgent;
-  const isClaudeOfficialSurface =
-    (normalizedPlatform === 'claude-code' || normalizedPlatform === 'claude') &&
-    Boolean(mpIds['claude-official']);
-  const cliCommand = isClaudeOfficialSurface
-    ? `claude plugin install ${mpIds['claude-official']}@claude-plugins-official`
-    : cliAgent === 'auto'
-      ? `npx skilltome add ${item.id}`
-      : `npx skilltome add ${item.id} --agent ${cliAgent}`;
-
   const isClaudeGuiSurface =
     normalizedPlatform === 'claude' ||
     normalizedPlatform === 'claude-desktop' ||
@@ -1026,30 +1013,27 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl, lifecycleMap
       }
     : isRemoteMcp
     ? {
-        summary: `Connect this remote MCP server directly at ${remoteMcpUrl} or configure it with ${cliCommand}.`,
+        summary: `Connect this remote MCP server by adding ${remoteMcpUrl} in your AI app.`,
         downloadUrl: remoteMcpUrl,
         storefrontUrl: urls.pageUrl,
         steps: isClaudeGuiSurface
           ? [
-              `Open Claude → Settings → Connectors and add the remote MCP URL ${remoteMcpUrl}.`,
-              `Or run ${cliCommand} to configure it in a local CLI harness.`,
+              'In Claude, open Connectors, then click Add → Add custom connector.',
+              `Paste ${remoteMcpUrl} and follow the prompts.`,
               `Open ${urls.pageUrl} to review authentication and tool details.`,
             ]
           : isGrokBotSurface
             ? [
                 `Open Grok Bot → Connect apps and add the remote MCP URL ${remoteMcpUrl}.`,
-                `Or run ${cliCommand} to configure it locally in Grok Build CLI.`,
                 `Open ${urls.pageUrl} to review authentication and tool details.`,
               ]
             : normalizedPlatform === 'chatgpt'
               ? [
                   `Connect ${remoteMcpUrl} as a ChatGPT Custom Connector in Settings → Connectors.`,
-                  `Or run ${cliCommand} to configure it in a local CLI harness.`,
                   `Open ${urls.pageUrl} to review authentication and tool details.`,
                 ]
               : [
                   `Connect directly to the remote MCP endpoint ${remoteMcpUrl} in your MCP client.`,
-                  `Or run ${cliCommand} to configure the server automatically.`,
                   `Open ${urls.pageUrl} to inspect authentication details and restart your agent session.`,
                 ],
       }
@@ -1078,13 +1062,13 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl, lifecycleMap
             }
           : urls.skillUrl
             ? {
-                summary: `Download the verified .skill bundle and drop it into ${normalizedPlatform} or save it in My Kit.`,
+                summary: `Download the verified .skill bundle and upload it in Claude, or save it in My Kit.`,
                 downloadUrl: urls.skillUrl,
                 storefrontUrl: urls.pageUrl,
                 steps: [
                   `Download ${urls.skillUrl} (or open ${urls.pageUrl}).`,
-                  'Open Claude → Settings → Capabilities → Skills.',
-                  'Drop in the downloaded .skill file and start using it.',
+                  'In Claude, open Plugins → Add → Upload plugin and choose the file. If your sidebar says Customize instead, go to Customize → Skills → + → Create skill → Upload a skill.',
+                  'In Settings → Capabilities, make sure Code execution and file creation is on (some accounts call it Create and edit files). If Claude asks for a ZIP, rename .skill to .zip.',
                 ],
               }
             : {
@@ -1121,12 +1105,12 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl, lifecycleMap
               }
           : item.type === 'mcp'
             ? {
-                summary: `Configure this MCP server using ${cliCommand} or add it manually via the MCP config snippet below.`,
+                summary: `Add this MCP server to your AI app with the setup details on its Skilltome page.`,
                 downloadUrl: urls.bundleUrl,
                 storefrontUrl: urls.pageUrl,
                 steps: [
-                  `Run ${cliCommand} to install and merge the MCP config automatically.`,
-                  `Or open ${urls.pageUrl} to inspect the upstream server configuration and download ${urls.bundleUrl}.`,
+                  `Open ${urls.pageUrl} for the server's setup details, or download ${urls.bundleUrl}.`,
+                  "Add the server to your AI app's MCP settings.",
                   'Restart your agent session so it loads the new MCP tools.',
                 ],
               }
@@ -1154,9 +1138,9 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl, lifecycleMap
       mcp: {
         summary:
           isClaudeGuiSurface
-            ? `Add ${mcpBase}/mcp in Claude Settings → Connectors (Claude.ai & Claude Desktop). Claude Desktop's claude_desktop_config.json does not accept bare HTTP "url" entries; if configuring that file manually, bridge via npx -y mcp-remote ${mcpBase}/mcp.`
+            ? `In Claude, open Connectors, click Add → Add custom connector, and paste ${mcpBase}/mcp. Works in Claude.ai and Claude Desktop.`
             : normalizedPlatform === 'claude-code'
-              ? `Run \`claude mcp add --transport http skilltome ${mcpBase}/mcp\` or add the hosted Skilltome MCP server to .mcp.json so Claude Code can inspect and recommend abilities in chat.`
+              ? 'Add the hosted Skilltome MCP server to .mcp.json so Claude Code can inspect and recommend abilities in chat.'
               : normalizedPlatform === 'codex'
                 ? 'Add the hosted Skilltome MCP server to .codex/config.toml so Codex can inspect and recommend abilities in chat.'
                 : normalizedPlatform === 'grok-build' || normalizedPlatform === 'grok'
@@ -1172,16 +1156,9 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl, lifecycleMap
         configSnippet: isClaudeGuiSurface
           ? {
               connectorsUrl: `${mcpBase}/mcp`,
-              mcpServers: {
-                skilltome: {
-                  command: 'npx',
-                  args: ['-y', 'mcp-remote', `${mcpBase}/mcp`],
-                },
-              },
             }
           : normalizedPlatform === 'claude-code'
             ? {
-                command: `claude mcp add --transport http skilltome ${mcpBase}/mcp`,
                 mcpServers: {
                   skilltome: {
                     type: 'http',
@@ -1218,18 +1195,14 @@ function executeGetInstallGuide(args, catalog, baseUrl, mcpBaseUrl, lifecycleMap
       },
       cli: isMarketplaceListing
         ? {
-            summary: `Hosted on ${item.source?.vendor || 'the vendor'} Marketplace. No local CLI install is available; open ${item.source.listingUrl} directly.`,
+            summary: `Hosted on ${item.source?.vendor || 'the vendor'} Marketplace. Open ${item.source.listingUrl} directly.`,
             command: null,
             verifyCommand: null,
           }
         : {
-            summary: isGrokBotSurface
-              ? 'Grok Bot is cloud-only. To install locally into Grok Build CLI, run:'
-              : cliAgent === 'auto'
-                ? 'Install into your auto-detected harnesses using the Skilltome CLI.'
-                : `Install directly into ${cliAgent} using the Skilltome CLI.`,
-            command: cliCommand,
-            verifyCommand: 'npx skilltome doctor',
+            summary: `No terminal command is needed. Follow the everyday steps, or open ${urls.pageUrl}.`,
+            command: null,
+            verifyCommand: null,
           },
     },
   };
@@ -1693,11 +1666,6 @@ export async function handleMcpRequest(rpcRequest, catalog, options = {}) {
           if (toolArgs.platform !== undefined && (typeof toolArgs.platform !== 'string' || !toolArgs.platform.trim())) {
             throw invalidParamsError('platform must be a non-empty string when provided');
           }
-          const rawPlatform = typeof toolArgs.platform === 'string' ? toolArgs.platform.trim() : '';
-          const resolvedCliAgent = rawPlatform ? normalizePlatform(rawPlatform).cliAgent : null;
-          const agentSuffix =
-            resolvedCliAgent && resolvedCliAgent !== 'auto' ? ` --agent ${resolvedCliAgent}` : '';
-          const syncTarget = kit.isPublic ? kit.slug : 'me';
           const payload = {
             slug: kit.slug,
             name: kit.name,
@@ -1705,10 +1673,6 @@ export async function handleMcpRequest(rpcRequest, catalog, options = {}) {
             abilityIds: kit.abilityIds,
             itemStatuses: kit.itemStatuses,
             shareUrl: kit.shareUrl,
-            syncCommand: `npx skilltome sync --kit ${syncTarget}${agentSuffix}`,
-            ...(kit.isPublic
-              ? {}
-              : { syncNote: 'Private Kit: export SKILLTOME_TOKEN before running sync --kit me.' }),
           };
           const emptyHint =
             kit.abilityIds.length === 0

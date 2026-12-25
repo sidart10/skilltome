@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createWorkerHandler } from '../src/worker.js';
+import { buildLifecycleAdvice } from '../src/lifecycle.js';
 import { createMemoryD1, createRateLimiter } from '../src/telemetry.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -643,7 +644,7 @@ describe('@skilltome/mcp-worker — load_ability, D1 migration 0007 & 5-state li
     assert.ok(skillItem, 'Expected a skill item in catalog');
     assert.ok(remoteMcpItem, 'Expected a remote-mcp item in catalog');
 
-    // Claude Desktop & Claude.ai: Settings -> Connectors + mcp-remote bridge (NO bare { url })
+    // Claude Desktop & Claude.ai: Connectors -> Add custom connector, no config file or terminal bridge
     for (const plat of ['claude-desktop', 'claude-web']) {
       const res = await rpc(worker, env, {
         jsonrpc: '2.0',
@@ -653,18 +654,12 @@ describe('@skilltome/mcp-worker — load_ability, D1 migration 0007 & 5-state li
       });
       const guide = res.body.result.structuredContent;
       assert.equal(guide.mcp.endpoint, 'https://mcp.skilltome.xyz/mcp');
-      assert.match(guide.mcp.summary, /Settings\s*→\s*Connectors/);
-      assert.match(guide.mcp.summary, /npx -y mcp-remote https:\/\/mcp\.skilltome\.xyz\/mcp/);
-      assert.equal(guide.mcp.configSnippet.mcpServers.skilltome.url, undefined);
-      assert.equal(guide.mcp.configSnippet.mcpServers.skilltome.command, 'npx');
-      assert.deepEqual(guide.mcp.configSnippet.mcpServers.skilltome.args, [
-        '-y',
-        'mcp-remote',
-        'https://mcp.skilltome.xyz/mcp',
-      ]);
+      assert.match(guide.mcp.summary, /Connectors.*Add custom connector/);
+      assert.deepEqual(guide.mcp.configSnippet, { connectorsUrl: 'https://mcp.skilltome.xyz/mcp' });
+      assert.ok(guide.everyday.steps.some((s) => s.includes('Upload plugin')));
     }
 
-    // Claude Code: claude mcp add --transport http skilltome ... / .mcp.json
+    // Claude Code: .mcp.json
     const ccRes = await rpc(worker, env, {
       jsonrpc: '2.0',
       id: 'guide-claude-code',
@@ -673,10 +668,6 @@ describe('@skilltome/mcp-worker — load_ability, D1 migration 0007 & 5-state li
     });
     const ccGuide = ccRes.body.result.structuredContent;
     assert.equal(ccGuide.mcp.endpoint, 'https://mcp.skilltome.xyz/mcp');
-    assert.match(
-      ccGuide.mcp.summary,
-      /claude mcp add --transport http skilltome https:\/\/mcp\.skilltome\.xyz\/mcp/
-    );
     assert.match(ccGuide.mcp.summary, /\.mcp\.json/);
     assert.equal(ccGuide.mcp.configSnippet.mcpServers.skilltome.type, 'http');
     assert.equal(ccGuide.mcp.configSnippet.mcpServers.skilltome.url, 'https://mcp.skilltome.xyz/mcp');
@@ -716,7 +707,7 @@ describe('@skilltome/mcp-worker — load_ability, D1 migration 0007 & 5-state li
     assert.ok(grokGuide.everyday.steps.some((s) => s.includes(`https://skilltome.xyz/s/${skillItem.id}`)));
     assert.ok(grokGuide.everyday.steps.some((s) => s.includes('https://mcp.skilltome.xyz/mcp')));
 
-    // remote-mcp: never tells users to download a .zip bundle; points to remoteUrl and CLI command
+    // remote-mcp: never tells users to download a .zip bundle; points to remoteUrl, never a terminal command
     for (const plat of ['claude-code', 'claude-desktop', 'codex', 'chatgpt', 'grok-bot']) {
       const rmRes = await rpc(worker, env, {
         jsonrpc: '2.0',
@@ -732,10 +723,32 @@ describe('@skilltome/mcp-worker — load_ability, D1 migration 0007 & 5-state li
         rmGuide.everyday.steps.some((s) => s.includes(remoteMcpItem.source.remoteUrl)),
         `remote-mcp steps must include remoteUrl on ${plat}`
       );
-      assert.ok(
-        rmGuide.everyday.steps.some((s) => s.includes(rmGuide.cli.command)),
-        `remote-mcp steps must include CLI command on ${plat}`
-      );
     }
+  });
+
+  it('never tells people to run a terminal command, on any ability type or platform', async () => {
+    const db = createMemoryD1();
+    const env = makeEnv(db);
+    const worker = makeWorker(db);
+    const commands = /\bnpx\b|claude mcp add|claude plugin install|SKILLTOME_TOKEN/;
+    const samples = [...new Map(catalog.items.map((i) => [`${i.type}:${i.source?.kind}`, i])).values()];
+    assert.ok(samples.length >= 3);
+    const platforms = ['claude', 'claude-code', 'chatgpt', 'gemini-web', 'grok-bot', 'grok-build', 'codex', 'antigravity', 'vscode'];
+    for (const item of samples) {
+      for (const platform of platforms) {
+        const res = await rpc(worker, env, {
+          jsonrpc: '2.0',
+          id: `${item.id}-${platform}`,
+          method: 'tools/call',
+          params: { name: 'get_install_guide', arguments: { id: item.id, platform } },
+        });
+        assert.equal(commands.test(JSON.stringify(res.body.result)), false, `${item.id} on ${platform}`);
+      }
+    }
+    for (const state of ['quarantined', 'removed']) {
+      assert.equal(commands.test(buildLifecycleAdvice({ state, abilityId: 'x' })), false);
+    }
+    const tools = await rpc(worker, env, { jsonrpc: '2.0', id: 'tools', method: 'tools/list' });
+    assert.equal(/CLI (?:install|sync)|syncCommand/.test(JSON.stringify(tools.body.result)), false);
   });
 });

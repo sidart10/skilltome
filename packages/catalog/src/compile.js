@@ -296,8 +296,12 @@ export function buildInstallReadme(item, { hasSkillMd = true } = {}) {
   if (hasSkillMd) {
     lines.push(
       'How to use in Claude Desktop, Cowork, or Claude.ai:',
-      '  1. Open Settings -> Capabilities (or your Skills folder).',
-      '  2. Drop this .skill file in, then ask Claude to use it.',
+      '  1. Open Plugins -> Add -> Upload plugin and choose this .skill file.',
+      '     If your sidebar says Customize instead, go to',
+      '     Customize -> Skills -> + -> Create skill -> Upload a skill.',
+      '  2. In Settings -> Capabilities, make sure "Code execution and file creation"',
+      '     (or "Create and edit files") is on, then ask Claude to use it.',
+      '  If Claude asks for a ZIP, rename .skill to .zip.',
       '',
       'How to use in ChatGPT or Gemini:',
       '  Open SKILL.md and paste its guidance into a Custom GPT or Gem.',
@@ -306,15 +310,14 @@ export function buildInstallReadme(item, { hasSkillMd = true } = {}) {
   } else if (item.type === 'mcp') {
     lines.push(
       'How to connect this MCP server:',
-      `  1. Run: npx skilltome add ${item.id}`,
-      `  2. Or open https://skilltome.xyz/ability/${item.id} for client config and .mcpb download (when available).`,
+      `  1. Open https://skilltome.xyz/ability/${item.id} for the setup details and .mcpb download (when available).`,
+      "  2. Add the server to your AI app's MCP settings, then start a new chat.",
       ''
     );
   } else {
     lines.push(
       'How to use this archive:',
-      '  1. Unzip this archive into your agent skills/plugins folder, or run:',
-      `     npx skilltome add ${item.id}`,
+      '  1. Unzip this archive into your agent skills/plugins folder.',
       '  2. Open README.md for usage instructions.',
       ''
     );

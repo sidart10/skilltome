@@ -26,7 +26,7 @@ OAuth 2.1 access tokens (`st_oauth_...`) are strictly refused on all REST `/api/
 | `search_abilities` | Public (`noauth`) | Yes | No | `query?`, `category?`, `type?`, `platform?`, `limit?` (1–50, default 10) | Plain-language `query` matched per word (common synonyms included), most relevant first (closest matches when nothing has every word); filters combine with AND; source of `id` values |
 | `inspect_ability` | Public (`noauth`) | Yes | No | `id` | Returns provenance, license, scores, compatibility, download URLs |
 | `list_categories` | Public (`noauth`) | Yes | No | `type?` | Live category slugs and counts |
-| `get_install_guide` | Public (`noauth`) | Yes | No | `id`, `platform?` (default `claude-code`) | Everyday, MCP, and CLI setup steps |
+| `get_install_guide` | Public (`noauth`) | Yes | No | `id`, `platform?` (default `claude-code`) | Plain in-app steps and MCP setup (no terminal commands) |
 | `load_ability` | Public (`noauth`) | Yes | No | `id` | Returns raw `SKILL.md`/`ROUTINE.md`/`AGENT.md`/`PROFILE.md` instructions from `/s/<id>` with `contentKind: "instructions"`; abilities with no single instruction file return `contentKind: "overview"` plus a `nextStep` pointing at `get_install_guide`; refuses `quarantined`, `tombstoned`, and `removed` items |
 | `get_my_kit` | `kit:read` or `st_live_` | Yes | No | `platform?` | Preserves saved `abilityIds` with `itemStatuses`; appends empty-Kit guidance when empty |
 | `save_to_kit` | `kit:write` or `st_live_` | No | No | `id` | Idempotent add; rejects unknown ability ids |
