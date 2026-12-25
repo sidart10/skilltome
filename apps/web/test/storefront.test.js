@@ -259,8 +259,7 @@ describe('@skilltome/web storefront contracts', () => {
     assert.match(layout, /og-default\.png/);
     assert.match(layout, /name="twitter:card"/);
     assert.match(layout, /summary_large_image/);
-    assert.match(readme, /docs\/assets\/skilltome-github-readme-light\.png/);
-    assert.match(readme, /docs\/assets\/skilltome-github-readme-dark\.png/);
+    assert.match(readme, /docs\/assets\/skilltome-github-readme\.png/);
 
     function walk(dir) {
       const out = [];

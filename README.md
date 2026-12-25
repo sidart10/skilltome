@@ -1,9 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/skilltome-github-readme-dark.png" />
-    <source media="(prefers-color-scheme: light)" srcset="docs/assets/skilltome-github-readme-light.png" />
-    <img alt="Skilltome — AI agent news, tools, repos &amp; skills" src="docs/assets/skilltome-github-readme-light.png" width="100%" />
-  </picture>
+  <img alt="Skilltome: the AI tools worth your time" src="docs/assets/skilltome-github-readme.png" width="100%" />
 </p>
 
 # Skilltome
