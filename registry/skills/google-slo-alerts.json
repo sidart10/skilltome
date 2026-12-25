@@ -4,7 +4,7 @@
   "source": {
     "repo": "google/skills",
     "path": "skills/cloud/google-cloud-slo-alert-configuration",
-    "commit": "1e081a7ac3b3b7dcc75d368f6bdef2eb1ffebc89",
+    "commit": "89b3b354b947a4a19d5f729591f52c4542526eb4",
     "license": "Apache-2.0"
   },
   "storefront": {
@@ -25,12 +25,15 @@
     ],
     "artifactSeed": "frosted-orb-ring"
   },
+  "install": {
+    "hasSkillMd": true
+  },
   "audit": {
-    "contentHash": "03fd5a1ec3ee14b54cfe790861e2f67db5b1bddbaea3c618050229c8017c0e55",
+    "contentHash": "4a33807fcdf5b7abf96b1d398dff8dfb9aface506d40677321eabd0bfa0bd779",
     "rubricVersion": "2.0",
     "skillspectorRisk": 7,
     "securityVerdict": "llm-reviewed",
-    "craftScore": 84,
+    "craftScore": 82,
     "tier": "listed",
     "harnessCompat": {
       "claude-code": "native",
@@ -44,8 +47,5 @@
       "grok-bot": "unsupported",
       "grok-build": "native"
     }
-  },
-  "install": {
-    "hasSkillMd": true
   }
 }

@@ -4,7 +4,7 @@
   "source": {
     "repo": "upstash/context7",
     "path": "skills/context7-cli",
-    "commit": "58bb4de44aec073579d43dbc54b71dc652155c15",
+    "commit": "6bbb0fa974fa42a943b330eb97de208eff56473f",
     "license": "MIT"
   },
   "storefront": {
@@ -25,12 +25,15 @@
     ],
     "artifactSeed": "sculpted-wave-ribbon"
   },
+  "install": {
+    "hasSkillMd": true
+  },
   "audit": {
-    "contentHash": "4ff4adbd93bb0a7a94966b689286080ae3c8501b4c5677151ad38b38d1568131",
+    "contentHash": "f1c1e66019bf5dde77065e13cf93bc384fa8cc9f55540f8cf36db3ab045fb636",
     "rubricVersion": "2.0",
     "skillspectorRisk": 21,
     "securityVerdict": "llm-reviewed",
-    "craftScore": 73,
+    "craftScore": 75,
     "tier": "listed",
     "harnessCompat": {
       "claude-code": "native",
@@ -44,8 +47,5 @@
       "grok-bot": "unsupported",
       "grok-build": "native"
     }
-  },
-  "install": {
-    "hasSkillMd": true
   }
 }

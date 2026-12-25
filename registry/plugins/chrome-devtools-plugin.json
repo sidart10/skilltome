@@ -4,7 +4,7 @@
   "source": {
     "repo": "ChromeDevTools/chrome-devtools-mcp",
     "path": "",
-    "commit": "9d8807965bf75af31355836283684672de97c3c8",
+    "commit": "264c4c889c22aea63ea6f0b068f6f547ca756e43",
     "license": "BSD-3-Clause"
   },
   "install": {
@@ -33,10 +33,10 @@
   },
   "audit": {
     "contentHash": "34503e45fca234633c2da5fd54a77133af94b01899be3a8e52395686c963ab0c",
-    "rubricVersion": "1.0",
+    "rubricVersion": "2.0",
     "skillspectorRisk": 39,
-    "securityVerdict": "reviewed",
-    "craftScore": 76,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 79,
     "tier": "listed",
     "harnessCompat": {
       "claude-code": "native",
