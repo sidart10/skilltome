@@ -1,0 +1,10 @@
+# Default review ownership for Skilltome.
+# Collaborators can submit PRs freely; @sidart10 reviews changes before merging to main.
+* @sidart10
+
+# Sensitive security, CI/CD, schema, and production deployment paths
+/.github/workflows/ @sidart10
+/apps/mcp-worker/ @sidart10
+/packages/schema/ @sidart10
+/packages/inspector/ @sidart10
+/DEPLOY.md @sidart10

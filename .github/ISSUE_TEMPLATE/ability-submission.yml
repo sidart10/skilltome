@@ -1,0 +1,53 @@
+name: Ability Submission (Pointer Manifest)
+description: Submit an open-source or verified hosted ability pointer manifest to Skilltome.
+title: "[Submission]: "
+labels: ["ability-submission", "stage-1-gate"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Tip: You can generate this issue pre-filled at [skilltome.xyz/submit](https://skilltome.xyz/submit).
+        Do **not** paste third-party source code here — submit only a lightweight pointer manifest JSON block.
+  - type: textarea
+    id: manifest
+    attributes:
+      label: Pointer Manifest JSON
+      description: Provide a single fenced JSON block compatible with `packages/catalog/src/ingest-issue.js`.
+      value: |
+        ```json
+        {
+          "id": "example-skill",
+          "type": "skill",
+          "source": {
+            "kind": "git",
+            "repo": "owner/repo",
+            "path": "skills/example-skill",
+            "commit": "0000000000000000000000000000000000000000",
+            "license": "MIT"
+          },
+          "storefront": {
+            "displayName": "Example Skill",
+            "category": "productivity",
+            "tags": ["example"],
+            "tagline": "Short plain-English summary of what this ability does.",
+            "plainSummary": "Clear everyday explanation for non-technical users.",
+            "highlights": ["Fast setup", "Clear output"],
+            "artifactSeed": 101
+          }
+        }
+        ```
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Submission Checklist
+      options:
+        - label: License is allowlisted permissive SPDX (MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, Zlib, CC0-1.0, CC-BY-4.0) or verified hosted pointer.
+          required: true
+        - label: Upstream commit is a pinned 40-character lowercase hex SHA (or all zeros to resolve HEAD during ingestion).
+          required: true
+        - label: Does not reference proprietary/blocked document-skills (`docx`, `pdf`, `pptx`, `xlsx` variants) or restricted licenses.
+          required: true
+        - label: Contains no secrets, private paths, or personal data.
+          required: true

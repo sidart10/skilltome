@@ -7,7 +7,7 @@ paths:
 
 # MCP Worker & D1 Rules
 
-- **Cloudflare resources:** Worker `skilltome-mcp-worker` (`https://mcp.skilltome.xyz`), D1 database `skilltome-db` (`migrations/0001_*.sql` through `0009_*.sql`). Always use `/opt/homebrew/bin/wrangler` (or `wrangler` on `PATH`), never `npx wrangler`.
+- **Cloudflare resources:** Worker `skilltome-mcp-worker` (`https://mcp.skilltome.xyz`), D1 database `skilltome-db` (`migrations/0001_*.sql` through `0009_*.sql`). Always use the installed `wrangler` binary on `PATH` (`/opt/homebrew/bin/wrangler` on Apple Silicon Homebrew), never `npx wrangler`.
 - **Dual MCP endpoints:**
   - `POST /mcp` — public catalog + optional `st_live_` / `st_oauth_` (audience `https://mcp.skilltome.xyz/mcp`).
   - `POST /mcp/personal` — OAuth-first authenticated endpoint (audience `https://mcp.skilltome.xyz/mcp/personal`).

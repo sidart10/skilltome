@@ -1,0 +1,60 @@
+name: Bug Report
+description: Report a defect in the storefront, MCP Worker, CLI, inspector, or CI workflows.
+title: "[Bug]: "
+labels: ["bug", "status:triage"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - area:web
+        - area:mcp-worker
+        - area:cli
+        - area:registry
+        - area:inspector
+        - area:catalog
+        - area:crawler
+        - area:design-kit
+        - area:docs
+        - area:ci
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Severity / Priority
+      options:
+        - priority:p0
+        - priority:p1
+        - priority:p2
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce
+      description: Exact steps or commands to reproduce the issue.
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected-actual
+    attributes:
+      label: Expected vs Actual Behavior
+      description: Describe what should happen and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment / AI App
+      placeholder: "e.g., Node 22 / macOS / Claude Desktop / https://skilltome.xyz"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or Screenshots
+      description: Paste relevant logs or attach screenshots (remove any secrets, tokens, or personal data first).

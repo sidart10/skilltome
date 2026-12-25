@@ -1,0 +1,15 @@
+# Local development variables for `wrangler dev` inside apps/mcp-worker/.
+# Copy to `.dev.vars` (gitignored) and replace placeholder values before running locally.
+
+BETTER_AUTH_SECRET="dev-only-replace-with-32-char-random-hex"
+BETTER_AUTH_URL="http://127.0.0.1:8787"
+ALLOW_DEV_ORIGINS="true"
+
+# Optional OAuth & GitHub integration secrets (leave commented for basic local dev)
+# GITHUB_CLIENT_ID=""
+# GITHUB_CLIENT_SECRET=""
+# GOOGLE_CLIENT_ID=""
+# GOOGLE_CLIENT_SECRET=""
+# ADMIN_API_TOKEN=""
+# GITHUB_SUBMISSIONS_TOKEN=""
+# GITHUB_DISPATCH_TOKEN=""

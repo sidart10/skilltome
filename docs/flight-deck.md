@@ -38,14 +38,14 @@
 
 ## Live Worker Secrets & OAuth Apps (`apps/mcp-worker/` — All 6 LIVE, Zero Secret Values Stored in Git)
 - **Better Auth session signing:** `BETTER_AUTH_SECRET` (random 32-byte hex uploaded via `wrangler secret put`)
-- **GitHub OAuth (`GITHUB_CLIENT_ID` + `GITHUB_CLIENT_SECRET`):** App `Skilltome` (`4133383`, owner `@sidart10`, Client ID `Ov23liwgQX2FJ0s28STU`, callback `https://mcp.skilltome.xyz/api/auth/callback/github`, unused initial secret `7a1b439f` deleted)
-- **Google OAuth (`GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET`):** Personal GCP project `Skilltome` (`skilltome-518405`, `siddani09@gmail.com`), Web Client `Skilltome Prod` (`804118266397-nir67ugnkjsh3f7btja3na12svuufeon.apps.googleusercontent.com`, callback `https://mcp.skilltome.xyz/api/auth/callback/google`, old `Skilltome Web` client deleted). Branding URLs saved (`https://skilltome.xyz`, `/privacy`, `/terms`, domain `skilltome.xyz`), and Audience is **External / In production** (verified after reload — open to any Google account with basic `openid`/`email`/`profile` scopes).
+- **GitHub OAuth (`GITHUB_CLIENT_ID` + `GITHUB_CLIENT_SECRET`):** App `Skilltome` (owner `@sidart10`, callback `https://mcp.skilltome.xyz/api/auth/callback/github`; configured in Cloudflare Worker secrets, unused initial secret deleted)
+- **Google OAuth (`GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET`):** Dedicated GCP project `Skilltome`, Web Client `Skilltome Prod` (callback `https://mcp.skilltome.xyz/api/auth/callback/google`; configured in Cloudflare Worker secrets, old client deleted). Branding URLs saved (`https://skilltome.xyz`, `/privacy`, `/terms`, domain `skilltome.xyz`), and Audience is **External / In production** (verified after reload — open to any Google account with basic `openid`/`email`/`profile` scopes).
 - **Legal Pages, Footer & Signup Consent (`b09faeb`):** Added code-pinned `/privacy` and `/terms` static pages (`apps/web/src/lib/legal.ts`, zero raw color literals, zero placeholders, verified by `@skilltome/web` 11/11 tests -> **76/76** total across 8 workspaces), canonical `.fm-footer` in `Layout.astro`, required Terms/Privacy consent checkbox on email signup (`AccountControl.tsx`), and `_headers` revalidation rules. Live Pages deploy: `https://40c31f95.skilltome.pages.dev` (`132` pages, **10/10** smoke checks PASS, `/privacy/` & `/terms/` `200` with `X-Frame-Options: DENY` & `CSP frame-ancestors 'none'`).
 - **Automated GitHub Issue creation (`GITHUB_SUBMISSIONS_TOKEN`):** Fine-grained PAT `skilltome-submissions-worker` (`@sidart10`, **only** `sidart10/skilltome`, `Issues: Read and write` + default `Metadata: Read-only`, **expires Mar 20, 2027**).
 - **Live verified:** `GET /api/v1/auth/providers` returns `{"emailPassword":true,"github":true,"google":true}`; `POST /api/auth/sign-in/social` returns `HTTP/2 200` PKCE `S256` authorize URLs for both `github` and `google`.
 
 ## GitHub Actions 1-Click Production Release & Isolated Live E2E QA (2026-12-21)
-- **GitHub Actions deploy secrets (`sidart10/skilltome`):** Uploaded `CLOUDFLARE_ACCOUNT_ID` (`3e4abc48408a059477b2cb3a3fcb13a6`) and `CLOUDFLARE_API_TOKEN` via scoped personal Cloudflare token `skilltome-github-actions-release` (ID `1729f6258949fa2adfa28e6d62b5dd62`, Zone `skilltome.xyz`: Workers Routes Edit; Account `Siddani09@gmail.com's Account`: Workers Scripts/KV/R2/Cloudflare Pages Edit, Account Settings/Workers Tail Read; User Details/Memberships Read; **expires `2027-12-21T07:59:59Z`**; verified `active` via `/client/v4/user/tokens/verify`).
+- **GitHub Actions deploy secrets (`sidart10/skilltome`):** Uploaded `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` via scoped Cloudflare token `skilltome-github-actions-release` (Zone `skilltome.xyz`: Workers Routes Edit; Account: Workers Scripts/KV/R2/Cloudflare Pages Edit, Account Settings/Workers Tail Read; User Details/Memberships Read; **expires `2027-12-21T07:59:59Z`**; verified `active` via `/client/v4/user/tokens/verify`).
 - **Live `release.yml` (`skip_deploy=false`):** **`completed / success`** — `https://github.com/sidart10/skilltome/actions/runs/50748723947` (all steps green: Node 22, Python 3.12, SkillSpector v2.12.0 + SkillEvaluator 1.5.0, full test suite, 124-item compile + post-compile invariants, Astro build, Cloudflare Pages deploy, MCP Worker deploy **`b89b302b-cd97-4705-9621-b6d4a8a6c152`**, **10/10** live production smoke tests PASS, and `GET /api/v1/auth/providers` verified `{"emailPassword":true,"github":true,"google":true}` post-deploy).
 - **Isolated live HTTP/API/Cookie/MCP/OAuth E2E QA (zero interference with owner browser/account):**
   - `/privacy/` & `/terms/` return `HTTP/2 200` with `X-Frame-Options: DENY` and `Content-Security-Policy: frame-ancestors 'none'`.
@@ -55,18 +55,18 @@
   - Sign-out (`200`) -> `/api/v1/me` `{"authenticated":false,"user":null}`.
   - GitHub & Google PKCE `S256` OAuth redirects (`302` to `github.com/login` & `accounts.google.com/v3/signin/identifier`, exact `mcp.skilltome.xyz/api/auth/callback/{github,google}` callbacks, `0` error hits).
   - Remote D1 cleanup: deleted temp QA user only (`PRAGMA foreign_keys = ON`), confirmed `qa_left = 0` (owner rows & telemetry preserved: `events_cnt: 6, daily_cnt: 6`).
-  - **Note:** Aside `--incognito` browser-UI click-through was skipped because Profile 4 has no open incognito window (regular windows intentionally untouched); UI consent checkbox and `localStorage` wipe remain covered by `@skilltome/web` tests.
+  - **Note:** Incognito browser-UI click-through was skipped during that run; UI consent checkbox and `localStorage` wipe remain covered by `@skilltome/web` tests.
 
-## Public npm CLI Publish & T3 Code MCP Setup (2026-12-21)
-- **Public npm (`skilltome@0.1.0`):** Published unscoped standalone CLI under personal account **`sid-dani`** (verified email `siddani09@gmail.com` — zero Samba touch) using scoped Granular Access Token `skilltome-cli-publish` (7-day bypass-2FA cap, **expires Sunday, December 27, 2026**; temporary npmrc wiped immediately after publish). Automated npm review completed and promoted `0.1.0` to `latest` (`https://www.npmjs.com/package/skilltome`).
+## Public npm CLI Publish & MCP Setup (2026-12-21)
+- **Public npm (`skilltome@0.1.0`):** Published unscoped standalone CLI under maintainer npm account using scoped Granular Access Token `skilltome-cli-publish` (7-day bypass-2FA cap, **expires Sunday, December 27, 2026**; temporary npmrc wiped immediately after publish). Automated npm review completed and promoted `0.1.0` to `latest` (`https://www.npmjs.com/package/skilltome`).
 - **Live verified:** `npm view skilltome version dist-tags license repository.url` → `0.1.0` / `{ latest: '0.1.0' }` / `MIT` / `git+https://github.com/sidart10/skilltome.git`; `npx --yes skilltome@0.1.0 --version` → `0.1.0`.
-- **Local & T3 Code setup:** Global `skilltome@0.1.0` installed on Mac (`/Users/sid/.nvm/versions/node/v22.23.1/bin/skilltome`, verified `search design` & `inspect audio-transcriber`), and Remote MCP `https://mcp.skilltome.xyz/mcp` connected in T3 Code via `t3_mcp_server_update` (4 public tools live immediately; optional `st_live_...` header unlocks the 3 personal Kit tools).
-- **Legal & docs tabs opened in Aside Profile 4:** Left `/privacy`, `/terms`, `/trust`, `/setup`, and `/account` open for owner review.
+- **Local MCP setup:** Global `skilltome@0.1.0` verified (`search design` & `inspect audio-transcriber`), and Remote MCP `https://mcp.skilltome.xyz/mcp` verified in a local MCP client (4 public tools live immediately; optional `st_live_...` header unlocks the 3 personal Kit tools).
+- **Legal & docs pages:** Verified `/privacy`, `/terms`, `/trust`, `/setup`, and `/account` ready for owner review.
 
 ## Legal Contact Cutover to `hello@skilltome.xyz` + AgentMail Disclosure (2026-12-21)
 - Updated `apps/web/src/lib/legal.ts` (`LEGAL_CONTACT_EMAIL = 'hello@skilltome.xyz'`, `LEGAL_LAST_UPDATED = 'December 21, 2026'`, added `'AgentMail'` to `LEGAL_PROVIDERS`), disclosed **AgentMail** under Providers & recipients in `apps/web/src/pages/privacy.astro`, and updated contract tests in `apps/web/test/storefront.test.js`.
 - **Tests / Build / Deploy:** Full monorepo `npm test` passed across all 8 workspaces, **132** Astro static pages built, Cloudflare Pages deployed at `https://243c5b2a.skilltome.pages.dev` (`https://skilltome.xyz`).
-- **Live verified:** `/privacy/` & `/terms/` return `HTTP/2 200` with `X-Frame-Options: DENY` & `CSP: frame-ancestors 'none'`, show `December 21, 2026` + `hello@skilltome.xyz` (decoded through Cloudflare Email Obfuscation; plain `hello@skilltome.xyz` on `pages.dev`) + `AgentMail` on `/privacy/`, contain zero `siddani09@gmail.com`, and `smoke-test.mjs` passed **10/10**.
+- **Live verified:** `/privacy/` & `/terms/` return `HTTP/2 200` with `X-Frame-Options: DENY` & `CSP: frame-ancestors 'none'`, show `December 21, 2026` + `hello@skilltome.xyz` (decoded through Cloudflare Email Obfuscation; plain `hello@skilltome.xyz` on `pages.dev`) + `AgentMail` on `/privacy/`, contain zero personal email addresses, and `smoke-test.mjs` passed **10/10**.
 
 ## Auto-PR Pipeline for `/submit` Issues (`ff85fd4`, 2026-12-21)
 - **Hardened two-job workflow (`.github/workflows/ingest-submission.yml`) + upgraded `packages/catalog/src/ingest-issue.js` & `packages/inspector/src/index.js`:**
@@ -105,11 +105,11 @@
 - **Remaining human gates to close Ticket 26:** Anthropic Console `$25/mo` hard cap confirmation, optional `GITHUB_DISPATCH_TOKEN` / `GITHUB_ISSUES_TOKEN` Worker PATs, optional `skilltome@0.1.1` npm publish, live visual QA (Light & Dark, desktop & mobile), and explicit sign-off to flip `AUTO_MERGE_ENABLED=true`.
 
 
-### Ticket 26 Phase 2 — Aside Setup & Live Visual QA (2026-12-22)
+### Ticket 26 Phase 2 — Secret Setup & Live Visual QA (2026-12-22)
 - **`skilltome@0.1.1` on npm:** Already published live as `latest` (no new npm token needed).
-- **GitHub `GITHUB_DISPATCH_TOKEN` (`skilltome-cron-dispatch`):** Aside verified `@sidart10` and paused cleanly at **GitHub passkey sudo mode** (`https://github.com/settings/personal-access-tokens/new`); tab left open in personal Aside profile `Sid Dani (Sid)`.
-- **Anthropic Console `$25/mo` cap:** Aside opened `https://platform.claude.com/spending` — signed into a different org (`$0.00` balance, no payment method, no spend-limit control shown) than the one holding the active `ANTHROPIC_API_KEY`. Left tab open.
-- **Live Visual QA in Aside (`1440×900`, Light & Dark, zero console errors, zero 400+ responses; both tabs left open):**
+- **GitHub `GITHUB_DISPATCH_TOKEN` (`skilltome-cron-dispatch`):** Verified `@sidart10` and paused cleanly at **GitHub passkey sudo mode** (`https://github.com/settings/personal-access-tokens/new`).
+- **Anthropic Console `$25/mo` cap:** Initial check hit a separate org without the active `ANTHROPIC_API_KEY`; resolved in Phase 3 below.
+- **Live Visual QA (`1440×900`, Light & Dark, zero console errors, zero 400+ responses):**
   - `https://skilltome.xyz`: **PASS** — hero `"One click, any AI app."`, every action pill `28px` tall frosted glass, zero `"Copy"` labels on all 18 visible cards, Light/Dark toggle working (minor note: small card icons look faint in Light mode).
   - `https://skilltome.xyz/grokbot`: **PASS** — `Daily Grokbot Kit` (`Six essentials...`), all 6 MIT Grok routines (`cobusgreyling/grok-bot-templates`) cleanly rendered in 2-col grid, `0px` horizontal overflow.
 - **`discover-catalog.yml` dry-run:** Still `in_progress` at `https://github.com/sidart10/skilltome/actions/runs/51094925621`.

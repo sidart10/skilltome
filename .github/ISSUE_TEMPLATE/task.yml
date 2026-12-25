@@ -1,0 +1,66 @@
+name: Task / Feature Ticket
+description: Track an engineering task, enhancement, or documentation ticket.
+title: "[Task]: "
+labels: ["enhancement", "status:triage"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Which part of the monorepo does this affect?
+      options:
+        - area:web
+        - area:mcp-worker
+        - area:cli
+        - area:registry
+        - area:inspector
+        - area:catalog
+        - area:crawler
+        - area:design-kit
+        - area:docs
+        - area:ci
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - priority:p0
+        - priority:p1
+        - priority:p2
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal / Why
+      description: What problem does this solve and why does it matter?
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope & Implementation Notes
+      description: Files, packages, constraints, or links to relevant specs/ADRs.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      description: Checkboxes defining when this ticket is done.
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of Scope
+      description: Explicitly note what this ticket will not change.
+  - type: input
+    id: blocked-by
+    attributes:
+      label: Blocked By / Related Issues
+      placeholder: "e.g., #12, #18 (leave blank if none)"

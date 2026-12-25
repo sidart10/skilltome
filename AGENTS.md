@@ -14,6 +14,9 @@ Before you start, find your task under "When you are" and open what it names.
 
 | When you are | The rule that is easy to miss | Open first |
 |---|---|---|
+| onboarding or running the site/Worker locally | Prerequisites, local D1/dev setup, and common pitfalls | `docs/onboarding.md`, `.agents/skills/repo-onboarding/SKILL.md` |
+| filing or picking up tickets and opening a PR | Active tickets live in GitHub Issues with structured templates and labels | `CONTRIBUTING.md`, `.agents/skills/ticket-and-pr-workflow/SKILL.md` |
+| understanding architecture or cross-package flows | Monorepo map, verification pipeline, runtime diagram, and CI table | `docs/architecture.md`, `docs/README.md` |
 | changing `apps/web/` or `packages/design-kit/` | Colours come only from `--fm-*` tokens. An inline script change must match the hashes in `apps/web/public/_headers`. | `.agents/rules/web.md` |
 | changing `apps/mcp-worker/` | `st_oauth_` tokens work only on `/mcp` and `/mcp/personal`. `mcp_call_logs` never stores arguments, outputs, emails, tokens or IP addresses. | `.agents/rules/mcp-worker.md`, `docs/mcp-contract.md` |
 | changing `registry/`, or `schema`, `inspector`, `catalog` or `crawler` under `packages/` | Third-party code is never copied in: a manifest only points to it, and a Git source pins a 40-character commit and an allowlisted license. One pull request never mixes `registry/` changes with `schema`, `inspector` or `catalog` code. | `.agents/rules/registry.md` |
@@ -43,15 +46,21 @@ Step-by-step procedures (importing or reviewing a listing, building the catalog,
 
 ```bash
 npm test                                    # Every workspace's tests
+npm run dev -w @skilltome/web               # Local storefront at http://127.0.0.1:4321
 npm run build:catalog                       # Compile catalog.json, security-reports.json and the bundles
 npm run build -w @skilltome/web             # Astro build, then the CSP hash check
 npm run check:outdated                      # Compare pinned registry commits with upstream
 npm run stage:npm -w @skilltome/cli         # Stage the standalone CLI package in .cache/npm-stage/
 npm run smoke-test -- --web-url https://skilltome.xyz --mcp-url https://mcp.skilltome.xyz
+gh issue list --state open                  # Browse open tickets (GitHub Issues)
 ```
 
 ## Where docs live
 
+- `docs/README.md`: full documentation index
+- `docs/onboarding.md`: Day-1 contributor guide and local dev setup
+- `docs/architecture.md`: monorepo map, pipelines, runtime topology, and CI workflows
+- `CONTRIBUTING.md`: tickets (GitHub Issues), label taxonomy, branching, PR rules, and merge checks
 - `CONTEXT.md`: domain terms and locked architecture decisions
 - `DEPLOY.md`: deploy, release and rollback runbook
 - `docs/mcp-contract.md`: the two MCP endpoints, OAuth, error layers and logging
@@ -59,3 +68,4 @@ npm run smoke-test -- --web-url https://skilltome.xyz --mcp-url https://mcp.skil
 - `docs/adr/`: decision records, one file per decision
 - `docs/plans/`: version plans
 - `docs/flight-deck.md`: phase status and review history
+- GitHub Issues (`https://github.com/sidart10/skilltome/issues`): active tickets and ability submissions

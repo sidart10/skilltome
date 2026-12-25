@@ -6,6 +6,8 @@
   "description": "Stateless Cloudflare Worker MCP server and anonymous D1 telemetry API for Skilltome",
   "main": "src/worker.js",
   "scripts": {
+    "dev": "wrangler dev",
+    "db:migrate:local": "wrangler d1 migrations apply skilltome-db --local",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
