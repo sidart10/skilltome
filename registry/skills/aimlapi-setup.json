@@ -1,0 +1,50 @@
+{
+  "id": "aimlapi-setup",
+  "type": "skill",
+  "source": {
+    "repo": "aimlapi/skills",
+    "path": "skills/aimlapi-setup",
+    "commit": "3832f84cb30d6f79980a9538d170c0b70f76a31c",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "AI/ML API Setup",
+    "category": "agent-teams",
+    "tags": [
+      "aiml-api",
+      "cli-setup",
+      "provider-config",
+      "coding-agent",
+      "api-key-safe"
+    ],
+    "tagline": "Point your coding agent at AI/ML API models using the aimlapi CLI, with a preview before anything changes.",
+    "plainSummary": "Walks your coding agent through signing in to AI/ML API in the browser, choosing a model, previewing the config change, and applying it only after you confirm. The key stays with the CLI and never appears in chat. Includes an undo path that restores the previous settings.",
+    "highlights": [
+      "Browser sign-in",
+      "Preview before change",
+      "One-command undo",
+      "Key never shown"
+    ],
+    "artifactSeed": "concentric-halo-disc"
+  },
+  "audit": {
+    "contentHash": "da7eb32239a3e3b9f4141500e0d3f1a95c9966875ffd6a9a0be606acbaced795",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 49,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 80,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}

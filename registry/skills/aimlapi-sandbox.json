@@ -1,0 +1,48 @@
+{
+  "id": "aimlapi-sandbox",
+  "type": "skill",
+  "source": {
+    "repo": "aimlapi/skills",
+    "path": "skills/aimlapi-sandbox",
+    "commit": "3832f84cb30d6f79980a9538d170c0b70f76a31c",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "AI/ML API Sandbox",
+    "category": "engineering",
+    "tags": [
+      "aimlapi",
+      "sandbox-testing",
+      "api-mocking",
+      "ci-testing"
+    ],
+    "tagline": "Test your AI/ML API integration with scripted responses and errors without spending credits.",
+    "plainSummary": "Lets you run your AI/ML API code against a free sandbox mode that returns realistic, fixed answers. You can trigger errors like rate limits or timeouts on purpose to check how your code handles them, and a small script shows the status and headers your code would see. Your API key stays in an environment variable and is only sent to the vendor's own API.",
+    "highlights": [
+      "Zero-cost API testing",
+      "Scripted error scenarios",
+      "Sandbox keys for CI"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "90cbc69fd082b5b6d0f39f78e6e727c9ab7462dea470ee4409fe59fd8ab4bf4a",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 20,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 83,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}

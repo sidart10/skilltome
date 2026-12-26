@@ -1,0 +1,50 @@
+{
+  "id": "ai-driven-prd",
+  "type": "skill",
+  "source": {
+    "repo": "el-frontend/software-engineering-skills",
+    "path": "skills/ai-driven-prd",
+    "commit": "772fdb29ac782bc69e5593307967b045e8d4e199",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "AI-Driven PRD",
+    "category": "engineering",
+    "tags": [
+      "product-requirements",
+      "spec-writing",
+      "ai-coding",
+      "planning",
+      "acceptance-criteria"
+    ],
+    "tagline": "Turns a rough feature request into a clear, testable spec that AI coding agents can build from.",
+    "plainSummary": "Walks you through an eight-step process for writing a product requirements document meant for AI coding assistants. It covers asking discovery questions, drafting the spec from a template, writing acceptance criteria, stress-testing for failure cases, breaking work into tasks, scoring readiness against a 15-point checklist, generating tests, and handing off",
+    "highlights": [
+      "8-phase spec pipeline",
+      "15-point readiness checklist",
+      "Ready-to-fill PRD template",
+      "MIT licensed"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "7f29c01d6d0f00b4577a67d4be04e03bced88b8343ba644ebbeafb19ad0d2836",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 24,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 83,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}

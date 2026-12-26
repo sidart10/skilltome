@@ -1,0 +1,49 @@
+{
+  "id": "aimlapi-decisions",
+  "type": "skill",
+  "source": {
+    "repo": "aimlapi/skills",
+    "path": "skills/aimlapi-decisions",
+    "commit": "3832f84cb30d6f79980a9538d170c0b70f76a31c",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "AI/ML API Decisions",
+    "category": "automation",
+    "tags": [
+      "classification",
+      "routing",
+      "moderation",
+      "triage",
+      "scoring"
+    ],
+    "tagline": "Sort, score, and route content with AI/ML API decision models that return typed answers with probabilities.",
+    "plainSummary": "Helps you classify messages, score items, pull values out of text or images, and route requests to the right model using AI/ML API decision models. It shows the request format each model accepts, explains how to read the probabilities and set thresholds, and includes a small script that looks up model details without needing an API key. Requests are sent to",
+    "highlights": [
+      "Typed yes/no, choice, and score",
+      "Routers pick the right model per",
+      "Script reads live model schemas,"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "a32f37cc82ba882437ed9bd36dd62db901f7e1e3eb7da192c46a8ab41f85d05c",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 46,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 83,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}

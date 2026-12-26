@@ -1,0 +1,50 @@
+{
+  "id": "aimlapi-async-jobs",
+  "type": "skill",
+  "source": {
+    "repo": "aimlapi/skills",
+    "path": "skills/aimlapi-async-jobs",
+    "commit": "3832f84cb30d6f79980a9538d170c0b70f76a31c",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "AI/ML API Async Jobs",
+    "category": "video-film",
+    "tags": [
+      "video-generation",
+      "music-generation",
+      "async-jobs",
+      "background-responses",
+      "aimlapi"
+    ],
+    "tagline": "Start a video, music, or background AI job, then check back and save the finished file.",
+    "plainSummary": "Submits video, music, or slow background AI requests through AI/ML API, waits politely for the result, and saves the finished file. It can resume checking a job after a restart so you are not billed twice, and a sandbox mode lets you test the flow for free.",
+    "highlights": [
+      "Video and music jobs",
+      "Resumable polling",
+      "Free sandbox test run",
+      "Saves result files"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "6f1b710f5b09d249bfd10030d20b4ff78f0b6d00841d6727be8ab48a0d25b985",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 16,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 81,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}
