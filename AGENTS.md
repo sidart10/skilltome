@@ -6,9 +6,11 @@ Before you start, find your task under "When you are" and open what it names.
 
 ## Always
 
-1. **This repo is public.** Never commit secrets, `.env*`, `.dev.vars`, `.codex/`, `.claude/settings.local.json`, `.cache/`, private filesystem paths, personal emails or anything about an employer.
-2. **Ask the maintainer first.** Never publish to npm, deploy to Cloudflare, change live D1 data or turn on paid API spend without an explicit go for that one action.
-3. **Commits stay signed.** Never bypass Git commit signing.
+1. **This repo is public.** Never commit secrets, untracked local configs (everything under `.codex/`, `.pi/`, `.antigravity/` except committed hooks/rules/extensions, plus `.env*` except `.env.example`, `.dev.vars`, `.claude/settings.local.json`, `.claude/langfuse.json`, `.cache/`, `apps/web/public/bundles/`), private paths, personal emails, or anything about an employer.
+2. **No live writes from agents.** Agents never publish to npm, deploy to Cloudflare, dispatch `release.yml`, mutate remote D1/R2, or turn on paid API spend—the maintainer runs those directly.
+3. **Commits stay signed, and use installed `wrangler`.** Never bypass Git commit signing or run `npx wrangler`.
+
+*Guardrails:* `scripts/guard-hard-rules.mjs` blocks the shell commands for rules 1–3 across Claude Code, Grok, Codex, Antigravity, and Pi (backed by native deny lists in `.claude/settings.json` and `.codex/rules/hard-rules.rules`). Limits: shell hooks cannot see browser clicks, MCP tools, or prose; Antigravity and Codex fail open on hook errors; Codex requires `/hooks` trust per worktree path (prefix rules still apply once the folder is trusted); Pi and Grok require folder trust; Kiro is not wired yet.
 
 ## When you are
 

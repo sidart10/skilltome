@@ -15,7 +15,13 @@ apps/web/src/data/security-reports/
 coverage/
 .claude/settings.local.json
 .claude/langfuse.json
-.codex/
-.pi/
-.antigravity/langfuse.json
+.codex/*
+!.codex/hooks.json
+!.codex/rules/
+.codex/rules/*
+!.codex/rules/*.rules
+.pi/*
+!.pi/extensions/
+!.pi/extensions/**
+.antigravity/
 .mcpregistry_*

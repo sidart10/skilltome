@@ -1,0 +1,171 @@
+# Native deny list for the hard rules in AGENTS.md. It works without hook trust, but it can only
+# match a command's first words. scripts/guard-hard-rules.mjs covers flags placed before the verb,
+# package-manager variants and what a commit contains.
+#
+# Check a rule: codex execpolicy check --rules .codex/rules/hard-rules.rules <command>
+
+# 1. npm publish and unpublish
+prefix_rule(
+    pattern = [["npm", "pnpm", "yarn", "bun"], ["publish", "unpublish"]],
+    decision = "forbidden",
+    justification = "Agents never publish or unpublish packages; the maintainer runs that directly. `npm pack --dry-run` is fine.",
+    match = ["npm publish --access public", "pnpm unpublish skilltome"],
+    not_match = ["npm pack --dry-run", "npm run stage:npm", "npm view skilltome"],
+)
+prefix_rule(
+    pattern = ["yarn", "npm", ["publish", "unpublish"]],
+    decision = "forbidden",
+    justification = "Agents never publish or unpublish packages; the maintainer runs that directly.",
+    match = ["yarn npm publish"],
+)
+
+# 2. Cloudflare deploys, live state and release dispatch
+prefix_rule(
+    pattern = [["wrangler", "/opt/homebrew/bin/wrangler"], ["deploy", "publish", "rollback", "delete"]],
+    decision = "forbidden",
+    justification = "Agents never deploy to Cloudflare; the maintainer runs that directly.",
+    match = ["wrangler deploy", "/opt/homebrew/bin/wrangler rollback abc"],
+    not_match = ["wrangler whoami", "wrangler dev"],
+)
+prefix_rule(
+    pattern = [["wrangler", "/opt/homebrew/bin/wrangler"], "dev", "--remote"],
+    decision = "forbidden",
+    justification = "`wrangler dev --remote` runs on Cloudflare. Use `wrangler dev`.",
+    match = ["wrangler dev --remote"],
+)
+prefix_rule(
+    pattern = [["wrangler", "/opt/homebrew/bin/wrangler"], "triggers", "deploy"],
+    decision = "forbidden",
+    justification = "Agents never deploy to Cloudflare; the maintainer runs that directly.",
+)
+prefix_rule(
+    pattern = [["wrangler", "/opt/homebrew/bin/wrangler"], "pages", ["deploy", "publish"]],
+    decision = "forbidden",
+    justification = "Agents never deploy to Cloudflare Pages; the maintainer runs that directly.",
+    match = ["wrangler pages deploy apps/web/dist --project-name skilltome"],
+    not_match = ["wrangler pages dev apps/web/dist"],
+)
+prefix_rule(
+    pattern = [["wrangler", "/opt/homebrew/bin/wrangler"], "pages", ["project", "deployment"], ["create", "delete"]],
+    decision = "forbidden",
+    justification = "Agents never change live Cloudflare Pages projects; the maintainer runs that directly.",
+    not_match = ["wrangler pages project list"],
+)
+prefix_rule(
+    pattern = [["wrangler", "/opt/homebrew/bin/wrangler"], "versions", ["deploy", "upload"]],
+    decision = "forbidden",
+    justification = "Agents never deploy to Cloudflare; the maintainer runs that directly.",
+)
+prefix_rule(
+    pattern = [["wrangler", "/opt/homebrew/bin/wrangler"], ["pages", "versions"], "secret", ["put", "delete", "bulk"]],
+    decision = "forbidden",
+    justification = "Agents never change live secrets; the maintainer runs that directly.",
+)
+prefix_rule(
+    pattern = [["wrangler", "/opt/homebrew/bin/wrangler"], "secret", ["put", "delete", "bulk"]],
+    decision = "forbidden",
+    justification = "Agents never change live secrets; the maintainer runs that directly.",
+    not_match = ["wrangler secret list"],
+)
+prefix_rule(
+    pattern = [["wrangler", "/opt/homebrew/bin/wrangler"], "r2", "bucket", ["create", "delete", "update", "cors", "lifecycle", "lock", "sippy"]],
+    decision = "forbidden",
+    justification = "Agents never change live R2 buckets; the maintainer runs that directly.",
+    not_match = ["wrangler r2 bucket list"],
+)
+prefix_rule(
+    pattern = ["gh", "workflow", "run", ["release.yml", ".github/workflows/release.yml", "release"]],
+    decision = "forbidden",
+    justification = "Agents never dispatch release.yml; the maintainer starts releases directly.",
+    match = ["gh workflow run release.yml"],
+    not_match = ["gh workflow view release.yml", "gh workflow run pr-gate.yml"],
+)
+
+# 3. Live D1 data
+prefix_rule(
+    pattern = [["wrangler", "/opt/homebrew/bin/wrangler"], "d1", "execute", ["skilltome-db", "DB"], ["--remote", "--preview"]],
+    decision = "forbidden",
+    justification = "Agents never change live D1 data; the maintainer runs that directly. Use `--local`.",
+    match = ["wrangler d1 execute skilltome-db --remote --command x"],
+    not_match = ["wrangler d1 execute skilltome-db --local --command x"],
+)
+prefix_rule(
+    pattern = [["wrangler", "/opt/homebrew/bin/wrangler"], "d1", "migrations", "apply", ["skilltome-db", "DB"], ["--remote", "--preview"]],
+    decision = "forbidden",
+    justification = "Agents never migrate live D1 databases; the maintainer runs that directly. Use `--local`.",
+    match = ["wrangler d1 migrations apply skilltome-db --remote"],
+    not_match = ["wrangler d1 migrations apply skilltome-db --local", "wrangler d1 migrations list skilltome-db --remote"],
+)
+prefix_rule(
+    pattern = [["wrangler", "/opt/homebrew/bin/wrangler"], "d1", ["create", "delete"]],
+    decision = "forbidden",
+    justification = "Agents never create or delete live D1 databases; the maintainer runs that directly.",
+)
+prefix_rule(
+    pattern = [["wrangler", "/opt/homebrew/bin/wrangler"], "d1", "time-travel", "restore"],
+    decision = "forbidden",
+    justification = "Agents never restore live D1 databases; the maintainer runs that directly.",
+    not_match = ["wrangler d1 time-travel info skilltome-db"],
+)
+
+# 4. wrangler through a package runner
+prefix_rule(
+    pattern = [["npx", "bunx"], "wrangler"],
+    decision = "forbidden",
+    justification = "Use the installed `wrangler` on PATH (`/opt/homebrew/bin/wrangler` on Homebrew), not a package runner.",
+    match = ["npx wrangler whoami"],
+    not_match = ["npx skilltome"],
+)
+prefix_rule(
+    pattern = ["npx", ["-y", "--yes", "--"], "wrangler"],
+    decision = "forbidden",
+    justification = "Use the installed `wrangler` on PATH (`/opt/homebrew/bin/wrangler` on Homebrew), not a package runner.",
+)
+prefix_rule(
+    pattern = [["pnpm", "yarn"], "dlx", "wrangler"],
+    decision = "forbidden",
+    justification = "Use the installed `wrangler` on PATH (`/opt/homebrew/bin/wrangler` on Homebrew), not a package runner.",
+)
+prefix_rule(
+    pattern = ["npm", "exec", "wrangler"],
+    decision = "forbidden",
+    justification = "Use the installed `wrangler` on PATH (`/opt/homebrew/bin/wrangler` on Homebrew), not a package runner.",
+)
+prefix_rule(
+    pattern = ["npm", "exec", "--", "wrangler"],
+    decision = "forbidden",
+    justification = "Use the installed `wrangler` on PATH (`/opt/homebrew/bin/wrangler` on Homebrew), not a package runner.",
+)
+
+# 5. Commit signing
+prefix_rule(
+    pattern = ["git", ["commit", "merge", "rebase", "cherry-pick", "revert", "am", "pull"], "--no-gpg-sign"],
+    decision = "forbidden",
+    justification = "Git commit signing stays on. If signing fails, stop and tell the maintainer.",
+    not_match = ["git commit -m x"],
+)
+prefix_rule(
+    pattern = ["git", "-c", ["commit.gpgsign=false", "commit.gpgSign=false", "tag.gpgsign=false", "tag.gpgSign=false"]],
+    decision = "forbidden",
+    justification = "Git commit and tag signing stay on. If signing fails, stop and tell the maintainer.",
+    match = ["git -c commit.gpgsign=false commit -m x"],
+)
+prefix_rule(
+    pattern = ["git", "config", ["commit.gpgsign", "commit.gpgSign", "tag.gpgsign", "tag.gpgSign"], ["false", "0", "no", "off"]],
+    decision = "forbidden",
+    justification = "Git commit and tag signing stay on. If signing fails, stop and tell the maintainer.",
+    match = ["git config commit.gpgsign false"],
+    not_match = ["git config commit.gpgsign true"],
+)
+prefix_rule(
+    pattern = ["git", "config", ["--global", "--local", "set"], ["commit.gpgsign", "commit.gpgSign", "tag.gpgsign", "tag.gpgSign"], ["false", "0", "no", "off"]],
+    decision = "forbidden",
+    justification = "Git commit and tag signing stay on. If signing fails, stop and tell the maintainer.",
+    match = ["git config --global commit.gpgsign false"],
+)
+prefix_rule(
+    pattern = ["git", "config", ["--unset", "--unset-all", "unset"], ["commit.gpgsign", "commit.gpgSign", "tag.gpgsign", "tag.gpgSign"]],
+    decision = "forbidden",
+    justification = "Git commit and tag signing stay on. If signing fails, stop and tell the maintainer.",
+    match = ["git config --unset commit.gpgsign"],
+)
