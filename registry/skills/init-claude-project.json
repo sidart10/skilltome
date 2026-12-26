@@ -1,0 +1,50 @@
+{
+  "id": "init-claude-project",
+  "type": "skill",
+  "source": {
+    "repo": "el-frontend/software-engineering-skills",
+    "path": "skills/init-claude-project",
+    "commit": "772fdb29ac782bc69e5593307967b045e8d4e199",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Init Claude Project",
+    "category": "engineering",
+    "tags": [
+      "claude-code",
+      "claude-md",
+      "project-setup",
+      "docs-scaffold",
+      "dev-workflow"
+    ],
+    "tagline": "Sets up a repo so Claude Code can work in it, with a short stack-specific CLAUDE.md and a docs folder.",
+    "plainSummary": "Walks through three approved steps: reads your project's manifests and CI to find the real build, test, and lint commands, writes a concise CLAUDE.md with those commands and basic workflow rules, then creates a docs folder with designs, PRD, and plans subfolders. Nothing is written without your approval, and existing CLAUDE.md files are diffed before any cha",
+    "highlights": [
+      "Reads real manifests",
+      "Concise CLAUDE.md",
+      "Approval at each step",
+      "Creates docs skeleton"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "f4da4d5884cbe2e0f9853aeeaa6fb65b54d647537b1a0b0b482a282d1f1e103a",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 19,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 83,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}

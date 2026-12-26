@@ -1,0 +1,48 @@
+{
+  "id": "using-agent-skills",
+  "type": "skill",
+  "source": {
+    "repo": "el-frontend/software-engineering-skills",
+    "path": "skills/using-agent-skills",
+    "commit": "772fdb29ac782bc69e5593307967b045e8d4e199",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Using Agent Skills",
+    "category": "engineering",
+    "tags": [
+      "workflow-dispatcher",
+      "software-delivery",
+      "planning",
+      "agent-skills"
+    ],
+    "tagline": "Figures out which step of your feature-building process applies and keeps the work in order.",
+    "plainSummary": "A dispatcher for a five-skill development pipeline. It reads what you want to do, points you to the right skill (PRD writing, project setup, planning, design import, or plan execution), and enforces approval gates between phases so work does not skip ahead. Some referenced files were not fully reviewed, so this listing is provisional.",
+    "highlights": [
+      "Routes tasks to the right skill",
+      "Enforces approval gates",
+      "Pinned MIT source"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "c4813614d44840c24b3cc0577c31ac2e45d4714e1fdf63f291cb5d82a99fb656",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 39,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 73,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}

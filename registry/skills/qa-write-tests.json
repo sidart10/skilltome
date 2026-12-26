@@ -1,0 +1,50 @@
+{
+  "id": "qa-write-tests",
+  "type": "skill",
+  "source": {
+    "repo": "IvanRublev/qa-signoff",
+    "path": "skills/qa-write-tests",
+    "commit": "f78662282c9abbd43b98c60a976258a5edf089a8",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Write Playwright tests from QA cases",
+    "category": "engineering",
+    "tags": [
+      "playwright",
+      "qa-testing",
+      "test-automation",
+      "end-to-end",
+      "backlog"
+    ],
+    "tagline": "Turn your written test cases into runnable Playwright test files, one per case.",
+    "plainSummary": "This skill reads your test case files and writes one Playwright test for each. You can run it one case at a time in this session, or split the work across several helper agents to finish faster. A progress monitor shows how many cases are done and when the run should finish. It checks for an optional add-on pack and asks before starting any parallel run.",
+    "highlights": [
+      "One test file per case",
+      "Sequential or parallel runs",
+      "Live progress estimates",
+      "Asks before parallel runs"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "169604561dfbb05ffb0a0784a7dd7a4110b0f05d40141572ff69bf01cb102f41",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 41,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 81,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}

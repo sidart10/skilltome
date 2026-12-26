@@ -1,0 +1,50 @@
+{
+  "id": "aimlapi-webhooks",
+  "type": "skill",
+  "source": {
+    "repo": "aimlapi/skills",
+    "path": "skills/aimlapi-webhooks",
+    "commit": "3832f84cb30d6f79980a9538d170c0b70f76a31c",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "AI/ML API Webhooks",
+    "category": "engineering",
+    "tags": [
+      "webhooks",
+      "signature-verification",
+      "aiml-api",
+      "async-jobs",
+      "standard-webhooks"
+    ],
+    "tagline": "Get AI/ML API results pushed to your server as signed webhooks instead of polling for them.",
+    "plainSummary": "Helps you set up a server that receives notifications when long-running AI/ML API jobs finish, such as video, music, transcription, and batch jobs. It covers creating the signing secret, adding a webhook URL to requests, and verifying each incoming event with ready-made Python and Node scripts so forged notifications are rejected. Includes retry and deduplic",
+    "highlights": [
+      "Signed event verification",
+      "Python and Node scripts",
+      "Secret rotation guidance",
+      "Published test vector"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "59a2f97dd772c61ab27ddd9dd248da03b7f2456c1c1506e74c86259cec55753e",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 47,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 87,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "id": "aimlapi-speech",
+  "type": "skill",
+  "source": {
+    "repo": "aimlapi/skills",
+    "path": "skills/aimlapi-speech",
+    "commit": "3832f84cb30d6f79980a9538d170c0b70f76a31c",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "AI/ML API Speech",
+    "category": "audio-voice",
+    "tags": [
+      "text-to-speech",
+      "speech-to-text",
+      "transcription",
+      "voice-over",
+      "audio"
+    ],
+    "tagline": "Turn written text into a spoken audio file, or turn a recording into a written transcript.",
+    "plainSummary": "Lets your agent generate spoken audio from text through the AI/ML API, and transcribe audio files or public audio links into text. It handles both the direct audio answers and the longer transcription jobs, saves the results to files, and can run free sandbox tests first. Requires an AIMLAPI key in your environment.",
+    "highlights": [
+      "Text to speech",
+      "Transcribe audio",
+      "Sandbox test runs",
+      "Saves MP3 and WAV files"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "1e924aeb44a8301010c4852ed6071e102880a120910146e43428429afd028732",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 16,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 84,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}

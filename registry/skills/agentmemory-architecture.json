@@ -1,0 +1,49 @@
+{
+  "id": "agentmemory-architecture",
+  "type": "skill",
+  "source": {
+    "repo": "rohitg00/agentmemory",
+    "path": "plugin/skills/agentmemory-architecture",
+    "commit": "35666b14b03e8b9ab1e0942784a889e9ad502469",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "agentmemory Architecture",
+    "category": "engineering",
+    "tags": [
+      "agent-memory",
+      "local-first",
+      "storage-model",
+      "troubleshooting",
+      "architecture"
+    ],
+    "tagline": "Work out where your agent's memories were saved and which store a search is reading.",
+    "plainSummary": "Explains how agentmemory stores and retrieves memories end to end, covering the local daemon, the ports it uses, the storage backend, and which search matches a given write. It helps you trace a missing memory back to the store that accepted it and shows which data leaves your machine when a remote model is enabled.",
+    "highlights": [
+      "Traces writes and reads",
+      "Maps ports and data flow",
+      "Flags remote data exposure"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "bc7747732364b16995a1ce243f73d383986525c9a004b72069739d913564dc1a",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 23,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 77,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}
