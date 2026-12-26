@@ -902,7 +902,7 @@ const PLACEHOLDER_USERS = new Set(['example', 'username', 'user', 'your-username
 
 /** True when text holds a home-folder path that names a person. */
 export function hasPrivatePath(text) {
-  for (const m of text.matchAll(/\/(?:Users|home)\/([A-Za-z0-9._-]+)\/|[A-Za-z]:\\+Users\\+([A-Za-z0-9._-]+)\\/g)) {
+  for (const m of text.matchAll(/(?<![A-Za-z0-9._-])\/(?:Users|home)\/([A-Za-z0-9._-]+)\/|[A-Za-z]:\\+Users\\+([A-Za-z0-9._-]+)\\/g)) {
     const user = (m[1] ?? m[2]).toLowerCase();
     if (/[a-z0-9]/.test(user) && !PLACEHOLDER_USERS.has(user)) return true;
   }

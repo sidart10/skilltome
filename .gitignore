@@ -23,5 +23,5 @@ coverage/
 .pi/*
 !.pi/extensions/
 !.pi/extensions/**
-.antigravity/langfuse.json
+.antigravity/
 .mcpregistry_*

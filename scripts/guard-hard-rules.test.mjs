@@ -432,7 +432,7 @@ describe('rule 6: git add and git commit', () => {
 
   test('git add: a forbidden file that .gitignore misses', () => {
     const repo = newRepo();
-    write(repo, '.antigravity/notes.json', '{}\n');
+    write(repo, '.claude/notes.local.json', '{}\n');
     blocks('forbidden-file', ['git add .', 'git add -A'], repo);
   });
 
@@ -514,6 +514,9 @@ describe('rule 6: git add and git commit', () => {
     write(repo, 'a.md', `${MAC_HOME.replace('testperson', 'your-username')}/x\n`);
     git(repo, 'add', '.');
     allows(['git commit -m x'], repo);
+    assert.equal(hasPrivatePath('https://example.com/home/dashboard/'), false);
+    assert.equal(hasPrivatePath('src/home/dashboard/index.js'), false);
+    assert.equal(hasPrivatePath(`file://${MAC_HOME}/file.txt`), true);
   });
 
   test('git commit: a repository without commits', () => {
@@ -667,10 +670,18 @@ describe('repository wiring', () => {
   });
 
   test('every harness config calls the shared guard', () => {
-    const claude = JSON.parse(read('.claude/settings.json')).hooks.PreToolUse;
+    const claudeSettings = JSON.parse(read('.claude/settings.json'));
+    const claude = claudeSettings.hooks.PreToolUse;
     assert.deepEqual(claude, [
       { matcher: 'Bash', hooks: [{ type: 'command', command: 'node', args: ['${CLAUDE_PROJECT_DIR}/scripts/guard-hard-rules.mjs'], timeout: 15, onFailure: 'block' }] },
     ]);
+    const deny = claudeSettings.permissions.deny;
+    for (const rule of ['Bash(git commit --no-gpg-sign *)', 'Bash(git -c commit.gpgsign=false *)', 'Bash(git -c tag.gpgsign=false *)']) {
+      assert.ok(deny.includes(rule), `missing prefix deny rule: ${rule}`);
+    }
+    for (const bad of ['Bash(git commit *--no-gpg-sign*)', 'Bash(git *-c commit.gpgsign=false*)', 'Bash(git *-c tag.gpgsign=false*)']) {
+      assert.equal(deny.includes(bad), false, `unexpected infix deny rule: ${bad}`);
+    }
     const codex = JSON.parse(read('.codex/hooks.json')).hooks.PreToolUse;
     assert.equal(codex[0].matcher, 'Bash');
     assert.equal(codex[0].hooks[0].command, 'node "$(git rev-parse --show-toplevel)/scripts/guard-hard-rules.mjs"');
@@ -685,7 +696,7 @@ describe('repository wiring', () => {
     execFileSync('git', ['init', '-q'], { cwd: repo });
     fs.copyFileSync(path.join(ROOT, '.gitignore'), path.join(repo, '.gitignore'));
     const ignored = (file) => spawnSync('git', ['check-ignore', '-q', file], { cwd: repo }).status === 0;
-    for (const file of ['.codex/langfuse.json', '.codex/config.toml', '.codex/rules/notes.md', '.pi/langfuse.json', '.antigravity/langfuse.json', '.claude/langfuse.json', '.claude/settings.local.json', '.env']) {
+    for (const file of ['.codex/langfuse.json', '.codex/config.toml', '.codex/rules/notes.md', '.pi/langfuse.json', '.antigravity/langfuse.json', '.antigravity/other.json', '.claude/langfuse.json', '.claude/settings.local.json', '.env']) {
       assert.equal(ignored(file), true, file);
     }
     for (const file of ['.codex/hooks.json', '.codex/rules/hard-rules.rules', '.pi/extensions/guard-hard-rules.ts', '.claude/settings.json', '.agents/hooks.json', '.env.example']) {

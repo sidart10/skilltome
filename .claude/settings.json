@@ -107,9 +107,9 @@
       "Bash(npm exec -- wrangler@*)",
       "Bash(gh workflow run release*)",
       "Bash(gh workflow run .github/workflows/release*)",
-      "Bash(git commit *--no-gpg-sign*)",
-      "Bash(git *-c commit.gpgsign=false*)",
-      "Bash(git *-c tag.gpgsign=false*)",
+      "Bash(git commit --no-gpg-sign *)",
+      "Bash(git -c commit.gpgsign=false *)",
+      "Bash(git -c tag.gpgsign=false *)",
       "Bash(git config *commit.gpgsign false*)",
       "Bash(git config *tag.gpgsign false*)"
     ]
