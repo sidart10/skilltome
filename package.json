@@ -17,7 +17,8 @@
     "inspect:pr": "node packages/catalog/src/pr-inspect.js",
     "ingest-issue": "node packages/catalog/src/ingest-issue.js",
     "discover": "npm run discover -w @skilltome/crawler",
-    "smoke-test": "node scripts/smoke-test.mjs"
+    "smoke-test": "node scripts/smoke-test.mjs",
+    "inspect:conflicts": "node packages/inspector/src/conflicts-cli.js"
   },
   "engines": {
     "node": ">=20.0.0"

@@ -7,6 +7,7 @@ Central map for navigating Skilltome's documentation, architecture, contracts, o
 - [Day-1 Onboarding Guide](onboarding.md) — Prerequisites, local setup, running the site & Worker, agent harness overview, and common pitfalls.
 - [Contributing & Tickets](../CONTRIBUTING.md) — Where tickets live (GitHub Issues), label taxonomy, branching, PR split rules, and merge checks.
 - [System Architecture](architecture.md) — Product & feature map, monorepo packages, verification pipeline, runtime boundaries, live vs. gated status, and CI/CD workflows.
+- [Conflict and Compatibility Inspector](conflict-inspector-spec.md) — Peer discovery, registry extensions, review budget and CLI contract.
 - [Load-Bearing Flows](flows.md) — Step-by-step security and operational journeys across site, Worker, D1, and external providers.
 - [Permissions & Data Isolation](permissions.md) — Actor/credential matrix, `allowOAuth` boundary, and 25-table D1 ownership model.
 - [Configuration & Secrets](variables.md) — Every Worker var/binding/secret, GitHub Actions secret/var, feature flag, and rotation note.

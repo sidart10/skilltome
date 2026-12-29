@@ -9,7 +9,9 @@
     ".": "./src/index.js"
   },
   "dependencies": {
-    "@skilltome/schema": "0.1.0"
+    "@skilltome/schema": "0.1.0",
+    "smol-toml": "^1.9.1",
+    "yaml": "^2.9.1"
   },
   "scripts": {
     "test": "node --test test/*.test.js"

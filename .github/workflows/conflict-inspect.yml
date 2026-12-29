@@ -1,0 +1,118 @@
+name: Conflict inspection
+on:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 1'
+
+permissions: {}
+concurrency:
+  group: conflicts-${{ github.event.pull_request.number || github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: target
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: tool
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Select review inputs
+        id: inputs
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # Bootstrap the introducing PR without giving its code a key.
+          if test ! -f tool/packages/inspector/src/conflicts-cli.js; then
+            echo 'dir=target' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo 'dir=tool' >> "$GITHUB_OUTPUT"
+          if test "$GITHUB_EVENT_NAME" = workflow_dispatch; then
+            echo 'review=true' >> "$GITHUB_OUTPUT"
+          elif test "$GITHUB_EVENT_NAME" = pull_request; then
+            git -C target diff --no-renames --name-only "$BASE" HEAD > changed.txt
+            if grep -Ei '(^|/)(skills?|rules?|plugins?|\.[^/]+-plugin|\.agents|\.pi|\.claude|\.codex|hooks)(/|$)|(^|/)(SKILL|AGENTS|CLAUDE)\.md$|plugin\.json$' changed.txt; then
+              echo 'review=true' >> "$GITHUB_OUTPUT"
+            fi
+          fi
+      - run: npm ci --ignore-scripts -w @skilltome/inspector
+        working-directory: ${{ steps.inputs.outputs.dir }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.inputs.outputs.review == 'true'
+        with:
+          path: conflict-cache
+          key: conflicts-v1-${{ github.sha }}
+          restore-keys: conflicts-v1-
+      - name: Inspect committed target
+        env:
+          TOOL: ${{ steps.inputs.outputs.dir }}
+          REVIEW: ${{ steps.inputs.outputs.review }}
+          ANTHROPIC_API_KEY: ${{ steps.inputs.outputs.review == 'true' && secrets.ANTHROPIC_API_KEY || '' }}
+        run: |
+          flags=(--stage1-only)
+          if test "$REVIEW" = true; then flags=(--cache conflict-cache/pairs.json); fi
+          node "$TOOL/packages/inspector/src/conflicts-cli.js" target "${flags[@]}" --markdown summary.md --ledger conflict-ledger.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: conflict-inspection
+          path: |
+            conflict-report.json
+            conflict-ledger.json
+            summary.md
+
+  comment:
+    needs: inspect
+    if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: conflict-inspection
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        continue-on-error: true
+        with:
+          script: |
+            const marker = '<!-- conflict-inspection:v1 -->'
+            const body = marker + '\n' + require('node:fs').readFileSync('summary.md', 'utf8')
+            const params = { ...context.repo, issue_number: context.issue.number }
+            const comments = await github.paginate(github.rest.issues.listComments, params)
+            const prior = comments.find(c => c.user.login === 'github-actions[bot]' && c.body.startsWith(marker))
+            if (prior) await github.rest.issues.updateComment({ ...context.repo, comment_id: prior.id, body })
+            else await github.rest.issues.createComment({ ...params, body })
+
+  drift:
+    needs: inspect
+    if: failure() && github.event_name == 'schedule' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            const title = 'Weekly plugin conflict inspection failed'
+            const body = 'Latest failure including report artifact: ' + context.serverUrl + '/' +
+              context.repo.owner + '/' + context.repo.repo + '/actions/runs/' + context.runId
+            const issues = await github.paginate(github.rest.issues.listForRepo,
+              { ...context.repo, creator: 'github-actions[bot]', state: 'all' })
+            const prior = issues.find(i => !i.pull_request && i.title === title)
+            if (prior) await github.rest.issues.update({ ...context.repo, issue_number: prior.number, state: 'open', body })
+            else await github.rest.issues.create({ ...context.repo, title, body })

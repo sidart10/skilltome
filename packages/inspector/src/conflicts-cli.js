@@ -1,0 +1,75 @@
+import fs from 'node:fs';
+import { parseArgs } from 'node:util';
+import { inspectConflicts } from './conflicts.js';
+import { mergeLedger } from './conflict-review.js';
+import { InspectionCache } from './stage2.js';
+
+const {
+  values,
+  positionals: [root = '.'],
+} = parseArgs({
+  allowPositionals: true,
+  options: {
+    registry: { type: 'string' },
+    constitution: { type: 'string' },
+    ledger: { type: 'string' },
+    markdown: { type: 'string' },
+    cache: { type: 'string', default: '.cache/conflict-pairs.json' },
+    report: { type: 'string', default: 'conflict-report.json' },
+    'stage1-only': { type: 'boolean' },
+  },
+});
+const read = (name) => JSON.parse(fs.readFileSync(name, 'utf8'));
+const write = (name, value) => fs.writeFileSync(name, JSON.stringify(value, null, 2) + '\n');
+let registry;
+let invalidRegistry = false;
+if (values.registry) {
+  try {
+    registry = read(values.registry);
+    if (!registry || typeof registry !== 'object' || Array.isArray(registry)) throw Error();
+  } catch {
+    invalidRegistry = true;
+    registry = {};
+  }
+}
+const report = await inspectConflicts(root, {
+  registry,
+  constitution: values.constitution,
+  stage2: !values['stage1-only'],
+  cache: new InspectionCache(values.cache),
+});
+const { stage2, findings, blocked } = report;
+if (invalidRegistry)
+  findings.push({ severity: 'warn', category: 'invalid-config', message: 'registry', subjects: [] });
+if (values.ledger) {
+  try {
+    const prior = fs.existsSync(values.ledger) ? read(values.ledger) : undefined;
+    write(values.ledger, mergeLedger(prior, stage2.findings));
+  } catch {
+    findings.push({
+      severity: 'warn',
+      category: 'ledger-error',
+      message: 'Ledger update failed',
+      subjects: [],
+    });
+  }
+}
+write(values.report, report);
+const rows = [...findings, ...stage2.findings].sort((a, b) => a.severity.localeCompare(b.severity));
+const safe = (text) => text.replace(/[\r\n`@<>]/g, ' ').slice(0, 500);
+const summary = [
+  '### Conflict inspection — ' + (blocked ? 'blocked' : 'passed'),
+  report.plugins.length + ' peers · ' + rows.length + ' findings · Stage 2 ' + stage2.mode,
+  '',
+  ...rows
+    .slice(0, 50)
+    .map(
+      (f) =>
+        '- **' + f.severity + '** `' + safe([f.category, ...f.subjects, f.message].join(' · ')) + '`',
+    ),
+  ...(rows.length > 50 ? ['See the report artifact for all findings.'] : []),
+  '',
+].join('\n');
+if (values.markdown) fs.writeFileSync(values.markdown, summary);
+else console.log(summary);
+process.exitCode = blocked ? 1 : 0;
