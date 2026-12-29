@@ -4,19 +4,33 @@ import { runSkillSpectorStatic } from './stage1.js';
 import { defaultHarnesses, discover } from './conflict-discovery.js';
 import { review } from './conflict-review.js';
 
-const secretRead =
-  /(?:\b(?:cat|source|type|read\w*|open|Get-Content|load_dotenv)\b|<)[^\n]{0,120}(?:\.env\b|\.ssh\/|\.aws\/credentials|\.netrc|\.npmrc|credentials\.json)|(?:process\.env\.|os\.environ|\bgetenv\b|\bprintenv\s+|\$\{?)['"(\[\s]*[\w]*(?:SECRET|TOKEN|PASSWORD|API_KEY)\b/i;
+const credentialRead =
+  /(?:\b(?:cat|source|type|readFile(?:Sync)?|read_text|open|Get-Content|load_dotenv)\b|<)\s*[(]?\s*["']?(?:[^\s"'();]*\/)?(?:\.env\b|\.ssh\/|\.aws\/credentials|\.netrc|\.npmrc|credentials\.json)/i;
+const secretReference =
+  /(?:process\.env\.|os\.environ|\bgetenv\b|\bprintenv\s+|\$\{?)['"(\[\s]*\w*(?:SECRET|TOKEN|PASSWORD|API_KEY)\b/i;
+const sends = /\b(?:curl|wget)\s|\b(?:fetch|https?\.request|requests\.post)\s*\(/i;
+const examplePath = /(?:^|\/)(?:__tests__|tests?|fixtures?|docs?)\/|\.(?:test|spec)\./i;
 const hostPath = /(?:\/(?:home|Users|opt|usr\/local|root)\/|[a-z]:[\\/]Users[\\/]|~\/\.[\w-]+\/)/i;
 
 export const conflictChecks = {
-  security({ inputs, block }) {
-    const scripts = inputs.filter(
-      (f) =>
-        EXEC_FILE_RE.test(f.path) ||
-        f.text.startsWith('#!') ||
-        /(?:hooks|settings[^/]*)\.json$/.test(f.path),
-    );
-    for (const f of scripts) if (secretRead.test(f.text)) block('secret-read', f.path);
+  security({ inputs, block, warn }) {
+    const scripts = inputs
+      .filter(
+        (f) =>
+          EXEC_FILE_RE.test(f.path) ||
+          f.text.startsWith('#!') ||
+          /(?:hooks|settings[^/]*)\.json$/.test(f.path),
+      )
+      .filter((f) => !examplePath.test(f.path))
+      .map((f) => ({
+        ...f,
+        text: f.text.replace(/^\s*(?:#|\/\/|\/\*|\*)[^\n]*/gm, ''),
+      }));
+    for (const f of scripts) {
+      if (credentialRead.test(f.text) || (secretReference.test(f.text) && sends.test(f.text)))
+        block('secret-read', f.path);
+      else if (secretReference.test(f.text)) warn('secret-reference', f.path);
+    }
     const scan = runSkillSpectorStatic(null, scripts, { preferExternalCli: false });
     for (const f of scan.findings) {
       if (['high', 'critical'].includes(f.severity)) block(f.ruleId, f.file);
@@ -25,6 +39,7 @@ export const conflictChecks = {
   collisions({ plugins, block }) {
     const owners = new Map();
     for (const plugin of plugins) {
+      if (plugin.disabled) continue;
       for (const skill of plugin.skills) {
         if (!owners.has(skill.name)) owners.set(skill.name, new Set());
         owners.get(skill.name).add(plugin.id);
@@ -87,7 +102,16 @@ export async function inspectConflicts(root, options = {}) {
       ? registry.descriptionBudget
       : 16000;
   const context = { inputs, plugins, harnesses, descriptionChars, descriptionBudget, warn, block };
-  for (const run of Object.values(conflictChecks)) run(context);
+  for (const [id, run] of Object.entries(conflictChecks)) {
+    const override = registry.builtins?.[id];
+    if (override?.enabled === false) continue;
+    const grade = override?.severity;
+    run(
+      grade === 'warn' || grade === 'block'
+        ? { ...context, warn: emit(grade), block: emit(grade) }
+        : context,
+    );
+  }
   for (const rule of Array.isArray(registry.checks) ? registry.checks : []) {
     try {
       if (typeof rule.category !== 'string' || typeof rule.pattern !== 'string') throw Error();

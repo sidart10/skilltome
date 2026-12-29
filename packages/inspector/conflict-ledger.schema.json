@@ -17,6 +17,7 @@
             "maxItems": 2,
             "items": { "type": "string" }
           },
+          "evidenceHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
           "category": { "type": "string", "minLength": 1 },
           "message": { "type": "string", "minLength": 1 },
           "severity": { "const": "warn" }

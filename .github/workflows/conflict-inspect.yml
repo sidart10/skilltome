@@ -52,12 +52,12 @@ jobs:
           fi
       - run: npm ci --ignore-scripts -w @skilltome/inspector
         working-directory: ${{ steps.inputs.outputs.dir }}
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: steps.inputs.outputs.review == 'true'
         with:
           path: conflict-cache
-          key: conflicts-v1-${{ github.sha }}
-          restore-keys: conflicts-v1-
+          key: conflicts-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: conflicts-v2-
       - name: Inspect committed target
         env:
           TOOL: ${{ steps.inputs.outputs.dir }}
@@ -65,8 +65,13 @@ jobs:
           ANTHROPIC_API_KEY: ${{ steps.inputs.outputs.review == 'true' && secrets.ANTHROPIC_API_KEY || '' }}
         run: |
           flags=(--stage1-only)
-          if test "$REVIEW" = true; then flags=(--cache conflict-cache/pairs.json); fi
+          if test "$REVIEW" = true; then flags=(--cache conflict-cache/pairs.json --spend-ledger conflict-cache/spend.json); fi
           node "$TOOL/packages/inspector/src/conflicts-cli.js" target "${flags[@]}" --markdown summary.md --ledger conflict-ledger.json
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: always() && steps.inputs.outputs.review == 'true' && hashFiles('conflict-cache/*.json') != ''
+        with:
+          path: conflict-cache
+          key: conflicts-v2-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:

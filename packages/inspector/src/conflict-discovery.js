@@ -1,3 +1,4 @@
+import { EXEC_FILE_RE } from '@skilltome/schema';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,7 +16,7 @@ export const defaultHarnesses = [
 ].map((directory) => ({ directory, manifest: 'plugin.json' }));
 
 // Read HEAD blobs directly. Neither working tree edits nor symlink targets are inputs.
-function snapshot(root) {
+function snapshot(root, warn) {
   const git = (args) =>
     execFileSync('git', args, {
       cwd: root,
@@ -25,6 +26,9 @@ function snapshot(root) {
   try {
     git(['rev-parse', '--show-toplevel']);
   } catch {
+    return disk();
+  }
+  function disk(untracked = false) {
     const files = new Map();
     function visit(dir) {
       for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
@@ -35,20 +39,22 @@ function snapshot(root) {
       }
     }
     visit('');
+    if (untracked && files.size)
+      warn('untracked-scan', 'Empty Git snapshot. Scanning untracked files on disk.');
     return files;
   }
   const files = new Map();
   try {
     git(['rev-parse', '--verify', 'HEAD']);
   } catch {
-    return files;
+    return disk(true);
   }
   const tree = git(['ls-tree', '-rz', 'HEAD']).toString();
   for (const row of tree.split('\0')) {
     const match = /^100\d+ blob (\w+)\t(.+)$/s.exec(row);
     if (match) files.set(match[2], match[1]);
   }
-  return files;
+  return files.size ? files : disk(true);
 }
 
 function materialize(root, entries) {
@@ -77,10 +83,10 @@ const skill = /(?:^|\/)SKILL\.md$/;
 const object = (value) => value && typeof value === 'object' && !Array.isArray(value);
 
 export function discover(root, harnesses, warn) {
-  const files = snapshot(root);
+  const files = snapshot(root, warn);
   const roots = new Map();
   const manifests = new Set();
-  const enabled = new Set();
+  const states = new Map();
   const rules = [];
   const names = [...files.keys()].sort();
   function add(dir, standalone = false) {
@@ -104,15 +110,19 @@ export function discover(root, harnesses, warn) {
     }
     return roots.get('');
   };
-  for (const name of names) {
-    if (skill.test(name) && !owner(name)) {
+  const byDepth = names
+    .filter((name) => skill.test(name))
+    .sort((a, b) => a.split('/').length - b.split('/').length);
+  for (const name of byDepth) {
+    if (!owner(name)) {
       const dir = path.posix.dirname(name);
       add(dir === '.' ? '' : dir, true);
     }
   }
   const selected = names.filter(
     (name) =>
-      (settings.test(name) ||
+      ((roots.size === 0 && EXEC_FILE_RE.test(name)) ||
+        settings.test(name) ||
         config.test(name) ||
         owner(name) ||
         ruleFile.test(name) ||
@@ -123,6 +133,8 @@ export function discover(root, harnesses, warn) {
     root,
     selected.map((name) => [name, files.get(name)]),
   );
+  const local = (f) => Number(f.path.endsWith('.claude/settings.local.json'));
+  inputs.sort((a, b) => local(a) - local(b));
   for (const file of inputs) {
     const { path: name, text } = file;
     const plugin = owner(name);
@@ -134,16 +146,13 @@ export function discover(root, harnesses, warn) {
         const plugins = config.test(name) ? doc.plugins : doc.enabledPlugins;
         if (!object(doc) || (plugins !== undefined && !object(plugins))) throw Error();
         for (const [id, value] of Object.entries(plugins ?? {})) {
-          if (value === false || value?.enabled === false) continue;
-          if (
-            value === true ||
-            (object(value) && (value.enabled === true || value.enabled === undefined))
-          )
-            enabled.add(id);
+          const state = object(value) ? (value.enabled ?? true) : value;
+          if (typeof state === 'boolean') states.set(id, state);
           else warn('invalid-config', name);
         }
       }
       if (manifests.has(name)) {
+        file.manifest = true;
         const doc = JSON.parse(text);
         if (!object(doc)) throw Error();
         if (typeof doc.name === 'string') plugin.names.push(doc.name);
@@ -170,13 +179,34 @@ export function discover(root, harnesses, warn) {
     }
   }
   const plugins = [...roots.values()];
-  for (const name of enabled) {
+  const enabled = [];
+  for (const [name, active] of states) {
     const matches = plugins.filter(
       (p) => p.names.includes(name.split('@')[0]) || path.posix.basename(p.id) === name.split('@')[0],
     );
+    if (!active) {
+      if (matches.length === 1 && !matches[0].enabledAs) matches[0].disabled = true;
+      continue;
+    }
+    enabled.push(name);
+    if (matches.length === 1) delete matches[0].disabled;
     if (matches.length === 1) (matches[0].enabledAs ??= []).push(name);
     else
       plugins.push({ id: 'configured:' + name, names: [name], files: [], skills: [], configured: true });
   }
-  return { inputs, plugins, rules, enabled: [...enabled] };
+  // Keep one logical skill for identical copies at parallel harness paths.
+  const mirrors = new Set();
+  const textByPath = new Map(inputs.map((file) => [file.path, file.text]));
+  for (const plugin of plugins) {
+    if (plugin.disabled) continue;
+    plugin.skills = plugin.skills.filter((skill) => {
+      const mirror = skill.path.match(/^((?:.*\/)?)\.[^/]+\/(skills\/.+)$/);
+      if (!mirror) return true;
+      const key = JSON.stringify([mirror[1], mirror[2], textByPath.get(skill.path)]);
+      if (mirrors.has(key)) return false;
+      mirrors.add(key);
+      return true;
+    });
+  }
+  return { inputs, plugins, rules, enabled };
 }

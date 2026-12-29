@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { SpendCircuitBreaker } from './budget.js';
 import { parseArgs } from 'node:util';
 import { inspectConflicts } from './conflicts.js';
 import { mergeLedger } from './conflict-review.js';
@@ -10,6 +11,8 @@ const {
 } = parseArgs({
   allowPositionals: true,
   options: {
+    'max-usd': { type: 'string', default: '0.50' },
+    'spend-ledger': { type: 'string', default: '.cache/conflict-spend.json' },
     registry: { type: 'string' },
     constitution: { type: 'string' },
     ledger: { type: 'string' },
@@ -19,6 +22,15 @@ const {
     'stage1-only': { type: 'boolean' },
   },
 });
+if (!fs.statSync(root, { throwIfNoEntry: false })?.isDirectory()) {
+  console.error('Conflict inspection requires an existing target directory.');
+  process.exit(2);
+}
+const maxUsd = Number(values['max-usd']);
+if (!Number.isFinite(maxUsd) || maxUsd < 0) {
+  console.error('--max-usd requires a nonnegative amount.');
+  process.exit(2);
+}
 const read = (name) => JSON.parse(fs.readFileSync(name, 'utf8'));
 const write = (name, value) => fs.writeFileSync(name, JSON.stringify(value, null, 2) + '\n');
 let registry;
@@ -34,6 +46,8 @@ if (values.registry) {
 }
 const report = await inspectConflicts(root, {
   registry,
+  maxUsd,
+  budget: new SpendCircuitBreaker({ ledgerPath: values['spend-ledger'] }),
   constitution: values.constitution,
   stage2: !values['stage1-only'],
   cache: new InspectionCache(values.cache),

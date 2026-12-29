@@ -814,30 +814,7 @@ export function createAnthropicJudge({
         });
       }
     }
-    if (payload?.stop_reason === 'max_tokens') {
-      throw new Error('Stage 2 judge response was truncated (stop_reason=max_tokens)');
-    }
-    const rawText = Array.isArray(payload?.content)
-      ? payload.content
-          .filter((b) => b && (b.type === 'text' || b.type === undefined) && typeof b.text === 'string')
-          .map((b) => b.text)
-          .join('\n')
-          .trim()
-      : '';
-    const fenced = rawText.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
-    const candidateJson = fenced ? fenced[1] : rawText;
-    let parsed;
-    try {
-      parsed = JSON.parse(candidateJson);
-    } catch {
-      const start = candidateJson.indexOf('{');
-      const end = candidateJson.lastIndexOf('}');
-      if (start === -1 || end <= start) {
-        throw new Error('Stage 2 judge returned non-JSON output');
-      }
-      parsed = JSON.parse(candidateJson.slice(start, end + 1));
-    }
-
+    const parsed = parseStage2Response(payload);
     const sanitized = sanitizeStage2Output(parsed, manifest, { allowLlmReviewed: true });
     if (sanitized.securityVerdict === 'reviewed') {
       sanitized.securityVerdict = 'llm-reviewed';
@@ -1160,4 +1137,31 @@ export async function runStage2({
 
   cache.set(contentHash, result, rubricVersion, cacheSuffix);
   return { ...result, cacheHit: false };
+}
+
+export function parseStage2Response(payload) {
+  if (payload?.stop_reason === 'max_tokens') {
+    throw new Error('Stage 2 judge response was truncated (stop_reason=max_tokens)');
+  }
+  const rawText = Array.isArray(payload?.content)
+    ? payload.content
+        .filter((b) => b && (b.type === 'text' || b.type === undefined) && typeof b.text === 'string')
+        .map((b) => b.text)
+        .join('\n')
+        .trim()
+    : '';
+  const fenced = rawText.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  const candidateJson = fenced ? fenced[1] : rawText;
+  let parsed;
+  try {
+    parsed = JSON.parse(candidateJson);
+  } catch {
+    const start = candidateJson.indexOf('{');
+    const end = candidateJson.lastIndexOf('}');
+    if (start === -1 || end <= start) {
+      throw new Error('Stage 2 judge returned non-JSON output');
+    }
+    parsed = JSON.parse(candidateJson.slice(start, end + 1));
+  }
+  return parsed;
 }
