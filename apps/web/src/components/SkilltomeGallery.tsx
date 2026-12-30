@@ -151,6 +151,31 @@ function directLaunchRank(item: CatalogItem, app: AiApp): number {
   return hasDirect ? 0 : 1;
 }
 
+function useScrollFade(itemCount: number) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => {
+      if (el.scrollWidth - el.clientWidth - el.scrollLeft > 2) {
+        el.dataset.scrollRight = 'true';
+      } else {
+        delete el.dataset.scrollRight;
+      }
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    for (const item of el.children) observer.observe(item);
+    el.addEventListener('scroll', update);
+    return () => {
+      observer.disconnect();
+      el.removeEventListener('scroll', update);
+    };
+  }, [itemCount]);
+  return ref;
+}
+
 export default function SkilltomeGallery({
   items: itemsProp,
   initialItems,
@@ -441,6 +466,9 @@ export default function SkilltomeGallery({
       }
     );
   }, [appCompatibleItems, selectedApp]);
+
+  const appsTrackRef = useScrollFade(AI_APPS.length);
+  const typeTabsRef = useScrollFade(availableTypeTabs.length);
 
   // Reset selectedType to 'all' if switching apps leaves current type empty
   useEffect(() => {
@@ -752,18 +780,20 @@ export default function SkilltomeGallery({
 
         <div className="fm-more-apps-wrap fm-hero-apps-wrap" ref={moreAppsWrapRef}>
           <div className="fm-apps" role="group" aria-label="Choose your AI app">
-            {AI_APPS.map((app) => (
-              <button
-                key={app}
-                type="button"
-                className="fm-pill-tab"
-                aria-pressed={selectedApp === app}
-                onClick={() => handleSelectApp(app)}
-              >
-                <PlatformLogo platform={app} size={14} />
-                <span>{app}</span>
-              </button>
-            ))}
+            <div ref={appsTrackRef} className="fm-apps-track">
+              {AI_APPS.map((app) => (
+                <button
+                  key={app}
+                  type="button"
+                  className="fm-pill-tab"
+                  aria-pressed={selectedApp === app}
+                  onClick={() => handleSelectApp(app)}
+                >
+                  <PlatformLogo platform={app} size={14} />
+                  <span>{app}</span>
+                </button>
+              ))}
+            </div>
           </div>
 
           <button
@@ -918,7 +948,7 @@ export default function SkilltomeGallery({
       )}
 
       {availableTypeTabs.length > 1 && (
-        <div className="fm-type-tabs" role="tablist" aria-label="Filter by type">
+        <div ref={typeTabsRef} className="fm-type-tabs" role="tablist" aria-label="Filter by type">
           {availableTypeTabs.map((tab) => (
             <button
               key={tab.id}

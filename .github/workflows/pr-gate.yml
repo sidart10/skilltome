@@ -40,6 +40,12 @@ jobs:
       - name: Build Astro storefront and verify CSP hashes
         run: npm run build -w @skilltome/web
 
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Check storefront in Chromium
+        run: npm run test:browser
+
       - name: Stage standalone CLI package and dry-run pack
         run: |
           STAGE_DIR="$RUNNER_TEMP/skilltome-stage"

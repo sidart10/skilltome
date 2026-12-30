@@ -8,7 +8,7 @@ Before you start, find your task under "When you are" and open what it names.
 
 1. **This repo is public.** Never commit secrets, `.env*`, `.dev.vars`, `.codex/`, `.claude/settings.local.json`, `.cache/`, private filesystem paths, personal emails or anything about an employer.
 2. **Ask the maintainer first.** Never publish to npm, deploy to Cloudflare, change live D1 data or turn on paid API spend without an explicit go for that one action.
-3. **Commits stay signed.** Never bypass Git commit signing.
+3. **Sign every local commit.** Cloud agents without an SSH signing key must never bypass signing or hooks. Report any unsigned commits or signing failures explicitly.
 
 ## When you are
 
@@ -49,6 +49,7 @@ npm test                                    # Every workspace's tests
 npm run dev -w @skilltome/web               # Local storefront at http://127.0.0.1:4321
 npm run build:catalog                       # Compile catalog.json, security-reports.json and the bundles
 npm run build -w @skilltome/web             # Astro build, then the CSP hash check
+npm run test:browser                        # Run Chromium checks after building the storefront
 npm run check:outdated                      # Compare pinned registry commits with upstream
 npm run stage:npm -w @skilltome/cli         # Stage the standalone CLI package in .cache/npm-stage/
 npm run smoke-test -- --web-url https://skilltome.xyz --mcp-url https://mcp.skilltome.xyz

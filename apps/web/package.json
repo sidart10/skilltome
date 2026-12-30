@@ -9,7 +9,8 @@
     "dev:portless": "portless run --name skilltome npx astro dev",
     "build": "astro build && node scripts/check-csp.mjs",
     "preview": "astro preview --host 127.0.0.1",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "test:browser": "node --test test/browser.e2e.mjs"
   },
   "dependencies": {
     "@astrojs/react": "^4.2.1",
@@ -18,5 +19,8 @@
     "astro": "^5.7.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1"
   }
 }

@@ -114,7 +114,7 @@ Every file under `.github/workflows/` declares top-level `permissions: {}`, pins
 
 | Workflow | Trigger | Purpose |
 |---|---|---|
-| `pr-gate.yml` | `pull_request`, `workflow_dispatch` | Required check `Test, Build, CSP & CLI Stage`: runs `npm test`, `@skilltome/web` build + CSP check, and CLI staging dry-run. |
+| `pr-gate.yml` | `pull_request`, `workflow_dispatch` | Required check `Test, Build, CSP & CLI Stage`: runs `npm test`, `@skilltome/web` build + CSP check, Chromium browser tests (`npm run test:browser`), and CLI staging dry-run. |
 | `inspect-pr.yml` | `pull_request`, `workflow_dispatch` | Required check `Registry Inspection`: runs trusted `main` inspector + SkillSpector `v2.12.0` + SkillEvaluator `1.5.0` against extracted PR manifests; enforces `registry/` vs code split. |
 | `generated-files-guard.yml` | `pull_request` (artifact paths) | Rejects generated catalog JSON / bundle commits from external forks. |
 | `ingest-submission.yml` | Issue label `ready-for-pr`, `workflow_dispatch` | Split-job `/submit` issue validator & PR opener (isolated inspection job + PR publishing job). |
