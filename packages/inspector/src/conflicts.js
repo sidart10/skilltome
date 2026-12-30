@@ -51,7 +51,7 @@ function withoutComments({ path, text }) {
 const secretReference =
   /(?:process\.env\.|os\.environ|\bgetenv\b|\bprintenv\s+|\$\{?)['"(\[\s]*\w*(?:SECRET|TOKEN|PASSWORD|API_KEY)\b/i;
 const sends = /\b(?:curl|wget)\s|\b(?:fetch|https?\.request|requests\.post)\s*\(/i;
-const examplePath = /(?:^|\/)(?:__tests__|tests?|fixtures?|docs?)\/|\.(?:test|spec)\./i;
+const testPath = /(?:^|\/)(?:__tests__|tests?|fixtures?)\/|\.(?:test|spec)\./i;
 const hostPath = /(?:\/(?:home|Users|opt|usr\/local|root)\/|[a-z]:[\\/]Users[\\/]|~\/\.[\w-]+\/)/i;
 
 export const conflictChecks = {
@@ -62,17 +62,19 @@ export const conflictChecks = {
         f.text.startsWith('#!') ||
         /(?:hooks|settings[^/]*)\.json$/.test(f.path),
     );
+    const securityFinding = (path) => (testPath.test(path) ? warn : block);
     for (const f of scripts) {
       const text = withoutComments(f);
       const read = credentialRead.test(text);
       const reference = secretReference.test(text);
-      if ((read || reference) && sends.test(text)) block('secret-read', f.path);
-      else if (read) (examplePath.test(f.path) ? warn : block)('secret-read', f.path);
+      if ((read || reference) && sends.test(text)) securityFinding(f.path)('secret-read', f.path);
+      else if (read)
+        (/(?:^|\/)docs?\//i.test(f.path) ? warn : securityFinding(f.path))('secret-read', f.path);
       else if (reference) warn('secret-reference', f.path);
     }
     const scan = runSkillSpectorStatic(null, scripts, { preferExternalCli: false });
     for (const f of scan.findings) {
-      if (['high', 'critical'].includes(f.severity)) block(f.ruleId, f.file);
+      if (['high', 'critical'].includes(f.severity)) securityFinding(f.file)(f.ruleId, f.file);
     }
   },
   collisions({ plugins, block }) {

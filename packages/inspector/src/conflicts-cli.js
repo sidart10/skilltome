@@ -74,6 +74,13 @@ const safe = (text) => text.replace(/[\r\n`@<>]/g, ' ').slice(0, 500);
 const summary = [
   '### Conflict inspection — ' + (blocked ? 'blocked' : 'passed'),
   report.plugins.length + ' peers · ' + rows.length + ' findings · Stage 2 ' + stage2.mode,
+  ...(stage2.errors.length
+    ? [
+        'Stage 2 errors · ' +
+          [...new Set(stage2.errors.map((e) => e.reason))].join(', ') +
+          (stage2.findings.some((f) => f.category === 'stage2-aborted') ? ' · API calls stopped' : ''),
+      ]
+    : []),
   '',
   ...rows
     .slice(0, 50)
