@@ -5,23 +5,40 @@ import { inspectConflicts } from './conflicts.js';
 import { mergeLedger } from './conflict-review.js';
 import { InspectionCache } from './stage2.js';
 
+let args;
+try {
+  args = parseArgs({
+    allowPositionals: true,
+    options: {
+      concurrency: { type: 'string', default: '4' },
+      'max-usd': { type: 'string', default: '0.50' },
+      'spend-ledger': { type: 'string', default: '.cache/conflict-spend.json' },
+      registry: { type: 'string' },
+      constitution: { type: 'string' },
+      ledger: { type: 'string' },
+      markdown: { type: 'string' },
+      cache: { type: 'string', default: '.cache/conflict-pairs.json' },
+      report: { type: 'string', default: 'conflict-report.json' },
+      'stage1-only': { type: 'boolean' },
+    },
+  });
+} catch (error) {
+  console.error(
+    error.message.includes('--concurrency')
+      ? '--concurrency requires an integer from 1 to 16.'
+      : 'Invalid conflict inspection arguments.',
+  );
+  process.exit(2);
+}
 const {
   values,
   positionals: [root = '.'],
-} = parseArgs({
-  allowPositionals: true,
-  options: {
-    'max-usd': { type: 'string', default: '0.50' },
-    'spend-ledger': { type: 'string', default: '.cache/conflict-spend.json' },
-    registry: { type: 'string' },
-    constitution: { type: 'string' },
-    ledger: { type: 'string' },
-    markdown: { type: 'string' },
-    cache: { type: 'string', default: '.cache/conflict-pairs.json' },
-    report: { type: 'string', default: 'conflict-report.json' },
-    'stage1-only': { type: 'boolean' },
-  },
-});
+} = args;
+const concurrency = Number(values.concurrency);
+if (!/^\d+$/.test(values.concurrency) || concurrency < 1 || concurrency > 16) {
+  console.error('--concurrency requires an integer from 1 to 16.');
+  process.exit(2);
+}
 if (!fs.statSync(root, { throwIfNoEntry: false })?.isDirectory()) {
   console.error('Conflict inspection requires an existing target directory.');
   process.exit(2);
@@ -47,6 +64,7 @@ if (values.registry) {
 const report = await inspectConflicts(root, {
   registry,
   maxUsd,
+  concurrency,
   budget: new SpendCircuitBreaker({ ledgerPath: values['spend-ledger'] }),
   constitution: values.constitution,
   stage2: !values['stage1-only'],

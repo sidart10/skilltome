@@ -124,6 +124,7 @@ export async function review(
     rules = [],
     conflictSignals = [],
     maxUsd = 0.5,
+    concurrency = 4,
     budget = new SpendCircuitBreaker(),
   },
 ) {
@@ -157,7 +158,113 @@ export async function review(
       subjects: ['constitution'],
       message: 'Constitution shortened',
     });
+  const limit = Math.min(16, Math.max(1, Math.trunc(Number(concurrency)) || 1));
+  const usd = (value) => Number(value.toFixed(6));
+  const pending = new Set();
+  const outcomes = new Map();
+  let activeLimit = 1;
   let consecutiveFailures = 0;
+  let aborted = false;
+  let inFlightCalls = 0;
+  let inFlightReservedUsd = 0;
+
+  function onResponse() {
+    consecutiveFailures = 0;
+    activeLimit = limit;
+  }
+
+  function complete({ index, subjects, hash }, rows) {
+    if (rows.length)
+      outcomes.set(index, {
+        findings: rows.map((row) => ({ ...row, subjects, evidenceHash: hash, severity: 'warn' })),
+      });
+  }
+
+  function fail({ index, subjects }, reason) {
+    result.skipped++;
+    outcomes.set(index, {
+      error: { subjects, reason },
+      findings: [{ severity: 'warn', category: 'stage2-error', subjects, message: reason }],
+    });
+  }
+
+  async function request(job, tokens, cost) {
+    const { body, hash } = job;
+    let reason = 'network-error';
+    let fatal = true;
+    try {
+      let payload;
+      try {
+        const response = await fetchImpl('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          body,
+          signal: AbortSignal.timeout(30000),
+          headers: {
+            'x-api-key': apiKey,
+            'anthropic-version': '2023-06-01',
+            'content-type': 'application/json',
+          },
+        });
+        if (!response.ok) {
+          const status = response.status;
+          reason =
+            Number.isInteger(status) && status >= 100 && status <= 599 ? 'http-' + status : 'http-error';
+          fatal = [401, 403, 404, 429].includes(status) || status >= 500;
+          if (!fatal) onResponse();
+          throw Error();
+        }
+        // A timeout can also occur while reading the response body.
+        try {
+          payload = await response.json();
+        } catch (error) {
+          if (error instanceof SyntaxError) {
+            fatal = false;
+            onResponse();
+            reason = 'parse-error';
+          }
+          throw error;
+        }
+        fatal = false;
+        onResponse();
+        reason = 'parse-error';
+        const usage = payload.usage;
+        if (
+          Number.isSafeInteger(usage?.input_tokens) &&
+          usage.input_tokens >= 0 &&
+          Number.isSafeInteger(usage.output_tokens) &&
+          usage.output_tokens >= 0
+        ) {
+          tokens = {
+            inputTokens: usage.input_tokens,
+            outputTokens: usage.output_tokens,
+            cacheReadTokens: usage.cache_read_input_tokens,
+            cacheWriteTokens: usage.cache_creation_input_tokens,
+          };
+        }
+      } finally {
+        inFlightCalls--;
+        inFlightReservedUsd = usd(inFlightReservedUsd - cost);
+        const { costUsd: billed } = budget.recordUsage(tokens);
+        result.reservedUsd = usd(result.reservedUsd - cost + billed);
+      }
+      if (payload?.stop_reason === 'max_tokens') reason = 'max_tokens';
+      const rows = validate(parseStage2Response(payload).findings);
+      reason = 'cache-error';
+      cache.set(hash, rows, 'conflict-v1');
+
+      complete(job, rows);
+    } catch (error) {
+      if (reason === 'network-error' && ['AbortError', 'TimeoutError'].includes(error?.name))
+        reason = 'timeout';
+      fail(job, reason);
+      if (fatal) {
+        activeLimit = 1;
+        if (++consecutiveFailures >= 3) aborted = true;
+      }
+    }
+  }
+
+  let nextIndex = 0;
   for (const pair of orderedPairs(peers, constitution)) {
     const subjects = pair.map((peer) => peer.id ?? 'constitution');
     const body = JSON.stringify({
@@ -167,108 +274,74 @@ export async function review(
       messages: [{ role: 'user', content: JSON.stringify({ categories, context, pair }) }],
     });
     const hash = digest(body);
-    let reason = 'cache-error';
-    let fatal = false;
+    const job = { index: nextIndex++, subjects, hash, body };
     try {
-      let rows = cache.get(hash, 'conflict-v1');
+      const rows = cache.get(hash, 'conflict-v1');
       if (rows) {
-        rows = validate(rows);
+        complete(job, validate(rows));
         result.hits++;
-      } else {
-        if (consecutiveFailures >= 3) {
-          result.skipped++;
-          continue;
-        }
-        reason = 'budget-error';
-        // Reserve bytes as tokens plus framing and the full output, even for failed calls.
-        let tokens = { inputTokens: Buffer.byteLength(body) + 1024, outputTokens: maxTokens };
-        const cost = estimateAnthropicHaikuCostUsd(tokens);
-        const snapshot = budget.checkCanSpend();
-        if (result.reservedUsd + cost > maxUsd || snapshot.monthlyUsd + cost > snapshot.hardMonthlyUsd) {
-          result.skipped++;
-          continue;
-        }
-        result.reservedUsd = Number((result.reservedUsd + cost).toFixed(6));
-        result.calls++;
-        let payload;
-        try {
-          reason = 'network-error';
-          fatal = true;
-          const response = await fetchImpl('https://api.anthropic.com/v1/messages', {
-            method: 'POST',
-            body,
-            signal: AbortSignal.timeout(30000),
-            headers: {
-              'x-api-key': apiKey,
-              'anthropic-version': '2023-06-01',
-              'content-type': 'application/json',
-            },
-          });
-          if (!response.ok) {
-            const status = response.status;
-            reason =
-              Number.isInteger(status) && status >= 100 && status <= 599
-                ? 'http-' + status
-                : 'http-error';
-            fatal = [401, 403, 404, 429].includes(status) || status >= 500;
-            if (!fatal) consecutiveFailures = 0;
-            throw Error();
-          }
-          // A timeout can also occur while reading the response body.
-          try {
-            payload = await response.json();
-          } catch (error) {
-            if (error instanceof SyntaxError) {
-              fatal = false;
-              consecutiveFailures = 0;
-              reason = 'parse-error';
-            }
-            throw error;
-          }
-          fatal = false;
-          consecutiveFailures = 0;
-          reason = 'parse-error';
-          const usage = payload.usage;
-          if (
-            Number.isSafeInteger(usage?.input_tokens) &&
-            usage.input_tokens >= 0 &&
-            Number.isSafeInteger(usage.output_tokens) &&
-            usage.output_tokens >= 0
-          ) {
-            tokens = {
-              inputTokens: usage.input_tokens,
-              outputTokens: usage.output_tokens,
-              cacheReadTokens: usage.cache_read_input_tokens,
-              cacheWriteTokens: usage.cache_creation_input_tokens,
-            };
-          }
-        } finally {
-          const { costUsd: billed } = budget.recordUsage(tokens);
-          result.reservedUsd = Number((result.reservedUsd - cost + billed).toFixed(6));
-        }
-        if (payload?.stop_reason === 'max_tokens') reason = 'max_tokens';
-        rows = validate(parseStage2Response(payload).findings);
-        reason = 'cache-error';
-        cache.set(hash, rows, 'conflict-v1');
+        continue;
       }
-      for (const row of rows)
-        result.findings.push({ ...row, subjects, evidenceHash: hash, severity: 'warn' });
-    } catch (error) {
-      if (reason === 'network-error' && ['AbortError', 'TimeoutError'].includes(error?.name))
-        reason = 'timeout';
-      result.errors.push({ subjects, reason });
-      result.findings.push({ severity: 'warn', category: 'stage2-error', subjects, message: reason });
-      result.skipped++;
-      if (fatal && ++consecutiveFailures === 3) {
-        result.findings.push({
-          severity: 'warn',
-          category: 'stage2-aborted',
-          subjects: [],
-          message: 'Stopped API calls after three consecutive transport or HTTP failures',
-        });
+    } catch {
+      fail(job, 'cache-error');
+      continue;
+    }
+
+    // One producer owns admission. No await between checking all caps and reserving.
+    const tokens = { inputTokens: Buffer.byteLength(body) + 1024, outputTokens: maxTokens };
+    const cost = estimateAnthropicHaikuCostUsd(tokens);
+    while (true) {
+      if (aborted) {
+        result.skipped++;
+        break;
       }
+      let snapshot;
+      try {
+        snapshot = budget.checkCanSpend();
+      } catch (error) {
+        if (['DAILY_CALL_CAP', 'MONTHLY_HARD_STOP'].includes(error?.code)) result.skipped++;
+        else fail(job, 'budget-error');
+        break;
+      }
+      if (
+        snapshot.dailyCalls + inFlightCalls + 1 > snapshot.dailyCallCap ||
+        usd(result.reservedUsd - inFlightReservedUsd + cost) > maxUsd ||
+        usd(snapshot.monthlyUsd + cost) > snapshot.hardMonthlyUsd
+      ) {
+        result.skipped++;
+        break;
+      }
+      if (
+        inFlightCalls >= activeLimit ||
+        usd(result.reservedUsd + cost) > maxUsd ||
+        usd(snapshot.monthlyUsd + inFlightReservedUsd + cost) > snapshot.hardMonthlyUsd
+      ) {
+        // A conservative reservation may shrink when the provider reports usage.
+        await Promise.race(pending);
+        continue;
+      }
+      inFlightCalls++;
+      inFlightReservedUsd = usd(inFlightReservedUsd + cost);
+      result.reservedUsd = usd(result.reservedUsd + cost);
+      result.calls++;
+      const task = request(job, tokens, cost).finally(() => pending.delete(task));
+      pending.add(task);
+      break;
     }
   }
+  await Promise.all(pending);
+  for (const index of [...outcomes.keys()].sort((a, b) => a - b)) {
+    const outcome = outcomes.get(index);
+    result.findings.push(...outcome.findings);
+    if (outcome.error) result.errors.push(outcome.error);
+  }
+  if (aborted)
+    result.findings.push({
+      severity: 'warn',
+      category: 'stage2-aborted',
+      subjects: [],
+      message: 'Stopped API calls after three consecutive transport or HTTP failures',
+    });
   return result;
 }
 

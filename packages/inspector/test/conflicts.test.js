@@ -511,3 +511,145 @@ test('test-suite hits remain warnings while executable docs still block', async 
   put('docs/install.sh', pipe);
   assert.equal((await scan(root)).blocked, true);
 });
+
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+function concurrentFixture(t) {
+  const { root, put } = fixture(t);
+  for (const id of ['a', 'b', 'c', 'd', 'e']) put(id + '/SKILL.md', skill(id));
+  return root;
+}
+function reply(findings = []) {
+  return Response.json({
+    usage: { input_tokens: 100, output_tokens: 20 },
+    content: [{ text: JSON.stringify({ findings }) }],
+  });
+}
+
+test('cold probe ramps to bounded overlap and flushes errors and findings in pair order', async (t) => {
+  const root = concurrentFixture(t);
+  let active = 0,
+    peak = 0;
+  const started = [],
+    finished = [];
+  const { stage2 } = await scan(root, {
+    apiKey: 'mock',
+    concurrency: 3,
+    fetchImpl: async (_, { body }) => {
+      const subjects = JSON.parse(JSON.parse(body).messages[0].content).pair.map((p) => p.id);
+      const index = started.push(subjects) - 1;
+      peak = Math.max(peak, ++active);
+      await pause(index === 1 ? 30 : 2);
+      active--;
+      finished.push(index);
+      if (index === 1 || index === 2) return new Response('invalid');
+      return reply([{ category: 'order', message: String(index) }]);
+    },
+  });
+  assert.equal(peak, 3);
+  assert.equal(finished[0], 0);
+  assert.ok(finished.indexOf(2) < finished.indexOf(1));
+  assert.deepEqual(
+    stage2.findings.map((f) => f.subjects),
+    started,
+  );
+  assert.deepEqual(
+    stage2.errors.map((e) => e.subjects),
+    started.slice(1, 3),
+  );
+});
+
+test('in-flight reservations respect daily, monthly and run caps and retry borderline pairs', async (t) => {
+  const { SpendCircuitBreaker } = await import('../src/budget.js');
+  const root = concurrentFixture(t);
+  for (const [maxUsd, hardMonthlyUsd, dailyCallCap, expected] of [
+    [0.05, 1, 100, 10],
+    [1, 0.05, 100, 10],
+    [1, 1, 3, 3],
+    [0.01, 1, 100, 0],
+    [1, 0.01, 100, 0],
+  ]) {
+    const budget = new SpendCircuitBreaker({ hardMonthlyUsd, dailyCallCap });
+    let active = 0,
+      peak = 0;
+    const { stage2 } = await scan(root, {
+      apiKey: 'mock',
+      budget,
+      maxUsd,
+      concurrency: 8,
+      fetchImpl: async () => {
+        peak = Math.max(peak, ++active);
+        await pause(2);
+        active--;
+        return reply();
+      },
+    });
+    assert.equal(stage2.calls, expected);
+    assert.equal(peak, expected ? 2 : 0);
+    assert.equal(stage2.skipped, 10 - expected);
+    assert.equal(stage2.reservedUsd, expected / 5000);
+    assert.ok(budget.getSnapshot().dailyCalls <= dailyCallCap);
+    assert.ok(budget.getSnapshot().monthlyUsd <= hardMonthlyUsd);
+    assert.ok(stage2.reservedUsd <= maxUsd);
+  }
+});
+
+test('mid-run fatal responses drain outstanding work before retrying once and aborting', async (t) => {
+  const root = concurrentFixture(t);
+  const launches = [];
+  let active = 0;
+  const { stage2 } = await scan(root, {
+    apiKey: 'mock',
+    concurrency: 2,
+    fetchImpl: async () => {
+      const n = launches.push(++active);
+      await pause(n === 3 ? 15 : 1);
+      active--;
+      return n === 1 ? reply() : new Response('private provider details', { status: 429 });
+    },
+  });
+  assert.deepEqual(launches, [1, 1, 2, 1]);
+  assert.equal(stage2.errors.length, 3);
+  assert.equal(stage2.skipped, 9);
+  assert.equal(stage2.findings.filter((f) => f.category === 'stage2-aborted').length, 1);
+  assert.equal(stage2.findings.at(-1).category, 'stage2-aborted');
+  assert.doesNotMatch(JSON.stringify(stage2), /private provider details/);
+});
+
+test('CLI accepts bounded integer concurrency and rejects invalid values cleanly', (t) => {
+  const { root, run } = fixture(t);
+  assert.equal(run('--concurrency', '16').status, 0);
+  for (const value of ['0', '-1', '17', '1.5', 'abc']) {
+    const proc = spawnSync(process.execPath, [cli, '--concurrency', value], {
+      cwd: root,
+      encoding: 'utf8',
+      env: { ...process.env, ANTHROPIC_API_KEY: '' },
+    });
+    assert.equal(proc.status, 2);
+    assert.match(proc.stderr, /^[^\n]*--concurrency[^\n]*\n$/);
+  }
+});
+
+test('cached pairs neither ramp the probe nor reset fatal failures', async (t) => {
+  const root = concurrentFixture(t);
+  let lookups = 0;
+  const cache = {
+    get() {
+      return ++lookups % 2 === 0 ? [] : null;
+    },
+  };
+  let firstProbeLookups;
+  const { stage2 } = await scan(root, {
+    apiKey: 'mock',
+    cache,
+    fetchImpl: async () => {
+      await pause(1);
+      firstProbeLookups ??= lookups;
+      return new Response(null, { status: 401 });
+    },
+  });
+  assert.equal(firstProbeLookups, 3);
+  assert.equal(stage2.hits, 5);
+  assert.equal(stage2.calls, 3);
+  assert.equal(stage2.skipped, 5);
+  assert.equal(stage2.findings.at(-1).category, 'stage2-aborted');
+});
