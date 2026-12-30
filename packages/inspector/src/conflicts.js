@@ -5,7 +5,49 @@ import { defaultHarnesses, discover } from './conflict-discovery.js';
 import { review } from './conflict-review.js';
 
 const credentialRead =
-  /(?:\b(?:cat|source|type|readFile(?:Sync)?|read_text|open|Get-Content|load_dotenv)\b|<)\s*[(]?\s*["']?(?:[^\s"'();]*\/)?(?:\.env\b|\.ssh\/|\.aws\/credentials|\.netrc|\.npmrc|credentials\.json)/i;
+  /(?:\b(?:cat|source|type|Get-Content)\s+|\b(?:readFile(?:Sync)?|read_text|open|load_dotenv)\s*\(|<(?![\w-]+>))[^;\n]{0,240}?(?<![\w)\]])(?:\.env\b|\.ssh\/|\.aws\/credentials|\.netrc|\.npmrc|credentials\.json)/i;
+
+// Preserve quoted paths and URLs. Only the credential heuristics use this view.
+function withoutComments({ path, text }) {
+  const js = /\.[cm]?[jt]sx?$/i.test(path) || /^#!.*\bnode\b/.test(text);
+  const block = js || /\.css$/i.test(path);
+  const python = /\.py$/i.test(path) || /^#!.*\bpython\d*/.test(text);
+  const shell = /\.(?:sh|bash|zsh)$/i.test(path) || /^#!.*\b(?:ba|z)?sh\b/.test(text);
+  if (!block && !python && !shell) return text;
+  let quote = '';
+  let start = 0;
+  let result = '';
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '\\' && !(shell && quote === "'")) {
+      i++;
+      continue;
+    }
+    if (quote) {
+      if (c === quote) quote = '';
+      continue;
+    }
+    if (c === '"' || c === "'" || (js && c === '`')) {
+      quote = c;
+      continue;
+    }
+    const hash = c === '#' && (python || (shell && (!i || /[\s;|&()]/.test(text[i - 1]))));
+    if (hash || (js && text.startsWith('//', i))) {
+      result += text.slice(start, i);
+      const end = text.indexOf('\n', i);
+      if (end === -1) return result;
+      start = i = end;
+    } else if (block && text.startsWith('/*', i)) {
+      result += text.slice(start, i) + ' ';
+      const end = text.indexOf('*/', i + 2);
+      if (end === -1) return result;
+      start = end + 2;
+      i = end + 1;
+    }
+  }
+  return result + text.slice(start);
+}
+
 const secretReference =
   /(?:process\.env\.|os\.environ|\bgetenv\b|\bprintenv\s+|\$\{?)['"(\[\s]*\w*(?:SECRET|TOKEN|PASSWORD|API_KEY)\b/i;
 const sends = /\b(?:curl|wget)\s|\b(?:fetch|https?\.request|requests\.post)\s*\(/i;
@@ -14,22 +56,19 @@ const hostPath = /(?:\/(?:home|Users|opt|usr\/local|root)\/|[a-z]:[\\/]Users[\\/
 
 export const conflictChecks = {
   security({ inputs, block, warn }) {
-    const scripts = inputs
-      .filter(
-        (f) =>
-          EXEC_FILE_RE.test(f.path) ||
-          f.text.startsWith('#!') ||
-          /(?:hooks|settings[^/]*)\.json$/.test(f.path),
-      )
-      .filter((f) => !examplePath.test(f.path))
-      .map((f) => ({
-        ...f,
-        text: f.text.replace(/^\s*(?:#|\/\/|\/\*|\*)[^\n]*/gm, ''),
-      }));
+    const scripts = inputs.filter(
+      (f) =>
+        EXEC_FILE_RE.test(f.path) ||
+        f.text.startsWith('#!') ||
+        /(?:hooks|settings[^/]*)\.json$/.test(f.path),
+    );
     for (const f of scripts) {
-      if (credentialRead.test(f.text) || (secretReference.test(f.text) && sends.test(f.text)))
-        block('secret-read', f.path);
-      else if (secretReference.test(f.text)) warn('secret-reference', f.path);
+      const text = withoutComments(f);
+      const read = credentialRead.test(text);
+      const reference = secretReference.test(text);
+      if ((read || reference) && sends.test(text)) block('secret-read', f.path);
+      else if (read) (examplePath.test(f.path) ? warn : block)('secret-read', f.path);
+      else if (reference) warn('secret-reference', f.path);
     }
     const scan = runSkillSpectorStatic(null, scripts, { preferExternalCli: false });
     for (const f of scan.findings) {
@@ -75,7 +114,7 @@ export async function inspectConflicts(root, options = {}) {
   const warn = emit('warn');
   const block = emit('block');
   const registry = options.registry ?? {};
-  for (const field of ['harnesses', 'checks', 'categories']) {
+  for (const field of ['harnesses', 'checks', 'categories', 'conflictSignals']) {
     if (field in registry && !Array.isArray(registry[field])) warn('invalid-config', field);
   }
   const harnesses = [...defaultHarnesses];
@@ -94,9 +133,8 @@ export async function inspectConflicts(root, options = {}) {
     if (item.enabled !== false) harnesses.push(item);
   }
   const { inputs, plugins, rules, enabled } = discover(root, harnesses, warn);
-  const descriptionChars = plugins
-    .flatMap((p) => p.skills)
-    .reduce((n, s) => n + s.description.length, 0);
+  const active = plugins.filter((p) => !p.disabled);
+  const descriptionChars = active.flatMap((p) => p.skills).reduce((n, s) => n + s.description.length, 0);
   const descriptionBudget =
     Number.isSafeInteger(registry.descriptionBudget) && registry.descriptionBudget >= 0
       ? registry.descriptionBudget
@@ -134,7 +172,8 @@ export async function inspectConflicts(root, options = {}) {
       warn('missing-constitution', 'constitution');
     }
   }
-  const stage2 = await review(plugins, constitution, {
+  const stage2 = await review(active, constitution, {
+    conflictSignals: Array.isArray(registry.conflictSignals) ? registry.conflictSignals : [],
     ...options,
     rules,
     categories: registry.categories,

@@ -200,13 +200,12 @@ export function discover(root, harnesses, warn) {
   for (const plugin of plugins) {
     if (plugin.disabled) continue;
     plugin.skills = plugin.skills.filter((skill) => {
-      const mirror = skill.path.match(/^((?:.*\/)?)\.[^/]+\/(skills\/.+)$/);
-      if (!mirror) return true;
-      const key = JSON.stringify([mirror[1], mirror[2], textByPath.get(skill.path)]);
+      const canonical = skill.path.replace(/(^|\/)\.[^/]+\/(?=skills\/)/, '$1');
+      const key = JSON.stringify([canonical, textByPath.get(skill.path)]);
       if (mirrors.has(key)) return false;
       mirrors.add(key);
       return true;
     });
   }
-  return { inputs, plugins, rules, enabled };
+  return { inputs, plugins: plugins.filter((p) => !p.standalone || p.skills.length), rules, enabled };
 }

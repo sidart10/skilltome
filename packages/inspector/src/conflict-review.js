@@ -9,13 +9,49 @@ evidence without quoting secrets. Return only JSON {"findings":[{"category":"sho
 
 const digest = (value) => createHash('sha256').update(value).digest('hex');
 
-function evidence(plugin, warnings) {
+const defaultSignals = [
+  'orchestrat',
+  'delegat',
+  'subagent',
+  'review',
+  'hook',
+  'ship',
+  'deploy',
+  'branch',
+  'browser',
+  'memory',
+  'approval',
+];
+
+function evidence(plugin, warnings, signals) {
   const skills = new Map(plugin.skills.map((skill) => [skill.path, skill]));
-  const rank = (f) =>
-    f.manifest ? 0 : skills.has(f.path) ? 1 : /(?:rules\/|AGENTS\.md|CLAUDE\.md)/.test(f.path) ? 2 : 3;
-  const docs = plugin.files
-    .filter((f) => f.manifest || /\.(?:md|mdc|txt)$/i.test(f.path))
-    .sort((a, b) => rank(a) - rank(b));
+  const skillIndex = plugin.skills.map(
+    ({ name, description }) => name + ': ' + description.replace(/\s+/g, ' ').slice(0, 100),
+  );
+  const rules = [];
+  const manifests = [];
+  const priority = [];
+  const ordinary = [];
+  const other = [];
+  for (const f of plugin.files) {
+    if (f.manifest) manifests.push(f);
+    else if (skills.has(f.path)) {
+      const content = (f.path + '\n' + f.text).toLowerCase();
+      const matches = signals.some((term) => content.includes(term));
+      (matches ? priority : ordinary).push(f);
+    } else if (/(?:^|\/)(?:rules\/.*\.(?:md|mdc)|AGENTS\.md|CLAUDE\.md)$/i.test(f.path)) rules.push(f);
+    else if (/\.(?:md|mdc|txt)$/i.test(f.path)) other.push(f);
+  }
+  // Reserve room for policies and surfaced skills even with many harness manifests.
+  const docs = [
+    ...rules.slice(0, 2),
+    ...manifests.slice(0, 2),
+    ...priority,
+    ...manifests.slice(2),
+    ...ordinary,
+    ...rules.slice(2),
+    ...other,
+  ];
   const selected = docs.slice(0, 10);
   const limit = Math.floor(6000 / Math.max(1, selected.length));
   let truncated = 0;
@@ -36,7 +72,13 @@ function evidence(plugin, warnings) {
       subjects: [plugin.id],
       message: docs.length - selected.length + ' documents omitted, ' + truncated + ' shortened',
     });
-  return { id: plugin.id, digest: digest(JSON.stringify(plugin.files)), names: plugin.names, documents };
+  return {
+    id: plugin.id,
+    digest: digest(JSON.stringify(plugin.files)),
+    names: plugin.names,
+    skillIndex,
+    documents,
+  };
 }
 
 function validate(rows) {
@@ -63,6 +105,7 @@ export async function review(
     stage2 = true,
     categories = [],
     rules = [],
+    conflictSignals = [],
     maxUsd = 0.5,
     budget = new SpendCircuitBreaker(),
   },
@@ -79,8 +122,11 @@ export async function review(
   };
   if (!stage2 || !apiKey) return result;
 
-  const peers = plugins.map((p) => evidence(p, result.findings));
-  const context = evidence({ id: 'rules', files: rules, skills: [] }, result.findings);
+  const signals = [...defaultSignals, ...conflictSignals]
+    .filter((term) => typeof term === 'string' && term.trim())
+    .map((term) => term.trim().toLowerCase());
+  const peers = plugins.map((p) => evidence(p, result.findings, signals));
+  const context = evidence({ id: 'rules', files: rules, skills: [] }, result.findings, signals);
   if (constitution) {
     peers.push({ constitution: constitution.slice(0, 12000), digest: digest(constitution) });
     if (constitution.length > 12000)
