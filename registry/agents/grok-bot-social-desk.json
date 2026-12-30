@@ -4,7 +4,6 @@
   "source": {
     "kind": "marketplace-listing",
     "vendor": "xAI",
-    "marketplace": "grok-marketplace",
     "listingUrl": "https://x.ai/bot/T3kWPAYP_3R9OblUcG7FB"
   },
   "install": {
@@ -23,12 +22,12 @@
       "treg"
     ],
     "tagline": "Grok Bot for drafting, editing, and approval-gated posting via treg.",
-    "plainSummary": "Hosted Grok Bot template that turns rough thoughts, voice notes, photos, or raw video into tailored social posts, carousels, Reels, and clips, then publishes or schedules through treg only after explicit owner approval.",
+    "plainSummary": "Community-made Grok Bot template, hosted by xAI, that turns rough thoughts, voice notes, photos, or raw video into tailored social posts, carousels, Reels, and clips, then publishes or schedules through treg only after explicit owner approval.",
     "highlights": [
+      "Community-made",
       "Approval-gated",
       "treg posting",
-      "Reels & carousels",
-      "Direct Add"
+      "Reels & carousels"
     ],
     "artifactSeed": "concentric-halo-disc"
   },
