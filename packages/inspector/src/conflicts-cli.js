@@ -23,11 +23,7 @@ try {
     },
   });
 } catch (error) {
-  console.error(
-    error.message.includes('--concurrency')
-      ? '--concurrency requires an integer from 1 to 16.'
-      : 'Invalid conflict inspection arguments.',
-  );
+  console.error(error.message.replace(/[\r\n]+/g, ' '));
   process.exit(2);
 }
 const {
@@ -87,7 +83,11 @@ if (values.ledger) {
   }
 }
 write(values.report, report);
-const rows = [...findings, ...stage2.findings].sort((a, b) => a.severity.localeCompare(b.severity));
+const rows = [
+  ...findings.filter((f) => f.severity === 'block'),
+  ...stage2.findings,
+  ...findings.filter((f) => f.severity !== 'block'),
+];
 const safe = (text) => text.replace(/[\r\n`@<>]/g, ' ').slice(0, 500);
 const summary = [
   '### Conflict inspection — ' + (blocked ? 'blocked' : 'passed'),

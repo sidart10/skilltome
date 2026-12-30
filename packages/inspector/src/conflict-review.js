@@ -164,11 +164,14 @@ export async function review(
   const outcomes = new Map();
   let activeLimit = 1;
   let consecutiveFailures = 0;
+  let backoffEpoch = 0;
   let aborted = false;
   let inFlightCalls = 0;
   let inFlightReservedUsd = 0;
 
-  function onResponse() {
+  function onResponse(launchEpoch) {
+    // Only a fresh probe can end backoff after a fatal response.
+    if (launchEpoch !== backoffEpoch) return;
     consecutiveFailures = 0;
     activeLimit = limit;
   }
@@ -189,6 +192,7 @@ export async function review(
   }
 
   async function request(job, tokens, cost) {
+    const launchEpoch = backoffEpoch;
     const { body, hash } = job;
     let reason = 'network-error';
     let fatal = true;
@@ -210,7 +214,7 @@ export async function review(
           reason =
             Number.isInteger(status) && status >= 100 && status <= 599 ? 'http-' + status : 'http-error';
           fatal = [401, 403, 404, 429].includes(status) || status >= 500;
-          if (!fatal) onResponse();
+          if (!fatal) onResponse(launchEpoch);
           throw Error();
         }
         // A timeout can also occur while reading the response body.
@@ -219,13 +223,13 @@ export async function review(
         } catch (error) {
           if (error instanceof SyntaxError) {
             fatal = false;
-            onResponse();
+            onResponse(launchEpoch);
             reason = 'parse-error';
           }
           throw error;
         }
         fatal = false;
-        onResponse();
+        onResponse(launchEpoch);
         reason = 'parse-error';
         const usage = payload.usage;
         if (
@@ -258,6 +262,7 @@ export async function review(
         reason = 'timeout';
       fail(job, reason);
       if (fatal) {
+        backoffEpoch++;
         activeLimit = 1;
         if (++consecutiveFailures >= 3) aborted = true;
       }

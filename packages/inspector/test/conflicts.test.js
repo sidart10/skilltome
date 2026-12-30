@@ -653,3 +653,64 @@ test('cached pairs neither ramp the probe nor reset fatal failures', async (t) =
   assert.equal(stage2.skipped, 5);
   assert.equal(stage2.findings.at(-1).category, 'stage2-aborted');
 });
+
+test('Markdown keeps blocks and semantic findings ahead of a large warning backlog', (t) => {
+  const { root, put } = fixture(t);
+  put('a/SKILL.md', skill('shared'));
+  put('b/SKILL.md', skill('shared'));
+  for (let i = 0; i < 55; i++) put('a/doc-' + i + '.md', '/opt/example/bin');
+  const mock = put(
+    'mock.mjs',
+    `
+    globalThis.fetch = async () => Response.json({
+      content: [{ text: JSON.stringify({ findings: [{ category: 'policy-drift', message: 'Different gates' }] }) }],
+    });
+  `,
+  );
+  const proc = spawnSync(process.execPath, ['--import', mock, cli, '--markdown', 'summary.md'], {
+    cwd: root,
+    env: { ...process.env, ANTHROPIC_API_KEY: 'mock' },
+    encoding: 'utf8',
+  });
+  assert.equal(proc.status, 1, proc.stderr);
+  const rows = fs
+    .readFileSync(path.join(root, 'summary.md'), 'utf8')
+    .split('\n')
+    .filter((line) => line.startsWith('- '));
+  assert.equal(rows.length, 50);
+  assert.match(rows[0], /\*\*block\*\*.*skill-collision/);
+  const semantic = rows.findIndex((row) => row.includes('policy-drift'));
+  assert.ok(semantic > 0 && semantic < rows.findIndex((row) => row.includes('host-path')));
+});
+
+test('a stale success after a 429 cannot restore concurrency or reset the failure count', async (t) => {
+  const launches = [];
+  let active = 0;
+  const { stage2 } = await scan(concurrentFixture(t), {
+    apiKey: 'mock',
+    concurrency: 2,
+    fetchImpl: async () => {
+      const call = launches.push(++active);
+      // Let the parallel 429 settle before the older successful request returns.
+      if (call === 3) await new Promise((resolve) => setImmediate(resolve));
+      else await Promise.resolve();
+      active--;
+      return call === 1 || call === 3 ? reply() : new Response(null, { status: 429 });
+    },
+  });
+  assert.deepEqual(launches, [1, 1, 2, 1, 1]);
+  assert.equal(stage2.calls, 5);
+  assert.equal(stage2.errors.length, 3);
+  assert.equal(stage2.findings.at(-1).category, 'stage2-aborted');
+});
+
+test('unknown CLI options retain the parser diagnostic on one line', (t) => {
+  const { root } = fixture(t);
+  const proc = spawnSync(process.execPath, [cli, '--unknown-flag'], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, ANTHROPIC_API_KEY: '' },
+  });
+  assert.equal(proc.status, 2);
+  assert.match(proc.stderr, /^Unknown option [^\n]*--unknown-flag[^\n]*\n$/);
+});
