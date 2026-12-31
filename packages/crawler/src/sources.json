@@ -49,6 +49,7 @@
     {"id": "agentmemory-hooks", "repo": "rohitg00/agentmemory", "path": "plugin/skills/agentmemory-hooks", "removedOn": "2026-12-24", "reason": "Reference notes about the agentmemory tool, not a usable skill"},
     {"id": "agentmemory-mcp-tools", "repo": "rohitg00/agentmemory", "path": "plugin/skills/agentmemory-mcp-tools", "removedOn": "2026-12-24", "reason": "Reference notes about the agentmemory tool, not a usable skill"},
     {"id": "axiom-plugin", "repo": "axiomhq/skills", "path": "", "removedOn": "2026-12-24", "reason": "Below the 70-point live review bar"},
+    {"id": "chrome-devtools-plugin", "repo": "ChromeDevTools/chrome-devtools-mcp", "path": "", "removedOn": "2026-12-30", "reason": "Temporarily removed pending upstream ws >= 8.23.2 fix (CVE-2026-162252, CVE-2026-162253; tracked in #49)"},
     {"id": "cloudflare-plugin", "repo": "cloudflare/skills", "path": "", "removedOn": "2026-12-24", "reason": "Below the 70-point live review bar"},
     {"id": "coderabbit-plugin", "repo": "openai/plugins", "path": "plugins/coderabbit", "removedOn": "2026-12-24", "reason": "Rejected by the live security review"},
     {"id": "council-second-opinion", "repo": "t3dotgg/tstack", "path": "skills/council", "removedOn": "2026-12-24", "reason": "Below the 70-point live review bar"},
