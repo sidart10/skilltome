@@ -9,7 +9,7 @@
     "apps/*"
   ],
   "scripts": {
-    "test": "npm test --workspaces --if-present",
+    "test": "node --test scripts/guard-hard-rules.test.mjs && npm test --workspaces --if-present",
     "test:schema": "npm test -w @skilltome/schema",
     "test:design-kit": "npm test -w @skilltome/design-kit",
     "build:catalog": "npm run build:catalog -w @skilltome/catalog",

@@ -1,0 +1,16 @@
+{
+  "skilltome-hard-rules": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ../scripts/guard-hard-rules.mjs",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}
