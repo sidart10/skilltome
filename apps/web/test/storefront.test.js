@@ -944,7 +944,8 @@ describe('@skilltome/web storefront contracts', () => {
     assert.ok(
       items.filter((i) => isCompat(i, 'copilot-cli') && i.type === 'mcp' && (i.install?.marketplaceIds?.['mcp-registry'] || isRemote(i))).length >= 20
     );
-    assert.ok(items.filter((i) => isCompat(i, 'claude-code') && i.install?.marketplaceIds?.['claude-official']).length >= 10);
+    // Temporarily 9 while chrome-devtools-plugin is removed (#49) and 3 claude-official listings are withheld (<70 craft)
+    assert.ok(items.filter((i) => isCompat(i, 'claude-code') && i.install?.marketplaceIds?.['claude-official']).length >= 9);
     assert.ok(items.filter((i) => isCompat(i, 'claude-code') && i.type === 'mcp').length >= 20);
     assert.ok(items.filter((i) => i.audit?.harnessCompat?.antigravity === 'native' && i.type === 'plugin').length >= 4);
     assert.ok(items.filter((i) => isCompat(i, 'antigravity') && i.type === 'mcp').length >= 20);
