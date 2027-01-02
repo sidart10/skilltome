@@ -1,0 +1,50 @@
+{
+  "id": "aimlapi-webhooks",
+  "type": "skill",
+  "source": {
+    "repo": "aimlapi/skills",
+    "path": "skills/aimlapi-webhooks",
+    "commit": "3832f84cb30d6f79980a9538d170c0b70f76a31c",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "AI/ML API Webhooks",
+    "category": "automation",
+    "tags": [
+      "webhooks",
+      "signature-verification",
+      "aimlapi",
+      "async-jobs",
+      "hmac"
+    ],
+    "tagline": "Get AI/ML API results pushed to your server as signed webhooks instead of polling for them.",
+    "plainSummary": "Set up a signed webhook for long-running AI/ML API jobs such as video, music, speech-to-text, and batches so your server is notified when they finish. Includes ready-to-use verifiers in Python and Node that check each signature against the Standard Webhooks spec, plus guidance on creating, rotating, and protecting the signing secret, handling retries and dup",
+    "highlights": [
+      "Signed event delivery",
+      "Python and Node verifiers",
+      "Secret rotation guide",
+      "Retry and dedupe rules"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "59a2f97dd772c61ab27ddd9dd248da03b7f2456c1c1506e74c86259cec55753e",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 47,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 86,
+    "tier": "featured",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}

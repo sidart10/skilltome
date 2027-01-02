@@ -1,0 +1,49 @@
+{
+  "id": "aimlapi-setup",
+  "type": "skill",
+  "source": {
+    "repo": "aimlapi/skills",
+    "path": "skills/aimlapi-setup",
+    "commit": "3832f84cb30d6f79980a9538d170c0b70f76a31c",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "AI/ML API Setup",
+    "category": "engineering",
+    "tags": [
+      "aimlapi",
+      "coding-agent",
+      "setup",
+      "cli",
+      "llm-provider"
+    ],
+    "tagline": "Point your coding agent at AI/ML API models with a guided, reversible setup.",
+    "plainSummary": "Walks you through signing in to AI/ML API from the terminal and switching your coding agent to use it. The CLI stores your key on your machine, never in the chat. Every change is previewed first, you confirm before anything applies, and it can be undone.",
+    "highlights": [
+      "Browser sign-in, no key pasting",
+      "Preview before any change",
+      "One-step undo"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "da7eb32239a3e3b9f4141500e0d3f1a95c9966875ffd6a9a0be606acbaced795",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 49,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 79,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}

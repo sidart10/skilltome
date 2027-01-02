@@ -1,0 +1,49 @@
+{
+  "id": "agentmemory-architecture",
+  "type": "skill",
+  "source": {
+    "repo": "rohitg00/agentmemory",
+    "path": "plugin/skills/agentmemory-architecture",
+    "commit": "307d335dc356af4ed92df7bf3f5d582d2b131dc5",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "Agentmemory Architecture",
+    "category": "agent-teams",
+    "tags": [
+      "agent-memory",
+      "architecture",
+      "storage",
+      "workspace-search",
+      "troubleshooting"
+    ],
+    "tagline": "Explains how agentmemory stores and retrieves memory so you can find out why a saved decision is missing.",
+    "plainSummary": "A reference guide for tracing where an agent's memory was written and read. It covers the local daemon, workspace clients, storage backends, default ports and which data leaves your machine, plus troubleshooting steps for connection and credential problems. It is documentation only, with no scripts or hooks, and it asks the agent to handle local credentials",
+    "highlights": [
+      "Traces memory writes and reads",
+      "Lists default ports and data bou",
+      "Apache-2.0 licensed"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "fa064a761ed531be546c75a6e1d1b71b9d0e7a7261bb0d83731c81accb0b2de9",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 23,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 82,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}

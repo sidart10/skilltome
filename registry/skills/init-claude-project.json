@@ -1,0 +1,49 @@
+{
+  "id": "init-claude-project",
+  "type": "skill",
+  "source": {
+    "repo": "el-frontend/software-engineering-skills",
+    "path": "skills/init-claude-project",
+    "commit": "772fdb29ac782bc69e5593307967b045e8d4e199",
+    "license": "MIT"
+  },
+  "storefront": {
+    "displayName": "Init Claude Project",
+    "category": "engineering",
+    "tags": [
+      "claude-code",
+      "project-setup",
+      "claude-md",
+      "docs-scaffold",
+      "conventions"
+    ],
+    "tagline": "Sets up a repo so Claude Code can work in it with a short, accurate CLAUDE.md and a docs folder.",
+    "plainSummary": "Reads your project's existing build and test commands, writes a concise CLAUDE.md with only the commands it can verify, and creates a docs folder with designs, PRD, and plans subfolders. It asks before overwriting any existing CLAUDE.md and stops at each step for your approval.",
+    "highlights": [
+      "Verified commands only",
+      "Asks before overwriting",
+      "Creates docs/ skeleton"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "f4da4d5884cbe2e0f9853aeeaa6fb65b54d647537b1a0b0b482a282d1f1e103a",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 19,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 84,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}

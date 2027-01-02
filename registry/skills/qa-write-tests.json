@@ -1,0 +1,48 @@
+{
+  "id": "qa-write-tests",
+  "type": "skill",
+  "source": {
+    "repo": "IvanRublev/qa-signoff",
+    "path": "skills/qa-write-tests",
+    "commit": "f78662282c9abbd43b98c60a976258a5edf089a8",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "QA Write Tests",
+    "category": "engineering",
+    "tags": [
+      "playwright",
+      "qa-automation",
+      "test-writing",
+      "parallel-agents"
+    ],
+    "tagline": "Turns your QA test case list into one Playwright test file per case, run one at a time or in parallel.",
+    "plainSummary": "Reads the test cases you already wrote and produces a Playwright test file for each one, ticking off acceptance criteria and tracking progress in a todo list. You can write them in this session one by one, with several subagents, or with a Kaizero fleet of Claude Code instances in tmux. Parallel modes need the qa-signoff-pro pack for isolated app environment",
+    "highlights": [
+      "One Playwright test per case",
+      "Sequential, subagent or Kaizero",
+      "Progress tracking in todo.md"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "169604561dfbb05ffb0a0784a7dd7a4110b0f05d40141572ff69bf01cb102f41",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 41,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 73,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "id": "aimlapi-decisions",
+  "type": "skill",
+  "source": {
+    "repo": "aimlapi/skills",
+    "path": "skills/aimlapi-decisions",
+    "commit": "3832f84cb30d6f79980a9538d170c0b70f76a31c",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "AIMLAPI Decisions",
+    "category": "engineering",
+    "tags": [
+      "classification",
+      "routing",
+      "moderation",
+      "llm-router",
+      "aimlapi"
+    ],
+    "tagline": "Get typed yes/no, choice and score answers with probabilities, and route requests to the right model.",
+    "plainSummary": "Helps an agent ask AI/ML API decision models to classify, score, or extract values from content, read their calibrated probabilities to set thresholds, and call routers that pick which model answers each request. Includes a small standard-library script that reads live model schemas without an API key. Requests go only to api.aimlapi.com and need your own AI",
+    "highlights": [
+      "Yes/no and choice answers",
+      "Calibrated probabilities",
+      "Model routers",
+      "No key for schema lookup"
+    ],
+    "artifactSeed": "translucent-hex-prism"
+  },
+  "audit": {
+    "contentHash": "a32f37cc82ba882437ed9bd36dd62db901f7e1e3eb7da192c46a8ab41f85d05c",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 46,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 84,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}
