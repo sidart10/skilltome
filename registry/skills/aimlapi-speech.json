@@ -1,0 +1,50 @@
+{
+  "id": "aimlapi-speech",
+  "type": "skill",
+  "source": {
+    "repo": "aimlapi/skills",
+    "path": "skills/aimlapi-speech",
+    "commit": "3832f84cb30d6f79980a9538d170c0b70f76a31c",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "AI/ML API Speech",
+    "category": "audio-voice",
+    "tags": [
+      "text-to-speech",
+      "speech-to-text",
+      "transcription",
+      "voice-over",
+      "audio"
+    ],
+    "tagline": "Turn written text into spoken audio, or turn recordings into written transcripts.",
+    "plainSummary": "Create narration or voice-over MP3s from a script, and transcribe meetings, calls, podcasts or local audio files into text. The skill handles both direct audio answers and long-running transcription jobs, and includes a sandbox mode for free test runs. It needs an AI/ML API key and network access to api.aimlapi.com.",
+    "highlights": [
+      "Text to MP3 narration",
+      "Transcribe audio by URL or uploa",
+      "Free sandbox test runs",
+      "Resumable transcription polling"
+    ],
+    "artifactSeed": "sculpted-wave-ribbon"
+  },
+  "audit": {
+    "contentHash": "1e924aeb44a8301010c4852ed6071e102880a120910146e43428429afd028732",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 16,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 84,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "id": "aimlapi-sandbox",
+  "type": "skill",
+  "source": {
+    "repo": "aimlapi/skills",
+    "path": "skills/aimlapi-sandbox",
+    "commit": "3832f84cb30d6f79980a9538d170c0b70f76a31c",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "AIML API Sandbox Tester",
+    "category": "engineering",
+    "tags": [
+      "aimlapi",
+      "api-testing",
+      "sandbox",
+      "mocking"
+    ],
+    "tagline": "Test AI/ML API integrations and simulate errors without spending any credits.",
+    "plainSummary": "Lets you send requests to AI/ML API in a free sandbox mode that runs the real request path but calls no model and charges nothing. Useful for CI, parser tests, and deliberately triggering 429, 500, and 503 errors to check your error handling. Includes a small script that prints the status and headers your code will see.",
+    "highlights": [
+      "Zero-cost sandbox mode",
+      "Scripted error scenarios",
+      "Stdlib-only request script"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "90cbc69fd082b5b6d0f39f78e6e727c9ab7462dea470ee4409fe59fd8ab4bf4a",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 20,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 83,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}

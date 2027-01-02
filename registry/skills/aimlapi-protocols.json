@@ -1,0 +1,50 @@
+{
+  "id": "aimlapi-protocols",
+  "type": "skill",
+  "source": {
+    "repo": "aimlapi/skills",
+    "path": "skills/aimlapi-protocols",
+    "commit": "3832f84cb30d6f79980a9538d170c0b70f76a31c",
+    "license": "Apache-2.0"
+  },
+  "storefront": {
+    "displayName": "AI/ML API Protocols",
+    "category": "engineering",
+    "tags": [
+      "api-protocols",
+      "llm-routing",
+      "anthropic-sdk",
+      "responses-api",
+      "claude-code"
+    ],
+    "tagline": "Run chat models through Chat Completions, Responses, or Messages APIs they do not natively support.",
+    "plainSummary": "Shows how to call DeepSeek, Gemini, Qwen, and similar models through the Anthropic Messages API or the OpenAI Responses API on AI/ML API, including what translated routes do and do not keep, how to return reasoning state across tool-call turns, and how to fix common protocol errors.",
+    "highlights": [
+      "Cross-protocol model calls",
+      "Tool-loop state rules",
+      "Translated route limits",
+      "Apache-2.0 licensed"
+    ],
+    "artifactSeed": "layered-glass-planes"
+  },
+  "audit": {
+    "contentHash": "19a8de9ae56ee54fa30e0fb3c1bcbef4c04a391649c905f87f8c549b5d9a259d",
+    "rubricVersion": "2.0",
+    "skillspectorRisk": 26,
+    "securityVerdict": "llm-reviewed",
+    "craftScore": 84,
+    "tier": "listed",
+    "harnessCompat": {
+      "claude-code": "native",
+      "codex": "native",
+      "cursor": "native",
+      "opencode": "native",
+      "gemini-cli": "native",
+      "copilot-cli": "native",
+      "chatgpt": "adapted",
+      "antigravity": "native",
+      "grok-bot": "unsupported",
+      "grok-build": "native"
+    }
+  }
+}
